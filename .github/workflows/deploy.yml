@@ -69,6 +69,11 @@ jobs:
           V=$(aws sesv2 get-email-identity --email-identity "$MAIL_DOMAIN" --query VerifiedForSendingStatus --output text 2>/dev/null || echo false)
           if [ "$V" = "True" ] || [ "$V" = "true" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
           echo "SES verified for sending: $V"
+          echo "SES DKIM status: $(aws sesv2 get-email-identity --email-identity "$MAIL_DOMAIN" --query DkimAttributes.Status --output text 2>/dev/null || echo none)"
+          for t in $(aws sesv2 get-email-identity --email-identity "$MAIL_DOMAIN" --query 'DkimAttributes.Tokens' --output text 2>/dev/null); do
+            echo "DNS $t._domainkey.$MAIL_DOMAIN -> $(dig +short CNAME "$t._domainkey.$MAIL_DOMAIN" @1.1.1.1 | tr '\n' ' ')"
+          done
+          echo "DNS members.$MAIL_DOMAIN -> $(dig +short CNAME "members.$MAIL_DOMAIN" @1.1.1.1 | tr '\n' ' ')"
 
       - name: Stack
         run: |
