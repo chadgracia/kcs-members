@@ -94,6 +94,7 @@
       "adm2.bootstrap": "{n} built-in admin(s) from the site configuration (can't be removed here).",
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
       "adm.saveErr": "Couldn't save: {e}",
+      "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
       "ach.title": "Achievements", "ach.earned": "{n} of {m} earned", "ach.locked": "Locked",
       "ach.progress": "{v} / {t}", "ach.seeAll": "See all achievements →",
       "ach.statFilms": "Films seen", "ach.statCountries": "Countries", "ach.statDecades": "Decades",
@@ -201,6 +202,7 @@
       "adm2.bootstrap": "Вбудованих адміністраторів із конфігурації сайту: {n} (тут їх не можна прибрати).",
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
       "adm.saveErr": "Не вдалося зберегти: {e}",
+      "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
       "ach.title": "Досягнення", "ach.earned": "Отримано {n} з {m}", "ach.locked": "Ще не отримано",
       "ach.progress": "{v} / {t}", "ach.seeAll": "Усі досягнення →",
       "ach.statFilms": "Фільмів переглянуто", "ach.statCountries": "Країн", "ach.statDecades": "Десятиліть",
@@ -529,7 +531,7 @@
     if (!list.length) return `<div class="empty"><strong>${esc(t("hub.noneYet"))}</strong>${esc(t("hub.noneHint"))}</div>`;
     return `<div class="film-grid">${list.map((a) => {
       const f = c.films[a.slug] || { slug: a.slug, title: a.title };
-      return card(c, f, fmtShort(a.date), a.sources.includes("ticket") ? t("hub.ticket") : t("hub.honor"));
+      return card(c, f, fmtShort(a.date), a.special ? t("hub.special") : a.sources.includes("ticket") ? t("hub.ticket") : t("hub.honor"));
     }).join("")}</div>`;
   }
 
@@ -543,6 +545,7 @@
           <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
+          ${s.venue ? `<p class="hint">${esc(s.venue)}</p>` : ""}
           <div class="cal-actions">
             <a class="btn" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>
             <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
@@ -706,6 +709,8 @@
             <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}</span>
               ${s.note && s.note !== "Upcoming" ? `<span class="hint"> — ${esc(s.note)}</span>` : ""}
+              ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}
+              ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
               ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> <a class="btn btn-small" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>` : ""}
             </li>`).join("")}</ul>

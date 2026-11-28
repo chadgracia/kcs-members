@@ -19,6 +19,8 @@ from datetime import datetime, timezone
 
 from boto3.dynamodb.conditions import Attr, Key
 
+from kcs import screenings
+
 _table = None
 
 DEFAULT_TIERS = [
@@ -145,8 +147,9 @@ def is_screening_credit(c):
 
 
 def credit_total(items):
-    """One credit per distinct screening attended (ticket, honor or qr) + manual adjustments."""
-    sids = {c["screeningId"] for c in items if is_screening_credit(c)}
+    """One credit per distinct screening attended (ticket, honor or qr) + manual adjustments.
+    Special screenings (event = special) are listed but never counted."""
+    sids = {c["screeningId"] for c in items if is_screening_credit(c) and not screenings.is_special(c["screeningId"])}
     manual = sum(int(c.get("n", 1)) for c in items if not is_screening_credit(c))
     return len(sids) + manual
 

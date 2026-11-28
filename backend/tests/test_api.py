@@ -208,7 +208,7 @@ class ApiTests(unittest.TestCase):
 
     def test_achievements(self):
         for sid in ("2025-11-29_the-lord-of-the-rings-the-fellowship-of-the-ring", "2025-11-29_the-lord-of-the-rings-the-two-towers",
-                    "2025-11-29_the-lord-of-the-rings-the-return-of-the-king", "2025-04-12_cinema-paradiso",
+                    "2025-11-29_the-lord-of-the-rings-the-return-of-the-king", "2025-05-24_cinema-paradiso",
                     "2024-12-25_die-hard", "2025-12-25_its-a-wonderful-life", "2026-03-04_ikiru", "2025-12-10_high-and-low",
                     "2026-10-28_the-court-jester", PAST2, PAST):
             self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[0], 200)
@@ -229,6 +229,18 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("streak", got)
         self.assertEqual(got["films_10"]["en"], "Ten Flicks")
         self.assertEqual(self.call("PUT", "/admin/achievements", MEMBER, {"items": items})[0], 403)
+
+    def test_special_screening_not_counted_and_zubyria_repeats(self):
+        s, b = self.call("POST", "/me/claims", MEMBER, {"screeningId": "2026-02-02_groundhog-day"})
+        self.assertEqual((s, b["credits"]["total"]), (200, 0))  # listed, but never counted
+        self.assertTrue(b["credits"]["attended"][0]["special"])
+        self.assertEqual(b["achievements"]["stats"]["films"], 0)
+        for sid in ("2025-12-25_its-a-wonderful-life", "2025-11-01_casablanca"):
+            b = self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[1]
+        got = {x["id"]: x for x in b["achievements"]["items"]}
+        self.assertEqual((got["countryside"]["value"], got["countryside"]["earned"]), (2, True))
+        self.assertEqual(b["credits"]["total"], 2)
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["members"][0]["total"], 2)
 
     def test_avatars_and_private_photo(self):
         m = self.call("GET", "/me", MEMBER)[1]["member"]

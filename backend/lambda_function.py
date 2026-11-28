@@ -82,7 +82,8 @@ def summarize(credit_items, tiers):
     attended = []
     for sid, e in by_sid.items():
         s = screenings.get(sid) or {}
-        e.update({"date": s.get("date", sid[:10]), "slug": s.get("slug", sid[11:]), "title": s.get("title", "")})
+        e.update({"date": s.get("date", sid[:10]), "slug": s.get("slug", sid[11:]), "title": s.get("title", ""),
+                  "venue": s.get("venue", ""), "special": s.get("event") == "special"})
         attended.append(e)
     attended.sort(key=lambda e: e["date"], reverse=True)
     out = badges.status(total, tiers)

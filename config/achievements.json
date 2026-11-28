@@ -6,7 +6,7 @@
      "desc_en": "See 10 different films at KCS.", "desc_uk": "Подивіться 10 різних фільмів у KCS."},
     {"id": "countryside", "type": "event", "event": "countryside", "min": 1, "icon": "🌾",
      "en": "Country Air", "uk": "Сільське повітря",
-     "desc_en": "Attend a KCS countryside screening in Zubyria.", "desc_uk": "Відвідайте сільський показ KCS за містом."},
+     "desc_en": "Attend a screening at the Zubyria Theater in Litochki.", "desc_uk": "Відвідайте показ у театрі Zubyria в Літочках."},
     {"id": "intermission", "type": "event", "event": "intermission", "min": 1, "icon": "🎟️",
      "en": "Intermission Insider", "uk": "Свій на Антракті",
      "desc_en": "Attend an Intermission screening.", "desc_uk": "Відвідайте показ Intermission."},

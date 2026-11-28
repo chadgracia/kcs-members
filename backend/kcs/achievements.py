@@ -44,7 +44,7 @@ def with_overrides(overrides):
 
 def _longest_streak(attended_dates):
     today = screenings.today_kyiv()
-    dates = sorted({s["date"] for s in screenings.all_screenings() if s["date"] < today})
+    dates = sorted({s["date"] for s in screenings.all_screenings() if s["date"] < today and s.get("event") != "special"})
     best = run = 0
     for d in dates:
         run = run + 1 if d in attended_dates else 0
@@ -85,7 +85,8 @@ def value_of(rule, shows):
 
 
 def compute(attended_sids, overrides):
-    shows = [s for s in (screenings.get(sid) for sid in attended_sids) if s]
+    # Special screenings never count toward achievements.
+    shows = [s for s in (screenings.get(sid) for sid in attended_sids) if s and s.get("event") != "special"]
     films = {s["slug"] for s in shows}
     out = []
     for r in with_overrides(overrides):

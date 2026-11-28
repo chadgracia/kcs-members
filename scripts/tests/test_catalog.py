@@ -14,7 +14,7 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 64)
+        self.assertEqual(len(self.rows), 63)
         self.assertEqual(self.rows[0]["date"], "2024-08-28")
         self.assertEqual(self.rows[-1]["date"], "2026-12-23")
 
@@ -26,8 +26,16 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 64)
-        self.assertEqual(len(c["films"]), 61)
+        self.assertEqual(len(c["screenings"]), 63)
+        self.assertEqual(len(c["films"]), 60)  # Il Sorpasso (2026-07-15) was cancelled
+        self.assertNotIn("il-sorpasso", c["films"])
+        zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
+        self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-11-01_casablanca",
+                               "2025-12-25_its-a-wonderful-life", "2026-04-25_the-blues-brothers"])
+        self.assertTrue(all(s["venue"] == "Zubyria Theater, Litochki" for s in c["screenings"] if s["event"] == "countryside"))
+        gd = [s for s in c["screenings"] if s["slug"] == "groundhog-day"][0]
+        self.assertTrue(gd["special"])
+        self.assertEqual({s["venue"] for s in c["screenings"] if s["date"] == "2025-11-29"}, {"Budynok Kino"})
         pt = c["films"]["paris-texas"]
         self.assertEqual(pt["rating"], 4.36)
         self.assertEqual(pt["decade"], "1980s")

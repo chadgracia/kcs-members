@@ -34,6 +34,12 @@ def get(sid):
     return catalog()["screenings"].get(sid)
 
 
+def is_special(sid):
+    """Special screenings (event = special, e.g. at a member's house) are archived but never counted."""
+    s = get(sid)
+    return bool(s) and s.get("event") == "special"
+
+
 def film(slug):
     return catalog()["films"].get(slug) or {}
 

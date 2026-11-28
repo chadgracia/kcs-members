@@ -231,3 +231,4 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visi
   .avatar-lg { width: 96px; height: 96px; }
 }
 .ach-body .progress { display: block; }
+.badge-special { background: var(--line); color: var(--text); text-transform: none; letter-spacing: 0; }
