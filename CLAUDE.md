@@ -64,8 +64,8 @@ This project never handles payments.
   and keep the quantity as `tickets`.
 - `data/screenings.csv` columns `venue` and `event` (`countryside` = Zubyria Theater, Litochki; `intermission`;
   `special`). Zubyria (confirmed by Chad): 2025-05-24 Cinema Paradiso (Spring Picnic, moved from 2025-04-12),
-  2025-09-06 Ghostbusters, 2025-11-01 Casablanca, 2025-12-25 It's a Wonderful Life, 2026-04-25 The Blues Brothers.
-  Pending dates from Chad, NOT added yet: Coco (`coco-2017`) and The Russian Woodpecker (`the-russian-woodpecker`).
+  2025-09-06 Ghostbusters, 2025-09-13 The Russian Woodpecker (birthday screening), 2025-11-01 Casablanca,
+  2025-12-25 It's a Wonderful Life, 2026-04-25 The Blues Brothers, 2026-07-18 Coco (Spicy Food & Film Festival – Mexico).
   Il Sorpasso 2026-07-15 was cancelled (removed). LOTR marathon 2025-11-29 venue = Budynok Kino.
 - `event = special` (e.g. 2026-02-02 Groundhog Day at a member's house): stays in the archive and can be claimed, but
   never counts toward credits, tiers, achievements, streaks or leaderboards (`screenings.is_special`).
