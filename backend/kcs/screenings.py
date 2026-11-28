@@ -1,0 +1,44 @@
+"""Screenings bundled into the Lambda package at deploy (catalog.json, built from data/screenings.csv)."""
+import json
+import os
+from datetime import datetime, timedelta, timezone
+
+_cache = None
+
+
+def _path():
+    return os.environ.get("CATALOG_PATH") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "catalog.json")
+
+
+def catalog():
+    global _cache
+    if _cache is None:
+        with open(_path(), encoding="utf-8") as f:
+            c = json.load(f)
+        _cache = {
+            "screenings": {s["id"]: s for s in c["screenings"]},
+            "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster")} for k, v in c["films"].items()},
+        }
+    return _cache
+
+
+def reset():
+    global _cache
+    _cache = None
+
+
+def get(sid):
+    return catalog()["screenings"].get(sid)
+
+
+def today_kyiv():
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d")
+    except Exception:  # no tz database: Kyiv is UTC+2 in winter, +3 in summer; +2 errs on the safe side
+        return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%d")
+
+
+def is_past(sid):
+    s = get(sid)
+    return bool(s) and s["date"] < today_kyiv()

@@ -1,92 +1,192 @@
+"""End-to-end API tests against an in-memory DynamoDB (moto) shaped like infra/template.yml."""
 import json
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-os.environ.setdefault("TABLE_NAME", "test-table")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "backend"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+os.environ.update({"TABLE_NAME": "kcs-test", "AWS_DEFAULT_REGION": "us-east-1",
+                   "AWS_ACCESS_KEY_ID": "test-key", "AWS_SECRET_ACCESS_KEY": "test-key"})
+
+import boto3  # noqa: E402
+from moto import mock_aws  # noqa: E402
+
+import build_catalog  # noqa: E402
 import lambda_function as lf  # noqa: E402
+from kcs import screenings, store  # noqa: E402
+
+TODAY = "2026-11-28"
+PAST = "2026-11-25_the-royal-tenenbaums"
+PAST2 = "2026-11-11_the-fisher-king"
+FUTURE = "2026-12-09_in-the-mood-for-love"
+MEMBER = {"sub": "sub-member", "email": "Member@Example.com", "token_use": "id"}
+BOSS = {"sub": "sub-boss", "email": "boss@example.com", "token_use": "id"}
+
+ORDERS_CSV = """Order ID,Email,Financial Status,Paid at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem variant
+1001,member@example.com,paid,2026-11-20,1,Reserve Seat,200,,The Royal Tenenbaums
+1001,,paid,2026-11-20,2,Reserve Seat,200,,The Fisher King
+1002,newcomer@example.com,paid,2026-11-21,1,Reserve Seat,200,,The Royal Tenenbaums
+1003,refund@example.com,refunded,2026-11-21,1,Reserve Seat,200,,The Royal Tenenbaums
+1004,member@example.com,paid,2026-11-22,1,KCS Tote Bag,300,TOTE-1,
+"""
 
 
-def ev(method, path, claims=None, body=None):
-    e = {"rawPath": path, "requestContext": {"http": {"method": method}}}
-    if claims is not None:
-        e["requestContext"]["authorizer"] = {"jwt": {"claims": claims}}
-    if body is not None:
-        e["body"] = json.dumps(body)
-    return e
-
-
-CLAIMS = {"sub": "abc-123", "email": "Member@Example.com", "token_use": "id"}
-
-
-class FakeStore:
-    def __init__(self):
-        self.profiles = {}
-        self.admins = set()
-
-    def ensure_profile(self, sub, email):
-        if sub in self.profiles:
-            return self.profiles[sub], False
-        self.profiles[sub] = {"sub": sub, "email": email, "name": "", "telegram": "", "createdAt": "x"}
-        return self.profiles[sub], True
-
-    def update_profile(self, sub, fields):
-        self.profiles[sub].update(fields)
-        return self.profiles[sub]
-
-    def is_extra_admin(self, email):
-        return email in self.admins
+def make_table():
+    boto3.client("dynamodb").create_table(
+        TableName="kcs-test", BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[{"AttributeName": n, "AttributeType": "S"} for n in ("PK", "SK", "GSI1PK", "GSI1SK")],
+        KeySchema=[{"AttributeName": "PK", "KeyType": "HASH"}, {"AttributeName": "SK", "KeyType": "RANGE"}],
+        GlobalSecondaryIndexes=[{"IndexName": "GSI1", "Projection": {"ProjectionType": "ALL"},
+                                 "KeySchema": [{"AttributeName": "GSI1PK", "KeyType": "HASH"},
+                                               {"AttributeName": "GSI1SK", "KeyType": "RANGE"}]}])
 
 
 class ApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        rows = build_catalog.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
+        cls.tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump(build_catalog.build(rows, {}), cls.tmp)
+        cls.tmp.close()
+        os.environ["CATALOG_PATH"] = cls.tmp.name
+
+    @classmethod
+    def tearDownClass(cls):
+        os.unlink(cls.tmp.name)
+
     def setUp(self):
-        self.fs = FakeStore()
-        p = mock.patch.object(lf, "store", self.fs)
+        self.aws = mock_aws()
+        self.aws.start()
+        make_table()
+        store._table = None
+        screenings.reset()
+        p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
         os.environ["ADMIN_EMAIL_HASHES"] = lf.email_hash("boss@example.com")
 
-    def call(self, *a, **k):
-        r = lf.lambda_handler(ev(*a, **k), None)
+    def tearDown(self):
+        self.aws.stop()
+        store._table = None
+
+    def call(self, method, path, claims=None, body=None, query=None):
+        e = {"rawPath": path, "requestContext": {"http": {"method": method}}}
+        if claims is not None:
+            e["requestContext"]["authorizer"] = {"jwt": {"claims": claims}}
+        if body is not None:
+            e["body"] = json.dumps(body)
+        if query:
+            e["queryStringParameters"] = query
+        r = lf.lambda_handler(e, None)
         return r["statusCode"], json.loads(r["body"])
 
-    def test_health_public(self):
+    # ---- members ----
+    def test_health_and_auth(self):
         self.assertEqual(self.call("GET", "/public/health")[0], 200)
-
-    def test_me_requires_claims(self):
         self.assertEqual(self.call("GET", "/me")[0], 401)
+        self.assertEqual(self.call("GET", "/me", dict(MEMBER, token_use="access"))[0], 401)
+        self.assertEqual(self.call("GET", "/nope", MEMBER)[0], 404)
 
-    def test_me_creates_profile_lowercased(self):
-        s, b = self.call("GET", "/me", CLAIMS)
+    def test_me_profile_and_badge(self):
+        s, b = self.call("GET", "/me", MEMBER)
         self.assertEqual(s, 200)
         self.assertTrue(b["created"])
         self.assertEqual(b["member"]["email"], "member@example.com")
-        self.assertFalse(b["member"]["isAdmin"])
+        self.assertEqual(b["credits"]["total"], 0)
+        self.assertIsNone(b["credits"]["tier"])
+        self.assertEqual(b["credits"]["next"]["en"], "Newcomer")
+        s, b = self.call("PUT", "/me", MEMBER, {"name": " Olena\x07 ", "telegram": "olena_k"})
+        self.assertEqual((b["member"]["name"], b["member"]["telegram"]), ("Olena", "@olena_k"))
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": "a b"})[0], 400)
 
-    def test_update_name_and_telegram(self):
-        s, b = self.call("PUT", "/me", CLAIMS, {"name": " Olena\x07 ", "telegram": "olena_k"})
+    def test_honor_claims(self):
+        s, b = self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
+        self.assertEqual((s, b["result"], b["credits"]["total"]), (200, "ok", 1))
+        self.assertEqual(b["credits"]["tier"]["en"], "Newcomer")
+        self.assertEqual(b["credits"]["attended"][0]["slug"], "the-royal-tenenbaums")
+        self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})[1]["result"], "exists")
+        self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": FUTURE})[1]["error"], "not_past")
+        self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": "nope"})[1]["error"], "bad_screening")
+        s, b = self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST, "attended": False})
+        self.assertEqual(b["credits"]["total"], 0)
+
+    # ---- admin ----
+    def test_admin_gate_and_admins(self):
+        self.assertEqual(self.call("GET", "/admin/overview", MEMBER)[0], 403)
+        self.assertEqual(self.call("GET", "/admin/overview", dict(BOSS, email="BOSS@example.com"))[0], 200)
+        s, b = self.call("POST", "/admin/admins", BOSS, {"email": "Member@Example.com"})
+        self.assertEqual(b["extra"], ["member@example.com"])
+        self.assertEqual(self.call("GET", "/admin/overview", MEMBER)[0], 200)
+        self.call("POST", "/admin/admins", BOSS, {"email": "member@example.com", "action": "remove"})
+        self.assertEqual(self.call("GET", "/admin/overview", MEMBER)[0], 403)
+
+    def test_badges_config(self):
+        s, b = self.call("PUT", "/admin/badges", BOSS, {"tiers": [{"min": 2, "en": "Two", "uk": "Два"}, {"min": 1, "en": "One"}]})
+        self.assertEqual([t["min"] for t in b["tiers"]], [1, 2])
+        self.assertEqual(self.call("PUT", "/admin/badges", BOSS, {"tiers": [{"min": 1, "en": "A"}, {"min": 1, "en": "B"}]})[0], 400)
+        self.assertEqual(self.call("PUT", "/admin/badges", BOSS, {"tiers": [{"min": 0, "en": "A"}]})[0], 400)
+        self.call("GET", "/me", MEMBER)
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST2})
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["tier"]["en"], "Two")
+
+    def test_manual_credits(self):
+        self.call("GET", "/me", MEMBER)
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "n": 4, "note": "pre-2024"})[0], 200)
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "n": 0})[0], 400)
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "ghost", "n": 1})[0], 404)
+        s, b = self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})
+        self.assertEqual((b["summary"]["total"], b["credits"][0]["note"], b["credits"][0]["by"]), (4, "pre-2024", "boss@example.com"))
+        self.call("POST", "/admin/credits/delete", BOSS, {"sub": "sub-member", "sk": b["credits"][0]["sk"]})
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)
+        ov = self.call("GET", "/admin/overview", BOSS)[1]
+        self.assertEqual(ov["members"][0]["email"], "member@example.com")
+
+    def test_orders_import_flow(self):
+        self.call("GET", "/me", MEMBER)  # member is registered; newcomer@ is not yet
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})  # honor claim, superseded by the ticket
+        s, pv = self.call("POST", "/admin/orders/preview", BOSS, {"csv": ORDERS_CSV})
         self.assertEqual(s, 200)
-        self.assertEqual(b["member"]["name"], "Olena")
-        self.assertEqual(b["member"]["telegram"], "@olena_k")
+        self.assertEqual(pv["counts"], {"lines": 5, "new": 4, "already": 0, "refunded": 1, "no_email": 0})
+        keys = {p["label"]: p["key"] for p in pv["products"]}
+        self.assertIn("Reserve Seat — The Fisher King", keys)
+        # nothing mapped yet -> nothing imported, nothing marked
+        r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
+        self.assertEqual((r["credited"], r["unmapped"]), (0, 4))
+        s, _ = self.call("PUT", "/admin/product-map", BOSS, {"items": [
+            {"key": keys["Reserve Seat — The Royal Tenenbaums"], "screeningId": PAST},
+            {"key": keys["Reserve Seat — The Fisher King"], "screeningId": PAST2},
+            {"key": keys["KCS Tote Bag (SKU TOTE-1)"], "screeningId": "-"}]})
+        self.assertEqual(s, 200)
+        self.assertEqual(self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": "name:x", "screeningId": "bogus"}]})[0], 400)
+        r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
+        self.assertEqual((r["credited"], r["held"], r["ignored"], r["refunded"], r["tickets"], r["members"]), (2, 1, 1, 1, 4, 1))
+        me = self.call("GET", "/me", MEMBER)[1]["credits"]
+        self.assertEqual(me["total"], 3)  # 1 + 2 tickets; the honor claim was replaced
+        self.assertEqual([a["sources"] for a in me["attended"]], [["ticket"], ["ticket"]])
+        self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})[1]["result"], "ticket")
+        # re-upload is idempotent
+        r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
+        self.assertEqual((r["credited"], r["held"], r["duplicates"]), (0, 0, 3))
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 3)
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 1)
+        # held credit lands when that email registers
+        newbie = {"sub": "sub-new", "email": "Newcomer@example.com", "token_use": "id"}
+        b = self.call("GET", "/me", newbie)[1]
+        self.assertEqual((b["credits"]["total"], b["credits"]["tier"]["en"]), (1, "Newcomer"))
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 0)
 
-    def test_bad_telegram(self):
-        self.assertEqual(self.call("PUT", "/me", CLAIMS, {"telegram": "a b"})[0], 400)
-
-    def test_admin_gate(self):
-        self.assertEqual(self.call("GET", "/admin/ping", CLAIMS)[0], 403)
-        boss = dict(CLAIMS, email="BOSS@example.com")
-        self.assertEqual(self.call("GET", "/admin/ping", boss)[0], 200)
-        self.fs.admins.add("member@example.com")
-        self.assertEqual(self.call("GET", "/admin/ping", CLAIMS)[0], 200)
-
-    def test_access_token_rejected(self):
-        self.assertEqual(self.call("GET", "/me", dict(CLAIMS, token_use="access"))[0], 401)
-
-    def test_unknown_route(self):
-        self.assertEqual(self.call("GET", "/nope", CLAIMS)[0], 404)
+    def test_orders_bad_csv(self):
+        s, b = self.call("POST", "/admin/orders/preview", BOSS, {"csv": "a,b\n1,2\n"})
+        self.assertEqual(s, 200)
+        self.assertIn("Missing column", b["problems"][0])
+        self.assertEqual(self.call("POST", "/admin/orders/preview", BOSS, {"csv": ""})[0], 400)
 
 
 if __name__ == "__main__":

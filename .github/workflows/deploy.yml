@@ -22,6 +22,7 @@ jobs:
 
       - name: Tests
         run: |
+          pip install --quiet "moto[dynamodb]==5.2.6" boto3 beautifulsoup4==4.12.3
           python3 -m unittest discover -s backend/tests -v
           python3 -m unittest discover -s scripts/tests -v
 
@@ -97,15 +98,16 @@ jobs:
             echo "$k=$v" >> "$GITHUB_OUTPUT"
           done
 
+      - name: Catalog + posters
+        run: python3 scripts/build_catalog.py --bucket "${{ steps.out.outputs.SiteBucketName }}"
+
       - name: Lambda code
         run: |
-          (cd backend && zip -qr ../function.zip lambda_function.py kcs)
+          cp web/catalog.json backend/catalog.json
+          (cd backend && zip -qr ../function.zip lambda_function.py kcs catalog.json -x '*/__pycache__/*')
           aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \
             --zip-file fileb://function.zip > /dev/null
           aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null
-
-      - name: Catalog + posters
-        run: python3 scripts/build_catalog.py --bucket "${{ steps.out.outputs.SiteBucketName }}"
 
       - name: Site
         run: |

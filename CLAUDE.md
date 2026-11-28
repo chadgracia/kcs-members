@@ -41,6 +41,22 @@ This project never handles payments.
 
 ## Data model (single table; see `backend/kcs/store.py` docstring)
 - credit.source = ticket | honor | qr | manual. Reserved prefixes for later: VOTE#, INTERMISSION#, COMMENT#.
+- Screening id (sid) = `<date>_<letterboxd slug>`; screenings come only from `data/screenings.csv`. Deploy copies
+  `web/catalog.json` into the Lambda zip (`backend/catalog.json`, gitignored) so the API can validate sids.
+
+## Member hub + credits (Stage 2b)
+- `/` = member hub when signed in (badge + progress, next screening, "My screenings", recently screened), else
+  calendar + archive with a sign-in prompt. `/calendar` = full upcoming list.
+- "I was there" (`POST /me/claims {screeningId, attended}`): past screenings only (date < today Europe/Kyiv), one per
+  screening, refused if a ticket credit already covers it. A ticket credit imported later deletes the honor claim.
+- Orders import (admin "Ticket import" tab): Squarespace orders CSV parsed server-side (`kcs/orders.py`). Product key =
+  `sku:<sku>` or `name:<name | variant>`; admin maps each key to a sid or "-" (ignore) once (`PRODUCTMAP`). Line id =
+  Order ID + index within the order; `ORDERLINE#` marker makes re-uploads idempotent. Refunded/void/cancelled lines are
+  skipped; unmapped lines are not marked, so they import after mapping. One credit per ticket (n = quantity).
+  Unregistered emails -> `PENDING#<email>`, moved to the member on first `/me` (profile creation).
+- Badge = highest tier with min <= total credits (`CONFIG/BADGES`, defaults 1/5/10/25/50, EN + UK names).
+- Admin tabs: Ticket import, Members (detail, manual +/- credits, delete a credit), Badges, Admins.
+- Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB (`pip install "moto[dynamodb]" boto3`).
 
 ## SECURITY RULES — MANDATORY (read before any change)
 

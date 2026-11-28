@@ -1,21 +1,32 @@
 """DynamoDB single-table access for KCS Members.
 
 Key design (PK / SK; GSI1PK / GSI1SK):
-  MEMBER#<sub>          PROFILE                      member profile        GSI1: EMAIL#<email> / MEMBER
-  MEMBER#<sub>          CREDIT#<screeningId>#<src>#<ref>  attendance credit  GSI1: SCREENING#<id> / MEMBER#<sub>
-  PENDING#<email>       CREDIT#<orderId>#<line>       ticket credit held for an unregistered email
-  ORDERLINE#<orderId>#<line>  META                    CSV import dedupe marker
-  SCREENING#<id>        META                          screening             GSI1: SCREENINGS / <startsAt>
-  PRODUCTMAP#<key>      META                          Squarespace product -> screening
-  ADMIN#<email>         META                          extra admins (bootstrap admins come from env hashes)
-  CONFIG                BADGES                        badge tiers
-Credit.source is one of: ticket | honor | qr | manual.
-Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<screeningId> / <ts>#<sub>.
+  MEMBER#<sub>   PROFILE                                member profile       GSI1: EMAIL#<email> / MEMBER
+  MEMBER#<sub>   CREDIT#<sid>#<source>#<ref>            attendance credit    GSI1: SCREENING#<sid> / MEMBER#<sub>
+  MEMBER#<sub>   CREDIT#~manual#<ts>                    admin adjustment (n may be negative, no screening)
+  PENDING#<email> CREDIT#<orderId>#<line>               ticket credit held until that email registers
+  ORDERLINE#<orderId>#<line>  META                      CSV import dedupe marker
+  PRODUCTMAP     <product key>                          Squarespace product -> screening id ("-" = ignore)
+  ADMINS         <email>                                extra admins (bootstrap admins = env hashes)
+  CONFIG         BADGES                                 badge tiers
+sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
+Credit.source is one of: ticket | honor | qr | manual. A ticket credit for a screening replaces an honor claim.
+Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
 from datetime import datetime, timezone
 
+from boto3.dynamodb.conditions import Attr, Key
+
 _table = None
+
+DEFAULT_TIERS = [
+    {"min": 1, "en": "Newcomer", "uk": "Новачок"},
+    {"min": 5, "en": "Regular", "uk": "Завсідник"},
+    {"min": 10, "en": "Cinephile", "uk": "Кінофіл"},
+    {"min": 25, "en": "Patron of the Screen", "uk": "Меценат екрана"},
+    {"min": 50, "en": "Founding Circle", "uk": "Коло засновників"},
+]
 
 
 def table():
@@ -27,16 +38,33 @@ def table():
 
 
 def now_iso():
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
+
+def _query_all(**kw):
+    items, start = [], None
+    while True:
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = table().query(**kw)
+        items += r.get("Items", [])
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            return items
+
+
+def _is_conditional_fail(e):
+    return "ConditionalCheckFailed" in str(e)
+
+
+# ---------------- profiles ----------------
 
 def get_profile(sub):
-    r = table().get_item(Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"})
-    return r.get("Item")
+    return table().get_item(Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"}).get("Item")
 
 
 def ensure_profile(sub, email):
-    """Create the profile on first sign-in; returns (item, created)."""
+    """Create the profile on first sign-in (and collect held ticket credits); returns (item, created)."""
     item = get_profile(sub)
     if item:
         if item.get("email") != email:
@@ -55,11 +83,12 @@ def ensure_profile(sub, email):
     }
     try:
         table().put_item(Item=item, ConditionExpression="attribute_not_exists(PK)")
-        return item, True
-    except Exception as e:  # race: created by a parallel request
-        if "ConditionalCheckFailed" in str(e):
+    except Exception as e:
+        if _is_conditional_fail(e):
             return get_profile(sub), False
         raise
+    claim_pending(sub, email)
+    return item, True
 
 
 def update_profile(sub, fields):
@@ -79,8 +108,162 @@ def update_profile(sub, fields):
     return r["Attributes"]
 
 
+def member_by_email(email):
+    items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"EMAIL#{email}") & Key("GSI1SK").eq("MEMBER"))
+    return items[0] if items else None
+
+
+def all_members_with_totals():
+    """Scan profiles + credits (small table). Returns {sub: {profile, total}}."""
+    out, start = {}, None
+    while True:
+        kw = {"FilterExpression": Attr("PK").begins_with("MEMBER#")}
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = table().scan(**kw)
+        for it in r.get("Items", []):
+            sub = it["PK"].split("#", 1)[1]
+            e = out.setdefault(sub, {"profile": None, "total": 0})
+            if it["SK"] == "PROFILE":
+                e["profile"] = it
+            elif it["SK"].startswith("CREDIT#"):
+                e["total"] += int(it.get("n", 1))
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            break
+    return {k: v for k, v in out.items() if v["profile"]}
+
+
+# ---------------- credits ----------------
+
+def credits(sub):
+    return _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CREDIT#"))
+
+
+def _credit_item(sub, sid, source, ref, n, extra=None):
+    item = {"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#{source}#{ref}", "source": source,
+            "screeningId": sid, "n": int(n), "at": now_iso()}
+    if sid and not sid.startswith("~"):
+        item["GSI1PK"] = f"SCREENING#{sid}"
+        item["GSI1SK"] = f"MEMBER#{sub}#{source}"
+    item.update(extra or {})
+    return item
+
+
+def _has_source(sub, sid, source):
+    return bool(_query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with(f"CREDIT#{sid}#{source}#")))
+
+
+def claim_honor(sub, sid):
+    """Returns 'ok' | 'exists' | 'ticket' (a ticket credit already covers this screening)."""
+    if _has_source(sub, sid, "ticket"):
+        return "ticket"
+    try:
+        table().put_item(Item=_credit_item(sub, sid, "honor", "-", 1), ConditionExpression="attribute_not_exists(PK)")
+        return "ok"
+    except Exception as e:
+        if _is_conditional_fail(e):
+            return "exists"
+        raise
+
+
+def unclaim_honor(sub, sid):
+    table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#honor#-"})
+
+
+def add_ticket_credit(sub, sid, order_id, line, n, product):
+    table().put_item(Item=_credit_item(sub, sid, "ticket", f"{order_id}#{line}", n, {"orderId": order_id, "line": line, "product": product}))
+    unclaim_honor(sub, sid)  # the ticket supersedes an "I was there" claim
+
+
+def add_manual_credit(sub, n, note, by):
+    ts = now_iso()
+    table().put_item(Item=_credit_item(sub, "~manual", "manual", ts, n, {"note": note, "by": by, "screeningId": ""}))
+
+
+def delete_credit(sub, sk):
+    table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": sk})
+
+
+# ---------------- order import ----------------
+
+def mark_orderline(order_id, line, assigned):
+    """Idempotency marker. True if this order line was not imported before."""
+    try:
+        table().put_item(Item={"PK": f"ORDERLINE#{order_id}#{line}", "SK": "META", "assigned": assigned, "at": now_iso()},
+                         ConditionExpression="attribute_not_exists(PK)")
+        return True
+    except Exception as e:
+        if _is_conditional_fail(e):
+            return False
+        raise
+
+
+def orderline_exists(order_id, line):
+    return "Item" in table().get_item(Key={"PK": f"ORDERLINE#{order_id}#{line}", "SK": "META"})
+
+
+def add_pending(email, sid, order_id, line, n, product):
+    table().put_item(Item={"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}", "screeningId": sid,
+                           "orderId": order_id, "line": line, "n": int(n), "product": product, "at": now_iso()})
+
+
+def claim_pending(sub, email):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"PENDING#{email}"))
+    for it in items:
+        add_ticket_credit(sub, it["screeningId"], it["orderId"], it["line"], it.get("n", 1), it.get("product", ""))
+        table().delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+    return len(items)
+
+
+def pending_count():
+    n, start = 0, None
+    while True:
+        kw = {"FilterExpression": Attr("PK").begins_with("PENDING#"), "Select": "COUNT"}
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = table().scan(**kw)
+        n += r.get("Count", 0)
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            return n
+
+
+def product_map():
+    return {it["SK"]: it.get("screeningId", "") for it in _query_all(KeyConditionExpression=Key("PK").eq("PRODUCTMAP"))}
+
+
+def set_product_map(key, sid, by):
+    if sid:
+        table().put_item(Item={"PK": "PRODUCTMAP", "SK": key, "screeningId": sid, "by": by, "at": now_iso()})
+    else:
+        table().delete_item(Key={"PK": "PRODUCTMAP", "SK": key})
+
+
+# ---------------- admins + config ----------------
+
 def is_extra_admin(email):
-    r = table().get_item(Key={"PK": f"ADMIN#{email}", "SK": "META"})
-    return "Item" in r
+    return "Item" in table().get_item(Key={"PK": "ADMINS", "SK": email})
 
 
+def list_admins():
+    return [it["SK"] for it in _query_all(KeyConditionExpression=Key("PK").eq("ADMINS"))]
+
+
+def add_admin(email, by):
+    table().put_item(Item={"PK": "ADMINS", "SK": email, "by": by, "at": now_iso()})
+
+
+def remove_admin(email):
+    table().delete_item(Key={"PK": "ADMINS", "SK": email})
+
+
+def get_tiers():
+    it = table().get_item(Key={"PK": "CONFIG", "SK": "BADGES"}).get("Item")
+    if not it:
+        return DEFAULT_TIERS
+    return [{"min": int(t["min"]), "en": t["en"], "uk": t.get("uk", "")} for t in it["tiers"]]
+
+
+def put_tiers(tiers, by):
+    table().put_item(Item={"PK": "CONFIG", "SK": "BADGES", "tiers": tiers, "by": by, "at": now_iso()})

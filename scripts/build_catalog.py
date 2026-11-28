@@ -56,7 +56,7 @@ def build(rows, films):
     for r in sorted(rows, key=lambda r: r["date"]):
         slug = r["letterboxd_slug"]
         screenings.append({
-            "date": r["date"], "slug": slug, "title": r["title"],
+            "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": r["title"],
             "series": r.get("series") or "KCS", "note": r.get("note", ""),
             "reserveUrl": r.get("reserve_url") or DEFAULT_RESERVE,
         })

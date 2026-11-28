@@ -52,6 +52,48 @@
       "in.notReady": "Email sign-in is being set up and will be available shortly.",
       "in.badEmail": "Enter a valid email address.",
       "in.error": "Something went wrong. Please try again.",
+      "nav.home": "Home",
+      "home.promptTitle": "Sign in to see your history",
+      "home.promptText": "Members see the screenings they've attended, their badge and progress to the next tier.",
+      "home.filter": "Search and filter →",
+      "hub.title": "My KCS", "hub.hi": "Hi, {name}", "hub.welcome": "Welcome to KCS",
+      "hub.addName": "Add your name to your profile →",
+      "hub.badge": "Your badge", "hub.noBadge": "No badge yet",
+      "hub.credits": "{n} screenings attended", "hub.credits1": "1 screening attended",
+      "hub.toNext": "{n} more to {tier}", "hub.toNext1": "1 more to {tier}", "hub.topTier": "Top tier reached. Thank you!",
+      "hub.next": "Next screening", "hub.allUpcoming": "All upcoming screenings ({n}) →",
+      "hub.mine": "My screenings", "hub.noneYet": "No screenings yet",
+      "hub.noneHint": "Ticket purchases are added by the organisers. Been to one already? Open the film and press “I was there”.",
+      "hub.recent": "Recently screened", "hub.allFilms": "All films in the archive →",
+      "hub.ticket": "ticket", "hub.honor": "I was there",
+      "film.iWasThere": "I was there", "film.wasThere": "✓ I was there", "film.ticketed": "✓ Ticket",
+      "film.signInToMark": "Sign in to mark the screenings you attended.",
+      "film.claimErr": "Couldn't save. Please try again.",
+      "adm.tab.orders": "Ticket import", "adm.tab.members": "Members", "adm.tab.badges": "Badges", "adm.tab.admins": "Admins",
+      "ord.how": "Upload the orders export from Squarespace (Commerce → Orders → Download CSV). Re-uploading the same file is safe: each order line is credited once.",
+      "ord.file": "Orders CSV", "ord.tooBig": "That file is over 5 MB.",
+      "ord.counts": "{lines} line items: {new} new, {already} already imported, {refunded} refunded, {no_email} without an email.",
+      "ord.products": "Products", "ord.mapHelp": "Choose the screening each product is a ticket for. You only need to do this once per product.",
+      "ord.product": "Product", "ord.lines": "Lines / tickets", "ord.new": "New", "ord.screening": "Screening",
+      "ord.unmapped": "— choose a screening —", "ord.ignore": "Not a ticket (ignore)",
+      "ord.saveMap": "Save mapping", "ord.import": "Save mapping and import", "ord.saved": "Mapping saved.",
+      "ord.result": "Imported {tickets} ticket(s): {credited} order line(s) credited to {members} member(s), {held} held until those emails sign up. Skipped: {duplicates} already imported, {unmapped} not mapped, {ignored} ignored, {refunded} refunded.",
+      "ord.unmappedList": "Not imported because the product isn't mapped yet:",
+      "mem.summary": "{n} members. {p} ticket credit(s) waiting for their email to sign up.",
+      "mem.search": "Search name, email or Telegram", "mem.name": "Name", "mem.email": "Email", "mem.telegram": "Telegram",
+      "mem.credits": "Credits", "mem.badge": "Badge", "mem.joined": "Joined",
+      "mem.history": "Credit history", "mem.date": "Screening", "mem.source": "Source", "mem.details": "Details",
+      "mem.delete": "Delete", "mem.confirmDelete": "Delete this credit?",
+      "mem.adjust": "Adjust credits", "mem.n": "Credits (+/-)", "mem.note": "Reason", "mem.add": "Add adjustment",
+      "mem.none": "No credits yet.",
+      "src.ticket": "Ticket", "src.honor": "I was there", "src.qr": "QR check-in", "src.manual": "Manual",
+      "bdg.help": "A member's badge is the highest tier whose minimum they've reached. One credit per ticket or “I was there”.",
+      "bdg.min": "From (credits)", "bdg.en": "Name (EN)", "bdg.uk": "Name (УК)", "bdg.add": "Add tier", "bdg.remove": "Remove",
+      "bdg.save": "Save tiers", "bdg.saved": "Tiers saved.", "bdg.bad": "Each tier needs a unique minimum of 1 or more and an English name.",
+      "adm2.help": "Admins can import tickets, edit badges and adjust credits.",
+      "adm2.bootstrap": "{n} built-in admin(s) from the site configuration (can't be removed here).",
+      "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
+      "adm.saveErr": "Couldn't save: {e}",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -102,6 +144,48 @@
       "in.notReady": "Вхід через email налаштовується і незабаром запрацює.",
       "in.badEmail": "Введіть дійсну адресу email.",
       "in.error": "Щось пішло не так. Спробуйте ще раз.",
+      "nav.home": "Головна",
+      "home.promptTitle": "Увійдіть, щоб побачити свою історію",
+      "home.promptText": "Учасники бачать відвідані покази, свій значок і прогрес до наступного рівня.",
+      "home.filter": "Пошук і фільтри →",
+      "hub.title": "Мій KCS", "hub.hi": "Привіт, {name}", "hub.welcome": "Вітаємо в KCS",
+      "hub.addName": "Додайте своє ім’я в профілі →",
+      "hub.badge": "Ваш значок", "hub.noBadge": "Значка ще немає",
+      "hub.credits": "Відвіданих показів: {n}", "hub.credits1": "Відвіданих показів: 1",
+      "hub.toNext": "Ще {n} до рівня «{tier}»", "hub.toNext1": "Ще 1 до рівня «{tier}»", "hub.topTier": "Найвищий рівень. Дякуємо!",
+      "hub.next": "Наступний показ", "hub.allUpcoming": "Усі найближчі покази ({n}) →",
+      "hub.mine": "Мої покази", "hub.noneYet": "Показів поки немає",
+      "hub.noneHint": "Куплені квитки додають організатори. Уже були на показі? Відкрийте фільм і натисніть «Я там був(-ла)».",
+      "hub.recent": "Нещодавно показані", "hub.allFilms": "Усі фільми в архіві →",
+      "hub.ticket": "квиток", "hub.honor": "я там був(-ла)",
+      "film.iWasThere": "Я там був(-ла)", "film.wasThere": "✓ Я там був(-ла)", "film.ticketed": "✓ Квиток",
+      "film.signInToMark": "Увійдіть, щоб позначити покази, які ви відвідали.",
+      "film.claimErr": "Не вдалося зберегти. Спробуйте ще раз.",
+      "adm.tab.orders": "Імпорт квитків", "adm.tab.members": "Учасники", "adm.tab.badges": "Значки", "adm.tab.admins": "Адміністратори",
+      "ord.how": "Завантажте експорт замовлень зі Squarespace (Commerce → Orders → Download CSV). Повторне завантаження того самого файлу безпечне: кожен рядок замовлення зараховується один раз.",
+      "ord.file": "CSV замовлень", "ord.tooBig": "Файл більший за 5 МБ.",
+      "ord.counts": "Рядків: {lines}. Нових: {new}, уже імпортовано: {already}, повернено: {refunded}, без email: {no_email}.",
+      "ord.products": "Товари", "ord.mapHelp": "Оберіть показ, квитком на який є кожен товар. Це потрібно зробити один раз для кожного товару.",
+      "ord.product": "Товар", "ord.lines": "Рядки / квитки", "ord.new": "Нові", "ord.screening": "Показ",
+      "ord.unmapped": "— оберіть показ —", "ord.ignore": "Не квиток (ігнорувати)",
+      "ord.saveMap": "Зберегти відповідність", "ord.import": "Зберегти й імпортувати", "ord.saved": "Відповідність збережено.",
+      "ord.result": "Імпортовано квитків: {tickets}. Рядків зараховано: {credited} (учасників: {members}); відкладено до реєстрації email: {held}. Пропущено: уже імпортовано {duplicates}, без відповідності {unmapped}, ігноровано {ignored}, повернено {refunded}.",
+      "ord.unmappedList": "Не імпортовано, бо товар ще не зіставлено з показом:",
+      "mem.summary": "Учасників: {n}. Зарахувань, що чекають реєстрації email: {p}.",
+      "mem.search": "Пошук за ім’ям, email або Telegram", "mem.name": "Ім’я", "mem.email": "Email", "mem.telegram": "Telegram",
+      "mem.credits": "Зарахування", "mem.badge": "Значок", "mem.joined": "З нами з",
+      "mem.history": "Історія зарахувань", "mem.date": "Показ", "mem.source": "Джерело", "mem.details": "Деталі",
+      "mem.delete": "Видалити", "mem.confirmDelete": "Видалити це зарахування?",
+      "mem.adjust": "Коригування", "mem.n": "Зарахування (+/-)", "mem.note": "Причина", "mem.add": "Додати коригування",
+      "mem.none": "Зарахувань ще немає.",
+      "src.ticket": "Квиток", "src.honor": "Я там був(-ла)", "src.qr": "QR-реєстрація", "src.manual": "Вручну",
+      "bdg.help": "Значок учасника — найвищий рівень, мінімум якого досягнуто. Одне зарахування за квиток або «Я там був(-ла)».",
+      "bdg.min": "Від (зарахувань)", "bdg.en": "Назва (EN)", "bdg.uk": "Назва (УК)", "bdg.add": "Додати рівень", "bdg.remove": "Прибрати",
+      "bdg.save": "Зберегти рівні", "bdg.saved": "Рівні збережено.", "bdg.bad": "Кожен рівень потребує унікального мінімуму від 1 і англійської назви.",
+      "adm2.help": "Адміністратори можуть імпортувати квитки, редагувати значки та коригувати зарахування.",
+      "adm2.bootstrap": "Вбудованих адміністраторів із конфігурації сайту: {n} (тут їх не можна прибрати).",
+      "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
+      "adm.saveErr": "Не вдалося зберегти: {e}",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -285,14 +369,18 @@
     return data;
   }
 
-  let ME = null;
+  let ME = null, MYC = null, TIERS = [];
   async function loadMe() {
-    ME = null;
-    if (!auth.session()) return null;
-    try { ME = (await api("GET", "/me")).member; } catch (e) { if (e.status === 401) await auth.signOut(); }
+    ME = null; MYC = null;
+    if (auth.session()) {
+      try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; }
+      catch (e) { if (e.status === 401) await auth.signOut(); }
+    }
     document.getElementById("nav-admin").hidden = !(ME && ME.isAdmin);
     return ME;
   }
+  const tierName = (tr) => (tr ? ((lang === "uk" && tr.uk) || tr.en) : "");
+  const attendedMap = () => { const m = {}; ((MYC && MYC.attended) || []).forEach((a) => { m[a.screeningId] = a; }); return m; };
 
   // ---------------- shared view bits ----------------
   const view = document.getElementById("view");
@@ -324,30 +412,110 @@
     }).join("")}</div>`;
   }
 
+  function badgeBox(cr) {
+    const total = cr ? cr.total : 0;
+    const cur = cr && cr.tier, nx = cr && cr.next;
+    const lo = cur ? cur.min : 0;
+    const pct = nx ? Math.max(0, Math.min(100, Math.round(((total - lo) / (nx.min - lo)) * 100))) : 100;
+    return `<div class="badge-box">
+      <div class="badge-medal" aria-hidden="true">${esc(String(total))}</div>
+      <div class="badge-info">
+        <p class="eyebrow">${esc(t("hub.badge"))}</p>
+        <p class="badge-name">${esc(cur ? tierName(cur) : t("hub.noBadge"))}</p>
+        <p class="hint">${esc(total === 1 ? t("hub.credits1") : t("hub.credits", { n: total }))}</p>
+        ${nx ? `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+        <p class="hint">${esc(t(nx.min - total === 1 ? "hub.toNext1" : "hub.toNext", { n: nx.min - total, tier: tierName(nx) }))}</p>` : `<p class="hint">${esc(t("hub.topTier"))}</p>`}
+      </div>
+    </div>`;
+  }
+
+  function myTiles(c, cr) {
+    const list = (cr && cr.attended) || [];
+    if (!list.length) return `<div class="empty"><strong>${esc(t("hub.noneYet"))}</strong>${esc(t("hub.noneHint"))}</div>`;
+    return `<div class="film-grid">${list.map((a) => {
+      const f = c.films[a.slug] || { slug: a.slug, title: a.title };
+      return card(c, f, fmtShort(a.date), a.sources.includes("ticket") ? t("hub.ticket") : t("hub.honor"));
+    }).join("")}</div>`;
+  }
+
+  function calList(c, items) {
+    return `<div class="cal-list">${items.map((s) => {
+      const f = c.films[s.slug] || { slug: s.slug, title: s.title };
+      return `<article class="cal-item">
+        <a href="/film/${encodeURIComponent(s.slug)}" data-link class="cal-poster">${poster(f)}</a>
+        <div class="cal-body">
+          <p class="cal-date">${esc(fmtLong(s.date))}</p>
+          <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
+          <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
+          ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
+          <div class="cal-actions">
+            <a class="btn" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>
+            <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
+          </div>
+        </div>
+      </article>`;
+    }).join("")}</div>`;
+  }
+
+  function claimCtl(s) {
+    if (!ME) return "";
+    const a = attendedMap()[s.id];
+    if (a && a.sources.includes("ticket")) return ` <span class="badge badge-ok">${esc(t("film.ticketed"))}</span>`;
+    const on = !!(a && a.sources.includes("honor"));
+    return ` <button type="button" class="btn btn-small claim${on ? " on" : " btn-ghost"}" data-sid="${esc(s.id)}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${esc(t(on ? "film.wasThere" : "film.iWasThere"))}</button>`;
+  }
+
+  const recentSlugs = (c, today) => {
+    const out = [];
+    c.screenings.filter((s) => s.date < today).slice().reverse().forEach((s) => { if (!out.includes(s.slug)) out.push(s.slug); });
+    return out;
+  };
+
   // ---------------- views ----------------
   const VIEWS = {
+    async home() {
+      const c = await catalog();
+      const today = todayKyiv();
+      const up = c.screenings.filter((s) => s.date >= today);
+      const recent = recentSlugs(c, today);
+      if (ME) {
+        setTitle(t("hub.title"));
+        const first = (ME.name || "").trim().split(/\s+/)[0];
+        view.innerHTML = `<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1>
+          ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
+          <div class="hub-top">
+            <section>${badgeBox(MYC)}</section>
+            <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
+              ${up.length ? calList(c, up.slice(0, 1)) : empty("cal.empty", "cal.emptyHint")}
+              ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
+            </section>
+          </div>
+          <h2>${esc(t("hub.mine"))}</h2>
+          ${myTiles(c, MYC)}
+          <h2>${esc(t("hub.recent"))}</h2>
+          <div class="strip">${recent.slice(0, 12).map((s) => card(c, c.films[s], fmtShort(lastDate(c, s, today)))).join("")}</div>
+          <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a></p>`;
+        return;
+      }
+      setTitle("");
+      view.innerHTML = `<div class="signin-prompt">
+          <div><strong>${esc(t("home.promptTitle"))}</strong><p class="hint">${esc(t("home.promptText"))}</p></div>
+          <a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a>
+        </div>
+        ${header("cal.title", "cal.lead")}
+        ${up.length ? calList(c, up) : empty("cal.empty", "cal.emptyHint")}
+        <h2 class="section-h">${esc(t("arc.title"))}</h2>
+        <p class="lead">${esc(t("arc.lead"))} <a class="back" href="/archive" data-link>${esc(t("home.filter"))}</a></p>
+        ${grid(c, recent, today)}`;
+    },
+
     async calendar() {
       setTitle(t("nav.calendar"));
       const c = await catalog();
       const today = todayKyiv();
       const up = c.screenings.filter((s) => s.date >= today);
       if (!up.length) { view.innerHTML = header("cal.title", "cal.lead") + empty("cal.empty", "cal.emptyHint"); return; }
-      view.innerHTML = header("cal.title", "cal.lead") + `<div class="cal-list">${up.map((s) => {
-        const f = c.films[s.slug] || { slug: s.slug, title: s.title };
-        return `<article class="cal-item">
-          <a href="/film/${encodeURIComponent(s.slug)}" data-link class="cal-poster">${poster(f)}</a>
-          <div class="cal-body">
-            <p class="cal-date">${esc(fmtLong(s.date))}</p>
-            <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
-            <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
-            ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
-            <div class="cal-actions">
-              <a class="btn" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>
-              <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
-            </div>
-          </div>
-        </article>`;
-      }).join("")}</div>`;
+      view.innerHTML = header("cal.title", "cal.lead") + calList(c, up);
     },
 
     async archive() {
@@ -439,9 +607,11 @@
               ${f.decade ? `<dt>${esc(t("film.decade"))}</dt><dd>${tagLink("decade", { s: f.decade, n: f.decade })}</dd>` : ""}
             </dl>
             <h2>${esc(t("film.screened"))}</h2>
-            <ul class="shows">${shows.map((s) => `<li>
+            ${!ME && shows.some((s) => s.date < today) ? `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>` : ""}
+            <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}</span>
               ${s.note && s.note !== "Upcoming" ? `<span class="hint"> — ${esc(s.note)}</span>` : ""}
+              ${s.date < today ? claimCtl(s) : ""}
               ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> <a class="btn btn-small" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>` : ""}
             </li>`).join("")}</ul>
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
@@ -478,7 +648,7 @@
         ${block("tags.directors", "director", 25)}${block("tags.actors", "actor", 25)}${block("tags.countries", "country", 25)}</div>`;
     },
 
-    profile() {
+    async profile() {
       setTitle(t("nav.profile"));
       if (!auth.session() || !ME) {
         view.innerHTML = header("prof.title", "prof.lead") + `<div class="card"><p>${esc(t("prof.signedOut"))}</p><a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a></div>`;
@@ -495,8 +665,10 @@
             <div><button class="btn" type="submit">${esc(t("prof.save"))}</button></div>
           </form>
         </div>
+        <h2>${esc(t("hub.badge"))}</h2>
+        ${badgeBox(MYC)}
         <h2>${esc(t("prof.attended"))}</h2>
-        ${empty("prof.attended", "prof.attendedSoon")}`;
+        ${myTiles(await catalog(), MYC)}`;
       const f = document.getElementById("pf");
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -511,10 +683,15 @@
       });
     },
 
-    admin() {
+    async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      view.innerHTML = header("adm.title", "adm.lead") + empty("adm.title", "adm.soon");
+      const tabs = ["orders", "members", "badges", "admins"];
+      let tab = new URLSearchParams(location.search).get("tab");
+      if (!tabs.includes(tab)) tab = "orders";
+      view.innerHTML = header("adm.title", "adm.lead") +
+        `<nav class="tabs">${tabs.map((x) => `<a href="/admin?tab=${x}" data-link class="${x === tab ? "on" : ""}">${esc(t("adm.tab." + x))}</a>`).join("")}</nav><div id="adm"></div>`;
+      await ADMIN[tab](document.getElementById("adm"));
     },
 
     signin() {
@@ -581,17 +758,202 @@
     }
   }
 
+  // ---------------- admin tabs ----------------
+  const errMsg = (e) => `<div class="msg err">${esc(t("adm.saveErr", { e: e.code || e.message }))}</div>`;
+  const okMsg = (k, v) => `<div class="msg ok">${esc(t(k, v))}</div>`;
+  const srcLabel = (s) => t("src." + s);
+
+  const ADMIN = {
+    async orders(box) {
+      const c = await catalog();
+      const opts = c.screenings.slice().reverse().map((s) => `<option value="${esc(s.id)}">${esc(s.date + " · " + s.title)}</option>`).join("");
+      box.innerHTML = `<div class="card stack-card">
+          <p>${esc(t("ord.how"))}</p>
+          <label>${esc(t("ord.file"))}<input type="file" id="of" accept=".csv,text/csv"></label>
+          <div id="om" aria-live="polite"></div>
+        </div>
+        <div id="op"></div>`;
+      let csv = "";
+      const msg = (h) => { document.getElementById("om").innerHTML = h; };
+
+      async function saveMap() {
+        const items = [...document.querySelectorAll("#op select")].filter((x) => x.value !== x.dataset.orig)
+          .map((x) => ({ key: x.dataset.key, screeningId: x.value }));
+        if (items.length) await api("PUT", "/admin/product-map", { items: items });
+        document.querySelectorAll("#op select").forEach((x) => { x.dataset.orig = x.value; });
+      }
+      async function preview() {
+        const r = await api("POST", "/admin/orders/preview", { csv: csv });
+        document.getElementById("op").innerHTML = `
+          <p class="hint">${esc(t("ord.counts", r.counts))}</p>
+          ${r.problems.length ? `<div class="msg err">${r.problems.map(esc).join("<br>")}</div>` : ""}
+          ${r.products.length ? `<h2>${esc(t("ord.products"))}</h2><p class="hint">${esc(t("ord.mapHelp"))}</p>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("ord.product"))}</th><th>${esc(t("ord.lines"))}</th><th>${esc(t("ord.new"))}</th><th>${esc(t("ord.screening"))}</th></tr></thead>
+          <tbody>${r.products.map((p) => `<tr><td>${esc(p.label)}</td><td>${p.lines} / ${p.tickets}</td><td>${p.new}</td>
+            <td><select data-key="${esc(p.key)}" data-orig="${esc(p.screeningId)}" aria-label="${esc(t("ord.screening"))}">
+              <option value="">${esc(t("ord.unmapped"))}</option><option value="-">${esc(t("ord.ignore"))}</option>${opts}</select></td></tr>`).join("")}</tbody></table></div>
+          <div class="row-actions"><button class="btn btn-ghost" type="button" id="osave">${esc(t("ord.saveMap"))}</button>
+            <button class="btn" type="button" id="oimp">${esc(t("ord.import"))}</button></div>` : ""}`;
+        document.querySelectorAll("#op select").forEach((x) => { x.value = x.dataset.orig; });
+        const save = document.getElementById("osave"), imp = document.getElementById("oimp");
+        if (save) save.onclick = async () => { try { await saveMap(); msg(okMsg("ord.saved")); } catch (e) { msg(errMsg(e)); } };
+        if (imp) imp.onclick = async () => {
+          imp.disabled = true;
+          try {
+            await saveMap();
+            const r2 = await api("POST", "/admin/orders/import", { csv: csv });
+            msg(okMsg("ord.result", r2.result) + (r2.unmapped.length ? `<div class="msg err">${esc(t("ord.unmappedList"))}<br>${r2.unmapped.map((u) => esc(u.label + " (" + u.lines + ")")).join("<br>")}</div>` : ""));
+            await preview();
+          } catch (e) { msg(errMsg(e)); imp.disabled = false; }
+        };
+      }
+      document.getElementById("of").addEventListener("change", async (ev) => {
+        const file = ev.target.files[0];
+        msg("");
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { msg(`<div class="msg err">${esc(t("ord.tooBig"))}</div>`); return; }
+        csv = await file.text();
+        try { await preview(); } catch (e) { msg(errMsg(e)); }
+      });
+    },
+
+    async members(box) {
+      const ov = await api("GET", "/admin/overview");
+      box.innerHTML = `<p class="hint">${esc(t("mem.summary", { n: ov.members.length, p: ov.pending }))}</p>
+        <label class="filter filter-search">${esc(t("mem.search"))}<input type="search" id="ms" autocomplete="off"></label>
+        <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
+          <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
+        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-q="${esc((m.name + " " + m.email + " " + m.telegram).toLowerCase())}">
+          <td>${esc(m.name || "—")}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
+        <div id="md"></div>`;
+      document.getElementById("ms").addEventListener("input", (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = q && !tr.dataset.q.includes(q); });
+      });
+      const open = (tr) => detail(tr.dataset.sub);
+      box.querySelectorAll("tbody tr").forEach((tr) => {
+        tr.addEventListener("click", () => open(tr));
+        tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(tr); });
+      });
+      async function detail(sub) {
+        const md = document.getElementById("md");
+        const r = await api("GET", "/admin/member?sub=" + encodeURIComponent(sub));
+        const m = r.member;
+        md.innerHTML = `<div class="card member-detail">
+          <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2>
+          <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
+          ${badgeBox(r.summary)}
+          <h3>${esc(t("mem.history"))}</h3>
+          ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
+            <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
+              <td>${esc([x.note, x.orderId ? "#" + x.orderId : "", x.by].filter(Boolean).join(" · "))}</td>
+              <td><button type="button" class="btn btn-small btn-ghost" data-sk="${esc(x.sk)}">${esc(t("mem.delete"))}</button></td></tr>`).join("")}</tbody></table></div>`
+            : `<p class="hint">${esc(t("mem.none"))}</p>`}
+          <h3>${esc(t("mem.adjust"))}</h3>
+          <form class="inline-form" id="mf">
+            <label>${esc(t("mem.n"))}<input type="number" name="n" min="-100" max="100" step="1" required></label>
+            <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
+            <button class="btn" type="submit">${esc(t("mem.add"))}</button>
+          </form>
+          <div id="mm" aria-live="polite"></div>
+        </div>`;
+        md.querySelectorAll("button[data-sk]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("mem.confirmDelete"))) return;
+          try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(sub); }
+          catch (e) { document.getElementById("mm").innerHTML = errMsg(e); }
+        }));
+        document.getElementById("mf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.target;
+          try { await api("POST", "/admin/credits", { sub: sub, n: Number(f.n.value), note: f.note.value }); await detail(sub); }
+          catch (err) { document.getElementById("mm").innerHTML = errMsg(err); }
+        });
+        md.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+
+    async badges(box) {
+      const ov = await api("GET", "/admin/overview");
+      let tiers = ov.tiers.map((x) => Object.assign({}, x));
+      function draw(note) {
+        box.innerHTML = `<p class="hint">${esc(t("bdg.help"))}</p>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("bdg.min"))}</th><th>${esc(t("bdg.en"))}</th><th>${esc(t("bdg.uk"))}</th><th></th></tr></thead>
+          <tbody>${tiers.map((x, i) => `<tr>
+            <td><input type="number" min="1" step="1" data-i="${i}" data-f="min" value="${esc(x.min)}" aria-label="${esc(t("bdg.min"))}"></td>
+            <td><input maxlength="40" data-i="${i}" data-f="en" value="${esc(x.en)}" aria-label="${esc(t("bdg.en"))}"></td>
+            <td><input maxlength="40" data-i="${i}" data-f="uk" value="${esc(x.uk || "")}" aria-label="${esc(t("bdg.uk"))}"></td>
+            <td><button type="button" class="btn btn-small btn-ghost" data-rm="${i}">${esc(t("bdg.remove"))}</button></td></tr>`).join("")}</tbody></table></div>
+          <div class="row-actions"><button type="button" class="btn btn-ghost" id="badd">${esc(t("bdg.add"))}</button>
+            <button type="button" class="btn" id="bsave">${esc(t("bdg.save"))}</button></div>
+          <div id="bm" aria-live="polite">${note || ""}</div>`;
+        box.querySelectorAll("input[data-i]").forEach((inp) => inp.addEventListener("input", () => {
+          tiers[inp.dataset.i][inp.dataset.f] = inp.dataset.f === "min" ? Number(inp.value) : inp.value;
+        }));
+        box.querySelectorAll("button[data-rm]").forEach((b) => b.addEventListener("click", () => { tiers.splice(Number(b.dataset.rm), 1); draw(); }));
+        document.getElementById("badd").onclick = () => { tiers.push({ min: (tiers.length ? Math.max(...tiers.map((x) => x.min || 0)) : 0) + 10, en: "", uk: "" }); draw(); };
+        document.getElementById("bsave").onclick = async () => {
+          try {
+            const r = await api("PUT", "/admin/badges", { tiers: tiers });
+            tiers = r.tiers; TIERS = r.tiers; await loadMe(); draw(okMsg("bdg.saved"));
+          } catch (e) { document.getElementById("bm").innerHTML = `<div class="msg err">${esc(t("bdg.bad"))}</div>`; }
+        };
+      }
+      draw();
+    },
+
+    async admins(box) {
+      const ov = await api("GET", "/admin/overview");
+      let extra = ov.admins.extra;
+      function draw(note) {
+        box.innerHTML = `<p class="hint">${esc(t("adm2.help"))}</p>
+          <p class="hint">${esc(t("adm2.bootstrap", { n: ov.admins.bootstrapCount }))}</p>
+          <ul class="admin-list">${extra.map((e) => `<li><span>${esc(e)}</span>
+            <button type="button" class="btn btn-small btn-ghost" data-rm="${esc(e)}">${esc(t("adm2.remove"))}</button></li>`).join("")}</ul>
+          <form class="inline-form" id="af2">
+            <label class="grow">${esc(t("adm2.email"))}<input type="email" name="email" required autocomplete="off"></label>
+            <button class="btn" type="submit">${esc(t("adm2.add"))}</button>
+          </form>
+          <div id="am" aria-live="polite">${note || ""}</div>`;
+        box.querySelectorAll("button[data-rm]").forEach((b) => b.addEventListener("click", async () => {
+          try { extra = (await api("POST", "/admin/admins", { email: b.dataset.rm, action: "remove" })).extra; draw(); }
+          catch (e) { draw(e.code === "cannot_remove_self" ? `<div class="msg err">${esc(t("adm2.cantSelf"))}</div>` : errMsg(e)); }
+        }));
+        document.getElementById("af2").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try { extra = (await api("POST", "/admin/admins", { email: e.target.email.value, action: "add" })).extra; draw(); }
+          catch (err) { draw(errMsg(err)); }
+        });
+      }
+      draw();
+    },
+  };
+
+  // "I was there" toggle on film pages
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.claim");
+    if (!b || !ME) return;
+    b.disabled = true;
+    try {
+      const r = await api("POST", "/me/claims", { screeningId: b.dataset.sid, attended: b.dataset.on !== "1" });
+      MYC = r.credits;
+      render();
+    } catch (err) {
+      b.disabled = false;
+      b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("film.claimErr"))}</span>`);
+    }
+  });
+
   // ---------------- router ----------------
   function route() {
     // Old hash links (#/archive) keep working.
     if (location.hash.startsWith("#/")) history.replaceState(null, "", location.hash.slice(1));
     const parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/").map(decodeURIComponent);
     const [a, b, c] = parts;
-    if (!a) return ["calendar"];
+    if (!a) return ["home"];
     if (a === "film" && b) return ["film", b];
     if (a === "tag" && b && c) return ["tag", b, c];
-    if (["archive", "tags", "profile", "admin", "signin", "signout"].includes(a)) return [a];
-    return ["calendar"];
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout"].includes(a)) return [a];
+    return ["home"];
   }
   const NAV_FOR = { film: "archive", tag: "archive", tags: "archive" };
   async function render() {

@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 web/config.json
 web/catalog.json
+backend/catalog.json
