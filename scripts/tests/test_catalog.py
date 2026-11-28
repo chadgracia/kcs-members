@@ -1,0 +1,103 @@
+import json
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import build_catalog as bc  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+class CatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
+
+    def test_csv_shape(self):
+        self.assertEqual(len(self.rows), 64)
+        self.assertEqual(self.rows[0]["date"], "2024-08-28")
+        self.assertEqual(self.rows[-1]["date"], "2026-12-23")
+
+    def test_slugify(self):
+        self.assertEqual(bc.slugify("Akira Kurosawa"), "akira-kurosawa")
+        self.assertEqual(bc.slugify("Miloš Forman"), "milos-forman")
+        self.assertEqual(bc.slugify("Jūzō Itami"), "juzo-itami")
+        self.assertEqual(bc.slugify("Wong Kar-Wai"), "wong-kar-wai")
+
+    def test_csv_fallback(self):
+        c = bc.build(self.rows, {})
+        self.assertEqual(len(c["screenings"]), 64)
+        self.assertEqual(len(c["films"]), 61)
+        pt = c["films"]["paris-texas"]
+        self.assertEqual(pt["rating"], 4.36)
+        self.assertEqual(pt["decade"], "1980s")
+        self.assertEqual(pt["crew"]["director"], [{"n": "Wim Wenders", "s": "wim-wenders"}])
+        kuro = [f for f in c["films"].values() if any(d["s"] == "akira-kurosawa" for d in f["crew"]["director"])]
+        self.assertEqual(len(kuro), 4)
+        cj = c["films"]["the-court-jester"]["crew"]["director"]
+        self.assertEqual([d["s"] for d in cj], ["norman-panama", "melvin-frank"])
+        self.assertNotIn("rating", c["films"]["sex-lies-and-videotape"])
+        self.assertEqual(c["screenings"][-1]["reserveUrl"], bc.DEFAULT_RESERVE)
+
+    def test_enriched_wins_and_keeps_csv_director(self):
+        films = {"paris-texas": {"rating": 4.4, "ratingCount": 1000, "year": 1984,
+                                 "posterUrl": "https://x/p.jpg", "crew": {"writer": [{"n": "Sam Shepard", "s": "sam-shepard"}]},
+                                 "source": "letterboxd"}}
+        f = bc.build(self.rows, films)["films"]["paris-texas"]
+        self.assertEqual(f["rating"], 4.4)
+        self.assertEqual(f["source"], "letterboxd")
+        self.assertEqual(f["crew"]["director"][0]["s"], "wim-wenders")
+        self.assertEqual(f["crew"]["writer"][0]["s"], "sam-shepard")
+        self.assertNotIn("posterUrl", f)
+
+    def test_screened_twice(self):
+        c = bc.build(self.rows, {})
+        dates = [s["date"] for s in c["screenings"] if s["slug"] == "casablanca"]
+        self.assertEqual(dates, ["2025-01-22", "2025-11-01"])
+        lotr = [s for s in c["screenings"] if s["date"] == "2025-11-29"]
+        self.assertEqual(len(lotr), 3)
+
+    def test_bigger_poster(self):
+        u = "https://a.ltrbxd.com/resized/film-poster/5/1/paris-texas-0-230-0-345-crop.jpg?v=1"
+        self.assertIn("-0-500-0-750-crop", bc.bigger(u))
+
+
+class ParserTests(unittest.TestCase):
+    def test_parse_fixture(self):
+        try:
+            import bs4  # noqa: F401
+        except ImportError:
+            self.skipTest("beautifulsoup4 not installed")
+        import enrich_letterboxd as el
+        html = """<html><head>
+<meta property="og:title" content="Paris, Texas (1984)">
+<meta property="og:description" content="A drifter walks out of the desert.">
+<script type="application/ld+json">
+/* <![CDATA[ */
+{"image":"https://a.ltrbxd.com/p-0-230-0-345-crop.jpg","aggregateRating":{"ratingValue":4.36,"ratingCount":250000}}
+/* ]]> */
+</script></head><body>
+<h4 class="tagline">A place for us.</h4>
+<p class="text-footer">145&nbsp;mins &nbsp; More at IMDb</p>
+<div id="tab-panel-cast"><a href="/actor/harry-dean-stanton/" title="Travis Henderson">Harry Dean Stanton</a>
+<a href="/actor/nastassja-kinski/" title="Jane Henderson">Nastassja Kinski</a></div>
+<div id="tab-panel-crew"><a href="/director/wim-wenders/">Wim Wenders</a><a href="/writer/sam-shepard/">Sam Shepard</a>
+<a href="/cinematography/robby-muller/">Robby Müller</a><a href="/composer/ry-cooder/">Ry Cooder</a><a href="/casting/x/">X</a></div>
+<div id="tab-panel-details"><a href="/studio/road-movies/">Road Movies</a><a href="/films/country/germany/">Germany</a>
+<a href="/films/language/english/">English</a></div>
+<div id="tab-panel-genres"><a href="/films/genre/drama/">Drama</a></div>
+</body></html>"""
+        f = el.parse(html, "paris-texas")
+        self.assertEqual((f["title"], f["year"]), ("Paris, Texas", 1984))
+        self.assertEqual((f["rating"], f["ratingCount"], f["runtime"]), (4.36, 250000, 145))
+        self.assertEqual(f["cast"][0], {"n": "Harry Dean Stanton", "s": "harry-dean-stanton", "c": "Travis Henderson"})
+        self.assertEqual(sorted(f["crew"]), ["cinematography", "composer", "director", "writer"])
+        self.assertEqual(f["countries"], [{"n": "Germany", "s": "germany"}])
+        self.assertEqual(f["genres"][0]["s"], "drama")
+        self.assertEqual(f["tagline"], "A place for us.")
+        self.assertTrue(f["posterUrl"].startswith("https://a.ltrbxd.com/"))
+        json.dumps(f)
+
+
+if __name__ == "__main__":
+    unittest.main()
