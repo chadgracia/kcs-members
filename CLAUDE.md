@@ -10,7 +10,7 @@ This project never handles payments.
   SES domain identity for kyivcinemasociety.org, Lambda `kcs-members-api` (Python 3.12) behind an HTTP API
   with a Cognito JWT authorizer (`GET /public/*` anonymous, everything else needs the id token).
 - `backend/` — `lambda_function.py` (router) + `kcs/` package. Tests: `python3 -m unittest discover -s backend/tests`.
-- `web/` — static SPA, no build step (hash routes). `config.json` is written by the deploy; never commit one.
+- `web/` — static SPA, no build step (path routes). `config.json` is written by the deploy; never commit one.
 - `config/admin_email_hashes.txt` — sha256 of lowercase bootstrap admin emails. Extra admins live in DynamoDB (`ADMIN#<email>`).
 
 ## Deploy
@@ -56,7 +56,22 @@ This project never handles payments.
   Unregistered emails -> `PENDING#<email>`, moved to the member on first `/me` (profile creation).
 - Badge = highest tier with min <= total credits (`CONFIG/BADGES`, defaults 1/5/10/25/50, EN + UK names).
 - Admin tabs: Ticket import, Members (detail, manual +/- credits, delete a credit), Badges, Admins.
-- Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB (`pip install "moto[dynamodb]" boto3`).
+- Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB + S3 (`pip install "moto[dynamodb,s3]" boto3`).
+
+## Stage 2c: credits, achievements, photos
+- Credits = ONE per member per screening (`store.credit_total`: distinct screening ids across ticket/honor/qr) + manual n.
+  Totals are computed on read, so older multi-ticket credits are already counted once. New ticket credits store n=1
+  and keep the quantity as `tickets`.
+- `data/screenings.csv` column `event` (e.g. `countryside`, `intermission`). 2025-04-12 and 2025-11-01 are PROVISIONAL
+  `countryside` until Chad confirms the Zubyria dates.
+- Achievements: rules in `config/achievements.json` (bundled into the Lambda as `achievements.json`); admin
+  "Achievements" tab renames / disables via `CONFIG/ACHIEVEMENTS` overrides. Computed in `backend/kcs/achievements.py`
+  from attended screenings + catalog (directors, countries, decades). Streak = consecutive past KCS screening dates.
+- Avatars: browser crops to a 512 px square (webp/jpeg); API checks magic bytes (jpg/png/webp) and <= 5 MB, stores at
+  `media/avatars/<random>.<ext>` in the site bucket (public via CloudFront; key not derived from the member id).
+  No upload = illustrated preset (`web/avatars/*.svg`, 8 original characters; default picked from a hash of sub).
+- Private photos: `s3://kcs-members-private-<acct>/members/<sub>/photo` (no CloudFront, public access blocked). Only
+  `GET /admin/member` returns it, as a data: URL. Never add it to /me, /admin/overview or any public response.
 
 ## SECURITY RULES — MANDATORY (read before any change)
 

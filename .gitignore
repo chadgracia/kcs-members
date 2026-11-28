@@ -3,3 +3,4 @@ __pycache__/
 web/config.json
 web/catalog.json
 backend/catalog.json
+backend/achievements.json

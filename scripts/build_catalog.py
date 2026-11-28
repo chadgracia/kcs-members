@@ -57,7 +57,7 @@ def build(rows, films):
         slug = r["letterboxd_slug"]
         screenings.append({
             "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": r["title"],
-            "series": r.get("series") or "KCS", "note": r.get("note", ""),
+            "series": r.get("series") or "KCS", "note": r.get("note", ""), "event": r.get("event", ""),
             "reserveUrl": r.get("reserve_url") or DEFAULT_RESERVE,
         })
         f = out.setdefault(slug, {"slug": slug})

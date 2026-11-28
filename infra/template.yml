@@ -43,6 +43,25 @@ Resources:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
 
+  # Admin-only member photos. Never behind CloudFront; read only by the API (admin routes).
+  PrivateBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub kcs-members-private-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+
   SiteOAC:
     Type: AWS::CloudFront::OriginAccessControl
     Properties:
@@ -242,6 +261,15 @@ Resources:
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub ${SiteBucket.Arn}/media/*
+              - Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub ${SiteBucket.Arn}/media/avatars/*
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub ${PrivateBucket.Arn}/members/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt PrivateBucket.Arn
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -260,6 +288,7 @@ Resources:
           MAIL_FROM: !Sub "Kyiv Cinema Society <no-reply@${MailDomain}>"
           ADMIN_EMAIL_HASHES: !Ref AdminEmailHashes
           MEDIA_BUCKET: !Ref SiteBucket
+          PRIVATE_BUCKET: !Ref PrivateBucket
       Code:
         ZipFile: |
           def lambda_handler(event, context):

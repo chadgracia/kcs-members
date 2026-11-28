@@ -9,10 +9,10 @@ import os
 import re
 import traceback
 
-from kcs import badges, orders, screenings, store
+from kcs import achievements, badges, orders, photos, screenings, store
 
 MAX_NAME = 80
-MAX_CSV = 5 * 1024 * 1024
+MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
 TELEGRAM_RE = re.compile(r"^@?[A-Za-z0-9_]{5,32}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -64,21 +64,19 @@ def public_view(profile, admin):
         "telegram": profile.get("telegram", ""),
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
+        "avatar": photos.avatar_view(profile),
     }
 
 
 def summarize(credit_items, tiers):
-    """Badge status + attended screenings (newest first) from a member's credit items."""
-    total, by_sid, manual = 0, {}, []
+    """Badge status + attended screenings (newest first). One credit per screening; manual items add n."""
+    total, by_sid, manual = store.credit_total(credit_items), {}, []
     for c in credit_items:
-        n = int(c.get("n", 1))
-        total += n
-        sid = c.get("screeningId") or ""
-        if c.get("source") == "manual" or not sid or sid.startswith("~"):
-            manual.append({"n": n, "note": c.get("note", ""), "at": c.get("at", "")})
+        if not store.is_screening_credit(c):
+            manual.append({"n": int(c.get("n", 1)), "note": c.get("note", ""), "at": c.get("at", "")})
             continue
-        e = by_sid.setdefault(sid, {"screeningId": sid, "sources": [], "n": 0})
-        e["n"] += n
+        sid = c["screeningId"]
+        e = by_sid.setdefault(sid, {"screeningId": sid, "sources": []})
         if c["source"] not in e["sources"]:
             e["sources"].append(c["source"])
     attended = []
@@ -90,6 +88,14 @@ def summarize(credit_items, tiers):
     out = badges.status(total, tiers)
     out.update({"attended": attended, "manual": manual})
     return out
+
+
+def member_payload(sub, items=None):
+    items = store.credits(sub) if items is None else items
+    tiers = store.get_tiers()
+    summary = summarize(items, tiers)
+    ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides())
+    return summary, ach, tiers
 
 
 def body_csv(ctx):
@@ -114,9 +120,9 @@ def h_health(event, ctx):
 def h_me_get(event, ctx):
     c = ctx["claims"]
     profile, created = store.ensure_profile(c["sub"], c["email"])
-    tiers = store.get_tiers()
+    summary, ach, tiers = member_payload(c["sub"])
     return resp(200, {"member": public_view(profile, ctx["admin"]), "created": created,
-                      "credits": summarize(store.credits(c["sub"]), tiers), "tiers": tiers})
+                      "credits": summary, "achievements": ach, "tiers": tiers})
 
 
 def h_me_put(event, ctx):
@@ -130,10 +136,35 @@ def h_me_put(event, ctx):
         if t and not TELEGRAM_RE.match(t):
             return resp(400, {"error": "bad_telegram"})
         fields["telegram"] = ("@" + t.lstrip("@")) if t else ""
+    if "avatarPreset" in body:
+        preset = body.get("avatarPreset")
+        if preset not in photos.PRESETS:
+            return resp(400, {"error": "bad_preset"})
+        fields["avatarPreset"] = preset
     if not fields:
         return resp(400, {"error": "nothing_to_update"})
-    store.ensure_profile(c["sub"], c["email"])
-    profile = store.update_profile(c["sub"], fields)
+    old, _ = store.ensure_profile(c["sub"], c["email"])
+    if "avatarPreset" in fields and old.get("avatarKey"):
+        profile = store.set_profile_fields(c["sub"], fields, ["avatarKey"])
+        photos.delete_avatar(old["avatarKey"])
+    else:
+        profile = store.update_profile(c["sub"], fields)
+    return resp(200, {"member": public_view(profile, ctx["admin"])})
+
+
+def h_me_avatar(event, ctx):
+    """POST /me/avatar {image: base64 (square, resized in the browser)} or {clear: true} -> default illustrated avatar."""
+    c = ctx["claims"]
+    old, _ = store.ensure_profile(c["sub"], c["email"])
+    if ctx["body"].get("clear"):
+        profile = store.set_profile_fields(c["sub"], {}, ["avatarKey", "avatarPreset"])
+    else:
+        try:
+            key = photos.put_avatar(c["sub"], ctx["body"].get("image"))
+        except photos.BadImage as e:
+            return resp(400, {"error": str(e)})
+        profile = store.set_profile_fields(c["sub"], {"avatarKey": key}, ["avatarPreset"])
+    photos.delete_avatar(old.get("avatarKey"))
     return resp(200, {"member": public_view(profile, ctx["admin"])})
 
 
@@ -151,8 +182,8 @@ def h_claim(event, ctx):
         result = store.claim_honor(c["sub"], sid)
     else:
         store.unclaim_honor(c["sub"], sid)
-    tiers = store.get_tiers()
-    return resp(200, {"result": result, "credits": summarize(store.credits(c["sub"]), tiers)})
+    summary, ach, _ = member_payload(c["sub"])
+    return resp(200, {"result": result, "credits": summary, "achievements": ach})
 
 
 # ---------------- admin handlers ----------------
@@ -168,7 +199,8 @@ def h_admin_overview(event, ctx):
         p = e["profile"]
         st = badges.status(e["total"], tiers)
         members.append({"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
-                        "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"]})
+                        "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"],
+                        "avatar": photos.avatar_view(p)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
     return resp(200, {"members": members, "pending": store.pending_count(), "tiers": tiers,
                       "admins": {"extra": sorted(store.list_admins()), "bootstrapCount": len(bootstrap_hashes())}})
@@ -186,9 +218,48 @@ def h_admin_member(event, ctx):
         rows.append({"sk": c["SK"], "source": c.get("source"), "n": int(c.get("n", 1)), "screeningId": c.get("screeningId", ""),
                      "date": s.get("date", ""), "title": s.get("title", ""), "note": c.get("note", ""), "by": c.get("by", ""),
                      "orderId": c.get("orderId", ""), "at": c.get("at", "")})
+    summary, ach, _ = member_payload(sub, items)
     return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
-                                 "createdAt": p.get("createdAt", "")},
-                      "credits": rows, "summary": summarize(items, store.get_tiers())})
+                                 "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
+                      "privatePhoto": photos.get_private(sub),
+                      "credits": rows, "summary": summary, "achievements": ach})
+
+
+def h_admin_member_photo(event, ctx):
+    """POST /admin/member/photo {sub, image} or {sub, clear: true}: admin-only private photo (private bucket)."""
+    b = ctx["body"]
+    sub = b.get("sub", "")
+    if not sub or not store.get_profile(sub):
+        return resp(404, {"error": "no_member"})
+    if b.get("clear"):
+        photos.delete_private(sub)
+        return resp(200, {"privatePhoto": None})
+    try:
+        photos.put_private(sub, b.get("image"))
+    except photos.BadImage as e:
+        return resp(400, {"error": str(e)})
+    return resp(200, {"privatePhoto": photos.get_private(sub)})
+
+
+def h_admin_achievements_get(event, ctx):
+    return resp(200, {"achievements": achievements.with_overrides(store.get_achievement_overrides())})
+
+
+def h_admin_achievements_put(event, ctx):
+    items = ctx["body"].get("items")
+    if not isinstance(items, list):
+        return resp(400, {"error": "bad_items"})
+    ids = {r["id"] for r in achievements.rules()}
+    overrides = {}
+    for it in items:
+        if not isinstance(it, dict) or it.get("id") not in ids:
+            return resp(400, {"error": "bad_id"})
+        en, uk = clean_text(it.get("en"), 40), clean_text(it.get("uk"), 40)
+        if not en:
+            return resp(400, {"error": "name_required"})
+        overrides[it["id"]] = {"en": en, "uk": uk, "enabled": it.get("enabled", True) is not False}
+    store.put_achievement_overrides(overrides, ctx["claims"]["email"])
+    return resp(200, {"achievements": achievements.with_overrides(overrides)})
 
 
 def h_admin_credit_add(event, ctx):
@@ -323,6 +394,10 @@ ROUTES = {
     ("GET", "/me"): (h_me_get, "member"),
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
+    ("POST", "/me/avatar"): (h_me_avatar, "member"),
+    ("POST", "/admin/member/photo"): (h_admin_member_photo, "admin"),
+    ("GET", "/admin/achievements"): (h_admin_achievements_get, "admin"),
+    ("PUT", "/admin/achievements"): (h_admin_achievements_put, "admin"),
     ("GET", "/admin/ping"): (h_admin_ping, "admin"),
     ("GET", "/admin/overview"): (h_admin_overview, "admin"),
     ("GET", "/admin/member"): (h_admin_member, "admin"),

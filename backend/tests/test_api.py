@@ -1,4 +1,5 @@
 """End-to-end API tests against an in-memory DynamoDB (moto) shaped like infra/template.yml."""
+import base64
 import json
 import os
 import sys
@@ -12,14 +13,19 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 os.environ.update({"TABLE_NAME": "kcs-test", "AWS_DEFAULT_REGION": "us-east-1",
-                   "AWS_ACCESS_KEY_ID": "test-key", "AWS_SECRET_ACCESS_KEY": "test-key"})
+                   "AWS_ACCESS_KEY_ID": "test-key", "AWS_SECRET_ACCESS_KEY": "test-key",
+                   "MEDIA_BUCKET": "site-test", "PRIVATE_BUCKET": "private-test",
+                   "ACHIEVEMENTS_PATH": os.path.join(ROOT, "config", "achievements.json")})
 
 import boto3  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
 import build_catalog  # noqa: E402
 import lambda_function as lf  # noqa: E402
-from kcs import screenings, store  # noqa: E402
+from kcs import achievements, photos, screenings, store  # noqa: E402
+
+PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 200).decode()
+GIF = base64.b64encode(b"GIF89a" + b"0" * 200).decode()
 
 TODAY = "2026-11-28"
 PAST = "2026-11-25_the-royal-tenenbaums"
@@ -38,6 +44,8 @@ ORDERS_CSV = """Order ID,Email,Financial Status,Paid at,Lineitem quantity,Lineit
 
 
 def make_table():
+    for b in ("site-test", "private-test"):
+        boto3.client("s3").create_bucket(Bucket=b)
     boto3.client("dynamodb").create_table(
         TableName="kcs-test", BillingMode="PAY_PER_REQUEST",
         AttributeDefinitions=[{"AttributeName": n, "AttributeType": "S"} for n in ("PK", "SK", "GSI1PK", "GSI1SK")],
@@ -65,7 +73,9 @@ class ApiTests(unittest.TestCase):
         self.aws.start()
         make_table()
         store._table = None
+        photos._s3 = None
         screenings.reset()
+        achievements.reset()
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
@@ -168,19 +178,84 @@ class ApiTests(unittest.TestCase):
         r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
         self.assertEqual((r["credited"], r["held"], r["ignored"], r["refunded"], r["tickets"], r["members"]), (2, 1, 1, 1, 4, 1))
         me = self.call("GET", "/me", MEMBER)[1]["credits"]
-        self.assertEqual(me["total"], 3)  # 1 + 2 tickets; the honor claim was replaced
+        self.assertEqual(me["total"], 2)  # one per screening (2 tickets for Fisher King count once); honor claim replaced
         self.assertEqual([a["sources"] for a in me["attended"]], [["ticket"], ["ticket"]])
         self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})[1]["result"], "ticket")
         # re-upload is idempotent
         r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
         self.assertEqual((r["credited"], r["held"], r["duplicates"]), (0, 0, 3))
-        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 3)
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 2)
         self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 1)
         # held credit lands when that email registers
         newbie = {"sub": "sub-new", "email": "Newcomer@example.com", "token_use": "id"}
         b = self.call("GET", "/me", newbie)[1]
         self.assertEqual((b["credits"]["total"], b["credits"]["tier"]["en"]), (1, "Newcomer"))
         self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 0)
+
+    def test_one_credit_per_screening(self):
+        self.call("GET", "/me", MEMBER)
+        csv = ("Order ID,Email,Lineitem quantity,Lineitem name,Lineitem variant\n"
+               "3001,member@example.com,3,Reserve Seat,The Royal Tenenbaums\n"
+               "3002,member@example.com,1,Reserve Seat,The Royal Tenenbaums\n")
+        key = self.call("POST", "/admin/orders/preview", BOSS, {"csv": csv})[1]["products"][0]["key"]
+        self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": key, "screeningId": PAST}]})
+        self.call("POST", "/admin/orders/import", BOSS, {"csv": csv})
+        self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "n": 2, "note": "older"})
+        me = self.call("GET", "/me", MEMBER)[1]["credits"]
+        self.assertEqual((me["total"], len(me["attended"])), (3, 1))  # 1 screening + 2 manual
+        ov = self.call("GET", "/admin/overview", BOSS)[1]["members"]
+        self.assertEqual(ov[0]["total"], 3)
+
+    def test_achievements(self):
+        for sid in ("2025-11-29_the-lord-of-the-rings-the-fellowship-of-the-ring", "2025-11-29_the-lord-of-the-rings-the-two-towers",
+                    "2025-11-29_the-lord-of-the-rings-the-return-of-the-king", "2025-04-12_cinema-paradiso",
+                    "2024-12-25_die-hard", "2025-12-25_its-a-wonderful-life", "2026-03-04_ikiru", "2025-12-10_high-and-low",
+                    "2026-10-28_the-court-jester", PAST2, PAST):
+            self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[0], 200)
+        a = self.call("GET", "/me", MEMBER)[1]["achievements"]
+        got = {x["id"]: x for x in a["items"]}
+        for k in ("marathoner", "countryside", "christmas_regular", "early_bird", "streak", "completist", "films_10"):
+            self.assertTrue(got[k]["earned"], k)
+        self.assertEqual((got["kurosawa_fan"]["value"], got["kurosawa_fan"]["earned"]), (2, False))
+        self.assertEqual(got["streak"]["value"], 3)  # 28 Oct, 11 Nov, 25 Nov in a row
+        self.assertFalse(got["intermission"]["earned"])
+        self.assertEqual(a["stats"]["films"], 11)
+        # admin rename + disable
+        items = [{"id": x["id"], "en": x["en"], "uk": x["uk"], "enabled": x["id"] != "streak"} for x in
+                 self.call("GET", "/admin/achievements", BOSS)[1]["achievements"]]
+        items[0]["en"] = "Ten Flicks"
+        self.assertEqual(self.call("PUT", "/admin/achievements", BOSS, {"items": items})[0], 200)
+        got = {x["id"]: x for x in self.call("GET", "/me", MEMBER)[1]["achievements"]["items"]}
+        self.assertNotIn("streak", got)
+        self.assertEqual(got["films_10"]["en"], "Ten Flicks")
+        self.assertEqual(self.call("PUT", "/admin/achievements", MEMBER, {"items": items})[0], 403)
+
+    def test_avatars_and_private_photo(self):
+        m = self.call("GET", "/me", MEMBER)[1]["member"]
+        self.assertEqual(m["avatar"]["kind"], "preset")
+        self.assertIn(m["avatar"]["id"], photos.PRESETS)
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"avatarPreset": "critic"})[1]["member"]["avatar"]["id"], "critic")
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"avatarPreset": "mickey"})[0], 400)
+        self.assertEqual(self.call("POST", "/me/avatar", MEMBER, {"image": GIF})[1]["error"], "bad_type")
+        too_big = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * (5 * 1024 * 1024)).decode()
+        self.assertEqual(self.call("POST", "/me/avatar", MEMBER, {"image": too_big})[1]["error"], "too_large")
+        s, b = self.call("POST", "/me/avatar", MEMBER, {"image": "data:image/png;base64," + PNG})
+        url = b["member"]["avatar"]["url"]
+        self.assertTrue(url.startswith("/media/avatars/") and "sub-member" not in url)
+        self.assertEqual(len(boto3.client("s3").list_objects_v2(Bucket="site-test").get("Contents", [])), 1)
+        self.call("POST", "/me/avatar", MEMBER, {"clear": True})  # back to the default; old file removed
+        self.assertEqual(boto3.client("s3").list_objects_v2(Bucket="site-test").get("KeyCount"), 0)
+        # private photo: admin only, never in member/public responses
+        self.assertEqual(self.call("POST", "/admin/member/photo", MEMBER, {"sub": "sub-member", "image": PNG})[0], 403)
+        s, b = self.call("POST", "/admin/member/photo", BOSS, {"sub": "sub-member", "image": PNG})
+        self.assertTrue(b["privatePhoto"].startswith("data:image/png;base64,"))
+        self.assertTrue(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["privatePhoto"])
+        for path, who in (("/me", MEMBER), ("/admin/overview", BOSS)):
+            self.assertNotIn("privatePhoto", json.dumps(self.call("GET", path, who)[1]))
+            self.assertNotIn("members/sub-member", json.dumps(self.call("GET", path, who)[1]))
+        self.assertEqual(boto3.client("s3").list_objects_v2(Bucket="site-test").get("KeyCount"), 0)
+        self.call("POST", "/admin/member/photo", BOSS, {"sub": "sub-member", "clear": True})
+        self.assertIsNone(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["privatePhoto"])
 
     def test_orders_bad_csv(self):
         s, b = self.call("POST", "/admin/orders/preview", BOSS, {"csv": "a,b\n1,2\n"})

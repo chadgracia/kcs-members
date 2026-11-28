@@ -94,6 +94,21 @@
       "adm2.bootstrap": "{n} built-in admin(s) from the site configuration (can't be removed here).",
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
       "adm.saveErr": "Couldn't save: {e}",
+      "ach.title": "Achievements", "ach.earned": "{n} of {m} earned", "ach.locked": "Locked",
+      "ach.progress": "{v} / {t}", "ach.seeAll": "See all achievements →",
+      "ach.statFilms": "Films seen", "ach.statCountries": "Countries", "ach.statDecades": "Decades",
+      "av.title": "Your picture", "av.help": "Upload a photo (JPG, PNG or WebP, up to 5 MB). We crop it to a square. Or pick one of our illustrated characters.",
+      "av.upload": "Upload a photo", "av.reset": "Use the default", "av.pick": "Or choose a character",
+      "av.saved": "Picture updated.", "av.badType": "Use a JPG, PNG or WebP image.", "av.tooBig": "That image is over 5 MB.",
+      "av.err": "Couldn't update your picture. Please try again.", "av.working": "Uploading…",
+      "av.projectionist": "Projectionist", "av.usher": "Usher", "av.director": "Director", "av.critic": "Film critic",
+      "av.screenwriter": "Screenwriter", "av.starlet": "Starlet", "av.cinematographer": "Cinematographer", "av.popcorn": "Popcorn seller",
+      "pp.title": "Private photo (admins only)", "pp.help": "Only admins can see this photo. It is never shown to the member or on the public site.",
+      "pp.upload": "Upload private photo", "pp.replace": "Replace", "pp.remove": "Remove", "pp.none": "No private photo yet.",
+      "pp.confirm": "Remove this private photo?",
+      "adm.tab.achievements": "Achievements",
+      "ach2.help": "Rules (thresholds, directors, dates) live in config/achievements.json. Here you can rename or switch achievements off.",
+      "ach2.on": "On", "ach2.rule": "Rule", "ach2.save": "Save achievements", "ach2.saved": "Achievements saved.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -186,6 +201,21 @@
       "adm2.bootstrap": "Вбудованих адміністраторів із конфігурації сайту: {n} (тут їх не можна прибрати).",
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
       "adm.saveErr": "Не вдалося зберегти: {e}",
+      "ach.title": "Досягнення", "ach.earned": "Отримано {n} з {m}", "ach.locked": "Ще не отримано",
+      "ach.progress": "{v} / {t}", "ach.seeAll": "Усі досягнення →",
+      "ach.statFilms": "Фільмів переглянуто", "ach.statCountries": "Країн", "ach.statDecades": "Десятиліть",
+      "av.title": "Ваше зображення", "av.help": "Завантажте фото (JPG, PNG або WebP, до 5 МБ). Ми обріжемо його до квадрата. Або оберіть одного з наших ілюстрованих персонажів.",
+      "av.upload": "Завантажити фото", "av.reset": "Стандартне зображення", "av.pick": "Або оберіть персонажа",
+      "av.saved": "Зображення оновлено.", "av.badType": "Використайте зображення JPG, PNG або WebP.", "av.tooBig": "Зображення більше за 5 МБ.",
+      "av.err": "Не вдалося оновити зображення. Спробуйте ще раз.", "av.working": "Завантаження…",
+      "av.projectionist": "Кіномеханік", "av.usher": "Білетерка", "av.director": "Режисерка", "av.critic": "Кінокритик",
+      "av.screenwriter": "Сценаристка", "av.starlet": "Кінозірка", "av.cinematographer": "Оператор", "av.popcorn": "Продавець попкорну",
+      "pp.title": "Приватне фото (лише для адміністраторів)", "pp.help": "Це фото бачать тільки адміністратори. Його ніколи не показують учаснику чи на публічному сайті.",
+      "pp.upload": "Завантажити приватне фото", "pp.replace": "Замінити", "pp.remove": "Прибрати", "pp.none": "Приватного фото ще немає.",
+      "pp.confirm": "Прибрати це приватне фото?",
+      "adm.tab.achievements": "Досягнення",
+      "ach2.help": "Правила (пороги, режисери, дати) зберігаються в config/achievements.json. Тут можна перейменувати або вимкнути досягнення.",
+      "ach2.on": "Увімк.", "ach2.rule": "Правило", "ach2.save": "Зберегти досягнення", "ach2.saved": "Досягнення збережено.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -369,11 +399,11 @@
     return data;
   }
 
-  let ME = null, MYC = null, TIERS = [];
+  let ME = null, MYC = null, TIERS = [], ACH = null;
   async function loadMe() {
-    ME = null; MYC = null;
+    ME = null; MYC = null; ACH = null;
     if (auth.session()) {
-      try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; }
+      try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; ACH = r.achievements; }
       catch (e) { if (e.status === 401) await auth.signOut(); }
     }
     document.getElementById("nav-admin").hidden = !(ME && ME.isAdmin);
@@ -429,6 +459,71 @@
     </div>`;
   }
 
+  const PRESETS = ["projectionist", "usher", "director", "critic", "screenwriter", "starlet", "cinematographer", "popcorn"];
+  const avatarSrc = (av) => (av && av.kind === "upload" ? av.url : "/avatars/" + ((av && av.id) || "projectionist") + ".svg");
+  const avatarImg = (av, cls, alt) => `<img class="avatar ${cls || ""}" src="${esc(avatarSrc(av))}" alt="${esc(alt || "")}" loading="lazy">`;
+
+  function achName(a) { return lang === "uk" ? (a.uk || a.en) : a.en; }
+  function achDesc(a) { return lang === "uk" ? (a.desc_uk || a.desc_en) : a.desc_en; }
+  function achStats(ach) {
+    const st = (ach && ach.stats) || { films: 0, countries: 0, decades: 0 };
+    return `<div class="stats">
+      <div><strong>${st.films}</strong><span>${esc(t("ach.statFilms"))}</span></div>
+      <div><strong>${st.countries}</strong><span>${esc(t("ach.statCountries"))}</span></div>
+      <div><strong>${st.decades}</strong><span>${esc(t("ach.statDecades"))}</span></div>
+    </div>`;
+  }
+  function achGrid(ach) {
+    const items = ((ach && ach.items) || []).slice().sort((a, b) => (b.earned - a.earned) || ((b.value / b.target) - (a.value / a.target)));
+    if (!items.length) return "";
+    const earned = items.filter((a) => a.earned).length;
+    return `<p class="hint">${esc(t("ach.earned", { n: earned, m: items.length }))}</p>
+      <ul class="ach-grid">${items.map((a) => {
+        const pct = Math.round(Math.min(1, a.value / a.target) * 100);
+        return `<li class="ach ${a.earned ? "earned" : "locked"}">
+          <span class="ach-icon" aria-hidden="true">${esc(a.icon || "★")}</span>
+          <span class="ach-body">
+            <strong>${esc(achName(a))}</strong>
+            <span class="hint">${esc(achDesc(a))}</span>
+            ${a.earned ? "" : `<span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${Math.min(a.value, a.target)}" aria-label="${esc(achName(a))}"><span style="width:${pct}%"></span></span>
+            <span class="hint">${esc(t("ach.locked"))} · ${esc(t("ach.progress", { v: Math.min(a.value, a.target), t: a.target }))}</span>`}
+          </span>
+        </li>`;
+      }).join("")}</ul>`;
+  }
+  function achStrip(ach) {
+    const items = ((ach && ach.items) || []).filter((a) => a.earned);
+    const all = ((ach && ach.items) || []).length;
+    return `<a class="ach-strip" href="/profile#achievements" data-link>
+      <span class="ach-strip-icons">${items.slice(0, 8).map((a) => `<span title="${esc(achName(a))}">${esc(a.icon || "★")}</span>`).join("") || "—"}</span>
+      <span class="hint">${esc(t("ach.earned", { n: items.length, m: all }))} · ${esc(t("ach.seeAll"))}</span></a>`;
+  }
+
+  // Resize/crop in the browser before upload (the server re-checks type and size).
+  const IMG_TYPES = ["image/jpeg", "image/png", "image/webp"];
+  async function prepareImage(file, opts) {
+    if (!IMG_TYPES.includes(file.type)) throw Object.assign(new Error("bad_type"), { code: "bad_type" });
+    if (file.size > 5 * 1024 * 1024) throw Object.assign(new Error("too_large"), { code: "too_large" });
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight, w, h;
+      if (opts.square) {
+        const side = Math.min(sw, sh); sx = (sw - side) / 2; sy = (sh - side) / 2; sw = sh = side;
+        w = h = Math.min(opts.max, side);
+      } else {
+        const k = Math.min(1, opts.max / Math.max(sw, sh)); w = Math.round(sw * k); h = Math.round(sh * k);
+      }
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      cv.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+      let data = cv.toDataURL("image/webp", 0.86);
+      if (!data.startsWith("data:image/webp")) data = cv.toDataURL("image/jpeg", 0.88);
+      return data;
+    } catch (e) {
+      throw Object.assign(new Error("bad_type"), { code: "bad_type" });
+    } finally { URL.revokeObjectURL(url); }
+  }
+
   function myTiles(c, cr) {
     const list = (cr && cr.attended) || [];
     if (!list.length) return `<div class="empty"><strong>${esc(t("hub.noneYet"))}</strong>${esc(t("hub.noneHint"))}</div>`;
@@ -481,10 +576,10 @@
       if (ME) {
         setTitle(t("hub.title"));
         const first = (ME.name || "").trim().split(/\s+/)[0];
-        view.innerHTML = `<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1>
+        view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
           ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
           <div class="hub-top">
-            <section>${badgeBox(MYC)}</section>
+            <section>${badgeBox(MYC)}${achStrip(ACH)}</section>
             <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
               ${up.length ? calList(c, up.slice(0, 1)) : empty("cal.empty", "cal.emptyHint")}
               ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
@@ -655,6 +750,24 @@
         return;
       }
       view.innerHTML = header("prof.title", "prof.lead") + `
+        <div class="card avatar-card">
+          <div class="avatar-current">${avatarImg(ME.avatar, "avatar-lg", t("av.title"))}</div>
+          <div class="avatar-controls">
+            <h2>${esc(t("av.title"))}</h2>
+            <p class="hint">${esc(t("av.help"))}</p>
+            <div class="row-actions">
+              <label class="btn btn-small file-btn">${esc(t("av.upload"))}<input type="file" id="avf" accept="image/jpeg,image/png,image/webp" hidden></label>
+              ${ME.avatar.kind === "upload" || ME.avatar.chosen ? `<button type="button" class="btn btn-small btn-ghost" id="avreset">${esc(t("av.reset"))}</button>` : ""}
+            </div>
+            <p class="hint">${esc(t("av.pick"))}</p>
+            <div class="preset-grid" role="radiogroup" aria-label="${esc(t("av.pick"))}">${PRESETS.map((p) => {
+              const on = ME.avatar.kind === "preset" && ME.avatar.id === p && ME.avatar.chosen;
+              return `<button type="button" class="preset${on ? " on" : ""}" role="radio" aria-checked="${on}" data-preset="${p}" title="${esc(t("av." + p))}">
+                <img src="/avatars/${p}.svg" alt="${esc(t("av." + p))}"></button>`;
+            }).join("")}</div>
+            <div id="avmsg" aria-live="polite"></div>
+          </div>
+        </div>
         <div class="card">
           <form class="stack" id="pf">
             <label>${esc(t("prof.name"))}<input name="name" maxlength="80" autocomplete="name" value="${esc(ME.name)}"></label>
@@ -667,8 +780,26 @@
         </div>
         <h2>${esc(t("hub.badge"))}</h2>
         ${badgeBox(MYC)}
+        <h2 id="achievements">${esc(t("ach.title"))}</h2>
+        ${achStats(ACH)}
+        ${achGrid(ACH)}
         <h2>${esc(t("prof.attended"))}</h2>
         ${myTiles(await catalog(), MYC)}`;
+      const avmsg = (k, ok) => { document.getElementById("avmsg").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(t(k))}</div>`; };
+      const avDone = async (r) => { ME = r.member; await VIEWS.profile(); avmsg("av.saved", true); };
+      document.getElementById("avf").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        avmsg("av.working", true);
+        try { await avDone(await api("POST", "/me/avatar", { image: await prepareImage(file, { square: true, max: 512 }) })); }
+        catch (err) { avmsg(err.code === "too_large" ? "av.tooBig" : err.code === "bad_type" ? "av.badType" : "av.err"); }
+      });
+      const reset = document.getElementById("avreset");
+      if (reset) reset.onclick = async () => { try { await avDone(await api("POST", "/me/avatar", { clear: true })); } catch (err) { avmsg("av.err"); } };
+      view.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", async () => {
+        try { await avDone(await api("PUT", "/me", { avatarPreset: b.dataset.preset })); } catch (err) { avmsg("av.err"); }
+      }));
+      if (location.hash === "#achievements") document.getElementById("achievements").scrollIntoView();
       const f = document.getElementById("pf");
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -686,7 +817,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "badges", "admins"];
+      const tabs = ["orders", "members", "badges", "achievements", "admins"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -821,10 +952,10 @@
       const ov = await api("GET", "/admin/overview");
       box.innerHTML = `<p class="hint">${esc(t("mem.summary", { n: ov.members.length, p: ov.pending }))}</p>
         <label class="filter filter-search">${esc(t("mem.search"))}<input type="search" id="ms" autocomplete="off"></label>
-        <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
+        <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
         <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-q="${esc((m.name + " " + m.email + " " + m.telegram).toLowerCase())}">
-          <td>${esc(m.name || "—")}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
+          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
         <div id="md"></div>`;
       document.getElementById("ms").addEventListener("input", (e) => {
         const q = e.target.value.trim().toLowerCase();
@@ -840,9 +971,23 @@
         const r = await api("GET", "/admin/member?sub=" + encodeURIComponent(sub));
         const m = r.member;
         md.innerHTML = `<div class="card member-detail">
-          <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2>
+          <div class="hub-hello">${avatarImg(m.avatar, "avatar-md")}
+          <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2></div>
           <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
           ${badgeBox(r.summary)}
+          <section class="private-photo">
+            <h3>${esc(t("pp.title"))}</h3>
+            <p class="hint">${esc(t("pp.help"))}</p>
+            ${r.privatePhoto ? `<img class="pp-img" src="${r.privatePhoto}" alt="${esc(t("pp.title"))}">` : `<p class="hint">${esc(t("pp.none"))}</p>`}
+            <div class="row-actions">
+              <label class="btn btn-small file-btn">${esc(t(r.privatePhoto ? "pp.replace" : "pp.upload"))}<input type="file" id="ppf" accept="image/jpeg,image/png,image/webp" hidden></label>
+              ${r.privatePhoto ? `<button type="button" class="btn btn-small btn-ghost" id="pprm">${esc(t("pp.remove"))}</button>` : ""}
+            </div>
+            <div id="ppm" aria-live="polite"></div>
+          </section>
+          <h3>${esc(t("ach.title"))}</h3>
+          ${achStats(r.achievements)}
+          ${achGrid(r.achievements)}
           <h3>${esc(t("mem.history"))}</h3>
           ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
             <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
@@ -857,6 +1002,17 @@
           </form>
           <div id="mm" aria-live="polite"></div>
         </div>`;
+        document.getElementById("ppf").addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try { await api("POST", "/admin/member/photo", { sub: sub, image: await prepareImage(file, { square: false, max: 1000 }) }); await detail(sub); }
+          catch (err) { document.getElementById("ppm").innerHTML = `<div class="msg err">${esc(t(err.code === "too_large" ? "av.tooBig" : err.code === "bad_type" ? "av.badType" : "av.err"))}</div>`; }
+        });
+        const pprm = document.getElementById("pprm");
+        if (pprm) pprm.onclick = async () => {
+          if (!confirm(t("pp.confirm"))) return;
+          try { await api("POST", "/admin/member/photo", { sub: sub, clear: true }); await detail(sub); } catch (err) { document.getElementById("ppm").innerHTML = errMsg(err); }
+        };
         md.querySelectorAll("button[data-sk]").forEach((b) => b.addEventListener("click", async () => {
           if (!confirm(t("mem.confirmDelete"))) return;
           try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(sub); }
@@ -901,6 +1057,34 @@
       draw();
     },
 
+    async achievements(box) {
+      let items = (await api("GET", "/admin/achievements")).achievements;
+      const ruleText = (a) => [a.type, a.director || a.event || a.date || (a.from ? a.from + "–" + a.to : ""), "≥ " + a.min].filter(Boolean).join(" · ");
+      function draw(note) {
+        box.innerHTML = `<p class="hint">${esc(t("ach2.help"))}</p>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("ach2.on"))}</th><th></th><th>${esc(t("bdg.en"))}</th><th>${esc(t("bdg.uk"))}</th><th>${esc(t("ach2.rule"))}</th></tr></thead>
+          <tbody>${items.map((a, i) => `<tr>
+            <td><input type="checkbox" data-i="${i}" data-f="enabled" ${a.enabled ? "checked" : ""} aria-label="${esc(t("ach2.on"))}"></td>
+            <td aria-hidden="true">${esc(a.icon || "")}</td>
+            <td><input maxlength="40" data-i="${i}" data-f="en" value="${esc(a.en)}" aria-label="${esc(t("bdg.en"))}"></td>
+            <td><input maxlength="40" data-i="${i}" data-f="uk" value="${esc(a.uk || "")}" aria-label="${esc(t("bdg.uk"))}"></td>
+            <td class="hint">${esc(ruleText(a))}</td></tr>`).join("")}</tbody></table></div>
+          <div class="row-actions"><button type="button" class="btn" id="asave">${esc(t("ach2.save"))}</button></div>
+          <div id="asm" aria-live="polite">${note || ""}</div>`;
+        box.querySelectorAll("input[data-i]").forEach((inp) => inp.addEventListener("input", () => {
+          items[inp.dataset.i][inp.dataset.f] = inp.type === "checkbox" ? inp.checked : inp.value;
+        }));
+        box.querySelectorAll("input[type=checkbox]").forEach((inp) => inp.addEventListener("change", () => { items[inp.dataset.i].enabled = inp.checked; }));
+        document.getElementById("asave").onclick = async () => {
+          try {
+            items = (await api("PUT", "/admin/achievements", { items: items.map((a) => ({ id: a.id, en: a.en, uk: a.uk, enabled: a.enabled })) })).achievements;
+            await loadMe(); draw(okMsg("ach2.saved"));
+          } catch (e) { document.getElementById("asm").innerHTML = errMsg(e); }
+        };
+      }
+      draw();
+    },
+
     async admins(box) {
       const ov = await api("GET", "/admin/overview");
       let extra = ov.admins.extra;
@@ -936,6 +1120,7 @@
     try {
       const r = await api("POST", "/me/claims", { screeningId: b.dataset.sid, attended: b.dataset.on !== "1" });
       MYC = r.credits;
+      ACH = r.achievements || ACH;
       render();
     } catch (err) {
       b.disabled = false;
@@ -975,7 +1160,8 @@
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;
     e.preventDefault();
-    if (url.pathname + url.search !== location.pathname + location.search) go(url.pathname + url.search);
+    if (url.pathname + url.search !== location.pathname + location.search) go(url.pathname + url.search + url.hash);
+    else if (url.hash) { const el = document.getElementById(url.hash.slice(1)); if (el) el.scrollIntoView(); }
   });
   window.addEventListener("popstate", render);
 

@@ -17,7 +17,10 @@ def catalog():
             c = json.load(f)
         _cache = {
             "screenings": {s["id"]: s for s in c["screenings"]},
-            "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster")} for k, v in c["films"].items()},
+            "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster"), "decade": v.get("decade"),
+                          "directors": [d["s"] for d in (v.get("crew") or {}).get("director", [])],
+                          "countries": [x["s"] for x in v.get("countries") or []]}
+                      for k, v in c["films"].items()},
         }
     return _cache
 
@@ -29,6 +32,14 @@ def reset():
 
 def get(sid):
     return catalog()["screenings"].get(sid)
+
+
+def film(slug):
+    return catalog()["films"].get(slug) or {}
+
+
+def all_screenings():
+    return list(catalog()["screenings"].values())
 
 
 def today_kyiv():

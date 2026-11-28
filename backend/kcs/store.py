@@ -11,6 +11,7 @@ Key design (PK / SK; GSI1PK / GSI1SK):
   CONFIG         BADGES                                 badge tiers
 sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
 Credit.source is one of: ticket | honor | qr | manual. A ticket credit for a screening replaces an honor claim.
+Credits count ONCE per member per screening (credit_total), however many tickets or sources; manual items add n.
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
@@ -127,14 +128,28 @@ def all_members_with_totals():
             if it["SK"] == "PROFILE":
                 e["profile"] = it
             elif it["SK"].startswith("CREDIT#"):
-                e["total"] += int(it.get("n", 1))
+                e.setdefault("items", []).append(it)
         start = r.get("LastEvaluatedKey")
         if not start:
             break
+    for v in out.values():
+        v["total"] = credit_total(v.pop("items", []))
     return {k: v for k, v in out.items() if v["profile"]}
 
 
 # ---------------- credits ----------------
+
+def is_screening_credit(c):
+    sid = c.get("screeningId") or ""
+    return c.get("source") != "manual" and bool(sid) and not sid.startswith("~")
+
+
+def credit_total(items):
+    """One credit per distinct screening attended (ticket, honor or qr) + manual adjustments."""
+    sids = {c["screeningId"] for c in items if is_screening_credit(c)}
+    manual = sum(int(c.get("n", 1)) for c in items if not is_screening_credit(c))
+    return len(sids) + manual
+
 
 def credits(sub):
     return _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CREDIT#"))
@@ -171,8 +186,10 @@ def unclaim_honor(sub, sid):
     table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#honor#-"})
 
 
-def add_ticket_credit(sub, sid, order_id, line, n, product):
-    table().put_item(Item=_credit_item(sub, sid, "ticket", f"{order_id}#{line}", n, {"orderId": order_id, "line": line, "product": product}))
+def add_ticket_credit(sub, sid, order_id, line, qty, product):
+    # n is always 1: a screening counts once however many tickets were bought; qty is kept for reference.
+    table().put_item(Item=_credit_item(sub, sid, "ticket", f"{order_id}#{line}", 1,
+                                       {"orderId": order_id, "line": line, "product": product, "tickets": int(qty)}))
     unclaim_honor(sub, sid)  # the ticket supersedes an "I was there" claim
 
 
@@ -263,6 +280,33 @@ def get_tiers():
     if not it:
         return DEFAULT_TIERS
     return [{"min": int(t["min"]), "en": t["en"], "uk": t.get("uk", "")} for t in it["tiers"]]
+
+
+def get_achievement_overrides():
+    it = table().get_item(Key={"PK": "CONFIG", "SK": "ACHIEVEMENTS"}).get("Item")
+    return (it or {}).get("overrides", {})
+
+
+def put_achievement_overrides(overrides, by):
+    table().put_item(Item={"PK": "CONFIG", "SK": "ACHIEVEMENTS", "overrides": overrides, "by": by, "at": now_iso()})
+
+
+def set_profile_fields(sub, set_fields, remove_fields=()):
+    names, values, sets = {}, {}, []
+    for i, (k, v) in enumerate(set_fields.items()):
+        names[f"#s{i}"] = k
+        values[f":s{i}"] = v
+        sets.append(f"#s{i} = :s{i}")
+    rems = []
+    for i, k in enumerate(remove_fields):
+        names[f"#r{i}"] = k
+        rems.append(f"#r{i}")
+    expr = ("SET " + ", ".join(sets) if sets else "") + (" REMOVE " + ", ".join(rems) if rems else "")
+    kw = {"Key": {"PK": f"MEMBER#{sub}", "SK": "PROFILE"}, "UpdateExpression": expr.strip(),
+          "ExpressionAttributeNames": names, "ConditionExpression": "attribute_exists(PK)", "ReturnValues": "ALL_NEW"}
+    if values:
+        kw["ExpressionAttributeValues"] = values
+    return table().update_item(**kw)["Attributes"]
 
 
 def put_tiers(tiers, by):
