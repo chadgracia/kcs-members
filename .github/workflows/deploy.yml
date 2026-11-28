@@ -23,6 +23,22 @@ jobs:
       - name: Tests
         run: python3 -m unittest discover -s backend/tests -v
 
+      # Diagnostic: show the OIDC claims AWS will match the role's trust policy against.
+      # Prints only non-secret claim fields, never the token itself.
+      - name: OIDC claims (sub/aud/ref)
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          req = urllib.request.Request(
+              os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=sts.amazonaws.com",
+              headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+          jwt = json.load(urllib.request.urlopen(req))["value"]
+          body = jwt.split(".")[1]
+          claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+          for k in ("sub", "aud", "iss", "ref", "repository", "repository_owner", "job_workflow_ref", "environment"):
+              print(f"{k}: {claims.get(k)}")
+          PY
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
