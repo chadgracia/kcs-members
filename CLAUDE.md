@@ -20,6 +20,20 @@ This project never handles payments.
   ISSUED; email OTP only once SES is verified), uploads Lambda code, syncs `web/`, invalidates CloudFront, and prints the
   DNS records in the job summary.
 
+## Films data (Stage 2a)
+- `data/screenings.csv` = source of truth for screenings (one row per film per screening; optional `reserve_url`
+  column overrides the default https://www.kyivcinemasociety.org/reserve). Its rating/year/runtime/director are fallback.
+- `scripts/enrich_letterboxd.py` (workflow `enrich.yml`, Mondays 03:17 UTC + manual) scrapes letterboxd.com/film/{slug}/
+  into `data/films.json` (a failed film keeps its previous entry), commits only if changed, then dispatches deploy.
+  The sandbox cannot reach letterboxd.com; it works from GitHub runners (61/61 on first run).
+- Deploy runs `scripts/build_catalog.py --bucket ...`: merges CSV + films.json into `web/catalog.json` (generated,
+  gitignored) and copies posters to `s3://<site bucket>/media/posters/<slug>-<hash>.jpg` (never hotlinked).
+- Frontend uses path routes (`/archive`, `/film/{slug}`, `/tag/{type}/{slug}`, `/tags`); CloudFront's 403/404 ->
+  /index.html mapping serves deep links, so every asset path in index.html must be absolute. Upcoming = date >= today
+  in Europe/Kyiv. Tag types: director, writer, cinematography, composer, editor, producer, actor (top 8), genre,
+  country, language, studio, decade.
+- Tests: `python3 -m unittest discover -s scripts/tests` (parser test needs beautifulsoup4, else skipped).
+
 ## Auth
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH
   with EMAIL_OTP. One code box either way. Refresh token 365 days, stored in localStorage; id token refreshed silently.
