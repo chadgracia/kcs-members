@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KCS Members</title>
+  <meta name="description" content="Kyiv Cinema Society members: screenings, archive and attendance badges.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">KCS</span>
+        <span class="brand-text" data-i18n="brand">Kyiv Cinema Society</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#/" data-route="calendar" data-i18n="nav.calendar">Calendar</a>
+        <a href="#/archive" data-route="archive" data-i18n="nav.archive">Archive</a>
+        <a href="#/profile" data-route="profile" data-i18n="nav.profile">Profile</a>
+        <a href="#/admin" data-route="admin" data-i18n="nav.admin" hidden id="nav-admin">Admin</a>
+      </nav>
+      <div class="header-tools">
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="uk">УК</button>
+        </div>
+        <a class="btn btn-small" href="#/signin" id="signin-link" data-i18n="nav.signin">Sign in</a>
+      </div>
+    </div>
+  </header>
+  <main id="view" class="wrap" tabindex="-1"></main>
+  <footer class="site-footer wrap">
+    <a href="https://kyivcinemasociety.org" data-i18n="footer.main">kyivcinemasociety.org</a>
+    <span id="build"></span>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+permissions:
+  id-token: write
+  contents: read
+env:
+  AWS_REGION: us-east-1
+  STACK: kcs-members
+  SITE_DOMAIN: members.kyivcinemasociety.org
+  MAIL_DOMAIN: kyivcinemasociety.org
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tests
+        run: python3 -m unittest discover -s backend/tests -v
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+
+      - name: Certificate (ACM, DNS validation)
+        id: cert
+        run: |
+          ARN=$(aws acm list-certificates --certificate-statuses ISSUED PENDING_VALIDATION \
+                --query "CertificateSummaryList[?DomainName=='$SITE_DOMAIN'].CertificateArn | [0]" --output text)
+          if [ -z "$ARN" ] || [ "$ARN" = "None" ]; then
+            ARN=$(aws acm request-certificate --domain-name "$SITE_DOMAIN" --validation-method DNS \
+                  --idempotency-token kcsmembers1 --query CertificateArn --output text)
+            sleep 15
+          fi
+          STATUS=$(aws acm describe-certificate --certificate-arn "$ARN" --query Certificate.Status --output text)
+          VNAME=$(aws acm describe-certificate --certificate-arn "$ARN" --query "Certificate.DomainValidationOptions[0].ResourceRecord.Name" --output text)
+          VVALUE=$(aws acm describe-certificate --certificate-arn "$ARN" --query "Certificate.DomainValidationOptions[0].ResourceRecord.Value" --output text)
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "vname=$VNAME" >> "$GITHUB_OUTPUT"
+          echo "vvalue=$VVALUE" >> "$GITHUB_OUTPUT"
+          if [ "$STATUS" = "ISSUED" ]; then echo "arn=$ARN" >> "$GITHUB_OUTPUT"; else echo "arn=" >> "$GITHUB_OUTPUT"; fi
+          echo "Certificate status: $STATUS"
+
+      - name: SES status
+        id: ses
+        run: |
+          V=$(aws sesv2 get-email-identity --email-identity "$MAIL_DOMAIN" --query VerifiedForSendingStatus --output text 2>/dev/null || echo false)
+          if [ "$V" = "True" ] || [ "$V" = "true" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+          echo "SES verified for sending: $V"
+
+      - name: Stack
+        run: |
+          aws cloudformation deploy --stack-name "$STACK" --template-file infra/template.yml \
+            --capabilities CAPABILITY_NAMED_IAM --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              "CertificateArn=${{ steps.cert.outputs.arn }}" \
+              "SesReady=${{ steps.ses.outputs.ready }}" \
+              "AdminEmailHashes=$(cat config/admin_email_hashes.txt | tr -d '[:space:]')"
+          aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs" --output json > outputs.json
+
+      - name: Read outputs
+        id: out
+        run: |
+          for k in SiteBucketName DistributionId DistributionDomain ApiUrl UserPoolId UserPoolClientId FunctionName \
+                   Dkim1Name Dkim1Value Dkim2Name Dkim2Value Dkim3Name Dkim3Value; do
+            v=$(python3 -c "import json,sys;print(next(o['OutputValue'] for o in json.load(open('outputs.json')) if o['OutputKey']==sys.argv[1]))" "$k")
+            echo "$k=$v" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Lambda code
+        run: |
+          (cd backend && zip -qr ../function.zip lambda_function.py kcs)
+          aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \
+            --zip-file fileb://function.zip > /dev/null
+          aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null
+
+      - name: Site
+        run: |
+          cat > web/config.json <<EOF
+          {"apiUrl": "${{ steps.out.outputs.ApiUrl }}",
+           "region": "us-east-1",
+           "userPoolId": "${{ steps.out.outputs.UserPoolId }}",
+           "clientId": "${{ steps.out.outputs.UserPoolClientId }}",
+           "emailReady": ${{ steps.ses.outputs.ready }},
+           "build": "${GITHUB_SHA::7}"}
+          EOF
+          aws s3 sync web/ "s3://${{ steps.out.outputs.SiteBucketName }}/" --delete --exclude "media/*" \
+            --cache-control "public, max-age=300" --only-show-errors
+          aws cloudfront create-invalidation --distribution-id "${{ steps.out.outputs.DistributionId }}" \
+            --paths "/*" > /dev/null
+
+      - name: DNS records to add
+        run: |
+          {
+            echo "## DNS records for kyivcinemasociety.org"
+            echo ""
+            echo "| Purpose | Type | Host | Value | Status |"
+            echo "|---|---|---|---|---|"
+            echo "| Certificate validation | CNAME | ${{ steps.cert.outputs.vname }} | ${{ steps.cert.outputs.vvalue }} | ${{ steps.cert.outputs.status }} |"
+            echo "| Email DKIM 1 | CNAME | ${{ steps.out.outputs.Dkim1Name }} | ${{ steps.out.outputs.Dkim1Value }} | ses verified: ${{ steps.ses.outputs.ready }} |"
+            echo "| Email DKIM 2 | CNAME | ${{ steps.out.outputs.Dkim2Name }} | ${{ steps.out.outputs.Dkim2Value }} | |"
+            echo "| Email DKIM 3 | CNAME | ${{ steps.out.outputs.Dkim3Name }} | ${{ steps.out.outputs.Dkim3Value }} | |"
+            echo "| Members site | CNAME | members | ${{ steps.out.outputs.DistributionDomain }} | |"
+            echo ""
+            echo "Preview URL (works before DNS): https://${{ steps.out.outputs.DistributionDomain }}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
