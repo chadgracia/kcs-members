@@ -169,6 +169,10 @@ def h_me_avatar(event, ctx):
     return resp(200, {"member": public_view(profile, ctx["admin"])})
 
 
+def h_private_screenings(event, ctx):
+    return resp(200, screenings.private_payload())
+
+
 def h_claim(event, ctx):
     """POST /me/claims {screeningId, attended: true|false} - the "I was there" honor claim."""
     c = ctx["claims"]
@@ -266,6 +270,14 @@ def h_admin_achievements_put(event, ctx):
 def h_admin_credit_add(event, ctx):
     b = ctx["body"]
     sub = b.get("sub", "")
+    if b.get("screeningId"):
+        sid = b["screeningId"]
+        if not valid_sid(sid):
+            return resp(400, {"error": "bad_screening"})
+        if not store.get_profile(sub):
+            return resp(404, {"error": "no_member"})
+        store.add_admin_screening_credit(sub, sid, clean_text(b.get("note"), 200), ctx["claims"]["email"])
+        return resp(200, {"ok": True})
     try:
         n = int(b.get("n"))
     except (TypeError, ValueError):
@@ -395,6 +407,7 @@ ROUTES = {
     ("GET", "/me"): (h_me_get, "member"),
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
+    ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
     ("POST", "/me/avatar"): (h_me_avatar, "member"),
     ("POST", "/admin/member/photo"): (h_admin_member_photo, "admin"),
     ("GET", "/admin/achievements"): (h_admin_achievements_get, "admin"),

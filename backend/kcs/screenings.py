@@ -16,6 +16,7 @@ def catalog():
         with open(_path(), encoding="utf-8") as f:
             c = json.load(f)
         _cache = {
+            "raw_films": c["films"],
             "screenings": {s["id"]: s for s in c["screenings"]},
             "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster"), "decade": v.get("decade"),
                           "directors": [d["s"] for d in (v.get("crew") or {}).get("director", [])],
@@ -38,6 +39,13 @@ def is_special(sid):
     """Special screenings (event = special, e.g. at a member's house) are archived but never counted."""
     s = get(sid)
     return bool(s) and s.get("event") == "special"
+
+
+def private_payload():
+    """Members-only screenings (upcoming Intermission) and their films, for GET /me/private-screenings."""
+    c = catalog()
+    shows = [s for s in c["screenings"].values() if s.get("private")]
+    return {"screenings": shows, "films": {s["slug"]: c["raw_films"][s["slug"]] for s in shows if s["slug"] in c["raw_films"]}}
 
 
 def film(slug):

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "7 22 * * *"   # ~00:07 Kyiv: rebuilds the public catalog so past/upcoming (and members-only) stay current
 concurrency:
   group: deploy-main
   cancel-in-progress: false
@@ -103,7 +105,6 @@ jobs:
 
       - name: Lambda code
         run: |
-          cp web/catalog.json backend/catalog.json
           cp config/achievements.json backend/achievements.json
           (cd backend && zip -qr ../function.zip lambda_function.py kcs catalog.json achievements.json -x '*/__pycache__/*')
           aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \

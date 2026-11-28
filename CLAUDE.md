@@ -40,7 +40,7 @@ This project never handles payments.
 - Cognito email OTP requires SES (DEVELOPER sending). SES must be out of the sandbox to email arbitrary members.
 
 ## Data model (single table; see `backend/kcs/store.py` docstring)
-- credit.source = ticket | honor | qr | manual. Reserved prefixes for later: VOTE#, INTERMISSION#, COMMENT#.
+- credit.source = ticket | honor | qr | admin | manual. Reserved prefixes for later: VOTE#, INTERMISSION#, COMMENT#.
 - Screening id (sid) = `<date>_<letterboxd slug>`; screenings come only from `data/screenings.csv`. Deploy copies
   `web/catalog.json` into the Lambda zip (`backend/catalog.json`, gitignored) so the API can validate sids.
 
@@ -67,6 +67,16 @@ This project never handles payments.
   2025-09-06 Ghostbusters, 2025-09-13 The Russian Woodpecker (birthday screening), 2025-11-01 Casablanca,
   2025-12-25 It's a Wonderful Life, 2026-04-25 The Blues Brothers, 2026-07-18 Coco (Spicy Food & Film Festival – Mexico).
   Il Sorpasso 2026-07-15 was cancelled (removed). LOTR marathon 2025-11-29 venue = Budynok Kino.
+- INTERMISSION = Chad's private Sunday film night (CSV series=Intermission, event=intermission, venue
+  "Intermission – private home cinema"; NEVER an address). Seats by invitation (Google Form): no Reserve Seat link,
+  shown as "Intermission – by invitation". `build_catalog.split_public` keeps UPCOMING Intermission screenings (and
+  films only shown there) out of the public `web/catalog.json`; the full catalog goes only into the Lambda zip
+  (`backend/catalog.json`, flagged `private`) and signed-in members fetch them from `GET /me/private-screenings`.
+  Deploy also runs daily (~00:07 Kyiv) so a past Intermission screening joins the public archive the next day.
+  Attendance: "I was there" claims or admin screening credits (`POST /admin/credits {sub, screeningId}`, source
+  `admin`); no Squarespace tickets. Counts for credits, films seen and the Intermission Insider badge.
+- Zubyria in Ukrainian: «Зубирія» («в театрі Зубирія в Літочках»). Achievements: Country Air (1 Zubyria screening),
+  Zubyria Regular (3).
 - `event = special` (e.g. 2026-02-02 Groundhog Day at a member's house): stays in the archive and can be claimed, but
   never counts toward credits, tiers, achievements, streaks or leaderboards (`screenings.is_special`).
   A film shown twice = two separate screenings (each counts once).

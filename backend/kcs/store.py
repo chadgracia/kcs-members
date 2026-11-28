@@ -10,7 +10,7 @@ Key design (PK / SK; GSI1PK / GSI1SK):
   ADMINS         <email>                                extra admins (bootstrap admins = env hashes)
   CONFIG         BADGES                                 badge tiers
 sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
-Credit.source is one of: ticket | honor | qr | manual. A ticket credit for a screening replaces an honor claim.
+Credit.source is one of: ticket | honor | qr | admin (screening credit added by an admin) | manual. A ticket credit for a screening replaces an honor claim.
 Credits count ONCE per member per screening (credit_total), however many tickets or sources; manual items add n.
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
@@ -194,6 +194,12 @@ def add_ticket_credit(sub, sid, order_id, line, qty, product):
     table().put_item(Item=_credit_item(sub, sid, "ticket", f"{order_id}#{line}", 1,
                                        {"orderId": order_id, "line": line, "product": product, "tickets": int(qty)}))
     unclaim_honor(sub, sid)  # the ticket supersedes an "I was there" claim
+
+
+def add_admin_screening_credit(sub, sid, note, by):
+    """Admin marks a member as attending a screening (e.g. Intermission, no tickets). Counts like any attendance."""
+    table().put_item(Item=_credit_item(sub, sid, "admin", "-", 1, {"note": note, "by": by}))
+    unclaim_honor(sub, sid)
 
 
 def add_manual_credit(sub, n, note, by):

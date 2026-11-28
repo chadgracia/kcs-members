@@ -95,6 +95,8 @@
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
       "adm.saveErr": "Couldn't save: {e}",
       "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
+      "film.invitation": "Intermission – by invitation", "film.credited": "✓ Attended", "src.admin": "Added by admin",
+      "mem.creditShow": "Credit a screening", "mem.pickShow": "Choose a screening", "mem.addShow": "Add attendance",
       "ach.title": "Achievements", "ach.earned": "{n} of {m} earned", "ach.locked": "Locked",
       "ach.progress": "{v} / {t}", "ach.seeAll": "See all achievements →",
       "ach.statFilms": "Films seen", "ach.statCountries": "Countries", "ach.statDecades": "Decades",
@@ -203,6 +205,8 @@
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
       "adm.saveErr": "Не вдалося зберегти: {e}",
       "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
+      "film.invitation": "Intermission – за запрошенням", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
+      "mem.creditShow": "Зарахувати показ", "mem.pickShow": "Оберіть показ", "mem.addShow": "Додати відвідування",
       "ach.title": "Досягнення", "ach.earned": "Отримано {n} з {m}", "ach.locked": "Ще не отримано",
       "ach.progress": "{v} / {t}", "ach.seeAll": "Усі досягнення →",
       "ach.statFilms": "Фільмів переглянуто", "ach.statCountries": "Країн", "ach.statDecades": "Десятиліть",
@@ -261,6 +265,16 @@
     const r = await fetch("/catalog.json", { cache: "no-cache" });
     if (!r.ok) throw new Error("catalog " + r.status);
     const c = await r.json();
+    if (ME) {
+      // Upcoming Intermission screenings are members-only: never in the public catalog file.
+      try {
+        const p = await api("GET", "/me/private-screenings");
+        Object.assign(c.films, p.films || {});
+        const have = new Set(c.screenings.map((x) => x.id));
+        (p.screenings || []).forEach((x) => { if (!have.has(x.id)) c.screenings.push(x); });
+        c.screenings.sort((a, b) => a.date.localeCompare(b.date));
+      } catch (e) { /* public catalog only */ }
+    }
     // per-film screenings + tag index
     c.byFilm = {};
     c.screenings.forEach((s) => { (c.byFilm[s.slug] = c.byFilm[s.slug] || []).push(s); });
@@ -403,7 +417,7 @@
 
   let ME = null, MYC = null, TIERS = [], ACH = null;
   async function loadMe() {
-    ME = null; MYC = null; ACH = null;
+    ME = null; MYC = null; ACH = null; CAT = null;
     if (auth.session()) {
       try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; ACH = r.achievements; }
       catch (e) { if (e.status === 401) await auth.signOut(); }
@@ -547,7 +561,7 @@
           ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
           ${s.venue ? `<p class="hint">${esc(s.venue)}</p>` : ""}
           <div class="cal-actions">
-            <a class="btn" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>
+            ${reserveCtl(c, s)}
             <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
           </div>
         </div>
@@ -555,10 +569,16 @@
     }).join("")}</div>`;
   }
 
+  function reserveCtl(c, s, small) {
+    if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
+    return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
+  }
+
   function claimCtl(s) {
     if (!ME) return "";
     const a = attendedMap()[s.id];
     if (a && a.sources.includes("ticket")) return ` <span class="badge badge-ok">${esc(t("film.ticketed"))}</span>`;
+    if (a && (a.sources.includes("admin") || a.sources.includes("qr"))) return ` <span class="badge badge-ok">${esc(t("film.credited"))}</span>`;
     const on = !!(a && a.sources.includes("honor"));
     return ` <button type="button" class="btn btn-small claim${on ? " on" : " btn-ghost"}" data-sid="${esc(s.id)}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${esc(t(on ? "film.wasThere" : "film.iWasThere"))}</button>`;
   }
@@ -712,7 +732,7 @@
               ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
-              ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> <a class="btn btn-small" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>` : ""}
+              ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> ${reserveCtl(c, s, true)}` : ""}
             </li>`).join("")}</ul>
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
             ${(f.cast || []).length ? `<h2>${esc(t("film.cast"))}</h2><ul class="cast">${f.cast.slice(0, 8).map((p) => `<li>${tagLink("actor", p)}${p.c ? ` <span class="hint">${esc(p.c)}</span>` : ""}</li>`).join("")}</ul>` : ""}
@@ -881,7 +901,7 @@
       });
     },
 
-    async signout() { await auth.signOut(); ME = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
+    async signout() { await auth.signOut(); ME = null; CAT = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
   };
 
   function errKey(e) {
@@ -999,6 +1019,13 @@
               <td>${esc([x.note, x.orderId ? "#" + x.orderId : "", x.by].filter(Boolean).join(" · "))}</td>
               <td><button type="button" class="btn btn-small btn-ghost" data-sk="${esc(x.sk)}">${esc(t("mem.delete"))}</button></td></tr>`).join("")}</tbody></table></div>`
             : `<p class="hint">${esc(t("mem.none"))}</p>`}
+          <h3>${esc(t("mem.creditShow"))}</h3>
+          <form class="inline-form" id="msf">
+            <label class="grow">${esc(t("mem.pickShow"))}<select name="sid" required><option value=""></option>${(await catalog()).screenings.slice().reverse()
+              .filter((x) => x.date < todayKyiv()).map((x) => `<option value="${esc(x.id)}">${esc(x.date + " · " + x.title + (x.invitation ? " (Intermission)" : ""))}</option>`).join("")}</select></label>
+            <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
+            <button class="btn" type="submit">${esc(t("mem.addShow"))}</button>
+          </form>
           <h3>${esc(t("mem.adjust"))}</h3>
           <form class="inline-form" id="mf">
             <label>${esc(t("mem.n"))}<input type="number" name="n" min="-100" max="100" step="1" required></label>
@@ -1023,6 +1050,12 @@
           try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(sub); }
           catch (e) { document.getElementById("mm").innerHTML = errMsg(e); }
         }));
+        document.getElementById("msf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.target;
+          try { await api("POST", "/admin/credits", { sub: sub, screeningId: f.sid.value, note: f.note.value }); await detail(sub); }
+          catch (err) { document.getElementById("mm").innerHTML = errMsg(err); }
+        });
         document.getElementById("mf").addEventListener("submit", async (e) => {
           e.preventDefault();
           const f = e.target;

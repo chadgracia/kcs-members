@@ -14,7 +14,7 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 65)
+        self.assertEqual(len(self.rows), 67)
         self.assertEqual(self.rows[0]["date"], "2024-08-28")
         self.assertEqual(self.rows[-1]["date"], "2026-12-23")
 
@@ -26,8 +26,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 65)
-        self.assertEqual(len(c["films"]), 62)  # Il Sorpasso (2026-07-15) was cancelled
+        self.assertEqual(len(c["screenings"]), 67)
+        self.assertEqual(len(c["films"]), 64)  # Il Sorpasso (2026-07-15) was cancelled
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",
@@ -58,6 +58,19 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(f["crew"]["director"][0]["s"], "wim-wenders")
         self.assertEqual(f["crew"]["writer"][0]["s"], "sam-shepard")
         self.assertNotIn("posterUrl", f)
+
+    def test_intermission_hidden_from_public_until_past(self):
+        public, full = bc.split_public(bc.build(self.rows, {}), "2026-11-28")
+        ids = [s["id"] for s in public["screenings"]]
+        self.assertIn("2026-11-22_roman-holiday", ids)
+        self.assertNotIn("2026-11-29_a-matter-of-life-and-death", ids)
+        self.assertNotIn("a-matter-of-life-and-death", public["films"])
+        self.assertFalse(any("private" in s for s in public["screenings"]))  # no private flag in public data
+        self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-11-29_a-matter-of-life-and-death"])
+        rh = [s for s in public["screenings"] if s["slug"] == "roman-holiday"][0]
+        self.assertEqual((rh["invitation"], rh["reserveUrl"], rh["venue"]), (True, "", "Intermission – private home cinema"))
+        public2, _ = bc.split_public(bc.build(self.rows, {}), "2026-11-30")  # the day after: public archive
+        self.assertIn("2026-11-29_a-matter-of-life-and-death", [s["id"] for s in public2["screenings"]])
 
     def test_screened_twice(self):
         c = bc.build(self.rows, {})

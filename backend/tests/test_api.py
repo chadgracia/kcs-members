@@ -60,7 +60,8 @@ class ApiTests(unittest.TestCase):
     def setUpClass(cls):
         rows = build_catalog.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
         cls.tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        json.dump(build_catalog.build(rows, {}), cls.tmp)
+        _, full = build_catalog.split_public(build_catalog.build(rows, {}), TODAY)
+        json.dump(full, cls.tmp)
         cls.tmp.close()
         os.environ["CATALOG_PATH"] = cls.tmp.name
 
@@ -241,6 +242,36 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((got["countryside"]["value"], got["countryside"]["earned"]), (2, True))
         self.assertEqual(b["credits"]["total"], 2)
         self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["members"][0]["total"], 2)
+
+    def test_intermission_members_only_and_admin_credit(self):
+        self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
+        b = self.call("GET", "/me/private-screenings", MEMBER)[1]
+        self.assertEqual([s["id"] for s in b["screenings"]], ["2026-11-29_a-matter-of-life-and-death"])
+        self.assertIn("a-matter-of-life-and-death", b["films"])
+        self.assertEqual(b["screenings"][0]["reserveUrl"], "")
+        self.assertTrue(b["screenings"][0]["invitation"])
+        # past Intermission: claimable, counts for films seen + the Intermission badge
+        self.call("GET", "/me", MEMBER)
+        r = self.call("POST", "/me/claims", MEMBER, {"screeningId": "2026-11-22_roman-holiday"})[1]
+        got = {x["id"]: x for x in r["achievements"]["items"]}
+        self.assertTrue(got["intermission"]["earned"])
+        self.assertEqual((r["credits"]["total"], r["achievements"]["stats"]["films"]), (1, 1))
+        # admin credits a specific screening (no tickets for Intermission); counts once with the claim
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "screeningId": "bogus"})[0], 400)
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "screeningId": "2026-11-22_roman-holiday", "note": "host list"})[0], 200)
+        self.assertEqual(self.call("POST", "/admin/credits", BOSS, {"sub": "sub-member", "screeningId": PAST})[0], 200)
+        me = self.call("GET", "/me", MEMBER)[1]["credits"]
+        self.assertEqual(me["total"], 2)
+        self.assertEqual({a["screeningId"]: a["sources"] for a in me["attended"]},
+                         {"2026-11-22_roman-holiday": ["admin"], PAST: ["admin"]})
+
+    def test_zubyria_regular(self):
+        for sid in ("2025-05-24_cinema-paradiso", "2025-09-13_the-russian-woodpecker"):
+            r = self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[1]
+        got = {x["id"]: x for x in r["achievements"]["items"]}
+        self.assertEqual((got["countryside"]["earned"], got["zubyria_regular"]["value"], got["zubyria_regular"]["earned"]), (True, 2, False))
+        r = self.call("POST", "/me/claims", MEMBER, {"screeningId": "2025-12-25_its-a-wonderful-life"})[1]
+        self.assertTrue({x["id"]: x for x in r["achievements"]["items"]}["zubyria_regular"]["earned"])
 
     def test_avatars_and_private_photo(self):
         m = self.call("GET", "/me", MEMBER)[1]["member"]

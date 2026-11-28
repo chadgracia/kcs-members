@@ -59,7 +59,9 @@ def build(rows, films):
             "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": r["title"],
             "series": r.get("series") or "KCS", "note": r.get("note", ""), "event": r.get("event", ""),
             "venue": r.get("venue", ""), "special": r.get("event", "") == "special",
-            "reserveUrl": r.get("reserve_url") or DEFAULT_RESERVE,
+            # Intermission = Chad's private Sunday film night: seats by invitation only, never a Reserve Seat link.
+            "invitation": (r.get("series") or "") == "Intermission",
+            "reserveUrl": "" if (r.get("series") or "") == "Intermission" else (r.get("reserve_url") or DEFAULT_RESERVE),
         })
         f = out.setdefault(slug, {"slug": slug})
         # CSV fallback (latest row wins for title; "– Part 1" style titles come from earlier rows)
@@ -132,10 +134,37 @@ def sync_posters(catalog, films, bucket):
     print(f"posters: {copied} copied, {len(catalog['films']) - missing} available, {missing} without a poster URL")
 
 
+def today_kyiv():
+    from datetime import datetime, timedelta, timezone
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Europe/Kyiv")).strftime("%Y-%m-%d")
+    except Exception:
+        return (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%d")
+
+
+def split_public(catalog, today):
+    """Upcoming invitation-only (Intermission) screenings are members-only: the public catalog (served as a static
+    file) leaves them out, and films that appear only in them. The full catalog goes into the Lambda package only,
+    flagged `private`, and signed-in members get those screenings from GET /me/private-screenings."""
+    full = json.loads(json.dumps(catalog))
+    for s in full["screenings"]:
+        s["private"] = bool(s.get("invitation")) and s["date"] >= today
+    public = {k: v for k, v in full.items() if k not in ("screenings", "films")}
+    public["screenings"] = [dict(s, private=False) for s in full["screenings"] if not s["private"]]
+    used = {s["slug"] for s in public["screenings"]}
+    public["films"] = {k: v for k, v in full["films"].items() if k in used}
+    for s in public["screenings"]:
+        s.pop("private", None)
+    return public, full
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bucket")
     ap.add_argument("--out", default=os.path.join(ROOT, "web", "catalog.json"))
+    ap.add_argument("--full-out", default=os.path.join(ROOT, "backend", "catalog.json"))
+    ap.add_argument("--today", default="")
     a = ap.parse_args()
     rows = load_rows(os.path.join(ROOT, "data", "screenings.csv"))
     try:
@@ -146,10 +175,14 @@ def main():
     catalog = build(rows, films)
     if a.bucket:
         sync_posters(catalog, films, a.bucket)
+    public, full = split_public(catalog, a.today or today_kyiv())
     with open(a.out, "w", encoding="utf-8") as f:
-        json.dump(catalog, f, ensure_ascii=False, separators=(",", ":"))
+        json.dump(public, f, ensure_ascii=False, separators=(",", ":"))
+    with open(a.full_out, "w", encoding="utf-8") as f:
+        json.dump(full, f, ensure_ascii=False, separators=(",", ":"))
     enriched = sum(1 for f in catalog["films"].values() if f["source"] == "letterboxd")
-    print(f"catalog: {len(catalog['screenings'])} screenings, {len(catalog['films'])} films, {enriched} enriched")
+    hidden = len(full["screenings"]) - len(public["screenings"])
+    print(f"catalog: {len(full['screenings'])} screenings ({hidden} members-only), {len(full['films'])} films, {enriched} enriched")
     return 0
 
 
