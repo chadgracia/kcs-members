@@ -1,0 +1,9182 @@
+{
+ "12-angry-men": {
+  "cast": [
+   {
+    "c": "Juror 1",
+    "n": "Martin Balsam",
+    "s": "martin-balsam"
+   },
+   {
+    "c": "Juror 2",
+    "n": "John Fiedler",
+    "s": "john-fiedler"
+   },
+   {
+    "c": "Juror 3",
+    "n": "Lee J. Cobb",
+    "s": "lee-j-cobb"
+   },
+   {
+    "c": "Juror 4",
+    "n": "E.G. Marshall",
+    "s": "eg-marshall"
+   },
+   {
+    "c": "Juror 5",
+    "n": "Jack Klugman",
+    "s": "jack-klugman"
+   },
+   {
+    "c": "Juror 6",
+    "n": "Edward Binns",
+    "s": "edward-binns"
+   },
+   {
+    "c": "Juror 7",
+    "n": "Jack Warden",
+    "s": "jack-warden"
+   },
+   {
+    "c": "Juror 8",
+    "n": "Henry Fonda",
+    "s": "henry-fonda"
+   },
+   {
+    "c": "Juror 9",
+    "n": "Joseph Sweeney",
+    "s": "joseph-sweeney"
+   },
+   {
+    "c": "Juror 10",
+    "n": "Ed Begley",
+    "s": "ed-begley"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Boris Kaufman",
+     "s": "boris-kaufman"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Kenyon Hopkins",
+     "s": "kenyon-hopkins"
+    }
+   ],
+   "director": [
+    {
+     "n": "Sidney Lumet",
+     "s": "sidney-lumet"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Carl Lerner",
+     "s": "carl-lerner"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Henry Fonda",
+     "s": "henry-fonda"
+    },
+    {
+     "n": "Reginald Rose",
+     "s": "reginald-rose"
+    },
+    {
+     "n": "George Justin",
+     "s": "george-justin"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Reginald Rose",
+     "s": "reginald-rose"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/7/0/0/51700-12-angry-men-0-600-0-900-crop.jpg?v=b8aaf291a9",
+  "rating": 4.63,
+  "ratingCount": 1834499,
+  "runtime": 97,
+  "slug": "12-angry-men",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Orion-Nova Productions",
+    "s": "orion-nova-productions"
+   }
+  ],
+  "synopsis": "The defense and the prosecution have rested and the jury is filing into the jury room to decide if a young Spanish-American is guilty or innocent of murdering his father. What begins as an open and shut case soon becomes a mini-drama of each of the jurors' prejudices and preconceptions about the trial, the accused, and each other.",
+  "tagline": "It explodes like 12 sticks of dynamite!",
+  "title": "12 Angry Men",
+  "year": 1957
+ },
+ "2001-a-space-odyssey": {
+  "cast": [
+   {
+    "c": "Dr. David Bowman",
+    "n": "Keir Dullea",
+    "s": "keir-dullea"
+   },
+   {
+    "c": "Dr. Frank Poole",
+    "n": "Gary Lockwood",
+    "s": "gary-lockwood"
+   },
+   {
+    "c": "Dr. Heywood Floyd",
+    "n": "William Sylvester",
+    "s": "william-sylvester"
+   },
+   {
+    "c": "HAL 9000 (voice)",
+    "n": "Douglas Rain",
+    "s": "douglas-rain"
+   },
+   {
+    "c": "Moonwatcher",
+    "n": "Daniel Richter",
+    "s": "daniel-richter"
+   },
+   {
+    "c": "Dr. Andrei Smyslov",
+    "n": "Leonard Rossiter",
+    "s": "leonard-rossiter"
+   },
+   {
+    "c": "Elena",
+    "n": "Margaret Tyzack",
+    "s": "margaret-tyzack"
+   },
+   {
+    "c": "Dr. Ralph Halvorsen",
+    "n": "Robert Beatty",
+    "s": "robert-beatty"
+   },
+   {
+    "c": "Dr. Roy Michaels",
+    "n": "Sean Sullivan",
+    "s": "sean-sullivan"
+   },
+   {
+    "c": "Mission Controller (voice)",
+    "n": "Frank W. Miller",
+    "s": "frank-w-miller"
+   }
+  ],
+  "countries": [
+   {
+    "n": "UK",
+    "s": "uk"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Geoffrey Unsworth",
+     "s": "geoffrey-unsworth"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Aram Khachaturyan",
+     "s": "aram-khachaturyan"
+    },
+    {
+     "n": "György Ligeti",
+     "s": "gyorgy-ligeti"
+    },
+    {
+     "n": "Johann Strauss II",
+     "s": "johann-strauss-ii"
+    },
+    {
+     "n": "Richard Strauss",
+     "s": "richard-strauss"
+    }
+   ],
+   "director": [
+    {
+     "n": "Stanley Kubrick",
+     "s": "stanley-kubrick"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Ray Lovejoy",
+     "s": "ray-lovejoy"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Stanley Kubrick",
+     "s": "stanley-kubrick"
+    },
+    {
+     "n": "Victor Lyndon",
+     "s": "victor-lyndon"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Arthur C. Clarke",
+     "s": "arthur-c-clarke"
+    },
+    {
+     "n": "Stanley Kubrick",
+     "s": "stanley-kubrick"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Science Fiction",
+    "s": "science-fiction"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Russian",
+    "s": "russian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/9/8/7/51987-2001-a-space-odyssey-0-600-0-900-crop.jpg?v=a69c46a272",
+  "rating": 4.23,
+  "ratingCount": 1669750,
+  "runtime": 149,
+  "slug": "2001-a-space-odyssey",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Stanley Kubrick Productions",
+    "s": "stanley-kubrick-productions"
+   },
+   {
+    "n": "Metro-Goldwyn-Mayer",
+    "s": "metro-goldwyn-mayer-1"
+   }
+  ],
+  "synopsis": "Humanity finds a mysterious object buried beneath the lunar surface and sets off to find its origins with the help of HAL 9000, the world's most advanced super computer.",
+  "tagline": "An epic drama of adventure and exploration.",
+  "title": "2001: A Space Odyssey",
+  "year": 1968
+ },
+ "a-fish-called-wanda": {
+  "cast": [
+   {
+    "c": "Wanda Gershwitz",
+    "n": "Jamie Lee Curtis",
+    "s": "jamie-lee-curtis"
+   },
+   {
+    "c": "Archie Leach",
+    "n": "John Cleese",
+    "s": "john-cleese"
+   },
+   {
+    "c": "Otto",
+    "n": "Kevin Kline",
+    "s": "kevin-kline"
+   },
+   {
+    "c": "Ken Pile",
+    "n": "Michael Palin",
+    "s": "michael-palin"
+   },
+   {
+    "c": "Wendy",
+    "n": "Maria Aitken",
+    "s": "maria-aitken"
+   },
+   {
+    "c": "Georges Thomason",
+    "n": "Tom Georgeson",
+    "s": "tom-georgeson"
+   },
+   {
+    "c": "Portia",
+    "n": "Cynthia Cleese",
+    "s": "cynthia-cleese"
+   },
+   {
+    "c": "Mrs. Coady",
+    "n": "Patricia Hayes",
+    "s": "patricia-hayes"
+   },
+   {
+    "c": "Judge",
+    "n": "Geoffrey Palmer",
+    "s": "geoffrey-palmer"
+   },
+   {
+    "c": "Customer in Jeweler's Shop",
+    "n": "Mark Elwes",
+    "s": "mark-elwes"
+   }
+  ],
+  "countries": [
+   {
+    "n": "UK",
+    "s": "uk"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Alan Hume",
+     "s": "alan-hume"
+    }
+   ],
+   "composer": [
+    {
+     "n": "John Du Prez",
+     "s": "john-du-prez"
+    }
+   ],
+   "director": [
+    {
+     "n": "Charles Crichton",
+     "s": "charles-crichton"
+    }
+   ],
+   "editor": [
+    {
+     "n": "John Jympson",
+     "s": "john-jympson"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Michael Shamberg",
+     "s": "michael-shamberg-1"
+    },
+    {
+     "n": "John Comfort",
+     "s": "john-comfort"
+    }
+   ],
+   "writer": [
+    {
+     "n": "John Cleese",
+     "s": "john-cleese"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   },
+   {
+    "n": "Russian",
+    "s": "russian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/2z/gn/ar/4j/hkSGFNVfEEUXFCxRZDITFHVhUlu-0-600-0-900-crop.jpg?v=3ae8775e60",
+  "rating": 3.74,
+  "ratingCount": 150988,
+  "runtime": 109,
+  "slug": "a-fish-called-wanda",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Prominent Features",
+    "s": "prominent-features"
+   },
+   {
+    "n": "Metro-Goldwyn-Mayer",
+    "s": "metro-goldwyn-mayer-1"
+   },
+   {
+    "n": "Fish Productions",
+    "s": "fish-productions"
+   },
+   {
+    "n": "Michael Shamberg Productions",
+    "s": "michael-shamberg-productions"
+   }
+  ],
+  "synopsis": "While a diamond advocate attempts to steal a collection of diamonds, troubles arise when he realises he’s not the only one after the collection.",
+  "tagline": "A tale of murder, lust, greed, revenge, and seafood.",
+  "title": "A Fish Called Wanda",
+  "year": 1988
+ },
+ "american-movie": {
+  "cast": [
+   {
+    "c": "Filmmaker",
+    "n": "Mark Borchardt",
+    "s": "mark-borchardt"
+   },
+   {
+    "c": "Friend / Musician",
+    "n": "Mike Schank",
+    "s": "mike-schank"
+   },
+   {
+    "c": "Actor in 'Coven'",
+    "n": "Tom Schimmels",
+    "s": "tom-schimmels"
+   },
+   {
+    "c": "Mark's Mom",
+    "n": "Monica Borchardt",
+    "s": "monica-borchardt"
+   },
+   {
+    "c": "Mark's Brother",
+    "n": "Alex Borchardt",
+    "s": "alex-borchardt"
+   },
+   {
+    "c": "Mark's Brother",
+    "n": "Chris Borchardt",
+    "s": "chris-borchardt"
+   },
+   {
+    "c": "Friend / Associate Producer",
+    "n": "Ken Keen",
+    "s": "ken-keen"
+   },
+   {
+    "c": "Casting Director",
+    "n": "Matt Weisman",
+    "s": "matt-weisman"
+   },
+   {
+    "c": "Mark's Uncle / Executive Producer",
+    "n": "Bill Borchardt",
+    "s": "bill-borchardt"
+   },
+   {
+    "c": "Mark's Dad",
+    "n": "Cliff Borchardt",
+    "s": "cliff-borchardt"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Chris Smith",
+     "s": "chris-smith"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Mike Schank",
+     "s": "mike-schank"
+    }
+   ],
+   "director": [
+    {
+     "n": "Chris Smith",
+     "s": "chris-smith"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Barry Poltermann",
+     "s": "barry-poltermann"
+    },
+    {
+     "n": "Jun Diaz",
+     "s": "jun-diaz"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Sarah Price",
+     "s": "sarah-price"
+    },
+    {
+     "n": "Jim McKay",
+     "s": "jim-mckay"
+    },
+    {
+     "n": "Michael Stipe",
+     "s": "michael-stipe"
+    },
+    {
+     "n": "Chris Smith",
+     "s": "chris-smith"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Documentary",
+    "s": "documentary"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/am/1r/q9/fe/y8dJgWr1HeW0RRxwANDWvgIXdsF-0-600-0-900-crop.jpg?v=0e951bb2c4",
+  "rating": 4.2,
+  "ratingCount": 60709,
+  "runtime": 104,
+  "slug": "american-movie",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Civilian Pictures",
+    "s": "civilian-pictures"
+   },
+   {
+    "n": "Bluemark Productions",
+    "s": "bluemark-productions"
+   },
+   {
+    "n": "C-Hundred Film Corporation",
+    "s": "c-hundred-film-corporation"
+   },
+   {
+    "n": "Library Films",
+    "s": "library-films"
+   }
+  ],
+  "synopsis": "American Movie documents the story of filmmaker Mark Borchardt, his mission, and his dream. Spanning over two years of intense struggle with his film, his family, financial decline, and spiritual crisis, American Movie is a portrayal of ambition, obsession, excess, and one man's quest for the American Dream.",
+  "title": "American Movie",
+  "year": 1999
+ },
+ "badlands": {
+  "cast": [
+   {
+    "c": "Kit Carruthers",
+    "n": "Martin Sheen",
+    "s": "martin-sheen"
+   },
+   {
+    "c": "Holly Sargis",
+    "n": "Sissy Spacek",
+    "s": "sissy-spacek"
+   },
+   {
+    "c": "Holly's Father",
+    "n": "Warren Oates",
+    "s": "warren-oates"
+   },
+   {
+    "c": "Cato",
+    "n": "Ramon Bieri",
+    "s": "ramon-bieri"
+   },
+   {
+    "c": "Deputy",
+    "n": "Alan Vint",
+    "s": "alan-vint"
+   },
+   {
+    "c": "Sheriff",
+    "n": "Gary Littlejohn",
+    "s": "gary-littlejohn"
+   },
+   {
+    "c": "Rich Man",
+    "n": "John Carter",
+    "s": "john-carter"
+   },
+   {
+    "c": "Boy",
+    "n": "Bryan Montgomery",
+    "s": "bryan-montgomery"
+   },
+   {
+    "c": "Girl",
+    "n": "Gail Threlkeld",
+    "s": "gail-threlkeld"
+   },
+   {
+    "c": "Clerk",
+    "n": "Charles Fitzpatrick",
+    "s": "charles-fitzpatrick"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Brian Probyn",
+     "s": "brian-probyn"
+    },
+    {
+     "n": "Tak Fujimoto",
+     "s": "tak-fujimoto"
+    },
+    {
+     "n": "Stevan Larner",
+     "s": "stevan-larner"
+    }
+   ],
+   "composer": [
+    {
+     "n": "George Aliceson Tipton",
+     "s": "george-aliceson-tipton"
+    }
+   ],
+   "director": [
+    {
+     "n": "Terrence Malick",
+     "s": "terrence-malick"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Robert Estrin",
+     "s": "robert-estrin"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Terrence Malick",
+     "s": "terrence-malick"
+    },
+    {
+     "n": "Louis A. Stroller",
+     "s": "louis-a-stroller"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Terrence Malick",
+     "s": "terrence-malick"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/9/8/4/4/49844-badlands-0-600-0-900-crop.jpg?v=d57e83e76f",
+  "rating": 3.98,
+  "ratingCount": 205082,
+  "runtime": 94,
+  "slug": "badlands",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Pressman-Williams",
+    "s": "pressman-williams"
+   },
+   {
+    "n": "Jill Jakes Production",
+    "s": "jill-jakes-production"
+   }
+  ],
+  "synopsis": "An impressionable teenage girl from a dead-end town and her older greaser boyfriend embark on a killing spree in the South Dakota badlands.",
+  "tagline": "In 1959 a lot of people were killing time. Kit and Holly were killing people.",
+  "title": "Badlands",
+  "year": 1973
+ },
+ "blade-runner": {
+  "cast": [
+   {
+    "c": "Deckard",
+    "n": "Harrison Ford",
+    "s": "harrison-ford"
+   },
+   {
+    "c": "Batty",
+    "n": "Rutger Hauer",
+    "s": "rutger-hauer"
+   },
+   {
+    "c": "Rachael",
+    "n": "Sean Young",
+    "s": "sean-young"
+   },
+   {
+    "c": "Gaff",
+    "n": "Edward James Olmos",
+    "s": "edward-james-olmos"
+   },
+   {
+    "c": "Bryant",
+    "n": "M. Emmet Walsh",
+    "s": "m-emmet-walsh"
+   },
+   {
+    "c": "Pris",
+    "n": "Daryl Hannah",
+    "s": "daryl-hannah"
+   },
+   {
+    "c": "Sebastian",
+    "n": "William Sanderson",
+    "s": "william-sanderson"
+   },
+   {
+    "c": "Leon",
+    "n": "Brion James",
+    "s": "brion-james"
+   },
+   {
+    "c": "Tyrell",
+    "n": "Joe Turkel",
+    "s": "joe-turkel"
+   },
+   {
+    "c": "Zhora",
+    "n": "Joanna Cassidy",
+    "s": "joanna-cassidy"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   },
+   {
+    "n": "Hong Kong",
+    "s": "hong-kong"
+   },
+   {
+    "n": "UK",
+    "s": "uk"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Jordan Cronenweth",
+     "s": "jordan-cronenweth"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Vangelis",
+     "s": "vangelis-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Ridley Scott",
+     "s": "ridley-scott"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Marsha Nakashima",
+     "s": "marsha-nakashima"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Michael Deeley",
+     "s": "michael-deeley"
+    },
+    {
+     "n": "Run Run Shaw",
+     "s": "run-run-shaw"
+    }
+   ],
+   "writer": [
+    {
+     "n": "David Webb Peoples",
+     "s": "david-webb-peoples"
+    },
+    {
+     "n": "Hampton Fancher",
+     "s": "hampton-fancher"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Science Fiction",
+    "s": "science-fiction"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "Cantonese",
+    "s": "cantonese"
+   },
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   },
+   {
+    "n": "Hungarian",
+    "s": "hungarian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/85/io/38/dz/vfzE3pjE5G7G7kcZWrA3fnbZo7V-0-600-0-900-crop.jpg?v=0d5de70f0d",
+  "rating": 4.09,
+  "ratingCount": 1601660,
+  "runtime": 118,
+  "slug": "blade-runner",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Shaw Brothers",
+    "s": "shaw-brothers"
+   },
+   {
+    "n": "The Ladd Company",
+    "s": "the-ladd-company"
+   },
+   {
+    "n": "Warner Bros. Pictures",
+    "s": "warner-bros-pictures"
+   }
+  ],
+  "synopsis": "In the smog-choked dystopian Los Angeles of 2019, blade runner Rick Deckard is called out of retirement to terminate a quartet of replicants who have escaped to Earth seeking their creator for a way to extend their short life spans.",
+  "tagline": "Man has made his match... now it's his problem.",
+  "title": "Blade Runner",
+  "year": 1982
+ },
+ "blue-velvet": {
+  "cast": [
+   {
+    "c": "Dorothy Vallens",
+    "n": "Isabella Rossellini",
+    "s": "isabella-rossellini"
+   },
+   {
+    "c": "Jeffrey Beaumont",
+    "n": "Kyle MacLachlan",
+    "s": "kyle-maclachlan"
+   },
+   {
+    "c": "Frank Booth",
+    "n": "Dennis Hopper",
+    "s": "dennis-hopper"
+   },
+   {
+    "c": "Sandy Williams",
+    "n": "Laura Dern",
+    "s": "laura-dern"
+   },
+   {
+    "c": "Mrs. Williams",
+    "n": "Hope Lange",
+    "s": "hope-lange"
+   },
+   {
+    "c": "Ben",
+    "n": "Dean Stockwell",
+    "s": "dean-stockwell"
+   },
+   {
+    "c": "Detective Williams",
+    "n": "George Dickerson",
+    "s": "george-dickerson"
+   },
+   {
+    "c": "Mrs. Beaumont",
+    "n": "Priscilla Pointer",
+    "s": "priscilla-pointer"
+   },
+   {
+    "c": "Aunt Barbara",
+    "n": "Frances Bay",
+    "s": "frances-bay"
+   },
+   {
+    "c": "Mr. Beaumont",
+    "n": "Jack Harvey",
+    "s": "jack-harvey-2"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Frederick Elmes",
+     "s": "frederick-elmes"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Angelo Badalamenti",
+     "s": "angelo-badalamenti"
+    }
+   ],
+   "director": [
+    {
+     "n": "David Lynch",
+     "s": "david-lynch"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Duwayne Dunham",
+     "s": "duwayne-dunham"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Fred C. Caruso",
+     "s": "fred-c-caruso"
+    }
+   ],
+   "writer": [
+    {
+     "n": "David Lynch",
+     "s": "david-lynch"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   },
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/3/5/9/51359-blue-velvet-0-600-0-900-crop.jpg?v=b0ee3c20f6",
+  "rating": 4.06,
+  "ratingCount": 1062402,
+  "runtime": 120,
+  "slug": "blue-velvet",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "DEG",
+    "s": "deg-1"
+   }
+  ],
+  "synopsis": "The discovery of a severed human ear found in a field leads a young man on an investigation related to a beautiful, mysterious nightclub singer and a group of psychopathic criminals who have kidnapped her child.",
+  "tagline": "It's a strange world, isn't it?",
+  "title": "Blue Velvet",
+  "year": 1986
+ },
+ "buena-vista-social-club": {
+  "cast": [
+   {
+    "c": "Self",
+    "n": "Compay Segundo",
+    "s": "compay-segundo"
+   },
+   {
+    "c": "Self",
+    "n": "Eliades Ochoa",
+    "s": "eliades-ochoa"
+   },
+   {
+    "c": "Self",
+    "n": "Ry Cooder",
+    "s": "ry-cooder"
+   },
+   {
+    "c": "Self",
+    "n": "Joachim Cooder",
+    "s": "joachim-cooder"
+   },
+   {
+    "c": "Self",
+    "n": "Ibrahim Ferrer",
+    "s": "ibrahim-ferrer"
+   },
+   {
+    "c": "Self",
+    "n": "Omara Portuondo",
+    "s": "omara-portuondo"
+   },
+   {
+    "c": "Self",
+    "n": "Rubén González",
+    "s": "ruben-gonzalez-1"
+   },
+   {
+    "c": "Self",
+    "n": "Orlando 'Cachaíto' López",
+    "s": "orlando-cachaito-lopez"
+   },
+   {
+    "c": "Self",
+    "n": "Amadito Valdés",
+    "s": "amadito-valdes"
+   },
+   {
+    "c": "Self",
+    "n": "Manuel 'Guajiro' Mirabal",
+    "s": "manuel-guajiro-mirabal"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Germany",
+    "s": "germany"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   },
+   {
+    "n": "UK",
+    "s": "uk"
+   },
+   {
+    "n": "France",
+    "s": "france"
+   },
+   {
+    "n": "Cuba",
+    "s": "cuba"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Jörg Widmer",
+     "s": "jorg-widmer"
+    },
+    {
+     "n": "Robby Müller",
+     "s": "robby-muller"
+    },
+    {
+     "n": "Lisa Rinzler",
+     "s": "lisa-rinzler"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Jerry Boys",
+     "s": "jerry-boys"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Brian Johnson",
+     "s": "brian-johnson-5"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Deepak Nayar",
+     "s": "deepak-nayar"
+    },
+    {
+     "n": "Ulrich Felsberg",
+     "s": "ulrich-felsberg"
+    },
+    {
+     "n": "Rosa Bosch",
+     "s": "rosa-bosch"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Music",
+    "s": "music"
+   },
+   {
+    "n": "Documentary",
+    "s": "documentary"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/5/0/1/6/45016-buena-vista-social-club-0-600-0-900-crop.jpg?v=77243f7059",
+  "rating": 3.97,
+  "ratingCount": 41455,
+  "runtime": 105,
+  "slug": "buena-vista-social-club",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Kintop Pictures",
+    "s": "kintop-pictures"
+   },
+   {
+    "n": "Road Movies",
+    "s": "road-movies-1"
+   }
+  ],
+  "synopsis": "In this fascinating Oscar-nominated documentary, American guitarist Ry Cooder brings together a group of legendary Cuban folk musicians (some in their 90s) to record a Grammy-winning CD in their native city of Havana. The result is a spectacular compilation of concert footage from the group's gigs in Amsterdam and New York City's famed Carnegie Hall, with director Wim Wenders capturing not only the music -- but also the musicians' life stories.",
+  "tagline": "In Havana, music isn't a pastime, it's a way of life.",
+  "title": "Buena Vista Social Club",
+  "year": 1999
+ },
+ "casablanca": {
+  "cast": [
+   {
+    "c": "Rick Blaine",
+    "n": "Humphrey Bogart",
+    "s": "humphrey-bogart"
+   },
+   {
+    "c": "Ilsa Lund",
+    "n": "Ingrid Bergman",
+    "s": "ingrid-bergman"
+   },
+   {
+    "c": "Victor Laszlo",
+    "n": "Paul Henreid",
+    "s": "paul-henreid"
+   },
+   {
+    "c": "Captain Louis Renault",
+    "n": "Claude Rains",
+    "s": "claude-rains"
+   },
+   {
+    "c": "Major Heinrich Strasser",
+    "n": "Conrad Veidt",
+    "s": "conrad-veidt"
+   },
+   {
+    "c": "Signor Ferrari",
+    "n": "Sydney Greenstreet",
+    "s": "sydney-greenstreet"
+   },
+   {
+    "c": "Ugarte",
+    "n": "Peter Lorre",
+    "s": "peter-lorre"
+   },
+   {
+    "c": "Carl",
+    "n": "S.Z. Sakall",
+    "s": "sz-sakall"
+   },
+   {
+    "c": "Yvonne",
+    "n": "Madeleine Lebeau",
+    "s": "madeleine-lebeau"
+   },
+   {
+    "c": "Sam",
+    "n": "Dooley Wilson",
+    "s": "dooley-wilson"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Arthur Edeson",
+     "s": "arthur-edeson"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Max Steiner",
+     "s": "max-steiner"
+    }
+   ],
+   "director": [
+    {
+     "n": "Michael Curtiz",
+     "s": "michael-curtiz"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Owen Marks",
+     "s": "owen-marks"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Hal B. Wallis",
+     "s": "hal-b-wallis"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Philip G. Epstein",
+     "s": "philip-g-epstein"
+    },
+    {
+     "n": "Julius J. Epstein",
+     "s": "julius-j-epstein"
+    },
+    {
+     "n": "Howard Koch",
+     "s": "howard-koch"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/kq/vf/8s/1p/wOBKAoUJZb5qTsWv5XXvVV2vUzz-0-600-0-900-crop.jpg?v=cdb9b25970",
+  "rating": 4.28,
+  "ratingCount": 914107,
+  "runtime": 102,
+  "slug": "casablanca",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Warner Bros. Pictures",
+    "s": "warner-bros-pictures"
+   }
+  ],
+  "synopsis": "In Casablanca, Morocco in December 1941, a cynical American expatriate meets a former lover, with unforeseen complications.",
+  "tagline": "They had a date with fate in Casablanca!",
+  "title": "Casablanca",
+  "year": 1942
+ },
+ "chinatown": {
+  "cast": [
+   {
+    "c": "J.J. 'Jake' Gittes",
+    "n": "Jack Nicholson",
+    "s": "jack-nicholson"
+   },
+   {
+    "c": "Evelyn Cross Mulwray",
+    "n": "Faye Dunaway",
+    "s": "faye-dunaway"
+   },
+   {
+    "c": "Noah Cross",
+    "n": "John Huston",
+    "s": "john-huston"
+   },
+   {
+    "c": "Lieutenant Lou Escobar",
+    "n": "Perry Lopez",
+    "s": "perry-lopez"
+   },
+   {
+    "c": "Curly",
+    "n": "Burt Young",
+    "s": "burt-young"
+   },
+   {
+    "c": "Russ Yelburton",
+    "n": "John Hillerman",
+    "s": "john-hillerman"
+   },
+   {
+    "c": "Hollis I. Mulwray",
+    "n": "Darrell Zwerling",
+    "s": "darrell-zwerling"
+   },
+   {
+    "c": "Man with Knife",
+    "n": "Roman Polanski",
+    "s": "roman-polanski"
+   },
+   {
+    "c": "Ida Sessions",
+    "n": "Diane Ladd",
+    "s": "diane-ladd"
+   },
+   {
+    "c": "Detective Loach",
+    "n": "Richard Bakalyan",
+    "s": "richard-bakalyan"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "John A. Alonzo",
+     "s": "john-a-alonzo"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Jerry Goldsmith",
+     "s": "jerry-goldsmith"
+    }
+   ],
+   "director": [
+    {
+     "n": "Roman Polanski",
+     "s": "roman-polanski"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Sam O'Steen",
+     "s": "sam-osteen"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Robert Evans",
+     "s": "robert-evans"
+    },
+    {
+     "n": "C.O. Erickson",
+     "s": "co-erickson"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Robert Towne",
+     "s": "robert-towne"
+    },
+    {
+     "n": "Roman Polanski",
+     "s": "roman-polanski"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   },
+   {
+    "n": "Cantonese",
+    "s": "cantonese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/3/2/3/51323-chinatown-0-600-0-900-crop.jpg?v=b8e65cb89f",
+  "rating": 4.3,
+  "ratingCount": 541533,
+  "runtime": 130,
+  "slug": "chinatown",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Paramount Pictures",
+    "s": "paramount-1"
+   },
+   {
+    "n": "Long Road Productions",
+    "s": "long-road-productions"
+   },
+   {
+    "n": "Robert Evans Company",
+    "s": "robert-evans-company"
+   }
+  ],
+  "synopsis": "Private eye Jake Gittes lives off of the murky moral climate of sunbaked, pre-World War II Southern California. Hired by a beautiful socialite to investigate her husband's extra-marital affair, Gittes is swept into a maelstrom of double dealings and deadly deceits, uncovering a web of personal and political scandals that come crashing together.",
+  "tagline": "You get tough. You get tender. You get close to each other. Maybe you even get close to the truth.",
+  "title": "Chinatown",
+  "year": 1974
+ },
+ "chungking-express": {
+  "cast": [
+   {
+    "c": "Woman in Blonde Wig",
+    "n": "Brigitte Lin",
+    "s": "brigitte-lin"
+   },
+   {
+    "c": "He Zhiwu / Cop 223",
+    "n": "Takeshi Kaneshiro",
+    "s": "takeshi-kaneshiro"
+   },
+   {
+    "c": "Cop 663",
+    "n": "Tony Leung Chiu-wai",
+    "s": "tony-leung-chiu-wai"
+   },
+   {
+    "c": "Faye",
+    "n": "Faye Wong",
+    "s": "faye-wong"
+   },
+   {
+    "c": "Air Hostess",
+    "n": "Valerie Chow",
+    "s": "valerie-chow"
+   },
+   {
+    "c": "Owner of Eatery",
+    "n": "Piggy Chan Kam-Chuen",
+    "s": "piggy-chan-kam-chuen"
+   },
+   {
+    "c": "May",
+    "n": "Kwan Lee-Na",
+    "s": "kwan-lee-na"
+   },
+   {
+    "c": "K Store Clerk",
+    "n": "Leung San",
+    "s": "leung-san-1"
+   },
+   {
+    "c": "Man",
+    "n": "Zhiming Huang",
+    "s": "zhiming-huang"
+   },
+   {
+    "c": "The 2nd May",
+    "n": "Liang Zhen",
+    "s": "liang-zhen"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Hong Kong",
+    "s": "hong-kong"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Christopher Doyle",
+     "s": "christopher-doyle"
+    },
+    {
+     "n": "Andrew Lau Wai-Keung",
+     "s": "andrew-lau-wai-keung-1"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Galasso",
+     "s": "michael-galasso"
+    },
+    {
+     "n": "Roel A. García",
+     "s": "roel-a-garcia"
+    },
+    {
+     "n": "Frankie Chan Fan-Kei",
+     "s": "frankie-chan-fan-kei-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wong Kar-Wai",
+     "s": "wong-kar-wai"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Hai Kit-Wai",
+     "s": "hai-kit-wai"
+    },
+    {
+     "n": "Eric Kwong Chi-Leung",
+     "s": "eric-kwong-chi-leung"
+    },
+    {
+     "n": "William Chang Suk-Ping",
+     "s": "william-chang-suk-ping-5"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Jeffrey Lau Chun-Wai",
+     "s": "jeffrey-lau-chun-wai"
+    },
+    {
+     "n": "Yi-kan Chan",
+     "s": "yi-kan-chan"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Wong Kar-Wai",
+     "s": "wong-kar-wai"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Cantonese",
+    "s": "cantonese"
+   },
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Chinese",
+    "s": "chinese"
+   },
+   {
+    "n": "Eastern Punjabi, Eastern Panjabi",
+    "s": "eastern-punjabi-eastern-panjabi"
+   },
+   {
+    "n": "Urdu",
+    "s": "urdu"
+   },
+   {
+    "n": "Hindi",
+    "s": "hindi"
+   },
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/5/6/0/2/45602-chungking-express-0-600-0-900-crop.jpg?v=9475abb05b",
+  "rating": 4.27,
+  "ratingCount": 873368,
+  "runtime": 102,
+  "slug": "chungking-express",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Jet Tone Production",
+    "s": "jet-tone-production"
+   }
+  ],
+  "synopsis": "Two melancholic Hong Kong policemen fall in love: one with a mysterious underworld figure, the other with a beautiful and ethereal server at a late-night restaurant.",
+  "tagline": "If my memory of her has an expiration date, let it be 10,000 years...",
+  "title": "Chungking Express",
+  "year": 1994
+ },
+ "cinema-paradiso": {
+  "cast": [
+   {
+    "c": "Alfredo",
+    "n": "Philippe Noiret",
+    "s": "philippe-noiret"
+   },
+   {
+    "c": "Salvatore 'Totò' Di Vita (adult)",
+    "n": "Jacques Perrin",
+    "s": "jacques-perrin"
+   },
+   {
+    "c": "Salvatore 'Totò' Di Vita (teen)",
+    "n": "Marco Leonardi",
+    "s": "marco-leonardi"
+   },
+   {
+    "c": "Salvatore 'Totò' Di Vita (child)",
+    "n": "Salvatore Cascio",
+    "s": "salvatore-cascio"
+   },
+   {
+    "c": "Elena Mendola (teen) / Elena's daughter (in Director's cut)",
+    "n": "Agnese Nano",
+    "s": "agnese-nano"
+   },
+   {
+    "c": "Maria Di Vita (young)",
+    "n": "Antonella Attili",
+    "s": "antonella-attili"
+   },
+   {
+    "c": "Maria Di Vita (aged)",
+    "n": "Pupella Maggio",
+    "s": "pupella-maggio"
+   },
+   {
+    "c": "Elena Mendola (adult)",
+    "n": "Brigitte Fossey",
+    "s": "brigitte-fossey"
+   },
+   {
+    "c": "Spaccafico",
+    "n": "Enzo Cannavale",
+    "s": "enzo-cannavale"
+   },
+   {
+    "c": "Anna",
+    "n": "Isa Danieli",
+    "s": "isa-danieli"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Italy",
+    "s": "italy"
+   },
+   {
+    "n": "France",
+    "s": "france"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Blasco Giurato",
+     "s": "blasco-giurato"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Ennio Morricone",
+     "s": "ennio-morricone"
+    }
+   ],
+   "director": [
+    {
+     "n": "Giuseppe Tornatore",
+     "s": "giuseppe-tornatore"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Mario Morra",
+     "s": "mario-morra"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Giovanna Romagnoli",
+     "s": "giovanna-romagnoli"
+    },
+    {
+     "n": "Franco Cristaldi",
+     "s": "franco-cristaldi"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Giuseppe Tornatore",
+     "s": "giuseppe-tornatore"
+    },
+    {
+     "n": "Vanna Paoli",
+     "s": "vanna-paoli"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Italian",
+    "s": "italian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/5/4/9/3/45493-cinema-paradiso-0-600-0-900-crop.jpg?v=8e66264ed4",
+  "rating": 4.52,
+  "ratingCount": 584135,
+  "runtime": 155,
+  "slug": "cinema-paradiso",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Cristaldifilm",
+    "s": "cristaldifilm"
+   },
+   {
+    "n": "Les Films Ariane",
+    "s": "les-films-ariane-1"
+   },
+   {
+    "n": "Rai 3",
+    "s": "rai-3-1"
+   },
+   {
+    "n": "TF1 Films Production",
+    "s": "tf1-films-production-1"
+   },
+   {
+    "n": "Tre Forum",
+    "s": "forum-picture"
+   }
+  ],
+  "synopsis": "A filmmaker recalls his childhood, when he fell in love with the movies at his village's theater and formed a deep friendship with the theater's projectionist.",
+  "tagline": "An enchanted village. A wonderful friendship. Star-crossed lovers. And the magic of the movies.",
+  "title": "Cinema Paradiso",
+  "year": 1988
+ },
+ "cleo-from-5-to-7": {
+  "cast": [
+   {
+    "c": "Florence 'Cléo' Victoire",
+    "n": "Corinne Marchand",
+    "s": "corinne-marchand"
+   },
+   {
+    "c": "Antoine",
+    "n": "Antoine Bourseiller",
+    "s": "antoine-bourseiller"
+   },
+   {
+    "c": "Angèle",
+    "n": "Dominique Davray",
+    "s": "dominique-davray"
+   },
+   {
+    "c": "Dorothée",
+    "n": "Dorothée Blanck",
+    "s": "dorothee-blanck"
+   },
+   {
+    "c": "Bob, the Pianist",
+    "n": "Michel Legrand",
+    "s": "michel-legrand"
+   },
+   {
+    "c": "José, Cléo's Lover",
+    "n": "José Luis de Vilallonga",
+    "s": "jose-luis-de-vilallonga-1"
+   },
+   {
+    "c": "Irma, the Fortune Teller",
+    "n": "Loye Payen",
+    "s": "loye-payen"
+   },
+   {
+    "c": "The Seller of Hats",
+    "n": "Renée Duchateau",
+    "s": "renee-duchateau"
+   },
+   {
+    "c": "The Taxi Driver",
+    "n": "Lucienne Marchand",
+    "s": "lucienne-marchand"
+   },
+   {
+    "c": "Maurice",
+    "n": "Serge Korber",
+    "s": "serge-korber"
+   }
+  ],
+  "countries": [
+   {
+    "n": "France",
+    "s": "france"
+   },
+   {
+    "n": "Italy",
+    "s": "italy"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Jean Rabier",
+     "s": "jean-rabier"
+    },
+    {
+     "n": "Alain Levent",
+     "s": "alain-levent"
+    },
+    {
+     "n": "Paul Bonis",
+     "s": "paul-bonis"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michel Legrand",
+     "s": "michel-legrand"
+    }
+   ],
+   "director": [
+    {
+     "n": "Agnès Varda",
+     "s": "agnes-varda"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Pascale Laverrière",
+     "s": "pascale-laverriere"
+    },
+    {
+     "n": "Janine Verneau",
+     "s": "janine-verneau"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Georges de Beauregard",
+     "s": "georges-de-beauregard"
+    },
+    {
+     "n": "Carlo Ponti",
+     "s": "carlo-ponti"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Agnès Varda",
+     "s": "agnes-varda"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/6/1/1/51611-cleo-from-5-to-7-0-600-0-900-crop.jpg?v=57e2214b3d",
+  "rating": 4.18,
+  "ratingCount": 277666,
+  "runtime": 90,
+  "slug": "cleo-from-5-to-7",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Rome-Paris Films",
+    "s": "rome-paris-films"
+   },
+   {
+    "n": "Ciné-Tamaris",
+    "s": "cine-tamaris"
+   }
+  ],
+  "synopsis": "Agnès Varda eloquently captures Paris in the sixties with this real-time portrait of a singer set adrift in the city as she awaits test results of a biopsy. A chronicle of the minutes of one woman’s life, Cléo from 5 to 7 is a spirited mix of vivid vérité and melodrama, featuring a score by Michel Legrand and cameos by Jean-Luc Godard and Anna Karina.",
+  "tagline": "The whole world... has made an appointment with...",
+  "title": "Cléo from 5 to 7",
+  "year": 1962
+ },
+ "close-up": {
+  "cast": [
+   {
+    "c": "Hossain Sabzian",
+    "n": "Hossain Sabzian",
+    "s": "hossain-sabzian"
+   },
+   {
+    "c": "Abolfazl Ahankhah",
+    "n": "Abolfazl Ahankhah",
+    "s": "abolfazl-ahankhah"
+   },
+   {
+    "c": "Mehrdad Ahankhah",
+    "n": "Mehrdad Ahankhah",
+    "s": "mehrdad-ahankhah"
+   },
+   {
+    "c": "Nayer Mohseni Zonoozi",
+    "n": "Nayer Mohseni Zonoozi",
+    "s": "nayer-mohseni-zonoozi"
+   },
+   {
+    "c": "Family Friend",
+    "n": "Ahmad Reza Moayed Mohseni",
+    "s": "ahmad-reza-moayed-mohseni"
+   },
+   {
+    "c": "Mohsen Makhmalbaf",
+    "n": "Mohsen Makhmalbaf",
+    "s": "mohsen-makhmalbaf"
+   },
+   {
+    "c": "Reporter",
+    "n": "Hossain Farazmand",
+    "s": "hossain-farazmand"
+   },
+   {
+    "c": "Mahrokh Ahankhah",
+    "n": "Mahrokh Ahankhah",
+    "s": "mahrokh-ahankhah"
+   },
+   {
+    "c": "Monoochehr Ahankhah",
+    "n": "Monoochehr Ahankhah",
+    "s": "monoochehr-ahankhah"
+   },
+   {
+    "c": "Judge",
+    "n": "Haj Ali Reza Ahmadi",
+    "s": "haj-ali-reza-ahmadi"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Iran",
+    "s": "iran"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Ali Reza Zarrindast",
+     "s": "ali-reza-zarrindast"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Kambiz Roshanravan",
+     "s": "kambiz-roshanravan"
+    }
+   ],
+   "director": [
+    {
+     "n": "Abbas Kiarostami",
+     "s": "abbas-kiarostami"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Abbas Kiarostami",
+     "s": "abbas-kiarostami"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Hassan Aghakarimi",
+     "s": "hassan-aghakarimi"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Abbas Kiarostami",
+     "s": "abbas-kiarostami"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Persian (Farsi)",
+    "s": "persianfarsi"
+   },
+   {
+    "n": "Azerbaijani",
+    "s": "azerbaijani"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/t8/k4/3s/ts/xrgd24H2WnZVeiWDnnJxHkC7UVY-0-600-0-900-crop.jpg?v=8ef4459add",
+  "rating": 4.4,
+  "ratingCount": 154551,
+  "runtime": 98,
+  "slug": "close-up",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Kanoon",
+    "s": "kanoon"
+   }
+  ],
+  "synopsis": "This fiction-documentary hybrid uses a sensational real-life event—the arrest of a young man on charges that he fraudulently impersonated the well-known filmmaker Mohsen Makhmalbaf—as the basis for a stunning, multilayered investigation into movies, identity, artistic creation, and existence, in which the real people from the case play themselves.",
+  "tagline": "A real-life situation based on a real incident in actual locations with actual people involved.",
+  "title": "Close-Up",
+  "year": 1990
+ },
+ "die-hard": {
+  "cast": [
+   {
+    "c": "John McClane",
+    "n": "Bruce Willis",
+    "s": "bruce-willis"
+   },
+   {
+    "c": "Hans Gruber",
+    "n": "Alan Rickman",
+    "s": "alan-rickman"
+   },
+   {
+    "c": "Karl",
+    "n": "Alexander Godunov",
+    "s": "alexander-godunov"
+   },
+   {
+    "c": "Holly Gennaro McClane",
+    "n": "Bonnie Bedelia",
+    "s": "bonnie-bedelia"
+   },
+   {
+    "c": "Al Powell",
+    "n": "Reginald VelJohnson",
+    "s": "reginald-veljohnson"
+   },
+   {
+    "c": "Dwayne Robinson",
+    "n": "Paul Gleason",
+    "s": "paul-gleason"
+   },
+   {
+    "c": "Argyle",
+    "n": "De'voreaux White",
+    "s": "devoreaux-white"
+   },
+   {
+    "c": "Richard Thornburg",
+    "n": "William Atherton",
+    "s": "william-atherton"
+   },
+   {
+    "c": "Harry Ellis",
+    "n": "Hart Bochner",
+    "s": "hart-bochner"
+   },
+   {
+    "c": "Joseph Yoshinobu Takagi",
+    "n": "James Shigeta",
+    "s": "james-shigeta"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Jan de Bont",
+     "s": "jan-de-bont"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Kamen",
+     "s": "michael-kamen"
+    }
+   ],
+   "director": [
+    {
+     "n": "John McTiernan",
+     "s": "john-mctiernan"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Frank J. Urioste",
+     "s": "frank-j-urioste"
+    },
+    {
+     "n": "John F. Link",
+     "s": "john-f-link"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Joel Silver",
+     "s": "joel-silver"
+    },
+    {
+     "n": "Beau Marks",
+     "s": "beau-marks"
+    },
+    {
+     "n": "Lawrence Gordon",
+     "s": "lawrence-gordon"
+    },
+    {
+     "n": "Lloyd Levin",
+     "s": "lloyd-levin"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Jeb Stuart",
+     "s": "jeb-stuart"
+    },
+    {
+     "n": "Steven E. de Souza",
+     "s": "steven-e-de-souza"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Action",
+    "s": "action"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/5/5/6/51556-die-hard-0-600-0-900-crop.jpg?v=e24e92754d",
+  "rating": 4.06,
+  "ratingCount": 1309792,
+  "runtime": 132,
+  "slug": "die-hard",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Gordon Company",
+    "s": "gordon-company"
+   },
+   {
+    "n": "Silver Pictures",
+    "s": "silver-pictures"
+   },
+   {
+    "n": "20th Century Fox",
+    "s": "20th-century-fox"
+   }
+  ],
+  "synopsis": "NYPD cop John McClane's plan to reconcile with his estranged wife is thrown for a serious loop when, minutes after he arrives at her office's Christmas Party, the entire building is overtaken by a group of terrorists. With little help from the LAPD, wisecracking McClane sets out to single-handedly rescue the hostages and bring the bad guys down.",
+  "tagline": "40 stories of sheer adventure!",
+  "title": "Die Hard",
+  "year": 1988
+ },
+ "do-the-right-thing": {
+  "cast": [
+   {
+    "c": "Sal",
+    "n": "Danny Aiello",
+    "s": "danny-aiello"
+   },
+   {
+    "c": "Da Mayor",
+    "n": "Ossie Davis",
+    "s": "ossie-davis-1"
+   },
+   {
+    "c": "Mother Sister",
+    "n": "Ruby Dee",
+    "s": "ruby-dee"
+   },
+   {
+    "c": "Vito",
+    "n": "Richard Edson",
+    "s": "richard-edson"
+   },
+   {
+    "c": "Buggin Out",
+    "n": "Giancarlo Esposito",
+    "s": "giancarlo-esposito"
+   },
+   {
+    "c": "Mookie",
+    "n": "Spike Lee",
+    "s": "spike-lee"
+   },
+   {
+    "c": "Radio Raheem",
+    "n": "Bill Nunn",
+    "s": "bill-nunn-1"
+   },
+   {
+    "c": "Pino",
+    "n": "John Turturro",
+    "s": "john-turturro"
+   },
+   {
+    "c": "ML",
+    "n": "Paul Benjamin",
+    "s": "paul-benjamin"
+   },
+   {
+    "c": "Coconut Sid",
+    "n": "Frankie Faison",
+    "s": "frankie-faison"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Ernest R. Dickerson",
+     "s": "ernest-r-dickerson"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Bill Lee",
+     "s": "bill-lee"
+    }
+   ],
+   "director": [
+    {
+     "n": "Spike Lee",
+     "s": "spike-lee"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Barry Alexander Brown",
+     "s": "barry-alexander-brown"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Spike Lee",
+     "s": "spike-lee"
+    },
+    {
+     "n": "Monty Ross",
+     "s": "monty-ross"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Spike Lee",
+     "s": "spike-lee"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   },
+   {
+    "n": "Korean",
+    "s": "korean"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/zm/fz/vn/ie/obNQLtdeJy3IiKnExWoWBJH8V67-0-600-0-900-crop.jpg?v=b4926532f8",
+  "rating": 4.39,
+  "ratingCount": 590657,
+  "runtime": 120,
+  "slug": "do-the-right-thing",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Universal Pictures",
+    "s": "universal-pictures"
+   },
+   {
+    "n": "40 Acres and a Mule Filmworks",
+    "s": "40-acres-and-a-mule-filmworks"
+   }
+  ],
+  "synopsis": "Sal is the Italian owner of a pizzeria in Brooklyn. A neighborhood local, Buggin' Out, becomes upset when he sees that the pizzeria's Wall of Fame exhibits only Italian actors. Buggin' Out believes a pizzeria in a black neighborhood should showcase black actors, but Sal disagrees. The wall becomes a symbol of racism and hate to Buggin' Out and to other people in the neighborhood, and tensions rise.",
+  "tagline": "It's the hottest day of the summer. You can do nothing, you can do something, or you can...",
+  "title": "Do the Right Thing",
+  "year": 1989
+ },
+ "dog-day-afternoon": {
+  "cast": [
+   {
+    "c": "Sonny",
+    "n": "Al Pacino",
+    "s": "al-pacino"
+   },
+   {
+    "c": "Sal",
+    "n": "John Cazale",
+    "s": "john-cazale"
+   },
+   {
+    "c": "Moretti",
+    "n": "Charles Durning",
+    "s": "charles-durning"
+   },
+   {
+    "c": "Leon",
+    "n": "Chris Sarandon",
+    "s": "chris-sarandon"
+   },
+   {
+    "c": "Sheldon",
+    "n": "James Broderick",
+    "s": "james-broderick"
+   },
+   {
+    "c": "Sylvia",
+    "n": "Penelope Allen",
+    "s": "penelope-allen"
+   },
+   {
+    "c": "Mulvaney",
+    "n": "Sully Boyar",
+    "s": "sully-boyar"
+   },
+   {
+    "c": "Margaret",
+    "n": "Beulah Garrick",
+    "s": "beulah-garrick"
+   },
+   {
+    "c": "Jenny",
+    "n": "Carol Kane",
+    "s": "carol-kane"
+   },
+   {
+    "c": "Deborah",
+    "n": "Sandra Kazan",
+    "s": "sandra-kazan"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Victor J. Kemper",
+     "s": "victor-j-kemper"
+    }
+   ],
+   "director": [
+    {
+     "n": "Sidney Lumet",
+     "s": "sidney-lumet"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Dede Allen",
+     "s": "dede-allen"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Martin Elfand",
+     "s": "martin-elfand"
+    },
+    {
+     "n": "Martin Bregman",
+     "s": "martin-bregman"
+    },
+    {
+     "n": "Robert Greenhut",
+     "s": "robert-greenhut"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Frank Pierson",
+     "s": "frank-pierson"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/1/9/5/51195-dog-day-afternoon-0-600-0-900-crop.jpg?v=dcce1e7cbb",
+  "rating": 4.31,
+  "ratingCount": 611630,
+  "runtime": 124,
+  "slug": "dog-day-afternoon",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Artists Entertainment Complex",
+    "s": "artists-entertainment-complex"
+   }
+  ],
+  "synopsis": "Based on the true story of would-be Brooklyn bank robbers John Wojtowicz and Salvatore Naturile. Sonny and Sal attempt a bank heist which quickly turns sour and escalates into a hostage situation and stand-off with the police. As Sonny's motives for the robbery are slowly revealed and things become more complicated, the heist turns into a media circus.",
+  "tagline": "Anything can happen during the dog days of summer. On August 22nd, 1972, everything did.",
+  "title": "Dog Day Afternoon",
+  "year": 1975
+ },
+ "drowning-by-numbers": {
+  "cast": [
+   {
+    "c": "Cissie Colpitts",
+    "n": "Joan Plowright",
+    "s": "joan-plowright"
+   },
+   {
+    "c": "Cissie Colpitts (Daughter)",
+    "n": "Juliet Stevenson",
+    "s": "juliet-stevenson"
+   },
+   {
+    "c": "Cissie Colpitts (Granddaughter)",
+    "n": "Joely Richardson",
+    "s": "joely-richardson"
+   },
+   {
+    "c": "Henry Madgett",
+    "n": "Bernard Hill",
+    "s": "bernard-hill"
+   },
+   {
+    "c": "Smut",
+    "n": "Jason Edwards",
+    "s": "jason-edwards"
+   },
+   {
+    "c": "Jake",
+    "n": "Bryan Pringle",
+    "s": "bryan-pringle"
+   },
+   {
+    "c": "Hardy",
+    "n": "Trevor Cooper",
+    "s": "trevor-cooper"
+   },
+   {
+    "c": "Bellamy",
+    "n": "David Morrissey",
+    "s": "david-morrissey"
+   },
+   {
+    "c": "Gregory",
+    "n": "John Rogan",
+    "s": "john-rogan"
+   },
+   {
+    "c": "Teigan",
+    "n": "Paul Mooney",
+    "s": "paul-mooney-1"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Netherlands",
+    "s": "netherlands"
+   },
+   {
+    "n": "UK",
+    "s": "uk"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Sacha Vierny",
+     "s": "sacha-vierny"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Nyman",
+     "s": "michael-nyman"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Greenaway",
+     "s": "peter-greenaway"
+    }
+   ],
+   "editor": [
+    {
+     "n": "John Wilson",
+     "s": "john-wilson-5"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Kees Kasander",
+     "s": "kees-kasander"
+    },
+    {
+     "n": "Denis Wigman",
+     "s": "denis-wigman"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Peter Greenaway",
+     "s": "peter-greenaway"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/3/4/5/8/5/34585-drowning-by-numbers-0-600-0-900-crop.jpg?v=53820887cc",
+  "rating": 3.94,
+  "ratingCount": 15475,
+  "runtime": 119,
+  "slug": "drowning-by-numbers",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Stimuleringsfonds Nederlandse Culturele Omroepproducties",
+    "s": "stimuleringsfonds-nederlandse-culturele-omroepproducties"
+   },
+   {
+    "n": "Elsevier-Vendex Film Beheer",
+    "s": "elsevier-vendex-film-beheer"
+   },
+   {
+    "n": "Allarts Production",
+    "s": "allarts-production"
+   },
+   {
+    "n": "VPRO",
+    "s": "vpro-2"
+   },
+   {
+    "n": "Film Four International",
+    "s": "film-four-international"
+   }
+  ],
+  "synopsis": "Cissie Colpitts drowns her cheating husband and, in the ensuing cover-up, enlists the help of lonely coroner Henry Madgett, an old friend with a longstanding weakness for her charms. But when Cissie's daughter and granddaughter—both also named Cissie Colpitts—decide to resort to the same methods for solving conflicts with their own frustrating husbands, the women and their repeated appeals for help begin to wear on Madgett's conscience.",
+  "tagline": "Three Women And A Coroner.",
+  "title": "Drowning by Numbers",
+  "year": 1988
+ },
+ "ghostbusters": {
+  "cast": [
+   {
+    "c": "Dr. Peter Venkman",
+    "n": "Bill Murray",
+    "s": "bill-murray"
+   },
+   {
+    "c": "Dr. Raymond Stantz",
+    "n": "Dan Aykroyd",
+    "s": "dan-aykroyd"
+   },
+   {
+    "c": "Dr. Egon Spengler",
+    "n": "Harold Ramis",
+    "s": "harold-ramis"
+   },
+   {
+    "c": "Dana Barrett",
+    "n": "Sigourney Weaver",
+    "s": "sigourney-weaver"
+   },
+   {
+    "c": "Louis Tully",
+    "n": "Rick Moranis",
+    "s": "rick-moranis"
+   },
+   {
+    "c": "Winston Zeddemore",
+    "n": "Ernie Hudson",
+    "s": "ernie-hudson-1"
+   },
+   {
+    "c": "Janine Melnitz",
+    "n": "Annie Potts",
+    "s": "annie-potts"
+   },
+   {
+    "c": "Walter Peck",
+    "n": "William Atherton",
+    "s": "william-atherton"
+   },
+   {
+    "c": "Mayor",
+    "n": "David Margulies",
+    "s": "david-margulies"
+   },
+   {
+    "c": "Gozer",
+    "n": "Slavitza Jovan",
+    "s": "slavitza-jovan"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "László Kovács",
+     "s": "laszlo-kovacs"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Elmer Bernstein",
+     "s": "elmer-bernstein"
+    }
+   ],
+   "director": [
+    {
+     "n": "Ivan Reitman",
+     "s": "ivan-reitman"
+    }
+   ],
+   "editor": [
+    {
+     "n": "David E. Blewitt",
+     "s": "david-e-blewitt"
+    },
+    {
+     "n": "Sheldon Kahn",
+     "s": "sheldon-kahn"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Ivan Reitman",
+     "s": "ivan-reitman"
+    },
+    {
+     "n": "Joe Medjuck",
+     "s": "joe-medjuck"
+    },
+    {
+     "n": "Michael C. Gross",
+     "s": "michael-c-gross"
+    },
+    {
+     "n": "Bill Damaschke",
+     "s": "bill-damaschke"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Dan Aykroyd",
+     "s": "dan-aykroyd"
+    },
+    {
+     "n": "Harold Ramis",
+     "s": "harold-ramis"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/6/1/6/6/6166-ghostbusters-0-600-0-900-crop.jpg?v=02587ca19f",
+  "rating": 3.74,
+  "ratingCount": 1052948,
+  "runtime": 105,
+  "slug": "ghostbusters",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Columbia Pictures",
+    "s": "columbia-pictures"
+   },
+   {
+    "n": "Delphi Films",
+    "s": "delphi-films"
+   },
+   {
+    "n": "Black Rhino Productions",
+    "s": "black-rhino-productions"
+   }
+  ],
+  "synopsis": "After losing their university jobs, three parapsychologists start a ghost-catching business in New York City and uncover a supernatural threat that could destroy the world.",
+  "tagline": "They're here to save the world.",
+  "title": "Ghostbusters",
+  "year": 1984
+ },
+ "groundhog-day": {
+  "cast": [
+   {
+    "c": "Phil",
+    "n": "Bill Murray",
+    "s": "bill-murray"
+   },
+   {
+    "c": "Rita",
+    "n": "Andie MacDowell",
+    "s": "andie-macdowell"
+   },
+   {
+    "c": "Larry",
+    "n": "Chris Elliott",
+    "s": "chris-elliott"
+   },
+   {
+    "c": "Ned",
+    "n": "Stephen Tobolowsky",
+    "s": "stephen-tobolowsky"
+   },
+   {
+    "c": "Buster",
+    "n": "Brian Doyle-Murray",
+    "s": "brian-doyle-murray"
+   },
+   {
+    "c": "Nancy",
+    "n": "Marita Geraghty",
+    "s": "marita-geraghty"
+   },
+   {
+    "c": "Mrs. Lancaster",
+    "n": "Angela Paton",
+    "s": "angela-paton"
+   },
+   {
+    "c": "Gus",
+    "n": "Rick Ducommun",
+    "s": "rick-ducommun"
+   },
+   {
+    "c": "Ralph",
+    "n": "Rick Overton",
+    "s": "rick-overton"
+   },
+   {
+    "c": "Doris the Waitress",
+    "n": "Robin Duke",
+    "s": "robin-duke"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "John Bailey",
+     "s": "john-bailey"
+    }
+   ],
+   "composer": [
+    {
+     "n": "George Fenton",
+     "s": "george-fenton-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Harold Ramis",
+     "s": "harold-ramis"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Pembroke J. Herring",
+     "s": "pembroke-j-herring"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Harold Ramis",
+     "s": "harold-ramis"
+    },
+    {
+     "n": "Trevor Albert",
+     "s": "trevor-albert"
+    },
+    {
+     "n": "Whitney White",
+     "s": "whitney-white-1"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Danny Rubin",
+     "s": "danny-rubin"
+    },
+    {
+     "n": "Harold Ramis",
+     "s": "harold-ramis"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/9/1/4/51914-groundhog-day-0-600-0-900-crop.jpg?v=9361c0080d",
+  "rating": 3.81,
+  "ratingCount": 970267,
+  "runtime": 101,
+  "slug": "groundhog-day",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Columbia Pictures",
+    "s": "columbia-pictures"
+   }
+  ],
+  "synopsis": "A cynical TV weatherman, along with his idealistic producer and his sardonic cameraman, is sent to report on Groundhog Day in the small town of Punxsutawney, where he finds himself repeating the same day over and over.",
+  "tagline": "He’s having the worst day of his life… Over and over again.",
+  "title": "Groundhog Day",
+  "year": 1993
+ },
+ "harold-and-maude": {
+  "cast": [
+   {
+    "c": "Maude",
+    "n": "Ruth Gordon",
+    "s": "ruth-gordon"
+   },
+   {
+    "c": "Harold",
+    "n": "Bud Cort",
+    "s": "bud-cort"
+   },
+   {
+    "c": "Mrs. Chasen",
+    "n": "Vivian Pickles",
+    "s": "vivian-pickles"
+   },
+   {
+    "c": "Glaucus",
+    "n": "Cyril Cusack",
+    "s": "cyril-cusack"
+   },
+   {
+    "c": "Uncle Victor",
+    "n": "Charles Tyner",
+    "s": "charles-tyner"
+   },
+   {
+    "c": "Sunshine Doré",
+    "n": "Ellen Geer",
+    "s": "ellen-geer"
+   },
+   {
+    "c": "Priest",
+    "n": "Eric Christmas",
+    "s": "eric-christmas"
+   },
+   {
+    "c": "Psychiatrist",
+    "n": "G. Wood",
+    "s": "g-wood"
+   },
+   {
+    "c": "Candy Gulf",
+    "n": "Judy Engles",
+    "s": "judy-engles"
+   },
+   {
+    "c": "Edith Phern",
+    "n": "Shari Summers",
+    "s": "shari-summers"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "John A. Alonzo",
+     "s": "john-a-alonzo"
+    }
+   ],
+   "director": [
+    {
+     "n": "Hal Ashby",
+     "s": "hal-ashby"
+    }
+   ],
+   "editor": [
+    {
+     "n": "William A. Sawyer",
+     "s": "william-a-sawyer"
+    },
+    {
+     "n": "Edward Warschilka",
+     "s": "edward-warschilka"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Colin Higgins",
+     "s": "colin-higgins"
+    },
+    {
+     "n": "Charles Mulvehill",
+     "s": "charles-mulvehill"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Colin Higgins",
+     "s": "colin-higgins"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/7/1/9/51719-harold-and-maude-0-600-0-900-crop.jpg?v=6a2f175ab5",
+  "rating": 4.11,
+  "ratingCount": 162080,
+  "runtime": 92,
+  "slug": "harold-and-maude",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Paramount Pictures",
+    "s": "paramount-1"
+   },
+   {
+    "n": "Mildred Lewis and Colin Higgins Productions",
+    "s": "mildred-lewis-and-colin-higgins-productions"
+   }
+  ],
+  "synopsis": "A deadpan young man obsessed with death meets an eccentric septuagenarian who teaches him to live life to the fullest.",
+  "tagline": "They were meant to be. But exactly what they were meant to be is not quite clear.",
+  "title": "Harold and Maude",
+  "year": 1971
+ },
+ "high-and-low": {
+  "cast": [
+   {
+    "c": "Kingo Gondo",
+    "n": "Toshirō Mifune",
+    "s": "toshiro-mifune"
+   },
+   {
+    "c": "Chief Detective Tokura",
+    "n": "Tatsuya Nakadai",
+    "s": "tatsuya-nakadai"
+   },
+   {
+    "c": "Reiko Gondo",
+    "n": "Kyōko Kagawa",
+    "s": "kyoko-kagawa"
+   },
+   {
+    "c": "Kawanishi, Gondo's secretary",
+    "n": "Tatsuya Mihashi",
+    "s": "tatsuya-mihashi"
+   },
+   {
+    "c": "Detective Arai",
+    "n": "Isao Kimura",
+    "s": "isao-kimura"
+   },
+   {
+    "c": "Chief Detective 'Bos'n' Taguchi",
+    "n": "Kenjirō Ishiyama",
+    "s": "kenjiro-ishiyama"
+   },
+   {
+    "c": "Detective Nakao",
+    "n": "Takeshi Katō",
+    "s": "takeshi-kato"
+   },
+   {
+    "c": "Chief of Investigation Section",
+    "n": "Takashi Shimura",
+    "s": "takashi-shimura"
+   },
+   {
+    "c": "Kamiya, National Shoes Publicity Director",
+    "n": "Jun Tazaki",
+    "s": "jun-tazaki"
+   },
+   {
+    "c": "Ishimaru, National Shoes Design Department Director",
+    "n": "Nobuo Nakamura",
+    "s": "nobuo-nakamura"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Japan",
+    "s": "japan"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Takao Saitō",
+     "s": "takao-saito"
+    },
+    {
+     "n": "Asakazu Nakai",
+     "s": "asakazu-nakai"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Masaru Satō",
+     "s": "masaru-sato"
+    }
+   ],
+   "director": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Tomoyuki Tanaka",
+     "s": "tomoyuki-tanaka"
+    },
+    {
+     "n": "Ryuzo Kikushima",
+     "s": "ryuzo-kikushima"
+    },
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Eijiro Hisaita",
+     "s": "eijiro-hisaita"
+    },
+    {
+     "n": "Ryuzo Kikushima",
+     "s": "ryuzo-kikushima"
+    },
+    {
+     "n": "Hideo Oguni",
+     "s": "hideo-oguni"
+    },
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/do/zm/ur/ug/dgnyE40yWdI7gbaHmmB5yCCIVpI-0-600-0-900-crop.jpg?v=b0fd9f50fd",
+  "rating": 4.61,
+  "ratingCount": 240212,
+  "runtime": 142,
+  "slug": "high-and-low",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "TOHO",
+    "s": "toho"
+   },
+   {
+    "n": "Kurosawa Production",
+    "s": "kurosawa-production"
+   }
+  ],
+  "synopsis": "A Yokohama shoe executive faces a wrenching choice when kidnappers mistakenly seize his chauffeur’s son but demand the ransom anyway.",
+  "tagline": "Stark, intense drama almost beyond belief!",
+  "title": "High and Low",
+  "year": 1963
+ },
+ "high-noon": {
+  "cast": [
+   {
+    "c": "Marshal Will Kane",
+    "n": "Gary Cooper",
+    "s": "gary-cooper"
+   },
+   {
+    "c": "Mayor Jonas Henderson",
+    "n": "Thomas Mitchell",
+    "s": "thomas-mitchell"
+   },
+   {
+    "c": "Deputy Marshal Harvey Pell",
+    "n": "Lloyd Bridges",
+    "s": "lloyd-bridges"
+   },
+   {
+    "c": "Helen Ramírez",
+    "n": "Katy Jurado",
+    "s": "katy-jurado"
+   },
+   {
+    "c": "Amy Fowler Kane",
+    "n": "Grace Kelly",
+    "s": "grace-kelly"
+   },
+   {
+    "c": "Judge Percy Mettrick",
+    "n": "Otto Kruger",
+    "s": "otto-kruger"
+   },
+   {
+    "c": "Martin Howe",
+    "n": "Lon Chaney Jr.",
+    "s": "lon-chaney-jr"
+   },
+   {
+    "c": "Sam Fuller",
+    "n": "Harry Morgan",
+    "s": "harry-morgan"
+   },
+   {
+    "c": "Frank Miller",
+    "n": "Ian MacDonald",
+    "s": "ian-macdonald"
+   },
+   {
+    "c": "Mildred Fuller",
+    "n": "Eve McVeagh",
+    "s": "eve-mcveagh"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Floyd Crosby",
+     "s": "floyd-crosby"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Dimitri Tiomkin",
+     "s": "dimitri-tiomkin"
+    }
+   ],
+   "director": [
+    {
+     "n": "Fred Zinnemann",
+     "s": "fred-zinnemann"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Elmo Williams",
+     "s": "elmo-williams"
+    },
+    {
+     "n": "Harry Gerstad",
+     "s": "harry-gerstad"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Stanley Kramer",
+     "s": "stanley-kramer"
+    },
+    {
+     "n": "Carl Foreman",
+     "s": "carl-foreman"
+    },
+    {
+     "n": "George Glass",
+     "s": "george-glass"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Carl Foreman",
+     "s": "carl-foreman"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Western",
+    "s": "western"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/7/7/1/51771-high-noon-0-600-0-900-crop.jpg?v=f3771dd12d",
+  "rating": 3.99,
+  "ratingCount": 102068,
+  "runtime": 85,
+  "slug": "high-noon",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Stanley Kramer Productions",
+    "s": "stanley-kramer-productions"
+   }
+  ],
+  "synopsis": "Will Kane, the sheriff of a small town in New Mexico, learns a notorious outlaw he put in jail has been freed, and will be arriving on the noon train. Knowing the outlaw and his gang are coming to kill him, Kane is determined to stand his ground, so he attempts to gather a posse from among the local townspeople.",
+  "tagline": "The story of a man who was too proud to run!",
+  "title": "High Noon",
+  "year": 1952
+ },
+ "ikiru": {
+  "cast": [
+   {
+    "c": "Kanji Watanabe",
+    "n": "Takashi Shimura",
+    "s": "takashi-shimura"
+   },
+   {
+    "c": "Sakai",
+    "n": "Haruo Tanaka",
+    "s": "haruo-tanaka"
+   },
+   {
+    "c": "Mitsuo, son of Kanji",
+    "n": "Nobuo Kaneko",
+    "s": "nobuo-kaneko"
+   },
+   {
+    "c": "Ohara",
+    "n": "Bokuzen Hidari",
+    "s": "bokuzen-hidari"
+   },
+   {
+    "c": "Toyo",
+    "n": "Miki Odagiri",
+    "s": "miki-odagiri"
+   },
+   {
+    "c": "Kimura",
+    "n": "Shinichi Himori",
+    "s": "shinichi-himori"
+   },
+   {
+    "c": "Noguchi",
+    "n": "Minoru Chiaki",
+    "s": "minoru-chiaki"
+   },
+   {
+    "c": "Subordinate Clerk Saito",
+    "n": "Minosuke Yamada",
+    "s": "minosuke-yamada"
+   },
+   {
+    "c": "Sub-Section Chief Ono",
+    "n": "Kamatari Fujiwara",
+    "s": "kamatari-fujiwara"
+   },
+   {
+    "c": "Kiichi Watanabe, Kanji's Brother",
+    "n": "Makoto Kobori",
+    "s": "makoto-kobori"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Japan",
+    "s": "japan"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Asakazu Nakai",
+     "s": "asakazu-nakai"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Fumio Hayasaka",
+     "s": "fumio-hayasaka"
+    }
+   ],
+   "director": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    },
+    {
+     "n": "Kôichi Iwashita",
+     "s": "koichi-iwashita"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Sōjirō Motoki",
+     "s": "sojiro-motoki"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    },
+    {
+     "n": "Shinobu Hashimoto",
+     "s": "shinobu-hashimoto"
+    },
+    {
+     "n": "Hideo Oguni",
+     "s": "hideo-oguni"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/9/5/9/5/49595-ikiru-0-600-0-900-crop.jpg?v=3b6666bd18",
+  "rating": 4.52,
+  "ratingCount": 220918,
+  "runtime": 143,
+  "slug": "ikiru",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "TOHO",
+    "s": "toho"
+   }
+  ],
+  "synopsis": "Kanji Watanabe is a middle-aged man who has worked in the same monotonous bureaucratic position for decades. Learning he has cancer, he starts to look for the meaning of his life.",
+  "tagline": "A big story of a little man which will grip your soul...",
+  "title": "Ikiru",
+  "year": 1952
+ },
+ "il-sorpasso": {
+  "cast": [
+   {
+    "c": "Bruno Cortona",
+    "n": "Vittorio Gassman",
+    "s": "vittorio-gassman"
+   },
+   {
+    "c": "Roberto Mariani",
+    "n": "Jean-Louis Trintignant",
+    "s": "jean-louis-trintignant"
+   },
+   {
+    "c": "Lilli Cortona",
+    "n": "Catherine Spaak",
+    "s": "catherine-spaak"
+   },
+   {
+    "c": "Danilo Borelli 'Bibi'",
+    "n": "Claudio Gora",
+    "s": "claudio-gora"
+   },
+   {
+    "c": "Gianna Cortona",
+    "n": "Luciana Angiolillo",
+    "s": "luciana-angiolillo"
+   },
+   {
+    "c": "Aunt Lidia",
+    "n": "Linda Sini",
+    "s": "linda-sini"
+   },
+   {
+    "c": "The Commendatore’s wife",
+    "n": "Franca Polesello",
+    "s": "franca-polesello"
+   },
+   {
+    "c": "Aunt Enrica",
+    "n": "Bruna Simionato",
+    "s": "bruna-simionato"
+   },
+   {
+    "c": "Bikini girl with leg cast",
+    "n": "Lilly Darelli",
+    "s": "lilly-darelli"
+   },
+   {
+    "c": "Clara, the girl at the Station",
+    "n": "Mila Stanić",
+    "s": "mila-stanic"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Italy",
+    "s": "italy"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Alfio Contini",
+     "s": "alfio-contini"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Riz Ortolani",
+     "s": "riz-ortolani"
+    }
+   ],
+   "director": [
+    {
+     "n": "Dino Risi",
+     "s": "dino-risi-1"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Maurizio Lucidi",
+     "s": "maurizio-lucidi"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Mario Cecchi Gori",
+     "s": "mario-cecchi-gori"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Ruggero Maccari",
+     "s": "ruggero-maccari"
+    },
+    {
+     "n": "Ettore Scola",
+     "s": "ettore-scola"
+    },
+    {
+     "n": "Dino Risi",
+     "s": "dino-risi-1"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Italian",
+    "s": "italian"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "Latin",
+    "s": "latin"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/3/6/9/5/1/36951-il-sorpasso-0-600-0-900-crop.jpg?v=39966b3fb4",
+  "rating": 4.25,
+  "ratingCount": 43623,
+  "runtime": 105,
+  "slug": "il-sorpasso",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Fair Film",
+    "s": "fair-film"
+   },
+   {
+    "n": "Incei Film",
+    "s": "incei-film"
+   },
+   {
+    "n": "Sancro Film",
+    "s": "sancro-film-1"
+   }
+  ],
+  "synopsis": "Roberto, a shy law student in Rome, meets Bruno, a forty-year-old exuberant, capricious man, who takes him for a drive through the Roman and Tuscany countries in the summer. When their journey starts to blend into their daily lives though, the pair’s newfound friendship is tested.",
+  "title": "Il Sorpasso",
+  "year": 1962
+ },
+ "in-the-mood-for-love": {
+  "cast": [
+   {
+    "c": "Su Li-zhen",
+    "n": "Maggie Cheung",
+    "s": "maggie-cheung-man-yuk-1"
+   },
+   {
+    "c": "Chow Mo-wan",
+    "n": "Tony Leung Chiu-wai",
+    "s": "tony-leung-chiu-wai"
+   },
+   {
+    "c": "Ah Ping",
+    "n": "Siu Ping-Lam",
+    "s": "siu-ping-lam"
+   },
+   {
+    "c": "Mrs. Suen",
+    "n": "Rebecca Pan",
+    "s": "rebecca-pan"
+   },
+   {
+    "c": "Mr. Ho",
+    "n": "Kelly Lai Chen",
+    "s": "kelly-lai-chen"
+   },
+   {
+    "c": "Man Living in Mr. Koo's Apartment",
+    "n": "Joe Cheung Tung-Cho",
+    "s": "joe-cheung-tung-cho"
+   },
+   {
+    "c": "Mr. Koo",
+    "n": "Chan Man-Lei",
+    "s": "chan-man-lei"
+   },
+   {
+    "c": "Mrs. Koo",
+    "n": "Koo Kam-Wah",
+    "s": "koo-kam-wah"
+   },
+   {
+    "c": "Amah",
+    "n": "Mama Hung",
+    "s": "mama-hung"
+   },
+   {
+    "c": "Mrs. Chow (voice)",
+    "n": "Paulyn Sun",
+    "s": "paulyn-sun"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Hong Kong",
+    "s": "hong-kong"
+   },
+   {
+    "n": "France",
+    "s": "france"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Christopher Doyle",
+     "s": "christopher-doyle"
+    },
+    {
+     "n": "Mark Lee Ping-Bing",
+     "s": "mark-lee-ping-bing-1"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Galasso",
+     "s": "michael-galasso"
+    },
+    {
+     "n": "Shigeru Umebayashi",
+     "s": "shigeru-umebayashi"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wong Kar-Wai",
+     "s": "wong-kar-wai"
+    }
+   ],
+   "editor": [
+    {
+     "n": "William Chang Suk-Ping",
+     "s": "william-chang-suk-ping-5"
+    },
+    {
+     "n": "Chan Ki-Hop",
+     "s": "chan-ki-hop"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Wong Kar-Wai",
+     "s": "wong-kar-wai"
+    },
+    {
+     "n": "William Chang Suk-Ping",
+     "s": "william-chang-suk-ping-5"
+    },
+    {
+     "n": "Jacky Pang",
+     "s": "jacky-pang"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Wong Kar-Wai",
+     "s": "wong-kar-wai"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Cantonese",
+    "s": "cantonese"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/g1/7l/2j/qk/tSRdvZY1waXrTeMqeLBmq9IRs08-0-600-0-900-crop.jpg?v=938633fc19",
+  "rating": 4.37,
+  "ratingCount": 1135005,
+  "runtime": 99,
+  "slug": "in-the-mood-for-love",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Block 2 Pictures",
+    "s": "block-2-pictures-1"
+   },
+   {
+    "n": "Paradis Films",
+    "s": "paradis-films"
+   },
+   {
+    "n": "Jet Tone Production",
+    "s": "jet-tone-production"
+   }
+  ],
+  "synopsis": "Two neighbors form a strong bond after both suspect extramarital activities of their spouses. However, they agree to keep their bond platonic so as not to commit similar wrongs.",
+  "tagline": "Feel the heat, keep the feeling burning, let the sensation explode.",
+  "title": "In the Mood for Love",
+  "year": 2000
+ },
+ "its-a-wonderful-life": {
+  "cast": [
+   {
+    "c": "George Bailey",
+    "n": "James Stewart",
+    "s": "james-stewart"
+   },
+   {
+    "c": "Mary Hatch",
+    "n": "Donna Reed",
+    "s": "donna-reed"
+   },
+   {
+    "c": "Mr. Potter",
+    "n": "Lionel Barrymore",
+    "s": "lionel-barrymore"
+   },
+   {
+    "c": "Uncle Billy",
+    "n": "Thomas Mitchell",
+    "s": "thomas-mitchell"
+   },
+   {
+    "c": "Clarence",
+    "n": "Henry Travers",
+    "s": "henry-travers"
+   },
+   {
+    "c": "Mrs. Bailey",
+    "n": "Beulah Bondi",
+    "s": "beulah-bondi"
+   },
+   {
+    "c": "Ernie",
+    "n": "Frank Faylen",
+    "s": "frank-faylen"
+   },
+   {
+    "c": "Bert",
+    "n": "Ward Bond",
+    "s": "ward-bond"
+   },
+   {
+    "c": "Violet",
+    "n": "Gloria Grahame",
+    "s": "gloria-grahame"
+   },
+   {
+    "c": "Mr. Gower",
+    "n": "H.B. Warner",
+    "s": "hb-warner"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Joseph F. Biroc",
+     "s": "joseph-f-biroc"
+    },
+    {
+     "n": "Joseph Walker",
+     "s": "joseph-walker-1"
+    },
+    {
+     "n": "Victor Milner",
+     "s": "victor-milner"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Dimitri Tiomkin",
+     "s": "dimitri-tiomkin"
+    }
+   ],
+   "director": [
+    {
+     "n": "Frank Capra",
+     "s": "frank-capra"
+    }
+   ],
+   "editor": [
+    {
+     "n": "William Hornbeck",
+     "s": "william-hornbeck"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Frank Capra",
+     "s": "frank-capra"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Frank Capra",
+     "s": "frank-capra"
+    },
+    {
+     "n": "Albert Hackett",
+     "s": "albert-hackett"
+    },
+    {
+     "n": "Frances Goodrich",
+     "s": "frances-goodrich"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Family",
+    "s": "family"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/0/9/4/9/50949-it-s-a-wonderful-life-0-600-0-900-crop.jpg?v=64b72dd083",
+  "rating": 4.45,
+  "ratingCount": 813811,
+  "runtime": 130,
+  "slug": "its-a-wonderful-life",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Liberty Films",
+    "s": "liberty-films-1"
+   }
+  ],
+  "synopsis": "A holiday favourite for generations... George Bailey has spent his entire life giving to the people of Bedford Falls. All that prevents rich skinflint Mr. Potter from taking over the entire town is George's modest building and loan company. But on Christmas Eve the business's $8,000 is lost and George's troubles begin.",
+  "tagline": "It's a wonderful laugh! It's a wonderful love!",
+  "title": "It's a Wonderful Life",
+  "year": 1946
+ },
+ "man-on-wire": {
+  "cast": [
+   {
+    "c": "Himself",
+    "n": "Philippe Petit",
+    "s": "philippe-petit"
+   },
+   {
+    "c": "Himself",
+    "n": "Jean François Heckel",
+    "s": "jean-francois-heckel"
+   },
+   {
+    "c": "Himself",
+    "n": "Jean-Louis Blondeau",
+    "s": "jean-louis-blondeau"
+   },
+   {
+    "c": "Herself",
+    "n": "Annie Allix",
+    "s": "annie-allix"
+   },
+   {
+    "c": "Himself",
+    "n": "David Forman",
+    "s": "david-forman-2"
+   },
+   {
+    "c": "Himself",
+    "n": "Alan Welner",
+    "s": "alan-welner"
+   },
+   {
+    "c": "Himself",
+    "n": "Barry Greenhouse",
+    "s": "barry-greenhouse"
+   },
+   {
+    "c": "Himself",
+    "n": "Jim Moore",
+    "s": "jim-moore"
+   },
+   {
+    "c": "Himself",
+    "n": "Mark Lewis",
+    "s": "mark-lewis"
+   },
+   {
+    "c": "Self (archive footage)",
+    "n": "Richard Nixon",
+    "s": "richard-nixon"
+   }
+  ],
+  "countries": [
+   {
+    "n": "UK",
+    "s": "uk"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Igor Martinović",
+     "s": "igor-martinovic"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Nyman",
+     "s": "michael-nyman"
+    },
+    {
+     "n": "J. Ralph",
+     "s": "j-ralph"
+    }
+   ],
+   "director": [
+    {
+     "n": "James Marsh",
+     "s": "james-marsh-1"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Jinx Godfrey",
+     "s": "jinx-godfrey"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Simon Chinn",
+     "s": "simon-chinn"
+    },
+    {
+     "n": "Victoria Gregory",
+     "s": "victoria-gregory"
+    },
+    {
+     "n": "Maureen A. Ryan",
+     "s": "maureen-a-ryan"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Philippe Petit",
+     "s": "philippe-petit"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Documentary",
+    "s": "documentary"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/n1/1d/mw/4k/86kXY7u0HWSIK27RqRnu4r0cADz-0-600-0-900-crop.jpg?v=935449e2cb",
+  "rating": 3.87,
+  "ratingCount": 49807,
+  "runtime": 94,
+  "slug": "man-on-wire",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Red Box Films",
+    "s": "red-box-films"
+   },
+   {
+    "n": "Discovery Films",
+    "s": "discovery-films"
+   },
+   {
+    "n": "BBC Storyville",
+    "s": "bbc-storyville"
+   },
+   {
+    "n": "UK Film Council",
+    "s": "uk-film-council"
+   },
+   {
+    "n": "Wall to Wall",
+    "s": "wall-to-wall"
+   }
+  ],
+  "synopsis": "On August 7th 1974, French tightrope walker Philippe Petit stepped out on a high wire, illegally rigged between New York's World Trade Center twin towers, then the world's tallest buildings. After nearly an hour of performing on the wire, 1,350 feet above the sidewalks of Manhattan, he was arrested. This fun and spellbinding documentary chronicles Philippe Petit's \"highest\" achievement.",
+  "tagline": "1974. 1350 feet up. The artistic crime of the century.",
+  "title": "Man on Wire",
+  "year": 2008
+ },
+ "north-by-northwest": {
+  "cast": [
+   {
+    "c": "Roger Thornhill",
+    "n": "Cary Grant",
+    "s": "cary-grant"
+   },
+   {
+    "c": "Eve Kendall",
+    "n": "Eva Marie Saint",
+    "s": "eva-marie-saint"
+   },
+   {
+    "c": "Phillip Vandamm",
+    "n": "James Mason",
+    "s": "james-mason"
+   },
+   {
+    "c": "Clara Thornhill",
+    "n": "Jessie Royce Landis",
+    "s": "jessie-royce-landis"
+   },
+   {
+    "c": "Professor",
+    "n": "Leo G. Carroll",
+    "s": "leo-g-carroll"
+   },
+   {
+    "c": "Mrs. Townsend",
+    "n": "Josephine Hutchinson",
+    "s": "josephine-hutchinson"
+   },
+   {
+    "c": "Lester Townsend",
+    "n": "Philip Ober",
+    "s": "philip-ober"
+   },
+   {
+    "c": "Leonard",
+    "n": "Martin Landau",
+    "s": "martin-landau"
+   },
+   {
+    "c": "Valerian",
+    "n": "Adam Williams",
+    "s": "adam-williams"
+   },
+   {
+    "c": "Victor Larrabee",
+    "n": "Edward Platt",
+    "s": "edward-platt"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Robert Burks",
+     "s": "robert-burks"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Bernard Herrmann",
+     "s": "bernard-herrmann"
+    }
+   ],
+   "director": [
+    {
+     "n": "Alfred Hitchcock",
+     "s": "alfred-hitchcock"
+    }
+   ],
+   "editor": [
+    {
+     "n": "George Tomasini",
+     "s": "george-tomasini"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Alfred Hitchcock",
+     "s": "alfred-hitchcock"
+    },
+    {
+     "n": "Herbert Coleman",
+     "s": "herbert-coleman"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Ernest Lehman",
+     "s": "ernest-lehman"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/8/4/3/51843-north-by-northwest-0-600-0-900-crop.jpg?v=b7064eeb7d",
+  "rating": 4.2,
+  "ratingCount": 373560,
+  "runtime": 137,
+  "slug": "north-by-northwest",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Metro-Goldwyn-Mayer",
+    "s": "metro-goldwyn-mayer-1"
+   }
+  ],
+  "synopsis": "Advertising man Roger Thornhill is mistaken for a spy, triggering a deadly cross-country chase.",
+  "tagline": "It's a deadly game of \"tag\" and Cary Grant is \"it\"!",
+  "title": "North by Northwest",
+  "year": 1959
+ },
+ "one-flew-over-the-cuckoos-nest": {
+  "cast": [
+   {
+    "c": "Randle Patrick McMurphy",
+    "n": "Jack Nicholson",
+    "s": "jack-nicholson"
+   },
+   {
+    "c": "Billy Bibbit",
+    "n": "Brad Dourif",
+    "s": "brad-dourif"
+   },
+   {
+    "c": "Nurse Mildred Ratched",
+    "n": "Louise Fletcher",
+    "s": "louise-fletcher"
+   },
+   {
+    "c": "Martini",
+    "n": "Danny DeVito",
+    "s": "danny-devito"
+   },
+   {
+    "c": "Dale Harding",
+    "n": "William Redfield",
+    "s": "william-redfield"
+   },
+   {
+    "c": "Orderly Turkle",
+    "n": "Scatman Crothers",
+    "s": "scatman-crothers"
+   },
+   {
+    "c": "Max Taber",
+    "n": "Christopher Lloyd",
+    "s": "christopher-lloyd"
+   },
+   {
+    "c": "Chief Bromden",
+    "n": "Will Sampson",
+    "s": "will-sampson"
+   },
+   {
+    "c": "Dr. John Spivey",
+    "n": "Dean R. Brooks",
+    "s": "dean-r-brooks"
+   },
+   {
+    "c": "Ellis",
+    "n": "Michael Berryman",
+    "s": "michael-berryman"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Haskell Wexler",
+     "s": "haskell-wexler"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Jack Nitzsche",
+     "s": "jack-nitzsche"
+    }
+   ],
+   "director": [
+    {
+     "n": "Miloš Forman",
+     "s": "milos-forman"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Lynzee Klingman",
+     "s": "lynzee-klingman"
+    },
+    {
+     "n": "Sheldon Kahn",
+     "s": "sheldon-kahn"
+    },
+    {
+     "n": "Richard Chew",
+     "s": "richard-chew"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Michael Douglas",
+     "s": "michael-douglas"
+    },
+    {
+     "n": "Saul Zaentz",
+     "s": "saul-zaentz"
+    },
+    {
+     "n": "Martin Fink",
+     "s": "martin-fink"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Lawrence Hauben",
+     "s": "lawrence-hauben"
+    },
+    {
+     "n": "Bo Goldman",
+     "s": "bo-goldman"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/lf/ry/hy/2e/RHteRHXqym9f0gI4cmChbFOxD-0-600-0-900-crop.jpg?v=1e6a37509a",
+  "rating": 4.37,
+  "ratingCount": 1084660,
+  "runtime": 135,
+  "slug": "one-flew-over-the-cuckoos-nest",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Fantasy Films",
+    "s": "fantasy-films"
+   }
+  ],
+  "synopsis": "A petty criminal fakes insanity to serve his sentence in a mental ward rather than prison. He soon finds himself as a leader to the other patients—and an enemy to the cruel, domineering nurse who runs the ward.",
+  "tagline": "In this clean, orderly, disciplined world, who needs guys like McMurphy? Everybody.",
+  "title": "One Flew Over the Cuckoo's Nest",
+  "year": 1975
+ },
+ "paper-moon": {
+  "cast": [
+   {
+    "c": "Moses Pray",
+    "n": "Ryan O'Neal",
+    "s": "ryan-oneal"
+   },
+   {
+    "c": "Addie Loggins",
+    "n": "Tatum O'Neal",
+    "s": "tatum-oneal-1"
+   },
+   {
+    "c": "Trixie Delight",
+    "n": "Madeline Kahn",
+    "s": "madeline-kahn"
+   },
+   {
+    "c": "Deputy Hardin / Jess Hardin",
+    "n": "John Hillerman",
+    "s": "john-hillerman"
+   },
+   {
+    "c": "Floyd",
+    "n": "Burton Gilliam",
+    "s": "burton-gilliam"
+   },
+   {
+    "c": "Imogene",
+    "n": "P.J. Johnson",
+    "s": "pj-johnson"
+   },
+   {
+    "c": "The Minister",
+    "n": "James N. Harrell",
+    "s": "james-n-harrell"
+   },
+   {
+    "c": "Mr. Robertson",
+    "n": "Noble Willingham",
+    "s": "noble-willingham"
+   },
+   {
+    "c": "Leroy",
+    "n": "Randy Quaid",
+    "s": "randy-quaid"
+   },
+   {
+    "c": "2nd Deputy",
+    "n": "Hugh Gillin",
+    "s": "hugh-gillin"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "László Kovács",
+     "s": "laszlo-kovacs"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Bogdanovich",
+     "s": "peter-bogdanovich"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Verna Fields",
+     "s": "verna-fields"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Peter Bogdanovich",
+     "s": "peter-bogdanovich"
+    },
+    {
+     "n": "Frank Marshall",
+     "s": "frank-marshall"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Alvin Sargent",
+     "s": "alvin-sargent"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/5/4/4/0/45440-paper-moon-0-600-0-900-crop.jpg?v=316658d694",
+  "rating": 4.39,
+  "ratingCount": 127646,
+  "runtime": 102,
+  "slug": "paper-moon",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "The Directors Company",
+    "s": "the-directors-company"
+   },
+   {
+    "n": "Saticoy Productions",
+    "s": "saticoy-productions"
+   },
+   {
+    "n": "Paramount Pictures",
+    "s": "paramount-1"
+   }
+  ],
+  "synopsis": "During the Great Depression, a con man finds himself saddled with a young girl who may or may not be his daughter, and the two forge an unlikely partnership.",
+  "tagline": "As P.T. Barnum put it, \"There's a sucker born every minute.\"",
+  "title": "Paper Moon",
+  "year": 1973
+ },
+ "paris-texas": {
+  "cast": [
+   {
+    "c": "Travis",
+    "n": "Harry Dean Stanton",
+    "s": "harry-dean-stanton"
+   },
+   {
+    "c": "Jane",
+    "n": "Nastassja Kinski",
+    "s": "nastassja-kinski"
+   },
+   {
+    "c": "Walt",
+    "n": "Dean Stockwell",
+    "s": "dean-stockwell"
+   },
+   {
+    "c": "Hunter",
+    "n": "Hunter Carson",
+    "s": "hunter-carson"
+   },
+   {
+    "c": "Anne",
+    "n": "Aurore Clément",
+    "s": "aurore-clement"
+   },
+   {
+    "c": "Doctor Ulmer",
+    "n": "Bernhard Wicki",
+    "s": "bernhard-wicki"
+   },
+   {
+    "c": "Gas Station Attendant",
+    "n": "Sam Berry",
+    "s": "sam-berry"
+   },
+   {
+    "c": "Car Rental Clerk",
+    "n": "Claresie Mobley",
+    "s": "claresie-mobley"
+   },
+   {
+    "c": "Woman on TV",
+    "n": "Viva",
+    "s": "viva-1"
+   },
+   {
+    "c": "Carmelita",
+    "n": "Socorro Valdez",
+    "s": "socorro-valdez"
+   }
+  ],
+  "countries": [
+   {
+    "n": "UK",
+    "s": "uk"
+   },
+   {
+    "n": "Germany",
+    "s": "germany"
+   },
+   {
+    "n": "France",
+    "s": "france"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Robby Müller",
+     "s": "robby-muller"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Ry Cooder",
+     "s": "ry-cooder"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Peter Przygodda",
+     "s": "peter-przygodda"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Don Guest",
+     "s": "don-guest"
+    },
+    {
+     "n": "Anatole Dauman",
+     "s": "anatole-dauman"
+    },
+    {
+     "n": "Pascale Dauman",
+     "s": "pascale-dauman"
+    },
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Sam Shepard",
+     "s": "sam-shepard"
+    },
+    {
+     "n": "L.M. Kit Carson",
+     "s": "lm-kit-carson"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/4/6/9/51469-paris-texas-0-600-0-900-crop.jpg?v=c8f2743612",
+  "rating": 4.36,
+  "ratingCount": 837145,
+  "runtime": 145,
+  "slug": "paris-texas",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Road Movies",
+    "s": "road-movies-1"
+   },
+   {
+    "n": "Argos films",
+    "s": "argos-films"
+   },
+   {
+    "n": "WDR",
+    "s": "wdr"
+   },
+   {
+    "n": "Channel Four Films",
+    "s": "channel-four-films"
+   },
+   {
+    "n": "Pro-ject Filmproduktion",
+    "s": "pro-ject-filmproduktion"
+   }
+  ],
+  "synopsis": "A man wanders out of the desert not knowing who he is. His brother finds him, and helps to pull his memory back of the life he led before he walked out on his family and disappeared four years earlier.",
+  "tagline": "A place for dreams. A place for heartbreak. A place to pick up the pieces.",
+  "title": "Paris, Texas",
+  "year": 1984
+ },
+ "paths-of-glory": {
+  "cast": [
+   {
+    "c": "Col. Dax",
+    "n": "Kirk Douglas",
+    "s": "kirk-douglas"
+   },
+   {
+    "c": "Cpl. Philippe Paris",
+    "n": "Ralph Meeker",
+    "s": "ralph-meeker"
+   },
+   {
+    "c": "Gen. George Broulard",
+    "n": "Adolphe Menjou",
+    "s": "adolphe-menjou"
+   },
+   {
+    "c": "Gen. Paul Mireau",
+    "n": "George Macready",
+    "s": "george-macready"
+   },
+   {
+    "c": "Lt. Roget/Singing man",
+    "n": "Wayne Morris",
+    "s": "wayne-morris"
+   },
+   {
+    "c": "Maj. Saint-Auban",
+    "n": "Richard Anderson",
+    "s": "richard-anderson"
+   },
+   {
+    "c": "Pvt. Pierre Arnaud",
+    "n": "Joe Turkel",
+    "s": "joe-turkel"
+   },
+   {
+    "c": "German Singer",
+    "n": "Christiane Kubrick",
+    "s": "christiane-kubrick"
+   },
+   {
+    "c": "Proprietor of Cafe",
+    "n": "Jerry Hausner",
+    "s": "jerry-hausner"
+   },
+   {
+    "c": "Narrator of Opening Sequence",
+    "n": "Peter Capell",
+    "s": "peter-capell"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Georg Krause",
+     "s": "georg-krause"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Gerald Fried",
+     "s": "gerald-fried"
+    }
+   ],
+   "director": [
+    {
+     "n": "Stanley Kubrick",
+     "s": "stanley-kubrick"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Eva Kroll",
+     "s": "eva-kroll"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Kirk Douglas",
+     "s": "kirk-douglas"
+    },
+    {
+     "n": "James B. Harris",
+     "s": "james-b-harris"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Stanley Kubrick",
+     "s": "stanley-kubrick"
+    },
+    {
+     "n": "Calder Willingham",
+     "s": "calder-willingham"
+    },
+    {
+     "n": "Jim Thompson",
+     "s": "jim-thompson"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "War",
+    "s": "war"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Latin",
+    "s": "latin"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/1/9/4/51194-paths-of-glory-0-600-0-900-crop.jpg?v=fc010f50d8",
+  "rating": 4.45,
+  "ratingCount": 355140,
+  "runtime": 88,
+  "slug": "paths-of-glory",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Bryna Productions",
+    "s": "bryna-productions"
+   },
+   {
+    "n": "United Artists",
+    "s": "united-artists"
+   },
+   {
+    "n": "Harris-Kubrick Productions",
+    "s": "harris-kubrick-productions"
+   }
+  ],
+  "synopsis": "A commanding officer defends three scapegoats on trial for a failed offensive that occurred within the French Army in 1916.",
+  "tagline": "It explodes in the no-man's land no picture ever dared cross before!",
+  "title": "Paths of Glory",
+  "year": 1957
+ },
+ "picnic-at-hanging-rock": {
+  "cast": [
+   {
+    "c": "Mrs. Appleyard",
+    "n": "Rachel Roberts",
+    "s": "rachel-roberts"
+   },
+   {
+    "c": "Michael Fitzhubert",
+    "n": "Dominic Guard",
+    "s": "dominic-guard"
+   },
+   {
+    "c": "Mlle. de Poitiers",
+    "n": "Helen Morse",
+    "s": "helen-morse"
+   },
+   {
+    "c": "Minnie",
+    "n": "Jacki Weaver",
+    "s": "jacki-weaver"
+   },
+   {
+    "c": "Miranda",
+    "n": "Anne-Louise Lambert",
+    "s": "anne-louise-lambert"
+   },
+   {
+    "c": "Edith",
+    "n": "Christine Schuler",
+    "s": "christine-schuler"
+   },
+   {
+    "c": "Irma",
+    "n": "Karen Robson",
+    "s": "karen-robson"
+   },
+   {
+    "c": "Sara",
+    "n": "Margaret Nelson",
+    "s": "margaret-nelson"
+   },
+   {
+    "c": "Marion",
+    "n": "Jane Vallis",
+    "s": "jane-vallis"
+   },
+   {
+    "c": "Miss McCraw",
+    "n": "Vivean Gray",
+    "s": "vivean-gray"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Australia",
+    "s": "australia"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Russell Boyd",
+     "s": "russell-boyd"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Bruce Smeaton",
+     "s": "bruce-smeaton"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Weir",
+     "s": "peter-weir"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Max Lemon",
+     "s": "max-lemon"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Jim McElroy",
+     "s": "jim-mcelroy"
+    },
+    {
+     "n": "Hal McElroy",
+     "s": "hal-mcelroy"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Cliff Green",
+     "s": "cliff-green"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/3k/2b/j9/o8/R1C3mLnyC7LbWoH3mhT3ZZZobv-0-600-0-900-crop.jpg?v=facefec0d5",
+  "rating": 3.82,
+  "ratingCount": 142818,
+  "runtime": 107,
+  "slug": "picnic-at-hanging-rock",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "McElroy & McElroy",
+    "s": "mcelroy-mcelroy"
+   },
+   {
+    "n": "Picnic Productions Pty. Ltd.",
+    "s": "picnic-productions-pty-ltd"
+   },
+   {
+    "n": "British Empire Films Australia",
+    "s": "british-empire-films-australia"
+   },
+   {
+    "n": "Australian Film Commission",
+    "s": "australian-film-commission"
+   },
+   {
+    "n": "South Australian Film Corporation",
+    "s": "south-australian-film-corporation"
+   }
+  ],
+  "synopsis": "In the early 1900s, Miranda attends a girls boarding school in Australia. One Valentine's Day, the school's typically strict headmistress treats the girls to a picnic field trip to an unusual but scenic volcanic formation called Hanging Rock. Despite rules against it, Miranda and several other girls venture off. It's not until the end of the day that the faculty realizes the girls and one of the teachers have disappeared mysteriously.",
+  "tagline": "On St. Valentine's Day in 1900 a party of schoolgirls set out to picnic at Hanging Rock…Some were never to return.",
+  "title": "Picnic at Hanging Rock",
+  "year": 1975
+ },
+ "rashomon": {
+  "cast": [
+   {
+    "c": "Tajômaru",
+    "n": "Toshirō Mifune",
+    "s": "toshiro-mifune"
+   },
+   {
+    "c": "Masako",
+    "n": "Machiko Kyō",
+    "s": "machiko-kyo"
+   },
+   {
+    "c": "Woodcutter",
+    "n": "Takashi Shimura",
+    "s": "takashi-shimura"
+   },
+   {
+    "c": "Takehiro",
+    "n": "Masayuki Mori",
+    "s": "masayuki-mori"
+   },
+   {
+    "c": "Priest",
+    "n": "Minoru Chiaki",
+    "s": "minoru-chiaki"
+   },
+   {
+    "c": "Commoner",
+    "n": "Kichijirō Ueda",
+    "s": "kichijiro-ueda"
+   },
+   {
+    "c": "Medium",
+    "n": "Noriko Honma",
+    "s": "noriko-honma"
+   },
+   {
+    "c": "Policeman",
+    "n": "Daisuke Katō",
+    "s": "daisuke-kato"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Japan",
+    "s": "japan"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Kazuo Miyagawa",
+     "s": "kazuo-miyagawa"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Fumio Hayasaka",
+     "s": "fumio-hayasaka"
+    }
+   ],
+   "director": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    },
+    {
+     "n": "Shigeo Nishida",
+     "s": "shigeo-nishida"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Jingo Minoura",
+     "s": "jingo-minoura"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Shinobu Hashimoto",
+     "s": "shinobu-hashimoto"
+    },
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/5/7/0/51570-rashomon-0-600-0-900-crop.jpg?v=f8eb7c45da",
+  "rating": 4.19,
+  "ratingCount": 325391,
+  "runtime": 88,
+  "slug": "rashomon",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Daiei Film",
+    "s": "daiei-film"
+   }
+  ],
+  "synopsis": "Four people recount different versions of the story of a man's murder and the rape of his wife.",
+  "tagline": "The husband, the wife… or the bandit?",
+  "title": "Rashomon",
+  "year": 1950
+ },
+ "rogue-one-a-star-wars-story": {
+  "cast": [
+   {
+    "c": "Jyn Erso",
+    "n": "Felicity Jones",
+    "s": "felicity-jones"
+   },
+   {
+    "c": "Cassian Andor",
+    "n": "Diego Luna",
+    "s": "diego-luna"
+   },
+   {
+    "c": "K-2SO",
+    "n": "Alan Tudyk",
+    "s": "alan-tudyk"
+   },
+   {
+    "c": "Chirrut Imwe",
+    "n": "Donnie Yen",
+    "s": "donnie-yen"
+   },
+   {
+    "c": "Baze Malbus",
+    "n": "Jiang Wen",
+    "s": "jiang-wen"
+   },
+   {
+    "c": "Orson Krennic",
+    "n": "Ben Mendelsohn",
+    "s": "ben-mendelsohn"
+   },
+   {
+    "c": "Governor Tarkin",
+    "n": "Guy Henry",
+    "s": "guy-henry"
+   },
+   {
+    "c": "Saw Gerrera",
+    "n": "Forest Whitaker",
+    "s": "forest-whitaker"
+   },
+   {
+    "c": "Bodhi Rook",
+    "n": "Riz Ahmed",
+    "s": "riz-ahmed"
+   },
+   {
+    "c": "Galen Erso",
+    "n": "Mads Mikkelsen",
+    "s": "mads-mikkelsen"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Greig Fraser",
+     "s": "greig-fraser"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Michael Giacchino",
+     "s": "michael-giacchino"
+    }
+   ],
+   "director": [
+    {
+     "n": "Gareth Edwards",
+     "s": "gareth-edwards"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Jabez Olssen",
+     "s": "jabez-olssen"
+    },
+    {
+     "n": "Col Goudie",
+     "s": "col-goudie"
+    },
+    {
+     "n": "John Gilroy",
+     "s": "john-gilroy"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Kiri Hart",
+     "s": "kiri-hart"
+    },
+    {
+     "n": "John Swartz",
+     "s": "john-swartz"
+    },
+    {
+     "n": "Simon Emanuel",
+     "s": "simon-emanuel"
+    },
+    {
+     "n": "Kathleen Kennedy",
+     "s": "kathleen-kennedy"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Chris Weitz",
+     "s": "chris-weitz"
+    },
+    {
+     "n": "Tony Gilroy",
+     "s": "tony-gilroy"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Science Fiction",
+    "s": "science-fiction"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/2/5/8/1/2/8/258128-rogue-one-a-star-wars-story-0-600-0-900-crop.jpg?v=eff30d0282",
+  "rating": 3.84,
+  "ratingCount": 1772078,
+  "runtime": 133,
+  "slug": "rogue-one-a-star-wars-story",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Lucasfilm Ltd.",
+    "s": "lucasfilm-ltd-1"
+   }
+  ],
+  "synopsis": "A rogue band of resistance fighters unite for a mission to steal the Death Star plans and bring a new hope to the galaxy.",
+  "tagline": "Empires are built on fear. Rebellions are built on hope.",
+  "title": "Rogue One: A Star Wars Story",
+  "year": 2016
+ },
+ "sex-in-the-soviet-union": {
+  "cast": [
+   {
+    "c": "",
+    "n": "Oksana Zabuzhko",
+    "s": "oksana-zabuzhko"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Ukraine",
+    "s": "ukraine"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Artem Ryzhykov",
+     "s": "artem-ryzhykov"
+    }
+   ],
+   "director": [
+    {
+     "n": "Chad Gracia",
+     "s": "chad-gracia"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Marina Orekhova",
+     "s": "marina-orekhova"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Chad Gracia",
+     "s": "chad-gracia"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Documentary",
+    "s": "documentary"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Russian",
+    "s": "russian"
+   },
+   {
+    "n": "Ukrainian",
+    "s": "ukrainian"
+   },
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/1/1/9/0/9/7/5/1190975-sex-in-the-soviet-union-0-600-0-900-crop.jpg?v=16f660256e",
+  "rating": 3.45,
+  "ratingCount": 242,
+  "runtime": 104,
+  "slug": "sex-in-the-soviet-union",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "GraciaFilms",
+    "s": "graciafilms"
+   }
+  ],
+  "synopsis": "A gripping journey through seven decades of sexual ignorance, oppression, and suffering, brought to life through the words and experiences of the first Soviet sexologist. Ukrainian survivors of the regime courageously recount the harsh realities they endured, from the pervasive suppression of sexual expression to the rampant exploitation and abuse that plagued Soviet society.",
+  "tagline": "Horrors of sexuality in a totalitarian regime.",
+  "title": "Sex in the Soviet Union",
+  "year": 2025
+ },
+ "sex-lies-and-videotape": {
+  "cast": [
+   {
+    "c": "Graham Dalton",
+    "n": "James Spader",
+    "s": "james-spader"
+   },
+   {
+    "c": "Ann Bishop Mullany",
+    "n": "Andie MacDowell",
+    "s": "andie-macdowell"
+   },
+   {
+    "c": "John Mullany",
+    "n": "Peter Gallagher",
+    "s": "peter-gallagher"
+   },
+   {
+    "c": "Cynthia Bishop",
+    "n": "Laura San Giacomo",
+    "s": "laura-san-giacomo"
+   },
+   {
+    "c": "Therapist",
+    "n": "Ron Vawter",
+    "s": "ron-vawter"
+   },
+   {
+    "c": "Barfly",
+    "n": "Steven Brill",
+    "s": "steven-brill"
+   },
+   {
+    "c": "Girl on Tape",
+    "n": "Alexandra Root",
+    "s": "alexandra-root"
+   },
+   {
+    "c": "Landlord",
+    "n": "Earl T. Taylor",
+    "s": "earl-t-taylor"
+   },
+   {
+    "c": "John's Colleague",
+    "n": "David Foil",
+    "s": "david-foil"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Walt Lloyd",
+     "s": "walt-lloyd"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Cliff Martinez",
+     "s": "cliff-martinez"
+    }
+   ],
+   "director": [
+    {
+     "n": "Steven Soderbergh",
+     "s": "steven-soderbergh"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Steven Soderbergh",
+     "s": "steven-soderbergh"
+    }
+   ],
+   "producer": [
+    {
+     "n": "John Hardy",
+     "s": "john-hardy"
+    },
+    {
+     "n": "Robert Newmyer",
+     "s": "robert-newmyer"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Steven Soderbergh",
+     "s": "steven-soderbergh"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/0/5/2/51052-sex-lies-and-videotape-0-600-0-900-crop.jpg?v=98a7b851e4",
+  "rating": 3.88,
+  "ratingCount": 140404,
+  "runtime": 101,
+  "slug": "sex-lies-and-videotape",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Outlaw Productions",
+    "s": "outlaw-productions"
+   }
+  ],
+  "synopsis": "Ann, a frustrated wife, enters into counseling due to a troubled marriage. Unbeknownst to her, her husband John has begun an affair with her sister. When John’s best friend Graham arrives, his penchant for interviewing women about their sex lives forever changes John and Ann’s rocky marriage.",
+  "tagline": "the husband. the wife. her sister. his friend.",
+  "title": "sex, lies, and videotape",
+  "year": 1989
+ },
+ "stranger-than-paradise": {
+  "cast": [
+   {
+    "c": "Willie",
+    "n": "John Lurie",
+    "s": "john-lurie"
+   },
+   {
+    "c": "Eva",
+    "n": "Eszter Balint",
+    "s": "eszter-balint"
+   },
+   {
+    "c": "Eddie",
+    "n": "Richard Edson",
+    "s": "richard-edson"
+   },
+   {
+    "c": "Aunt Lotte",
+    "n": "Cecillia Stark",
+    "s": "cecillia-stark"
+   },
+   {
+    "c": "Billy",
+    "n": "Danny Rosen",
+    "s": "danny-rosen"
+   },
+   {
+    "c": "Man with money",
+    "n": "Rammellzee",
+    "s": "rammellzee"
+   },
+   {
+    "c": "Airline Agent",
+    "n": "Tom DiCillo",
+    "s": "tom-dicillo"
+   },
+   {
+    "c": "Factory Worker",
+    "n": "Richard Boes",
+    "s": "richard-boes"
+   },
+   {
+    "c": "Poker Player",
+    "n": "Rockets Redglare",
+    "s": "rockets-redglare"
+   },
+   {
+    "c": "Poker Player",
+    "n": "Harvey Perr",
+    "s": "harvey-perr"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   },
+   {
+    "n": "Germany",
+    "s": "germany"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Tom DiCillo",
+     "s": "tom-dicillo"
+    }
+   ],
+   "composer": [
+    {
+     "n": "John Lurie",
+     "s": "john-lurie"
+    }
+   ],
+   "director": [
+    {
+     "n": "Jim Jarmusch",
+     "s": "jim-jarmusch"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Melody London",
+     "s": "melody-london"
+    },
+    {
+     "n": "Jim Jarmusch",
+     "s": "jim-jarmusch"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Sara Driver",
+     "s": "sara-driver"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Jim Jarmusch",
+     "s": "jim-jarmusch"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Hungarian",
+    "s": "hungarian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/pt/u1/t2/er/Ett7TAy9y5R0p08REDgErVmLPf-0-600-0-900-crop.jpg?v=2b086d8e11",
+  "rating": 3.87,
+  "ratingCount": 86199,
+  "runtime": 90,
+  "slug": "stranger-than-paradise",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Cinesthesia Productions",
+    "s": "cinesthesia-productions"
+   },
+   {
+    "n": "Grokenberger Film Produktion",
+    "s": "grokenberger-film-produktion"
+   },
+   {
+    "n": "ZDF",
+    "s": "zdf-1"
+   }
+  ],
+  "synopsis": "New York layabout Willie forms an unexpected bond with his young Hungarian cousin Eva when she pays him a surprise visit. Later, Eva moves in with their aunt in Cleveland, and Willie takes his best friend Eddie to see her—a visit that culminates in a strange, eventful trip to Florida.",
+  "tagline": "A new American film",
+  "title": "Stranger Than Paradise",
+  "year": 1984
+ },
+ "talk-to-her": {
+  "cast": [
+   {
+    "c": "Benigno",
+    "n": "Javier Cámara",
+    "s": "javier-camara"
+   },
+   {
+    "c": "Marco",
+    "n": "Darío Grandinetti",
+    "s": "dario-grandinetti"
+   },
+   {
+    "c": "Alicia",
+    "n": "Leonor Watling",
+    "s": "leonor-watling"
+   },
+   {
+    "c": "Lydia",
+    "n": "Rosario Flores",
+    "s": "rosario-flores"
+   },
+   {
+    "c": "Rosa",
+    "n": "Mariola Fuentes",
+    "s": "mariola-fuentes"
+   },
+   {
+    "c": "Katerina Bilova",
+    "n": "Geraldine Chaplin",
+    "s": "geraldine-chaplin"
+   },
+   {
+    "c": "Bailarine",
+    "n": "Pina Bausch",
+    "s": "pina-bausch"
+   },
+   {
+    "c": "Bailarine",
+    "n": "Malou Airaudo",
+    "s": "malou-airaudo"
+   },
+   {
+    "c": "Singer at Party",
+    "n": "Caetano Veloso",
+    "s": "caetano-veloso"
+   },
+   {
+    "c": "Doctor Vega",
+    "n": "Roberto Álvarez",
+    "s": "roberto-alvarez-2"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Spain",
+    "s": "spain"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Javier Aguirresarobe",
+     "s": "javier-aguirresarobe"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Alberto Iglesias",
+     "s": "alberto-iglesias"
+    },
+    {
+     "n": "Vicente Amigo",
+     "s": "vicente-amigo"
+    }
+   ],
+   "director": [
+    {
+     "n": "Pedro Almodóvar",
+     "s": "pedro-almodovar"
+    }
+   ],
+   "editor": [
+    {
+     "n": "José Salcedo",
+     "s": "jose-salcedo"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Michel Ruben",
+     "s": "michel-ruben"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Pedro Almodóvar",
+     "s": "pedro-almodovar"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/9/8/5/51985-talk-to-her-0-600-0-900-crop.jpg?v=1dfcddea96",
+  "rating": 3.86,
+  "ratingCount": 111717,
+  "runtime": 112,
+  "slug": "talk-to-her",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "El Deseo",
+    "s": "el-deseo"
+   }
+  ],
+  "synopsis": "Two men share an odd friendship while they care for two women who are both in deep comas.",
+  "title": "Talk to Her",
+  "year": 2002
+ },
+ "tampopo": {
+  "cast": [
+   {
+    "c": "Goro",
+    "n": "Tsutomu Yamazaki",
+    "s": "tsutomu-yamazaki"
+   },
+   {
+    "c": "Tampopo",
+    "n": "Nobuko Miyamoto",
+    "s": "nobuko-miyamoto"
+   },
+   {
+    "c": "Gun",
+    "n": "Ken Watanabe",
+    "s": "ken-watanabe"
+   },
+   {
+    "c": "White Suit Man",
+    "n": "Koji Yakusho",
+    "s": "koji-yakusho"
+   },
+   {
+    "c": "Pisken",
+    "n": "Rikiya Yasuoka",
+    "s": "rikiya-yasuoka"
+   },
+   {
+    "c": "Shohei",
+    "n": "Kinzō Sakura",
+    "s": "kinzo-sakura"
+   },
+   {
+    "c": "Pisken's Henchman",
+    "n": "Hyōe Enoki",
+    "s": "hyoe-enoki"
+   },
+   {
+    "c": "Pisken's Henchman",
+    "n": "Gō Awazu",
+    "s": "go-awazu"
+   },
+   {
+    "c": "Restaurant Owner",
+    "n": "Mario Abe",
+    "s": "mario-abe"
+   },
+   {
+    "c": "Old Woman Pressing Camembert Cheese",
+    "n": "Izumi Hara",
+    "s": "izumi-hara"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Japan",
+    "s": "japan"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Masaki Tamura",
+     "s": "masaki-tamura"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Kunihiko Murai",
+     "s": "kunihiko-murai"
+    }
+   ],
+   "director": [
+    {
+     "n": "Jūzō Itami",
+     "s": "juzo-itami-1"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Akira Suzuki",
+     "s": "akira-suzuki"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Jūzō Itami",
+     "s": "juzo-itami-1"
+    },
+    {
+     "n": "Seigo Hosogoe",
+     "s": "seigo-hosogoe"
+    },
+    {
+     "n": "Yasushi Tamaoki",
+     "s": "yasushi-tamaoki"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Jūzō Itami",
+     "s": "juzo-itami-1"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/k3/go/u7/hd/faozWWMAM4aK0C4uRUAR1jzkJio-0-600-0-900-crop.jpg?v=f6c50539a6",
+  "rating": 4.3,
+  "ratingCount": 174782,
+  "runtime": 115,
+  "slug": "tampopo",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "New Century Producers",
+    "s": "new-century-producers"
+   },
+   {
+    "n": "Itami Productions",
+    "s": "itami-productions"
+   }
+  ],
+  "synopsis": "In this humorous paean to the joys of food, a pair of truck drivers happen onto a decrepit roadside shop selling ramen noodles. The widowed owner, Tampopo, begs them to help her turn her establishment into a paragon of the \"art of noodle-soup making\". Interspersed are satirical vignettes about the importance of food to different aspects of human life.",
+  "tagline": "The first Japanese Noodle Western.",
+  "title": "Tampopo",
+  "year": 1985
+ },
+ "the-apartment": {
+  "cast": [
+   {
+    "c": "C.C. Baxter",
+    "n": "Jack Lemmon",
+    "s": "jack-lemmon"
+   },
+   {
+    "c": "Fran Kubelik",
+    "n": "Shirley MacLaine",
+    "s": "shirley-maclaine"
+   },
+   {
+    "c": "Jeff D. Sheldrake",
+    "n": "Fred MacMurray",
+    "s": "fred-macmurray"
+   },
+   {
+    "c": "Joe Dobisch",
+    "n": "Ray Walston",
+    "s": "ray-walston"
+   },
+   {
+    "c": "Dr. Dreyfuss",
+    "n": "Jack Kruschen",
+    "s": "jack-kruschen"
+   },
+   {
+    "c": "Al Kirkeby",
+    "n": "David Lewis",
+    "s": "david-lewis-5"
+   },
+   {
+    "c": "Margie MacDougall",
+    "n": "Hope Holiday",
+    "s": "hope-holiday"
+   },
+   {
+    "c": "Sylvia",
+    "n": "Joan Shawlee",
+    "s": "joan-shawlee"
+   },
+   {
+    "c": "Mrs. Mildred Dreyfuss",
+    "n": "Naomi Stevens",
+    "s": "naomi-stevens"
+   },
+   {
+    "c": "Karl Matuschka",
+    "n": "Johnny Seven",
+    "s": "johnny-seven"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Joseph LaShelle",
+     "s": "joseph-lashelle"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Adolph Deutsch",
+     "s": "adolph-deutsch"
+    }
+   ],
+   "director": [
+    {
+     "n": "Billy Wilder",
+     "s": "billy-wilder"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Daniel Mandell",
+     "s": "daniel-mandell"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Billy Wilder",
+     "s": "billy-wilder"
+    },
+    {
+     "n": "Doane Harrison",
+     "s": "doane-harrison"
+    },
+    {
+     "n": "I. A. L. Diamond",
+     "s": "i-a-l-diamond"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Billy Wilder",
+     "s": "billy-wilder"
+    },
+    {
+     "n": "I. A. L. Diamond",
+     "s": "i-a-l-diamond"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/7/7/4/51774-the-apartment-0-600-0-900-crop.jpg?v=7df6fac704",
+  "rating": 4.43,
+  "ratingCount": 426120,
+  "runtime": 126,
+  "slug": "the-apartment",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "The Mirisch Company",
+    "s": "the-mirisch-company"
+   }
+  ],
+  "synopsis": "Bud Baxter is a minor clerk in a huge New York insurance company, until he discovers a quick way to climb the corporate ladder. He lends out his apartment to the executives as a place to take their mistresses. Although he often has to deal with the aftermath of their visits, one night he's left with a major problem to solve.",
+  "tagline": "Movie-wise, there has never been anything like it - laugh-wise, love-wise, or otherwise-wise!",
+  "title": "The Apartment",
+  "year": 1960
+ },
+ "the-blues-brothers": {
+  "cast": [
+   {
+    "c": "'Joliet' Jake Blues",
+    "n": "John Belushi",
+    "s": "john-belushi"
+   },
+   {
+    "c": "Elwood Blues",
+    "n": "Dan Aykroyd",
+    "s": "dan-aykroyd"
+   },
+   {
+    "c": "Cleophus James",
+    "n": "James Brown",
+    "s": "james-brown-1"
+   },
+   {
+    "c": "Curtis",
+    "n": "Cab Calloway",
+    "s": "cab-calloway"
+   },
+   {
+    "c": "Ray",
+    "n": "Ray Charles",
+    "s": "ray-charles"
+   },
+   {
+    "c": "Mrs. Murphy",
+    "n": "Aretha Franklin",
+    "s": "aretha-franklin"
+   },
+   {
+    "c": "Steve 'The Colonel' Cropper",
+    "n": "Steve Cropper",
+    "s": "steve-cropper"
+   },
+   {
+    "c": "Donald 'Duck' Dunn",
+    "n": "Donald 'Duck' Dunn",
+    "s": "donald-duck-dunn"
+   },
+   {
+    "c": "Murphy 'Murph' Dunne",
+    "n": "Murphy Dunne",
+    "s": "murphy-dunne"
+   },
+   {
+    "c": "Willie 'Too Big' Hall",
+    "n": "Willie Hall",
+    "s": "willie-hall"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Stephen M. Katz",
+     "s": "stephen-m-katz"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Elmer Bernstein",
+     "s": "elmer-bernstein"
+    }
+   ],
+   "director": [
+    {
+     "n": "John Landis",
+     "s": "john-landis"
+    }
+   ],
+   "editor": [
+    {
+     "n": "George Folsey Jr.",
+     "s": "george-folsey-jr"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Robert K. Weiss",
+     "s": "robert-k-weiss"
+    }
+   ],
+   "writer": [
+    {
+     "n": "John Landis",
+     "s": "john-landis"
+    },
+    {
+     "n": "Dan Aykroyd",
+     "s": "dan-aykroyd"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Music",
+    "s": "music"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/5y/2q/7e/82/9kMAFSod5guhdxLjXIfxgVhA5cM-0-600-0-900-crop.jpg?v=b873849661",
+  "rating": 4.02,
+  "ratingCount": 330674,
+  "runtime": 133,
+  "slug": "the-blues-brothers",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Universal Pictures",
+    "s": "universal-pictures"
+   }
+  ],
+  "synopsis": "Jake Blues, just released from prison, puts his old band back together to save the Catholic home where he and his brother Elwood were raised.",
+  "tagline": "They'll never get caught. They're on a mission from God.",
+  "title": "The Blues Brothers",
+  "year": 1980
+ },
+ "the-conversation": {
+  "cast": [
+   {
+    "c": "Harry Caul",
+    "n": "Gene Hackman",
+    "s": "gene-hackman"
+   },
+   {
+    "c": "Stan",
+    "n": "John Cazale",
+    "s": "john-cazale"
+   },
+   {
+    "c": "William P. 'Bernie' Moran",
+    "n": "Allen Garfield",
+    "s": "allen-garfield"
+   },
+   {
+    "c": "Mark",
+    "n": "Frederic Forrest",
+    "s": "frederic-forrest"
+   },
+   {
+    "c": "Ann",
+    "n": "Cindy Williams",
+    "s": "cindy-williams"
+   },
+   {
+    "c": "Paul",
+    "n": "Michael Higgins",
+    "s": "michael-higgins-1"
+   },
+   {
+    "c": "Meredith",
+    "n": "Elizabeth MacRae",
+    "s": "elizabeth-macrae"
+   },
+   {
+    "c": "Amy Fredericks",
+    "n": "Teri Garr",
+    "s": "teri-garr"
+   },
+   {
+    "c": "Martin Stett",
+    "n": "Harrison Ford",
+    "s": "harrison-ford"
+   },
+   {
+    "c": "Receptionist",
+    "n": "Mark Wheeler",
+    "s": "mark-wheeler"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Bill Butler",
+     "s": "bill-butler-2"
+    },
+    {
+     "n": "Haskell Wexler",
+     "s": "haskell-wexler"
+    }
+   ],
+   "composer": [
+    {
+     "n": "David Shire",
+     "s": "david-shire-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Francis Ford Coppola",
+     "s": "francis-ford-coppola"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Richard Chew",
+     "s": "richard-chew"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Francis Ford Coppola",
+     "s": "francis-ford-coppola"
+    },
+    {
+     "n": "Fred Roos",
+     "s": "fred-roos"
+    },
+    {
+     "n": "Mona Skager",
+     "s": "mona-skager"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Francis Ford Coppola",
+     "s": "francis-ford-coppola"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/5/2/9/51529-the-conversation-0-600-0-900-crop.jpg?v=12ad21bbbf",
+  "rating": 4.14,
+  "ratingCount": 298424,
+  "runtime": 115,
+  "slug": "the-conversation",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "The Directors Company",
+    "s": "the-directors-company"
+   },
+   {
+    "n": "The Coppola Company",
+    "s": "the-coppola-company"
+   }
+  ],
+  "synopsis": "A paranoid, secretive surveillance expert has a crisis of conscience when he suspects that the couple he is spying on will be murdered.",
+  "tagline": "Harry Caul is an invader of privacy. The best in the business.",
+  "title": "The Conversation",
+  "year": 1974
+ },
+ "the-court-jester": {
+  "cast": [
+   {
+    "c": "Hubert Hawkins",
+    "n": "Danny Kaye",
+    "s": "danny-kaye"
+   },
+   {
+    "c": "Maid Jean",
+    "n": "Glynis Johns",
+    "s": "glynis-johns"
+   },
+   {
+    "c": "Sir Ravenhurst",
+    "n": "Basil Rathbone",
+    "s": "basil-rathbone"
+   },
+   {
+    "c": "Princess Gwendolyn",
+    "n": "Angela Lansbury",
+    "s": "angela-lansbury"
+   },
+   {
+    "c": "King Roderick I",
+    "n": "Cecil Parker",
+    "s": "cecil-parker"
+   },
+   {
+    "c": "Griselda",
+    "n": "Mildred Natwick",
+    "s": "mildred-natwick-1"
+   },
+   {
+    "c": "Sir Griswold",
+    "n": "Robert Middleton",
+    "s": "robert-middleton"
+   },
+   {
+    "c": "Sir Locksley",
+    "n": "Michael Pate",
+    "s": "michael-pate"
+   },
+   {
+    "c": "Captain of the Guard",
+    "n": "Herbert Rudley",
+    "s": "herbert-rudley"
+   },
+   {
+    "c": "Fergus",
+    "n": "Noel Drayton",
+    "s": "noel-drayton"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Ray June",
+     "s": "ray-june"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Vic Schoen",
+     "s": "vic-schoen"
+    },
+    {
+     "n": "Van Cleave",
+     "s": "van-cleave"
+    },
+    {
+     "n": "Walter Scharf",
+     "s": "walter-scharf"
+    }
+   ],
+   "director": [
+    {
+     "n": "Norman Panama",
+     "s": "norman-panama"
+    },
+    {
+     "n": "Melvin Frank",
+     "s": "melvin-frank"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Tom McAdoo",
+     "s": "tom-mcadoo"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Melvin Frank",
+     "s": "melvin-frank"
+    },
+    {
+     "n": "Norman Panama",
+     "s": "norman-panama"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Norman Panama",
+     "s": "norman-panama"
+    },
+    {
+     "n": "Melvin Frank",
+     "s": "melvin-frank"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Music",
+    "s": "music"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/4/9/6/2/44962-the-court-jester-0-600-0-900-crop.jpg?v=2a48da8f4b",
+  "rating": 3.94,
+  "ratingCount": 14656,
+  "runtime": 101,
+  "slug": "the-court-jester",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Dena Enterprises",
+    "s": "dena-enterprises"
+   },
+   {
+    "n": "Paramount Pictures",
+    "s": "paramount-1"
+   }
+  ],
+  "synopsis": "A hapless carnival performer masquerades as the court jester as part of a plot against a usurper who has overthrown the rightful king of England.",
+  "tagline": "We asked Shakespeare and Francis Bacon would they declare which one wrote this and they both said, “Get outta here!”",
+  "title": "The Court Jester",
+  "year": 1955
+ },
+ "the-exorcist": {
+  "cast": [
+   {
+    "c": "Chris MacNeil",
+    "n": "Ellen Burstyn",
+    "s": "ellen-burstyn"
+   },
+   {
+    "c": "Regan MacNeil",
+    "n": "Linda Blair",
+    "s": "linda-blair"
+   },
+   {
+    "c": "Father Damien Karras",
+    "n": "Jason Miller",
+    "s": "jason-miller-2"
+   },
+   {
+    "c": "Father Lankester Merrin",
+    "n": "Max von Sydow",
+    "s": "max-von-sydow"
+   },
+   {
+    "c": "Lt. Bill Kinderman",
+    "n": "Lee J. Cobb",
+    "s": "lee-j-cobb"
+   },
+   {
+    "c": "Father Joseph Kevin Dyer",
+    "n": "William O'Malley",
+    "s": "william-omalley"
+   },
+   {
+    "c": "Sharon Spencer",
+    "n": "Kitty Winn",
+    "s": "kitty-winn"
+   },
+   {
+    "c": "Dr. Klein",
+    "n": "Barton Heyman",
+    "s": "barton-heyman"
+   },
+   {
+    "c": "Dr. Barringer",
+    "n": "Peter Masterson",
+    "s": "peter-masterson-1"
+   },
+   {
+    "c": "Burke Dennings",
+    "n": "Jack MacGowran",
+    "s": "jack-macgowran"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Owen Roizman",
+     "s": "owen-roizman"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Jack Nitzsche",
+     "s": "jack-nitzsche"
+    }
+   ],
+   "director": [
+    {
+     "n": "William Friedkin",
+     "s": "william-friedkin"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Norman Gay",
+     "s": "norman-gay"
+    },
+    {
+     "n": "Evan A. Lottman",
+     "s": "evan-a-lottman"
+    },
+    {
+     "n": "Bud S. Smith",
+     "s": "bud-s-smith"
+    },
+    {
+     "n": "Jordan Leondopoulos",
+     "s": "jordan-leondopoulos"
+    }
+   ],
+   "producer": [
+    {
+     "n": "William Peter Blatty",
+     "s": "william-peter-blatty"
+    },
+    {
+     "n": "David Salven",
+     "s": "david-salven"
+    }
+   ],
+   "writer": [
+    {
+     "n": "William Peter Blatty",
+     "s": "william-peter-blatty"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Horror",
+    "s": "horror"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   },
+   {
+    "n": "Latin",
+    "s": "latin"
+   },
+   {
+    "n": "Arabic",
+    "s": "arabic"
+   },
+   {
+    "n": "Greek (modern)",
+    "s": "greekmodern"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/7/0/4/8/47048-the-exorcist-0-600-0-900-crop.jpg?v=897c9aa211",
+  "rating": 3.94,
+  "ratingCount": 1155959,
+  "runtime": 122,
+  "slug": "the-exorcist",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Hoya Productions",
+    "s": "hoya-productions"
+   },
+   {
+    "n": "Warner Bros. Pictures",
+    "s": "warner-bros-pictures"
+   }
+  ],
+  "synopsis": "When a mysterious entity possesses a young girl, her mother seeks the help of two Catholic priests to save her life.",
+  "tagline": "Something almost beyond comprehension is happening to a girl on this street, in this house…And a man has been sent for as a last resort. This man is The Exorcist.",
+  "title": "The Exorcist",
+  "year": 1973
+ },
+ "the-fisher-king": {
+  "cast": [
+   {
+    "c": "Parry",
+    "n": "Robin Williams",
+    "s": "robin-williams"
+   },
+   {
+    "c": "Jack",
+    "n": "Jeff Bridges",
+    "s": "jeff-bridges"
+   },
+   {
+    "c": "Lydia",
+    "n": "Amanda Plummer",
+    "s": "amanda-plummer"
+   },
+   {
+    "c": "Anne",
+    "n": "Mercedes Ruehl",
+    "s": "mercedes-ruehl"
+   },
+   {
+    "c": "Homeless Cabaret Singer",
+    "n": "Michael Jeter",
+    "s": "michael-jeter"
+   },
+   {
+    "c": "Jamaican Bum",
+    "n": "William Jay Marshall",
+    "s": "william-jay-marshall"
+   },
+   {
+    "c": "Red Knight",
+    "n": "Chris Howell",
+    "s": "chris-howell"
+   },
+   {
+    "c": "Radio Engineer",
+    "n": "Adam Bryant",
+    "s": "adam-bryant"
+   },
+   {
+    "c": "Radio Engineer",
+    "n": "Paul Lombardi",
+    "s": "paul-lombardi"
+   },
+   {
+    "c": "Lou Rosen",
+    "n": "David Hyde Pierce",
+    "s": "david-hyde-pierce"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Roger Pratt",
+     "s": "roger-pratt"
+    }
+   ],
+   "composer": [
+    {
+     "n": "George Fenton",
+     "s": "george-fenton-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Terry Gilliam",
+     "s": "terry-gilliam"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Lesley Walker",
+     "s": "lesley-walker"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Tony Mark",
+     "s": "tony-mark"
+    },
+    {
+     "n": "Lynda Obst",
+     "s": "lynda-obst"
+    },
+    {
+     "n": "Debra Hill",
+     "s": "debra-hill"
+    },
+    {
+     "n": "Stacey Sher",
+     "s": "stacey-sher"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Richard LaGravenese",
+     "s": "richard-lagravenese"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/px/zw/7h/xm/pVRexLaFAQcu3NpJNAmwxLHrN7c-0-600-0-900-crop.jpg?v=4cf1269de2",
+  "rating": 3.91,
+  "ratingCount": 85117,
+  "runtime": 138,
+  "slug": "the-fisher-king",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "TriStar Pictures",
+    "s": "tristar-pictures-1"
+   },
+   {
+    "n": "Hill/Obst Productions",
+    "s": "hill-obst-productions"
+   }
+  ],
+  "synopsis": "Two troubled men face their terrible destinies and events of their past as they join together on a mission to find the Holy Grail and thus to save themselves.",
+  "tagline": "A Modern Day Tale About The Search For Love, Sanity, Ethel Merman And The Holy Grail.",
+  "title": "The Fisher King",
+  "year": 1991
+ },
+ "the-great-dictator": {
+  "cast": [
+   {
+    "c": "Adenoid Hynkel, Dictator of Tomania / A Jewish Barber",
+    "n": "Charlie Chaplin",
+    "s": "charlie-chaplin"
+   },
+   {
+    "c": "Hannah",
+    "n": "Paulette Goddard",
+    "s": "paulette-goddard"
+   },
+   {
+    "c": "Benzino Napaloni, Dictator of Bacteria",
+    "n": "Jack Oakie",
+    "s": "jack-oakie"
+   },
+   {
+    "c": "Commander Schultz",
+    "n": "Reginald Gardiner",
+    "s": "reginald-gardiner"
+   },
+   {
+    "c": "Garbitsch",
+    "n": "Henry Daniell",
+    "s": "henry-daniell"
+   },
+   {
+    "c": "Field Marshal Herring",
+    "n": "Billy Gilbert",
+    "s": "billy-gilbert"
+   },
+   {
+    "c": "Madame Napaloni",
+    "n": "Grace Hayle",
+    "s": "grace-hayle"
+   },
+   {
+    "c": "Spook",
+    "n": "Carter DeHaven",
+    "s": "carter-dehaven"
+   },
+   {
+    "c": "Mr. Jaeckel",
+    "n": "Maurice Moscovitch",
+    "s": "maurice-moscovitch"
+   },
+   {
+    "c": "Mrs. Jaeckel",
+    "n": "Emma Dunn",
+    "s": "emma-dunn"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Roland Totheroh",
+     "s": "roland-totheroh"
+    },
+    {
+     "n": "Karl Struss",
+     "s": "karl-struss"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Meredith Willson",
+     "s": "meredith-willson"
+    },
+    {
+     "n": "Charlie Chaplin",
+     "s": "charlie-chaplin"
+    }
+   ],
+   "director": [
+    {
+     "n": "Charlie Chaplin",
+     "s": "charlie-chaplin"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Willard Nico",
+     "s": "willard-nico"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Charlie Chaplin",
+     "s": "charlie-chaplin"
+    },
+    {
+     "n": "Carter DeHaven",
+     "s": "carter-dehaven"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Charlie Chaplin",
+     "s": "charlie-chaplin"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "War",
+    "s": "war"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Esperanto",
+    "s": "esperanto"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/2/3/8/51238-the-great-dictator-0-600-0-900-crop.jpg?v=77c9151f10",
+  "rating": 4.33,
+  "ratingCount": 212126,
+  "runtime": 124,
+  "slug": "the-great-dictator",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Charles Chaplin Productions",
+    "s": "charles-chaplin-productions"
+   }
+  ],
+  "synopsis": "Dictator Adenoid Hynkel tries to expand his empire while a poor Jewish barber tries to avoid persecution from Hynkel's regime.",
+  "tagline": "Once again - the whole world laughs!",
+  "title": "The Great Dictator",
+  "year": 1940
+ },
+ "the-hidden-fortress": {
+  "cast": [
+   {
+    "c": "General Rokurota Makabe",
+    "n": "Toshirō Mifune",
+    "s": "toshiro-mifune"
+   },
+   {
+    "c": "Tahei",
+    "n": "Minoru Chiaki",
+    "s": "minoru-chiaki"
+   },
+   {
+    "c": "Matashichi",
+    "n": "Kamatari Fujiwara",
+    "s": "kamatari-fujiwara"
+   },
+   {
+    "c": "Princess Yuki",
+    "n": "Misa Uehara",
+    "s": "misa-uehara"
+   },
+   {
+    "c": "General Hyoe Tadokoro",
+    "n": "Susumu Fujita",
+    "s": "susumu-fujita"
+   },
+   {
+    "c": "General Izumi Nagakura",
+    "n": "Takashi Shimura",
+    "s": "takashi-shimura"
+   },
+   {
+    "c": "Gambler (uncredited)",
+    "n": "Ikio Sawamura",
+    "s": "ikio-sawamura"
+   },
+   {
+    "c": "Guard (uncredited)",
+    "n": "Kōji Mitsui",
+    "s": "koji-mitsui"
+   },
+   {
+    "c": "Guard (uncredited)",
+    "n": "Takeo Oikawa",
+    "s": "takeo-oikawa"
+   },
+   {
+    "c": "Guard (uncredited)",
+    "n": "Yū Fujiki",
+    "s": "yu-fujiki"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Japan",
+    "s": "japan"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Kazuo Yamasaki",
+     "s": "kazuo-yamasaki"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Masaru Satō",
+     "s": "masaru-sato"
+    }
+   ],
+   "director": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    },
+    {
+     "n": "Sanezumi Fujimoto",
+     "s": "sanezumi-fujimoto"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Akira Kurosawa",
+     "s": "akira-kurosawa"
+    },
+    {
+     "n": "Hideo Oguni",
+     "s": "hideo-oguni"
+    },
+    {
+     "n": "Ryuzo Kikushima",
+     "s": "ryuzo-kikushima"
+    },
+    {
+     "n": "Shinobu Hashimoto",
+     "s": "shinobu-hashimoto"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/1/6/1/51161-the-hidden-fortress-0-600-0-900-crop.jpg?v=5a612cfff9",
+  "rating": 4.15,
+  "ratingCount": 76981,
+  "runtime": 139,
+  "slug": "the-hidden-fortress",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "TOHO",
+    "s": "toho"
+   }
+  ],
+  "synopsis": "In feudal Japan, during a bloody war between clans, two cowardly and greedy peasants, soldiers of a defeated army, stumble upon a mysterious man who guides them to a fortress hidden in the mountains.",
+  "tagline": "What you make of another's kindness is up to you.",
+  "title": "The Hidden Fortress",
+  "year": 1958
+ },
+ "the-long-goodbye": {
+  "cast": [
+   {
+    "c": "Philip Marlowe",
+    "n": "Elliott Gould",
+    "s": "elliott-gould"
+   },
+   {
+    "c": "Eileen Wade",
+    "n": "Nina van Pallandt",
+    "s": "nina-van-pallandt"
+   },
+   {
+    "c": "Roger Wade",
+    "n": "Sterling Hayden",
+    "s": "sterling-hayden"
+   },
+   {
+    "c": "Marty Augustine",
+    "n": "Mark Rydell",
+    "s": "mark-rydell"
+   },
+   {
+    "c": "Dr. Verringer",
+    "n": "Henry Gibson",
+    "s": "henry-gibson"
+   },
+   {
+    "c": "Harry",
+    "n": "David Arkin",
+    "s": "david-arkin"
+   },
+   {
+    "c": "Terry Lennox",
+    "n": "Jim Bouton",
+    "s": "jim-bouton"
+   },
+   {
+    "c": "Morgan",
+    "n": "Warren Berlinger",
+    "s": "warren-berlinger"
+   },
+   {
+    "c": "Jo Ann Eggenweiler",
+    "n": "Jo Ann Brody",
+    "s": "jo-ann-brody"
+   },
+   {
+    "c": "Detective Farmer",
+    "n": "Stephen Coit",
+    "s": "stephen-coit"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Vilmos Zsigmond",
+     "s": "vilmos-zsigmond"
+    }
+   ],
+   "composer": [
+    {
+     "n": "John Williams",
+     "s": "john-williams-1"
+    }
+   ],
+   "director": [
+    {
+     "n": "Robert Altman",
+     "s": "robert-altman"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Lou Lombardo",
+     "s": "lou-lombardo"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Jerry Bick",
+     "s": "jerry-bick"
+    },
+    {
+     "n": "Robert Eggenweiler",
+     "s": "robert-eggenweiler"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Leigh Brackett",
+     "s": "leigh-brackett"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   },
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/0/7/5/2/50752-the-long-goodbye-0-600-0-900-crop.jpg?v=09d57c0d87",
+  "rating": 4.19,
+  "ratingCount": 197806,
+  "runtime": 112,
+  "slug": "the-long-goodbye",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "United Artists",
+    "s": "united-artists"
+   },
+   {
+    "n": "Lion's Gate Films",
+    "s": "lions-gate-films-2"
+   }
+  ],
+  "synopsis": "In 1970s Hollywood, Detective Philip Marlowe tries to help a friend who is accused of murdering his wife.",
+  "tagline": "Nothing says goodbye like a bullet…",
+  "title": "The Long Goodbye",
+  "year": 1973
+ },
+ "the-lord-of-the-rings-the-fellowship-of-the-ring": {
+  "cast": [
+   {
+    "c": "Frodo",
+    "n": "Elijah Wood",
+    "s": "elijah-wood"
+   },
+   {
+    "c": "Gandalf",
+    "n": "Ian McKellen",
+    "s": "ian-mckellen"
+   },
+   {
+    "c": "Aragorn",
+    "n": "Viggo Mortensen",
+    "s": "viggo-mortensen"
+   },
+   {
+    "c": "Sam",
+    "n": "Sean Astin",
+    "s": "sean-astin"
+   },
+   {
+    "c": "Bilbo",
+    "n": "Ian Holm",
+    "s": "ian-holm"
+   },
+   {
+    "c": "Arwen",
+    "n": "Liv Tyler",
+    "s": "liv-tyler"
+   },
+   {
+    "c": "Saruman",
+    "n": "Christopher Lee",
+    "s": "christopher-lee"
+   },
+   {
+    "c": "Boromir",
+    "n": "Sean Bean",
+    "s": "sean-bean"
+   },
+   {
+    "c": "Pippin",
+    "n": "Billy Boyd",
+    "s": "billy-boyd"
+   },
+   {
+    "c": "Merry",
+    "n": "Dominic Monaghan",
+    "s": "dominic-monaghan"
+   }
+  ],
+  "countries": [
+   {
+    "n": "New Zealand",
+    "s": "new-zealand"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Andrew Lesnie",
+     "s": "andrew-lesnie-1"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Howard Shore",
+     "s": "howard-shore"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    }
+   ],
+   "editor": [
+    {
+     "n": "John Gilbert",
+     "s": "john-gilbert-4"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    },
+    {
+     "n": "Barrie M. Osborne",
+     "s": "barrie-m-osborne"
+    },
+    {
+     "n": "Rick Porras",
+     "s": "rick-porras"
+    },
+    {
+     "n": "Ellen Somers",
+     "s": "ellen-somers"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Philippa Boyens",
+     "s": "philippa-boyens"
+    },
+    {
+     "n": "Fran Walsh",
+     "s": "fran-walsh"
+    },
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   },
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/3t/vq/0u/m6/1tX9ZlgVvWjAQhMs1vAfsYpi7VK-0-600-0-900-crop.jpg?v=30bbb824e1",
+  "rating": 4.39,
+  "ratingCount": 3424083,
+  "runtime": 179,
+  "slug": "the-lord-of-the-rings-the-fellowship-of-the-ring",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "New Line Cinema",
+    "s": "new-line-cinema"
+   },
+   {
+    "n": "WingNut Films",
+    "s": "wingnut-films"
+   },
+   {
+    "n": "The Saul Zaentz Company",
+    "s": "the-saul-zaentz-company"
+   }
+  ],
+  "synopsis": "Young hobbit Frodo Baggins, after inheriting a mysterious ring from his uncle Bilbo, must leave his home in order to keep it from falling into the hands of its evil creator. Along the way, a fellowship is formed to protect the ringbearer and make sure that the ring arrives at its final destination: Mt. Doom, the only place where it can be destroyed.",
+  "tagline": "One ring to rule them all.",
+  "title": "The Lord of the Rings: The Fellowship of the Ring",
+  "year": 2001
+ },
+ "the-lord-of-the-rings-the-return-of-the-king": {
+  "cast": [
+   {
+    "c": "Frodo",
+    "n": "Elijah Wood",
+    "s": "elijah-wood"
+   },
+   {
+    "c": "Gandalf",
+    "n": "Ian McKellen",
+    "s": "ian-mckellen"
+   },
+   {
+    "c": "Aragorn",
+    "n": "Viggo Mortensen",
+    "s": "viggo-mortensen"
+   },
+   {
+    "c": "Sam",
+    "n": "Sean Astin",
+    "s": "sean-astin"
+   },
+   {
+    "c": "Gollum / Smeagol",
+    "n": "Andy Serkis",
+    "s": "andy-serkis"
+   },
+   {
+    "c": "Merry",
+    "n": "Dominic Monaghan",
+    "s": "dominic-monaghan"
+   },
+   {
+    "c": "Pippin",
+    "n": "Billy Boyd",
+    "s": "billy-boyd"
+   },
+   {
+    "c": "Denethor",
+    "n": "John Noble",
+    "s": "john-noble"
+   },
+   {
+    "c": "Faramir",
+    "n": "David Wenham",
+    "s": "david-wenham"
+   },
+   {
+    "c": "Éowyn",
+    "n": "Miranda Otto",
+    "s": "miranda-otto"
+   }
+  ],
+  "countries": [
+   {
+    "n": "New Zealand",
+    "s": "new-zealand"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Andrew Lesnie",
+     "s": "andrew-lesnie-1"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Howard Shore",
+     "s": "howard-shore"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Jamie Selkirk",
+     "s": "jamie-selkirk"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    },
+    {
+     "n": "Barrie M. Osborne",
+     "s": "barrie-m-osborne"
+    },
+    {
+     "n": "Rick Porras",
+     "s": "rick-porras"
+    },
+    {
+     "n": "Jamie Selkirk",
+     "s": "jamie-selkirk"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    },
+    {
+     "n": "Fran Walsh",
+     "s": "fran-walsh"
+    },
+    {
+     "n": "Philippa Boyens",
+     "s": "philippa-boyens"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/zs/nt/u4/uz/xieWkPAgQrrk5wOyncayPd65hrp-0-600-0-900-crop.jpg?v=4c89d05285",
+  "rating": 4.56,
+  "ratingCount": 2602474,
+  "runtime": 201,
+  "slug": "the-lord-of-the-rings-the-return-of-the-king",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "New Line Cinema",
+    "s": "new-line-cinema"
+   },
+   {
+    "n": "WingNut Films",
+    "s": "wingnut-films"
+   },
+   {
+    "n": "The Saul Zaentz Company",
+    "s": "the-saul-zaentz-company"
+   }
+  ],
+  "synopsis": "As armies mass for a final battle that will decide the fate of the world--and powerful, ancient forces of Light and Dark compete to determine the outcome--one member of the Fellowship of the Ring is revealed as the noble heir to the throne of the Kings of Men. Yet, the sole hope for triumph over evil lies with a brave hobbit, Frodo, who, accompanied by his loyal friend Sam and the hideous, wretched Gollum, ventures deep into the very dark heart of Mordor on his seemingly impossible quest to destroy the Ring of Power.​",
+  "tagline": "The eye of the enemy is moving.",
+  "title": "The Lord of the Rings: The Return of the King",
+  "year": 2003
+ },
+ "the-lord-of-the-rings-the-two-towers": {
+  "cast": [
+   {
+    "c": "Frodo",
+    "n": "Elijah Wood",
+    "s": "elijah-wood"
+   },
+   {
+    "c": "Gandalf",
+    "n": "Ian McKellen",
+    "s": "ian-mckellen"
+   },
+   {
+    "c": "Aragorn",
+    "n": "Viggo Mortensen",
+    "s": "viggo-mortensen"
+   },
+   {
+    "c": "Sam",
+    "n": "Sean Astin",
+    "s": "sean-astin"
+   },
+   {
+    "c": "Gollum",
+    "n": "Andy Serkis",
+    "s": "andy-serkis"
+   },
+   {
+    "c": "Gimli / Treebeard (voice)",
+    "n": "John Rhys-Davies",
+    "s": "john-rhys-davies"
+   },
+   {
+    "c": "Legolas",
+    "n": "Orlando Bloom",
+    "s": "orlando-bloom"
+   },
+   {
+    "c": "Théoden",
+    "n": "Bernard Hill",
+    "s": "bernard-hill"
+   },
+   {
+    "c": "Éowyn",
+    "n": "Miranda Otto",
+    "s": "miranda-otto"
+   },
+   {
+    "c": "Merry",
+    "n": "Dominic Monaghan",
+    "s": "dominic-monaghan"
+   }
+  ],
+  "countries": [
+   {
+    "n": "New Zealand",
+    "s": "new-zealand"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Andrew Lesnie",
+     "s": "andrew-lesnie-1"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Howard Shore",
+     "s": "howard-shore"
+    }
+   ],
+   "director": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Michael Horton",
+     "s": "michael-horton-2"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    },
+    {
+     "n": "Barrie M. Osborne",
+     "s": "barrie-m-osborne"
+    },
+    {
+     "n": "Rick Porras",
+     "s": "rick-porras"
+    },
+    {
+     "n": "Jamie Selkirk",
+     "s": "jamie-selkirk"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Stephen Sinclair",
+     "s": "stephen-sinclair"
+    },
+    {
+     "n": "Philippa Boyens",
+     "s": "philippa-boyens"
+    },
+    {
+     "n": "Peter Jackson",
+     "s": "peter-jackson"
+    },
+    {
+     "n": "Fran Walsh",
+     "s": "fran-walsh"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Action",
+    "s": "action"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   },
+   {
+    "n": "Adventure",
+    "s": "adventure"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/9/2/9/51929-the-lord-of-the-rings-the-two-towers-0-600-0-900-crop.jpg?v=9ef6c09783",
+  "rating": 4.44,
+  "ratingCount": 2548409,
+  "runtime": 179,
+  "slug": "the-lord-of-the-rings-the-two-towers",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "New Line Cinema",
+    "s": "new-line-cinema"
+   },
+   {
+    "n": "WingNut Films",
+    "s": "wingnut-films"
+   },
+   {
+    "n": "The Saul Zaentz Company",
+    "s": "the-saul-zaentz-company"
+   }
+  ],
+  "synopsis": "Frodo Baggins and the other members of the Fellowship continue on their sacred quest to destroy the One Ring--but on separate paths. Their destinies lie at two towers--Orthanc Tower in Isengard, where the corrupt wizard Saruman awaits, and Sauron's fortress at Barad-dur, deep within the dark lands of Mordor. Frodo and Sam are trekking to Mordor to destroy the One Ring of Power while Gimli, Legolas and Aragorn search for the orc-captured Merry and Pippin. All along, nefarious wizard Saruman awaits the Fellowship members at the Orthanc Tower in Isengard.",
+  "tagline": "The journey continues.",
+  "title": "The Lord of the Rings: The Two Towers",
+  "year": 2002
+ },
+ "the-man-who-shot-liberty-valance": {
+  "cast": [
+   {
+    "c": "Tom Doniphon",
+    "n": "John Wayne",
+    "s": "john-wayne"
+   },
+   {
+    "c": "Ransom Stoddard",
+    "n": "James Stewart",
+    "s": "james-stewart"
+   },
+   {
+    "c": "Hallie Stoddard",
+    "n": "Vera Miles",
+    "s": "vera-miles"
+   },
+   {
+    "c": "Liberty Valance",
+    "n": "Lee Marvin",
+    "s": "lee-marvin"
+   },
+   {
+    "c": "Dutton Peabody",
+    "n": "Edmond O'Brien",
+    "s": "edmond-obrien"
+   },
+   {
+    "c": "Link Appleyard",
+    "n": "Andy Devine",
+    "s": "andy-devine"
+   },
+   {
+    "c": "Doc Willoughby",
+    "n": "Ken Murray",
+    "s": "ken-murray"
+   },
+   {
+    "c": "Cassius Starbuckle",
+    "n": "John Carradine",
+    "s": "john-carradine"
+   },
+   {
+    "c": "Nora Ericson",
+    "n": "Jeanette Nolan",
+    "s": "jeanette-nolan"
+   },
+   {
+    "c": "Peter Ericson",
+    "n": "John Qualen",
+    "s": "john-qualen"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "William H. Clothier",
+     "s": "william-h-clothier"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Cyril J. Mockridge",
+     "s": "cyril-j-mockridge"
+    },
+    {
+     "n": "Irvin Talbot",
+     "s": "irvin-talbot"
+    }
+   ],
+   "director": [
+    {
+     "n": "John Ford",
+     "s": "john-ford-2"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Otho Lovering",
+     "s": "otho-lovering"
+    }
+   ],
+   "producer": [
+    {
+     "n": "John Ford",
+     "s": "john-ford-2"
+    },
+    {
+     "n": "Willis Goldbeck",
+     "s": "willis-goldbeck"
+    }
+   ],
+   "writer": [
+    {
+     "n": "James Warner Bellah",
+     "s": "james-warner-bellah"
+    },
+    {
+     "n": "Willis Goldbeck",
+     "s": "willis-goldbeck"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Western",
+    "s": "western"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/4/5/0/5/7/45057-the-man-who-shot-liberty-valance-0-600-0-900-crop.jpg?v=23b5d611bf",
+  "rating": 4.28,
+  "ratingCount": 106560,
+  "runtime": 123,
+  "slug": "the-man-who-shot-liberty-valance",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "John Ford Productions",
+    "s": "john-ford-productions"
+   },
+   {
+    "n": "Paramount Pictures",
+    "s": "paramount-1"
+   }
+  ],
+  "synopsis": "Questions arise when Senator Stoddard attends the funeral of a local man named Tom Doniphon in a small Western town. Flashing back, we learn Doniphon saved Stoddard, then a lawyer, when he was roughed up by a crew of outlaws terrorizing the town, led by Liberty Valance. As the territory's safety hung in the balance, Doniphon and Stoddard, two of the only people standing up to him, proved to be very important, but different, foes to Valance.",
+  "tagline": "Together for the first time",
+  "title": "The Man Who Shot Liberty Valance",
+  "year": 1962
+ },
+ "the-philadelphia-story": {
+  "cast": [
+   {
+    "c": "C.K. Dexter Haven",
+    "n": "Cary Grant",
+    "s": "cary-grant"
+   },
+   {
+    "c": "Tracy Lord",
+    "n": "Katharine Hepburn",
+    "s": "katharine-hepburn"
+   },
+   {
+    "c": "Macaulay 'Mike' Connor",
+    "n": "James Stewart",
+    "s": "james-stewart"
+   },
+   {
+    "c": "Elizabeth 'Liz' Imbrie",
+    "n": "Ruth Hussey",
+    "s": "ruth-hussey"
+   },
+   {
+    "c": "George Kittredge",
+    "n": "John Howard",
+    "s": "john-howard-1"
+   },
+   {
+    "c": "Uncle Willie",
+    "n": "Roland Young",
+    "s": "roland-young"
+   },
+   {
+    "c": "Seth Lord",
+    "n": "John Halliday",
+    "s": "john-halliday"
+   },
+   {
+    "c": "Margaret Lord",
+    "n": "Mary Nash",
+    "s": "mary-nash"
+   },
+   {
+    "c": "Dinah Lord",
+    "n": "Virginia Weidler",
+    "s": "virginia-weidler"
+   },
+   {
+    "c": "Sidney Kidd",
+    "n": "Henry Daniell",
+    "s": "henry-daniell"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Joseph Ruttenberg",
+     "s": "joseph-ruttenberg"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Franz Waxman",
+     "s": "franz-waxman"
+    }
+   ],
+   "director": [
+    {
+     "n": "George Cukor",
+     "s": "george-cukor"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Frank Sullivan",
+     "s": "frank-sullivan"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Joseph L. Mankiewicz",
+     "s": "joseph-l-mankiewicz"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Waldo Salt",
+     "s": "waldo-salt"
+    },
+    {
+     "n": "Donald Ogden Stewart",
+     "s": "donald-ogden-stewart"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/1/8/8/51188-the-philadelphia-story-0-600-0-900-crop.jpg?v=b0f61f2c05",
+  "rating": 3.99,
+  "ratingCount": 113789,
+  "runtime": 113,
+  "slug": "the-philadelphia-story",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Metro-Goldwyn-Mayer",
+    "s": "metro-goldwyn-mayer-1"
+   }
+  ],
+  "synopsis": "When a rich woman's ex-husband and a tabloid-type reporter turn up just before her planned remarriage, she begins to learn the truth about herself.",
+  "tagline": "Broadway's howling year-run comedy hit of the snooty society beauty who slipped and fell - IN LOVE!",
+  "title": "The Philadelphia Story",
+  "year": 1940
+ },
+ "the-royal-tenenbaums": {
+  "cast": [
+   {
+    "c": "Royal Tenenbaum",
+    "n": "Gene Hackman",
+    "s": "gene-hackman"
+   },
+   {
+    "c": "Etheline Tenenbaum",
+    "n": "Anjelica Huston",
+    "s": "anjelica-huston"
+   },
+   {
+    "c": "Chas Tenenbaum",
+    "n": "Ben Stiller",
+    "s": "ben-stiller"
+   },
+   {
+    "c": "Margot Tenenbaum",
+    "n": "Gwyneth Paltrow",
+    "s": "gwyneth-paltrow"
+   },
+   {
+    "c": "Richie Tenenbaum",
+    "n": "Luke Wilson",
+    "s": "luke-wilson"
+   },
+   {
+    "c": "Eli Cash",
+    "n": "Owen Wilson",
+    "s": "owen-wilson"
+   },
+   {
+    "c": "Raleigh St. Clair",
+    "n": "Bill Murray",
+    "s": "bill-murray"
+   },
+   {
+    "c": "Henry Sherman",
+    "n": "Danny Glover",
+    "s": "danny-glover"
+   },
+   {
+    "c": "Dusty",
+    "n": "Seymour Cassel",
+    "s": "seymour-cassel"
+   },
+   {
+    "c": "Pagoda",
+    "n": "Kumar Pallana",
+    "s": "kumar-pallana"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Robert D. Yeoman",
+     "s": "robert-d-yeoman"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Mark Mothersbaugh",
+     "s": "mark-mothersbaugh"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wes Anderson",
+     "s": "wes-anderson"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Dylan Tichenor",
+     "s": "dylan-tichenor"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Wes Anderson",
+     "s": "wes-anderson"
+    },
+    {
+     "n": "Barry Mendel",
+     "s": "barry-mendel"
+    },
+    {
+     "n": "Scott Rudin",
+     "s": "scott-rudin"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Wes Anderson",
+     "s": "wes-anderson"
+    },
+    {
+     "n": "Owen Wilson",
+     "s": "owen-wilson"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Comedy",
+    "s": "comedy"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Italian",
+    "s": "italian"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/sf/k0/qu/5o/5xw30y0pSaMtTcuZW5VaQPiR8qb-0-600-0-900-crop.jpg?v=b945b566a6",
+  "rating": 4.11,
+  "ratingCount": 1119121,
+  "runtime": 110,
+  "slug": "the-royal-tenenbaums",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Touchstone Pictures",
+    "s": "touchstone-pictures"
+   },
+   {
+    "n": "American Empirical Pictures",
+    "s": "american-empirical-pictures"
+   }
+  ],
+  "synopsis": "Royal Tenenbaum and his wife Etheline had three children and then they separated. All three children are extraordinary --- all geniuses. Virtually all memory of the brilliance of the young Tenenbaums was subsequently erased by two decades of betrayal, failure, and disaster. Most of this was generally considered to be their father's fault. \"The Royal Tenenbaums\" is the story of the family's sudden, unexpected reunion one recent winter.",
+  "tagline": "You are invited to a remarkable family gathering.",
+  "title": "The Royal Tenenbaums",
+  "year": 2001
+ },
+ "the-third-man": {
+  "cast": [
+   {
+    "c": "Holly Martins",
+    "n": "Joseph Cotten",
+    "s": "joseph-cotten"
+   },
+   {
+    "c": "Anna Schmidt",
+    "n": "Alida Valli",
+    "s": "alida-valli"
+   },
+   {
+    "c": "Major Calloway",
+    "n": "Trevor Howard",
+    "s": "trevor-howard-1"
+   },
+   {
+    "c": "Harry Lime",
+    "n": "Orson Welles",
+    "s": "orson-welles-1"
+   },
+   {
+    "c": "Karl the Porter",
+    "n": "Paul Hörbiger",
+    "s": "paul-horbiger"
+   },
+   {
+    "c": "'Baron' Kurtz",
+    "n": "Ernst Deutsch",
+    "s": "ernst-deutsch"
+   },
+   {
+    "c": "Dr. Winkel",
+    "n": "Erich Ponto",
+    "s": "erich-ponto"
+   },
+   {
+    "c": "Popescu",
+    "n": "Siegfried Breuer",
+    "s": "siegfried-breuer"
+   },
+   {
+    "c": "Anna's Landlady",
+    "n": "Hedwig Bleibtreu",
+    "s": "hedwig-bleibtreu"
+   },
+   {
+    "c": "Sergeant Paine",
+    "n": "Bernard Lee",
+    "s": "bernard-lee"
+   }
+  ],
+  "countries": [
+   {
+    "n": "UK",
+    "s": "uk"
+   },
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Robert Krasker",
+     "s": "robert-krasker"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Anton Karas",
+     "s": "anton-karas"
+    }
+   ],
+   "director": [
+    {
+     "n": "Carol Reed",
+     "s": "carol-reed"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Oswald Hafenrichter",
+     "s": "oswald-hafenrichter"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Carol Reed",
+     "s": "carol-reed"
+    },
+    {
+     "n": "Hugh Perceval",
+     "s": "hugh-perceval"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Graham Greene",
+     "s": "graham-greene-1"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Thriller",
+    "s": "thriller"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "Russian",
+    "s": "russian"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/1/5/4/51154-the-third-man-0-600-0-900-crop.jpg?v=877e4f37cf",
+  "rating": 4.24,
+  "ratingCount": 214433,
+  "runtime": 105,
+  "slug": "the-third-man",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "London Films Productions",
+    "s": "london-films-productions"
+   }
+  ],
+  "synopsis": "In postwar Vienna, Austria, Holly Martins, a writer of pulp Westerns, arrives penniless as a guest of his childhood chum Harry Lime, only to learn he has died. Martins develops a conspiracy theory after learning of a \"third man\" present at the time of Harry's death, running into interference from British officer Major Calloway, and falling head-over-heels for Harry's grief-stricken lover, Anna.",
+  "tagline": "Hunted by men ... Sought by WOMEN!",
+  "title": "The Third Man",
+  "year": 1949
+ },
+ "wild-strawberries": {
+  "cast": [
+   {
+    "c": "Professor Isak Borg",
+    "n": "Victor Sjöström",
+    "s": "victor-sjostrom-1"
+   },
+   {
+    "c": "Sara",
+    "n": "Bibi Andersson",
+    "s": "bibi-andersson"
+   },
+   {
+    "c": "Marianne",
+    "n": "Ingrid Thulin",
+    "s": "ingrid-thulin"
+   },
+   {
+    "c": "Evald",
+    "n": "Gunnar Björnstrand",
+    "s": "gunnar-bjornstrand"
+   },
+   {
+    "c": "Agda",
+    "n": "Jullan Kindahl",
+    "s": "jullan-kindahl"
+   },
+   {
+    "c": "Anders",
+    "n": "Folke Sundquist",
+    "s": "folke-sundquist"
+   },
+   {
+    "c": "Viktor",
+    "n": "Björn Bjelfvenstam",
+    "s": "bjorn-bjelfvenstam"
+   },
+   {
+    "c": "Isak's Mother",
+    "n": "Naima Wifstrand",
+    "s": "naima-wifstrand"
+   },
+   {
+    "c": "Mrs. Alman",
+    "n": "Gunnel Broström",
+    "s": "gunnel-brostrom"
+   },
+   {
+    "c": "Karin, Isak's Wife",
+    "n": "Gertrud Fridh",
+    "s": "gertrud-fridh"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Sweden",
+    "s": "sweden"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Gunnar Fischer",
+     "s": "gunnar-fischer"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Göte Lovén",
+     "s": "gote-loven"
+    },
+    {
+     "n": "Erik Nordgren",
+     "s": "erik-nordgren"
+    }
+   ],
+   "director": [
+    {
+     "n": "Ingmar Bergman",
+     "s": "ingmar-bergman"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Oscar Rosander",
+     "s": "oscar-rosander"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Allan Ekelund",
+     "s": "allan-ekelund"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Ingmar Bergman",
+     "s": "ingmar-bergman"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Swedish",
+    "s": "swedish"
+   },
+   {
+    "n": "Latin",
+    "s": "latin"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/sm/upload/7y/dg/6m/fs/je9lvVfSihc4L4yMNmw0rg6oks0-0-600-0-900-crop.jpg?v=670240b18f",
+  "rating": 4.32,
+  "ratingCount": 195328,
+  "runtime": 91,
+  "slug": "wild-strawberries",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "SF Studios",
+    "s": "sf-studios-1"
+   }
+  ],
+  "synopsis": "Crotchety retired doctor Isak Borg travels from Stockholm to Lund, Sweden, with his pregnant and unhappy daughter-in-law, Marianne, in order to receive an honorary degree from his alma mater. Along the way, they encounter a series of hitchhikers, each of whom causes the elderly doctor to muse upon the pleasures and failures of his own life. These include the vivacious young Sara, a dead ringer for the doctor's own first love.",
+  "title": "Wild Strawberries",
+  "year": 1957
+ },
+ "wings-of-desire": {
+  "cast": [
+   {
+    "c": "Damiel",
+    "n": "Bruno Ganz",
+    "s": "bruno-ganz"
+   },
+   {
+    "c": "Marion",
+    "n": "Solveig Dommartin",
+    "s": "solveig-dommartin"
+   },
+   {
+    "c": "Cassiel",
+    "n": "Otto Sander",
+    "s": "otto-sander"
+   },
+   {
+    "c": "Homer",
+    "n": "Curt Bois",
+    "s": "curt-bois"
+   },
+   {
+    "c": "The Filmstar",
+    "n": "Peter Falk",
+    "s": "peter-falk"
+   },
+   {
+    "c": "The Dying Man",
+    "n": "Hans Martin Stier",
+    "s": "hans-martin-stier"
+   },
+   {
+    "c": "A Sad Man",
+    "n": "Elmar Wilms",
+    "s": "elmar-wilms"
+   },
+   {
+    "c": "The Suicide",
+    "n": "Sigurd Rachman",
+    "s": "sigurd-rachman"
+   },
+   {
+    "c": "Young Prostitute",
+    "n": "Beatrice Manowski",
+    "s": "beatrice-manowski"
+   },
+   {
+    "c": "The Clown",
+    "n": "Bruno Rosaz",
+    "s": "bruno-rosaz"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Germany",
+    "s": "germany"
+   },
+   {
+    "n": "France",
+    "s": "france"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Henri Alekan",
+     "s": "henri-alekan"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Jürgen Knieper",
+     "s": "jurgen-knieper"
+    }
+   ],
+   "director": [
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Peter Przygodda",
+     "s": "peter-przygodda"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    },
+    {
+     "n": "Anatole Dauman",
+     "s": "anatole-dauman"
+    },
+    {
+     "n": "Pascale Dauman",
+     "s": "pascale-dauman"
+    },
+    {
+     "n": "Joachim von Mengershausen",
+     "s": "joachim-von-mengershausen"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Peter Handke",
+     "s": "peter-handke"
+    },
+    {
+     "n": "Richard Reitinger",
+     "s": "richard-reitinger"
+    },
+    {
+     "n": "Wim Wenders",
+     "s": "wim-wenders"
+    },
+    {
+     "n": "Bernard Eisenschitz",
+     "s": "bernard-eisenschitz"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Drama",
+    "s": "drama"
+   },
+   {
+    "n": "Fantasy",
+    "s": "fantasy"
+   },
+   {
+    "n": "Romance",
+    "s": "romance"
+   }
+  ],
+  "languages": [
+   {
+    "n": "German",
+    "s": "german"
+   },
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "French",
+    "s": "french"
+   },
+   {
+    "n": "Hebrew (modern)",
+    "s": "hebrewmodern"
+   },
+   {
+    "n": "Japanese",
+    "s": "japanese"
+   },
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   },
+   {
+    "n": "Turkish",
+    "s": "turkish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/9/0/7/51907-wings-of-desire-0-600-0-900-crop.jpg?v=9b4044c82d",
+  "rating": 4.3,
+  "ratingCount": 210223,
+  "runtime": 128,
+  "slug": "wings-of-desire",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Road Movies",
+    "s": "road-movies-1"
+   },
+   {
+    "n": "Argos films",
+    "s": "argos-films"
+   },
+   {
+    "n": "WDR",
+    "s": "wdr"
+   },
+   {
+    "n": "Wim Wenders Stiftung",
+    "s": "wim-wenders-stiftung"
+   }
+  ],
+  "synopsis": "Two angels, Damiel and Cassiel, glide through the streets of Berlin, observing the bustling population, providing invisible rays of hope to the distressed but never interacting with them. When Damiel falls in love with lonely trapeze artist Marion, the angel longs to experience life in the physical world, and finds — with some words of wisdom from actor Peter Falk — that it might be possible for him to take human form.",
+  "tagline": "There are angels on the streets of Berlin.",
+  "title": "Wings of Desire",
+  "year": 1987
+ },
+ "witness-for-the-prosecution-1957": {
+  "cast": [
+   {
+    "c": "Leonard Vole",
+    "n": "Tyrone Power",
+    "s": "tyrone-power"
+   },
+   {
+    "c": "Christine",
+    "n": "Marlene Dietrich",
+    "s": "marlene-dietrich"
+   },
+   {
+    "c": "Sir Wilfrid",
+    "n": "Charles Laughton",
+    "s": "charles-laughton"
+   },
+   {
+    "c": "Miss Plimsoll",
+    "n": "Elsa Lanchester",
+    "s": "elsa-lanchester"
+   },
+   {
+    "c": "Brogan-Moore",
+    "n": "John Williams",
+    "s": "john-williams"
+   },
+   {
+    "c": "Mayhew",
+    "n": "Henry Daniell",
+    "s": "henry-daniell"
+   },
+   {
+    "c": "Carter",
+    "n": "Ian Wolfe",
+    "s": "ian-wolfe"
+   },
+   {
+    "c": "Mr. Myers",
+    "n": "Torin Thatcher",
+    "s": "torin-thatcher"
+   },
+   {
+    "c": "Mrs. French",
+    "n": "Norma Varden",
+    "s": "norma-varden"
+   },
+   {
+    "c": "Janet",
+    "n": "Una O'Connor",
+    "s": "una-oconnor"
+   }
+  ],
+  "countries": [
+   {
+    "n": "USA",
+    "s": "usa"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Russell Harlan",
+     "s": "russell-harlan"
+    }
+   ],
+   "composer": [
+    {
+     "n": "Matty Malneck",
+     "s": "matty-malneck"
+    }
+   ],
+   "director": [
+    {
+     "n": "Billy Wilder",
+     "s": "billy-wilder"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Daniel Mandell",
+     "s": "daniel-mandell"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Arthur Hornblow Jr.",
+     "s": "arthur-hornblow-jr"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Lawrence B. Marcus",
+     "s": "lawrence-b-marcus"
+    },
+    {
+     "n": "Billy Wilder",
+     "s": "billy-wilder"
+    },
+    {
+     "n": "Harry Kurnitz",
+     "s": "harry-kurnitz"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Crime",
+    "s": "crime"
+   },
+   {
+    "n": "Mystery",
+    "s": "mystery"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "English",
+    "s": "english"
+   },
+   {
+    "n": "German",
+    "s": "german"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/2/7/1/7/5/27175-witness-for-the-prosecution-0-600-0-900-crop.jpg?v=e7538a44b3",
+  "rating": 4.42,
+  "ratingCount": 150762,
+  "runtime": 116,
+  "slug": "witness-for-the-prosecution-1957",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Edward Small Productions",
+    "s": "edward-small-productions"
+   }
+  ],
+  "synopsis": "An ailing barrister is thrust back into the courtroom in what becomes one of the most unusual and eventful murder cases of the lawyer's career when he finds himself defending a man being tried for the murder of a socialite.",
+  "tagline": "The most electrifying entertainment of our time!",
+  "title": "Witness for the Prosecution",
+  "year": 1957
+ },
+ "y-tu-mama-tambien": {
+  "cast": [
+   {
+    "c": "Julio Zapata",
+    "n": "Gael García Bernal",
+    "s": "gael-garcia-bernal"
+   },
+   {
+    "c": "Tenoch Iturbide",
+    "n": "Diego Luna",
+    "s": "diego-luna"
+   },
+   {
+    "c": "Luisa Cortés",
+    "n": "Maribel Verdú",
+    "s": "maribel-verdu"
+   },
+   {
+    "c": "Narrator (voice)",
+    "n": "Daniel Giménez Cacho",
+    "s": "daniel-gimenez-cacho"
+   },
+   {
+    "c": "Silvia Allende de Iturbide",
+    "n": "Diana Bracho",
+    "s": "diana-bracho"
+   },
+   {
+    "c": "María Eugenia Calles de Huerta",
+    "n": "Verónica Langer",
+    "s": "veronica-langer"
+   },
+   {
+    "c": "Cecilia Huerta",
+    "n": "María Aura",
+    "s": "maria-aura"
+   },
+   {
+    "c": "Miguel Iturbide",
+    "n": "Emilio Echevarría",
+    "s": "emilio-echevarria"
+   },
+   {
+    "c": "Enriqueta 'Queta' Allende",
+    "n": "Marta Aura",
+    "s": "marta-aura"
+   },
+   {
+    "c": "Jesús 'Chuy' Carranza",
+    "n": "Silverio Palacios",
+    "s": "silverio-palacios"
+   }
+  ],
+  "countries": [
+   {
+    "n": "Mexico",
+    "s": "mexico"
+   }
+  ],
+  "crew": {
+   "cinematography": [
+    {
+     "n": "Emmanuel Lubezki",
+     "s": "emmanuel-lubezki"
+    }
+   ],
+   "director": [
+    {
+     "n": "Alfonso Cuarón",
+     "s": "alfonso-cuaron"
+    }
+   ],
+   "editor": [
+    {
+     "n": "Alfonso Cuarón",
+     "s": "alfonso-cuaron"
+    },
+    {
+     "n": "Alex Rodríguez",
+     "s": "alex-rodriguez-2"
+    }
+   ],
+   "producer": [
+    {
+     "n": "Alfonso Cuarón",
+     "s": "alfonso-cuaron"
+    },
+    {
+     "n": "Jorge Vergara",
+     "s": "jorge-vergara"
+    }
+   ],
+   "writer": [
+    {
+     "n": "Alfonso Cuarón",
+     "s": "alfonso-cuaron"
+    },
+    {
+     "n": "Carlos Cuarón",
+     "s": "carlos-cuaron-1"
+    }
+   ]
+  },
+  "genres": [
+   {
+    "n": "Romance",
+    "s": "romance"
+   },
+   {
+    "n": "Drama",
+    "s": "drama"
+   }
+  ],
+  "languages": [
+   {
+    "n": "Spanish",
+    "s": "spanish"
+   }
+  ],
+  "posterUrl": "https://a.ltrbxd.com/resized/film-poster/5/1/0/6/8/51068-y-tu-mama-tambien-0-600-0-900-crop.jpg?v=1052852218",
+  "rating": 4.2,
+  "ratingCount": 542526,
+  "runtime": 106,
+  "slug": "y-tu-mama-tambien",
+  "source": "letterboxd",
+  "studios": [
+   {
+    "n": "Bésame Mucho Pictures",
+    "s": "besame-mucho-pictures"
+   },
+   {
+    "n": "Anhelo Productions",
+    "s": "anhelo-productions"
+   }
+  ],
+  "synopsis": "In Mexico, two teenage boys and an attractive older woman embark on a road trip and learn a thing or two about life, friendship, sex, and each other.",
+  "tagline": "Life has its ways of teaching.",
+  "title": "Y Tu Mamá También",
+  "year": 2001
+ }
+}
