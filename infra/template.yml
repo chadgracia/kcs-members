@@ -340,12 +340,39 @@ Resources:
       ApiId: !Ref HttpApi
       RouteKey: GET /public/{proxy+}
       Target: !Sub integrations/${ApiIntegration}
-  # Everything else needs a signed-in member (id token)
-  RouteAuthed:
+  # Everything else needs a signed-in member (id token). One route per real method, NEVER "ANY": an ANY route with
+  # an authorizer also catches the browser's CORS preflight (OPTIONS, which carries no token) and answers 401, so
+  # every signed-in API call fails in the browser. With no OPTIONS route, API Gateway answers preflights itself
+  # from CorsConfiguration. (Regression: backend/tests/test_infra.py + the deploy's preflight check.)
+  RouteAuthedGet:
     Type: AWS::ApiGatewayV2::Route
     Properties:
       ApiId: !Ref HttpApi
-      RouteKey: ANY /{proxy+}
+      RouteKey: GET /{proxy+}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+  RouteAuthedPost:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /{proxy+}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+  RouteAuthedPut:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: PUT /{proxy+}
+      AuthorizationType: JWT
+      AuthorizerId: !Ref JwtAuthorizer
+      Target: !Sub integrations/${ApiIntegration}
+  RouteAuthedDelete:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: DELETE /{proxy+}
       AuthorizationType: JWT
       AuthorizerId: !Ref JwtAuthorizer
       Target: !Sub integrations/${ApiIntegration}

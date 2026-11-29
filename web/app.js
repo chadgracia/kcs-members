@@ -112,6 +112,7 @@
       "adm.tab.achievements": "Achievements",
       "ach2.help": "Rules (thresholds, directors, dates) live in config/achievements.json. Here you can rename or switch achievements off.",
       "ach2.on": "On", "ach2.rule": "Rule", "ach2.save": "Save achievements", "ach2.saved": "Achievements saved.",
+      "err.account": "You're signed in, but we couldn't load your account just now. Please refresh the page in a minute.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -222,6 +223,7 @@
       "adm.tab.achievements": "Досягнення",
       "ach2.help": "Правила (пороги, режисери, дати) зберігаються в config/achievements.json. Тут можна перейменувати або вимкнути досягнення.",
       "ach2.on": "Увімк.", "ach2.rule": "Правило", "ach2.save": "Зберегти досягнення", "ach2.saved": "Досягнення збережено.",
+      "err.account": "Ви увійшли, але зараз не вдалося завантажити ваш акаунт. Оновіть сторінку за хвилину.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -415,12 +417,16 @@
     return data;
   }
 
-  let ME = null, MYC = null, TIERS = [], ACH = null;
+  let ME = null, MYC = null, TIERS = [], ACH = null, ME_ERR = false;
   async function loadMe() {
-    ME = null; MYC = null; ACH = null; CAT = null;
+    ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
     if (auth.session()) {
       try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; ACH = r.achievements; }
-      catch (e) { if (e.status === 401) await auth.signOut(); }
+      catch (e) {
+        // 401 = the session really is invalid. Anything else (network/CORS failure, 5xx) is NOT "signed out":
+        // keep the session and say so, instead of silently showing the signed-out page.
+        if (e.status === 401) await auth.signOut(); else ME_ERR = true;
+      }
     }
     document.getElementById("nav-admin").hidden = !(ME && ME.isAdmin);
     return ME;
@@ -616,6 +622,7 @@
         return;
       }
       setTitle("");
+      if (ME_ERR) { view.innerHTML = accountErr(); return; }
       view.innerHTML = `<div class="signin-prompt">
           <div><strong>${esc(t("home.promptTitle"))}</strong><p class="hint">${esc(t("home.promptText"))}</p></div>
           <a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a>
@@ -770,6 +777,7 @@
 
     async profile() {
       setTitle(t("nav.profile"));
+      if (auth.session() && ME_ERR) { view.innerHTML = header("prof.title", "prof.lead") + accountErr(); return; }
       if (!auth.session() || !ME) {
         view.innerHTML = header("prof.title", "prof.lead") + `<div class="card"><p>${esc(t("prof.signedOut"))}</p><a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a></div>`;
         return;
@@ -903,6 +911,8 @@
 
     async signout() { await auth.signOut(); ME = null; CAT = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
   };
+
+  const accountErr = () => (ME_ERR ? `<div class="msg err">${esc(t("err.account"))}</div>` : "");
 
   function errKey(e) {
     switch (e.type) {

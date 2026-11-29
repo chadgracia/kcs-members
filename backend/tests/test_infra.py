@@ -1,0 +1,56 @@
+"""Static checks on infra/template.yml for bugs that unit tests of the handler cannot see.
+
+Regression (2026-11-29, sign-in loop): an `ANY /{proxy+}` route with the JWT authorizer also matched the browser's
+CORS preflight (OPTIONS carries no token), API Gateway answered it 401, the browser blocked every signed-in API call
+and the app showed members as signed out right after a successful sign-in.
+"""
+import os
+import re
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def routes():
+    text = open(os.path.join(ROOT, "infra", "template.yml"), encoding="utf-8").read()
+    blocks = re.split(r"\n  (?=[A-Za-z0-9]+:\n    Type: )", text)
+    out = []
+    for b in blocks:
+        if "Type: AWS::ApiGatewayV2::Route" not in b:
+            continue
+        key = re.search(r"RouteKey:\s*(.+)", b).group(1).strip()
+        auth = re.search(r"AuthorizationType:\s*(\S+)", b)
+        out.append((key, auth.group(1) if auth else "NONE"))
+    return out
+
+
+class InfraTests(unittest.TestCase):
+    def test_routes_found(self):
+        keys = [k for k, _ in routes()]
+        self.assertIn("GET /public/{proxy+}", keys)
+        self.assertIn("GET /{proxy+}", keys)
+
+    def test_no_authorized_route_catches_cors_preflight(self):
+        for key, auth in routes():
+            method = key.split()[0]
+            if auth != "NONE":
+                self.assertNotIn(method, ("ANY", "OPTIONS"), f"{key} has an authorizer and would 401 CORS preflights")
+
+    def test_cors_allows_site_and_auth_header(self):
+        text = open(os.path.join(ROOT, "infra", "template.yml"), encoding="utf-8").read()
+        self.assertIn('- !Sub "https://${SiteDomain}"', text)
+        self.assertRegex(text, r"AllowHeaders: \[authorization, content-type\]")
+
+    def test_every_api_route_has_a_matching_method_route(self):
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "backend"))
+        os.environ.setdefault("TABLE_NAME", "test")
+        import lambda_function as lf
+        methods = {k.split()[0] for k, a in routes() if a != "NONE"}
+        for (m, path), (_, level) in lf.ROUTES.items():
+            if level != "public":
+                self.assertIn(m, methods, f"{m} {path} has no API Gateway route")
+
+
+if __name__ == "__main__":
+    unittest.main()

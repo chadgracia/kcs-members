@@ -111,6 +111,20 @@ jobs:
             --zip-file fileb://function.zip > /dev/null
           aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null
 
+      - name: Smoke test (CORS preflight for signed-in calls + health)
+        run: |
+          API="${{ steps.out.outputs.ApiUrl }}"
+          for i in 1 2 3 4 5 6; do
+            pre=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "$API/me" -H "Origin: https://$SITE_DOMAIN" \
+                  -H "Access-Control-Request-Method: GET" -H "Access-Control-Request-Headers: authorization,content-type")
+            [ "$pre" = 204 ] || [ "$pre" = 200 ] && break
+            sleep 10
+          done
+          health=$(curl -s -o /dev/null -w '%{http_code}' "$API/public/health")
+          echo "preflight /me: $pre | /public/health: $health"
+          if [ "$pre" != 204 ] && [ "$pre" != 200 ]; then echo "::error::CORS preflight to /me returned $pre: browsers cannot call signed-in API routes"; exit 1; fi
+          [ "$health" = 200 ] || { echo "::error::/public/health returned $health"; exit 1; }
+
       - name: Site
         run: |
           cat > web/config.json <<EOF

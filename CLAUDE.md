@@ -11,7 +11,7 @@ This project never handles payments.
   with a Cognito JWT authorizer (`GET /public/*` anonymous, everything else needs the id token).
 - `backend/` — `lambda_function.py` (router) + `kcs/` package. Tests: `python3 -m unittest discover -s backend/tests`.
 - `web/` — static SPA, no build step (path routes). `config.json` is written by the deploy; never commit one.
-- `config/admin_email_hashes.txt` — sha256 of lowercase bootstrap admin emails. Extra admins live in DynamoDB (`ADMIN#<email>`).
+- `config/admin_email_hashes.txt` — sha256 of lowercase bootstrap admin emails (Chad's gmail and graciafilms addresses). Extra admins live in DynamoDB (`ADMIN#<email>`).
 
 ## Deploy
 - `.github/workflows/deploy.yml` on push to `main` (or manual run). Assumes `arn:aws:iam::271378210266:role/kcs-members-deploy`
@@ -35,6 +35,13 @@ This project never handles payments.
 - Tests: `python3 -m unittest discover -s scripts/tests` (parser test needs beautifulsoup4, else skipped).
 
 ## Auth
+- API routes: one authorized route PER METHOD (GET/POST/PUT/DELETE /{proxy+}), never `ANY`: an ANY route with the JWT
+  authorizer also catches the browser's CORS preflight and answers 401, so every signed-in call fails in the browser
+  (the 2026-11-29 "sign-in loop"). Guarded by `backend/tests/test_infra.py` and the deploy's live preflight check.
+- If `/me` fails for any reason other than 401, the app keeps the session and shows "couldn't load your account";
+  only a 401 signs the member out.
+- `scripts/ops/diagnose_auth.py` (workflow `diagnose.yml`, manual): pool/client settings, user statuses (no addresses),
+  API errors, and an end-to-end + real-browser check with a throwaway user that is deleted afterwards.
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH
   with EMAIL_OTP. One code box either way. Refresh token 365 days, stored in localStorage; id token refreshed silently.
 - Cognito email OTP requires SES (DEVELOPER sending). SES must be out of the sandbox to email arbitrary members.
