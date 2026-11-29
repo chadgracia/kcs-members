@@ -34,3 +34,26 @@ for sub in subs:
 print(f"members: {len(subs)}")
 for bid, name in names.items():
     print(f"{name:<22} ({bid}): {earned[bid]} earned | {closest[bid]} one step away")
+
+# Projection: ticket buyers who haven't signed up yet (credits held under PENDING#<email>) earn badges retroactively on
+# their first sign-in. Computed from their held ticket screenings only (no ratings/reviews/hearts yet). Counts only.
+from kcs import achievements, screenings  # noqa: E402
+held, kw = collections.defaultdict(set), {"FilterExpression": store.Attr("PK").begins_with("PENDING#"), "ProjectionExpression": "PK, screeningId"}
+while True:
+    r = store.table().scan(**kw)
+    for it in r["Items"]:
+        sid = it.get("screeningId", "")
+        if sid and store.counts_now(sid):
+            held[it["PK"]].add(sid)
+    if "LastEvaluatedKey" not in r:
+        break
+    kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+proj = collections.Counter()
+ov = store.get_achievement_overrides()
+for sids in held.values():
+    for a in achievements.compute(sorted(sids), ov, {"flags": lf.film_flags()})["items"]:
+        if a["earned"]:
+            proj[a["id"]] += 1
+print(f"\nnot signed up yet, with held tickets: {len(held)} people -> would earn on sign-up:")
+for bid, name in names.items():
+    print(f"{name:<22} ({bid}): {proj[bid]}")
