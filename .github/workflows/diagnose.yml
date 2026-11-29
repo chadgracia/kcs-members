@@ -16,6 +16,7 @@ jobs:
       - name: Diagnose (no addresses, tokens or passwords are printed)
         run: |
           pip install --quiet boto3
+          npm install --no-save --silent playwright@1.49.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
           out() { aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
           POOL_ID=$(out UserPoolId) CLIENT_ID=$(out UserPoolClientId) API_URL=$(out ApiUrl) \
-          SITE_ORIGIN=https://members.kyivcinemasociety.org python3 scripts/ops/diagnose_auth.py
+          SITE_ORIGIN=https://members.kyivcinemasociety.org BROWSER_CHECK=1 python3 scripts/ops/diagnose_auth.py

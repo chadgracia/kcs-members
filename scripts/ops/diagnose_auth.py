@@ -83,6 +83,26 @@ def http(method, url, headers=None, body=None):
         return e.code, dict(e.headers), e.read().decode()[:400]
 
 
+table = boto3.resource("dynamodb", region_name=REGION).Table("kcs-members")
+
+
+def delete_diag_profiles():
+    """Remove member records created by earlier diagnostic runs (throwaway kcs-diag-*@example.com users)."""
+    from boto3.dynamodb.conditions import Attr
+    n, start = 0, None
+    while True:
+        kw = {"FilterExpression": Attr("GSI1PK").begins_with("EMAIL#kcs-diag-")}
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = table.scan(**kw)
+        for it in r.get("Items", []):
+            table.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+            n += 1
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            return n
+
+
 section("end-to-end with a throwaway user")
 test_email = f"kcs-diag-{secrets.token_hex(4)}@example.com"
 password = secrets.token_urlsafe(24) + "aA1!"
@@ -106,9 +126,20 @@ try:
     print("GET /me:", s, "| allow-origin:", h.get("access-control-allow-origin"), "| body:", red(b))
     s, h, b = http("GET", API + "/me", {"Origin": SITE, "Authorization": tok})
     print("GET /me without 'Bearer ':", s, "| body:", red(b)[:120])
+    if os.environ.get("BROWSER_CHECK"):
+        import subprocess, tempfile
+        ar = r["AuthenticationResult"]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump({"email": test_email, "idToken": ar["IdToken"], "refreshToken": ar["RefreshToken"],
+                       "exp": claims["exp"]}, f)
+        try:
+            out = subprocess.run(["node", "scripts/ops/browser_check.js", f.name, SITE], capture_output=True, text=True, timeout=120)
+            print(red(out.stdout).strip() or red(out.stderr)[-400:])
+        finally:
+            os.unlink(f.name)
 finally:
     try:
         idp.admin_delete_user(UserPoolId=POOL, Username=test_email)
-        print("throwaway user deleted")
+        print("throwaway user deleted; diagnostic member records removed:", delete_diag_profiles())
     except Exception as e:
         print("cleanup failed:", type(e).__name__)
