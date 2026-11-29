@@ -1,0 +1,21 @@
+name: Diagnose sign-in
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Diagnose (no addresses, tokens or passwords are printed)
+        run: |
+          pip install --quiet boto3
+          out() { aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          POOL_ID=$(out UserPoolId) CLIENT_ID=$(out UserPoolClientId) API_URL=$(out ApiUrl) \
+          SITE_ORIGIN=https://members.kyivcinemasociety.org python3 scripts/ops/diagnose_auth.py
