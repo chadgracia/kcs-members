@@ -102,6 +102,10 @@ class ApiTests(unittest.TestCase):
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
+        # Most tests exercise members WITH ticket history (instant "I was there"); test_request_credit stops this patch.
+        self.ticket_history = mock.patch.object(store, "has_ticket_history", return_value=True)
+        self.ticket_history.start()
+        self.addCleanup(self.ticket_history.stop)
         os.environ["ADMIN_EMAIL_HASHES"] = lf.email_hash("boss@example.com")
 
     def tearDown(self):
@@ -590,6 +594,53 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {})
         self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 0)
         self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story", "want": False})[0], 200)
+
+    def test_request_credit(self):
+        """No ticket history -> "Request credit": pending, counts for nothing until an admin approves it."""
+        self.ticket_history.stop()
+        newbie = {"sub": "sub-q", "email": "q@example.com", "token_use": "id"}
+        self.call("GET", "/me", newbie)
+        past = [s["id"] for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        for sid in past[:3]:
+            self.assertEqual(self.call("POST", "/me/claims", newbie, {"screeningId": sid})[1]["result"], "pending")
+        me = self.call("GET", "/me", newbie)[1]["credits"]
+        self.assertEqual((me["total"], me["attended"], me["voting"]["have"], me["pendingClaims"]), (0, [], 0, sorted(past[:3])))
+        self.assertFalse(me["ticketHistory"])
+        slug = screenings.get(past[0])["slug"]
+        self.assertEqual(self.call("POST", "/me/rating", newbie, {"slug": slug, "rating": 4})[1]["error"], "not_attended")
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[0], 403)
+        self.assertEqual(self.call("GET", "/me/recap", newbie, query={"year": past[0][:4]})[1]["recap"]["screenings"], 0)
+        # cancel one, re-request it
+        self.call("POST", "/me/claims", newbie, {"screeningId": past[2], "attended": False})
+        self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["pendingClaims"], sorted(past[:2]))
+        self.call("POST", "/me/claims", newbie, {"screeningId": past[2]})
+        # admin list + permissions
+        self.assertEqual(self.call("GET", "/admin/claims", newbie)[0], 403)
+        cl = self.call("GET", "/admin/claims", BOSS)[1]["claims"]
+        self.assertEqual(sorted(c["screeningId"] for c in cl), sorted(past[:3]))
+        self.assertEqual(cl[0]["email"], "q@example.com")
+        # reject one, batch-approve two
+        self.call("POST", "/admin/claims", BOSS, {"action": "reject", "items": [{"sub": "sub-q", "screeningId": past[2]}]})
+        r = self.call("POST", "/admin/claims", BOSS, {"action": "approve", "items": [{"sub": "sub-q", "screeningId": s} for s in past[:3]]})[1]
+        self.assertEqual(r["done"], 2)  # the rejected one is no longer pending
+        me = self.call("GET", "/me", newbie)[1]["credits"]
+        self.assertEqual((me["total"], me["pendingClaims"], me["voting"]["have"]), (2, [], 2))
+        self.assertEqual([a["sources"] for a in me["attended"]], [["honor"], ["honor"]])
+        self.assertEqual(self.call("POST", "/me/rating", newbie, {"slug": slug, "rating": 4})[0], 200)
+        # admin-granted attendance counts immediately (and clears a pending request for that screening)
+        self.call("POST", "/me/claims", newbie, {"screeningId": past[3]})
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-q", "grant": [past[3]]})
+        me = self.call("GET", "/me", newbie)[1]["credits"]
+        self.assertEqual((me["total"], me["pendingClaims"], me["voting"]["eligible"]), (3, [], True))
+        # a member with an imported ticket purchase gets the instant credit
+        self.call("POST", "/me/claims", newbie, {"screeningId": past[5]})
+        self.import_all('Order ID,Email,Financial Status,Lineitem quantity,Lineitem name\n'
+                        '9101,q@example.com,PAID,1,"In the Mood for Love - Wednesday, December 9th"\n')  # upcoming: history only
+        me = self.call("GET", "/me", newbie)[1]["credits"]
+        self.assertTrue(me["ticketHistory"])
+        self.assertEqual(self.call("POST", "/me/claims", newbie, {"screeningId": past[4]})[1]["result"], "ok")
+        self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 4)
+        self.assertEqual(self.call("GET", "/admin/claims", BOSS)[1]["claims"][0]["screeningId"], past[5])  # older request stays for review
 
     def test_product_map_seed(self):
         import csv

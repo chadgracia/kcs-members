@@ -116,6 +116,8 @@ def member_payload(sub, items=None):
     summary["myReviews"] = store.my_reviews(sub)
     summary["myWants"] = store.my_wants(sub)
     summary["voting"] = voting_status(sub, items)
+    summary["pendingClaims"] = store.claim_requests(sub)
+    summary["ticketHistory"] = any(c.get("source") == "ticket" for c in items)
     past = screenings.past_screenings_by_slug()
     asked = [w for w in store.wanted_slugs_all(sub) if w in past]  # hearted on Future Films, since screened
     summary["askedFor"] = asked
@@ -667,9 +669,18 @@ def h_claim(event, ctx):
     store.ensure_profile(c["sub"], c["email"])
     result = "removed"
     if ctx["body"].get("attended", True):
-        result = store.claim_honor(c["sub"], sid)
+        # Members with an imported ticket purchase on record get the instant "I was there" credit. Everyone else gets a
+        # pending request: no credit (voting threshold, badges, recap, rating) until an admin approves it.
+        if store.has_ticket_history(c["sub"]):
+            result = store.claim_honor(c["sub"], sid)
+        elif any(store.is_screening_credit(x) and x["screeningId"] == sid for x in store.credits(c["sub"])):
+            result = "exists"
+        else:
+            store.add_claim_request(c["sub"], sid)
+            result = "pending"
     else:
         store.unclaim_honor(c["sub"], sid)
+        store.remove_claim_request(c["sub"], sid)
     summary, ach, _ = member_payload(c["sub"])
     return resp(200, {"result": result, "credits": summary, "achievements": ach})
 
@@ -772,6 +783,40 @@ def h_admin_attendance(event, ctx):
         store.remove_admin_screening_credit(sub, sid)
     summary, ach, _ = member_payload(sub)
     return resp(200, {"granted": len(grant), "revoked": len(revoke), "summary": summary})
+
+
+def h_admin_claims(event, ctx):
+    """GET /admin/claims: pending "Request credit" items (oldest first) with member + screening. Requests already covered
+    by a credit (ticket imported / admin granted since) are cleaned up here."""
+    reqs = store.all_claim_requests()
+    profs = store.profiles([r["PK"][7:] for r in reqs])
+    out = []
+    for r in sorted(reqs, key=lambda r: r.get("at", "")):
+        sub, sid = r["PK"][7:], r["screeningId"]
+        s = screenings.get(sid) or {}
+        p = profs.get(sub) or {}
+        out.append({"sub": sub, "screeningId": sid, "at": r.get("at", ""), "name": p.get("name", ""), "email": p.get("email", ""),
+                    "date": s.get("date", sid[:10]), "title": s.get("title", "")})
+    return resp(200, {"claims": out})
+
+
+def h_admin_claims_decide(event, ctx):
+    """POST /admin/claims {action: approve|reject, items: [{sub, screeningId}]}: approve = "I was there" credit."""
+    b = ctx["body"]
+    items = b.get("items")
+    if b.get("action") not in ("approve", "reject") or not isinstance(items, list) or not 1 <= len(items) <= 500:
+        return resp(400, {"error": "bad_request"})
+    done = 0
+    for it in items:
+        sub, sid = str((it or {}).get("sub") or ""), str((it or {}).get("screeningId") or "")
+        if sid not in store.claim_requests(sub):
+            continue
+        if b["action"] == "approve":
+            store.claim_honor(sub, sid)
+        store.remove_claim_request(sub, sid)
+        done += 1
+    _elig_cache["data"] = None
+    return resp(200, {"done": done})
 
 
 def h_admin_credit_add(event, ctx):
@@ -961,6 +1006,7 @@ def h_admin_orders_import(event, ctx):
                 if member:
                     writes.append(("put", store.ticket_credit_item(member["sub"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])))
                     writes.append(("delete", {"PK": f"MEMBER#{member['sub']}", "SK": f"CREDIT#{one}#honor#-"}))  # ticket supersedes a claim
+                    writes.append(("delete", {"PK": f"MEMBER#{member['sub']}", "SK": f"CLAIMREQ#{one}"}))  # ...and a pending request
                 else:
                     writes.append(("put", store.pending_item(ln["email"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])))
             if member:
@@ -997,6 +1043,8 @@ ROUTES = {
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
+    ("GET", "/admin/claims"): (h_admin_claims, "admin"),
+    ("POST", "/admin/claims"): (h_admin_claims_decide, "admin"),
     ("POST", "/admin/candidates/set"): (h_admin_candidate_set, "admin"),
     ("GET", "/public/recap"): (h_public_recap, "public"),
     ("POST", "/admin/member/emails"): (h_admin_member_emails, "admin"),

@@ -162,6 +162,11 @@
       "att.title": "Attendance (admin-granted)", "att.help": "Tick screenings this member attended without a ticket (hosts, guests, comps). Separate from tickets; re-imports never change it.",
       "att.all": "Tick all", "att.none": "Untick all", "att.save": "Save attendance", "att.saved": "Saved: {g} granted, {r} revoked.", "att.ticket": "ticket", "att.honor": "I was there",
       "vote.locked": "Attend {need} screenings to vote (you have {have})",
+      "req.request": "Request credit", "req.pending": "Pending approval", "req.cancel": "Cancel request",
+      "req.help": "No ticket on record yet, so an admin confirms attendance first.", "rt.pending": "Your credit for this film is pending approval; you can rate it once it's confirmed.",
+      "rt.request": "Request credit for a screening first; you can rate once an admin confirms it.",
+      "adm.tab.claims": "Pending credits", "pc.none": "No pending credit requests.", "pc.member": "Member", "pc.screening": "Screening", "pc.asked": "Requested",
+      "pc.approve": "Approve", "pc.reject": "Reject", "pc.approveSel": "Approve selected", "pc.rejectSel": "Reject selected", "pc.done": "Done: {n}.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -322,6 +327,11 @@
       "att.title": "Відвідування (від адміністратора)", "att.help": "Позначте покази, де учасник був без квитка (ведучі, гості, запрошення). Окремо від квитків; повторний імпорт цього не змінює.",
       "att.all": "Позначити всі", "att.none": "Зняти всі", "att.save": "Зберегти відвідування", "att.saved": "Збережено: додано {g}, прибрано {r}.", "att.ticket": "квиток", "att.honor": "Я там був(-ла)",
       "vote.locked": "Відвідайте {need} покази, щоб голосувати (у вас {have})",
+      "req.request": "Запросити зарахування", "req.pending": "Очікує підтвердження", "req.cancel": "Скасувати запит",
+      "req.help": "Квитків у профілі ще немає, тож відвідування спершу підтверджує адміністратор.", "rt.pending": "Зарахування за цей фільм очікує підтвердження; оцінити можна буде після нього.",
+      "rt.request": "Спершу запросіть зарахування показу; оцінити можна буде після підтвердження адміністратором.",
+      "adm.tab.claims": "Запити на зарахування", "pc.none": "Запитів немає.", "pc.member": "Учасник", "pc.screening": "Показ", "pc.asked": "Запит",
+      "pc.approve": "Підтвердити", "pc.reject": "Відхилити", "pc.approveSel": "Підтвердити вибрані", "pc.rejectSel": "Відхилити вибрані", "pc.done": "Готово: {n}.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -715,12 +725,18 @@
   async function loadPolls() { try { return await api("GET", "/me/polls"); } catch (e) { return { open: null, closed: null }; } }
 
   const myRating = (slug) => ((MYC && MYC.myRatings) || {})[slug] || 0;
+  function lockState(slug) {
+    const pend = new Set((MYC && MYC.pendingClaims) || []);
+    const c = CAT;
+    if (c && (c.byFilm[slug] || []).some((s) => pend.has(s.id))) return "rt.pending";
+    return MYC && !MYC.ticketHistory ? "rt.request" : "rt.locked";
+  }
   function starsCtl(slug, locked) {
     const v = locked ? 0 : myRating(slug);
     if (locked) {
       // Not credited (or signed out): show the stars, and say why they can't be used instead of doing nothing.
       return `<span class="stars stars-locked">${[1, 2, 3, 4, 5].map(() => `<span class="star"></span>`).join("")}</span>
-        <button type="button" class="rate-locked" data-msg="${esc(t(ME ? "rt.locked" : "rt.signIn"))}">${esc(t(ME ? "rt.lockedShort" : "rt.signIn"))}</button>
+        <button type="button" class="rate-locked" data-msg="${esc(t(!ME ? "rt.signIn" : lockState(slug)))}">${esc(t(!ME ? "rt.signIn" : lockState(slug) === "rt.pending" ? "req.pending" : MYC && !MYC.ticketHistory ? "req.request" : "rt.lockedShort"))}</button>
         <span class="hint rate-locked-msg" aria-live="polite"></span>`;
     }
     const stars = [1, 2, 3, 4, 5].map((i) => {
@@ -897,6 +913,13 @@
     if (a && a.sources.includes("ticket")) return ` <span class="badge badge-ok">${esc(t("film.ticketed"))}</span>`;
     if (a && (a.sources.includes("admin") || a.sources.includes("qr"))) return ` <span class="badge badge-ok">${esc(t("film.credited"))}</span>`;
     const on = !!(a && a.sources.includes("honor"));
+    if (!on && ((MYC && MYC.pendingClaims) || []).includes(s.id)) {
+      return ` <span class="badge badge-pending">${esc(t("req.pending"))}</span> <button type="button" class="rate-clear claim-cancel" data-sid="${esc(s.id)}">${esc(t("req.cancel"))}</button>`;
+    }
+    if (!on && MYC && !MYC.ticketHistory) {
+      // No ticket purchase on record: the API only accepts a request that an admin approves.
+      return ` <button type="button" class="btn btn-small btn-ghost claim" data-sid="${esc(s.id)}" data-on="0" title="${esc(t("req.help"))}">${esc(t("req.request"))}</button>`;
+    }
     return ` <button type="button" class="btn btn-small claim${on ? " on" : " btn-ghost"}" data-sid="${esc(s.id)}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${esc(t(on ? "film.wasThere" : "film.iWasThere"))}</button>`;
   }
 
@@ -1292,7 +1315,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "candidates", "badges", "achievements", "admins"];
+      const tabs = ["orders", "members", "claims", "candidates", "badges", "achievements", "admins"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -1372,6 +1395,31 @@
   const srcLabel = (s) => t("src." + s);
 
   const ADMIN = {
+    async claims(box) {
+      const r = await api("GET", "/admin/claims");
+      const key = (c) => c.sub + "|" + c.screeningId;
+      box.innerHTML = r.claims.length ? `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("pc.approveSel"))}</button>
+          <button type="button" class="btn btn-small btn-ghost" data-bulk="reject">${esc(t("pc.rejectSel"))}</button></div>
+        <div class="table-wrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="pcall" aria-label="all"></th><th>${esc(t("pc.member"))}</th><th>${esc(t("pc.screening"))}</th><th>${esc(t("pc.asked"))}</th><th></th></tr></thead>
+        <tbody>${r.claims.map((c) => `<tr><td><input type="checkbox" class="pcx" value="${esc(key(c))}"></td>
+          <td>${esc(c.name || c.email)}${c.name ? `<br><span class="hint">${esc(c.email)}</span>` : ""}</td><td>${esc(c.date + " · " + c.title)}</td><td>${esc(fmtDate(c.at))}</td>
+          <td class="nowrap"><button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(c))}">${esc(t("pc.approve"))}</button>
+          <button type="button" class="btn btn-small btn-ghost" data-one="reject" data-k="${esc(key(c))}">${esc(t("pc.reject"))}</button></td></tr>`).join("")}</tbody></table></div>
+        <div id="pcm" aria-live="polite"></div>` : `<p class="hint">${esc(t("pc.none"))}</p>`;
+      const send = async (action, keys) => {
+        if (!keys.length) return;
+        const items = keys.map((k) => { const [sub, sid] = k.split("|"); return { sub: sub, screeningId: sid }; });
+        const res = await api("POST", "/admin/claims", { action: action, items: items });
+        await ADMIN.claims(box);
+        const m = document.getElementById("pcm") || box;
+        m.insertAdjacentHTML("afterbegin", okMsg("pc.done", { n: res.done }));
+      };
+      const all = document.getElementById("pcall");
+      if (all) all.onchange = () => box.querySelectorAll(".pcx").forEach((x) => { x.checked = all.checked; });
+      box.querySelectorAll("button[data-bulk]").forEach((b) => { b.onclick = () => send(b.dataset.bulk, [...box.querySelectorAll(".pcx:checked")].map((x) => x.value)); });
+      box.querySelectorAll("button[data-one]").forEach((b) => { b.onclick = () => send(b.dataset.one, [b.dataset.k]); });
+    },
+
     async candidates(box) {
       const c = await catalog();
       const r = await api("GET", "/admin/candidates");
@@ -1732,6 +1780,14 @@
       b.disabled = false;
       b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("film.claimErr"))}</span>`);
     }
+  });
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.claim-cancel");
+    if (!b || !ME) return;
+    b.disabled = true;
+    try { const r = await api("POST", "/me/claims", { screeningId: b.dataset.sid, attended: false }); MYC = r.credits; render(); }
+    catch (err) { b.disabled = false; }
   });
 
   // ♥ Want to see (Future Films cards + candidate film pages)

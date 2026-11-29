@@ -56,6 +56,13 @@ This project never handles payments.
   calendar + archive with a sign-in prompt. `/calendar` = full upcoming list.
 - "I was there" (`POST /me/claims {screeningId, attended}`): past screenings only (date < today Europe/Kyiv), one per
   screening, refused if a ticket credit already covers it. A ticket credit imported later deletes the honor claim.
+- Request credit (2026-11-29): only members with an imported ticket purchase on record (`store.has_ticket_history`, any
+  ticket credit) get the instant honor credit. Others get `result: "pending"`: `MEMBER#<sub>/CLAIMREQ#<sid>` (GSI1
+  `CLAIMREQS`), NOT a credit, so no voting threshold, badges, recap, films seen or rating until approved. Admin tab
+  "Pending credits" (`GET/POST /admin/claims {action: approve|reject, items}`; batch approve); approve = honor credit.
+  A ticket import or admin-granted attendance for that screening clears the request. `/me` credits.pendingClaims +
+  ticketHistory; film page shows "Request credit" / "Pending approval" (Очікує підтвердження) + Cancel request.
+  Existing honor credits from before the rule were kept. Tests patch has_ticket_history=True except test_request_credit.
 - Orders import (admin "Ticket import" tab): Squarespace orders CSV parsed server-side (`kcs/orders.py`). Product key =
   `sku:<sku>` or `name:<name | variant>`; admin maps each key to a sid or "-" (ignore) once (`PRODUCTMAP`). Line id =
   Order ID + index within the order; `ORDERLINE#` marker makes re-uploads idempotent. Refunded/void/cancelled lines are

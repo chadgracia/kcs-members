@@ -18,6 +18,8 @@ Credits count ONCE per member per screening (credit_total), however many tickets
   CANDIDATE      <slug>                                 Future Films admin override {added,title,year | removed | confirmed}
   POLL           <pollId>                               {options, closes, createdAt, by}
   VOTE#<pollId>  <sub>                                  {slug}
+  MEMBER#<sub>   CLAIMREQ#<sid>                         "Request credit" awaiting admin approval (NOT a credit)
+                                                         GSI1: CLAIMREQS / <at>#<sub>#<sid>
   MEMBER#<sub>   RATING#<film slug>                     member rating, h = half-stars 1..10   GSI1: RATINGS / <slug>#<sub>
                                                          (private: only averages are ever returned)
   MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
@@ -224,6 +226,31 @@ def claim_honor(sub, sid):
         raise
 
 
+def has_ticket_history(sub):
+    """True once any imported ticket purchase is on the member's record (any screening, past or upcoming)."""
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CREDIT#"),
+                       FilterExpression=Attr("source").eq("ticket"), ProjectionExpression="SK")
+    return bool(items)
+
+
+def add_claim_request(sub, sid):
+    ts = now_iso()
+    table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"CLAIMREQ#{sid}", "screeningId": sid, "at": ts,
+                           "GSI1PK": "CLAIMREQS", "GSI1SK": f"{ts}#{sub}#{sid}"})
+
+
+def remove_claim_request(sub, sid):
+    table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CLAIMREQ#{sid}"})
+
+
+def claim_requests(sub):
+    return sorted(it["SK"][9:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CLAIMREQ#")))
+
+
+def all_claim_requests():
+    return _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("CLAIMREQS"))
+
+
 def unclaim_honor(sub, sid):
     table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#honor#-"})
 
@@ -233,12 +260,14 @@ def add_ticket_credit(sub, sid, order_id, line, qty, product):
     table().put_item(Item=_credit_item(sub, sid, "ticket", f"{order_id}#{line}", 1,
                                        {"orderId": order_id, "line": line, "product": product, "tickets": int(qty)}))
     unclaim_honor(sub, sid)  # the ticket supersedes an "I was there" claim
+    remove_claim_request(sub, sid)
 
 
 def add_admin_screening_credit(sub, sid, note, by):
     """Admin marks a member as attending a screening (e.g. Intermission, no tickets). Counts like any attendance."""
     table().put_item(Item=_credit_item(sub, sid, "admin", "-", 1, {"note": note, "by": by}))
     unclaim_honor(sub, sid)
+    remove_claim_request(sub, sid)
 
 
 def remove_admin_screening_credit(sub, sid):

@@ -372,3 +372,5 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .vote-locked-msg { background: #D6E6F4; color: #0A3557; }
 .poll-vote[disabled] { cursor: not-allowed; opacity: .55; }
 .vote-locked { font-size: 13px; }
+.badge-pending { background: #F3E3B5; color: #4A3700; }
+.nowrap { white-space: nowrap; }
