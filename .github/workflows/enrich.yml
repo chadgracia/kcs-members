@@ -27,6 +27,13 @@ jobs:
           python3 scripts/candidate_overrides.py || echo "overrides unavailable"
           python3 scripts/enrich_letterboxd.py | tee enrich.log
           grep '^ENRICH:' enrich.log >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep films.json as an artifact (recoverable if the push fails)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: films-json
+          path: data/films.json
+          retention-days: 7
       - name: Commit films.json if changed, then deploy
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,5 +47,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/films.json
           git commit -m "Refresh films.json from Letterboxd"
-          git push origin HEAD:main
+          # main may have moved during the ~20 min run: rebase (only this bot writes films.json) and retry
+          for i in 1 2 3 4; do
+            git pull --rebase --quiet origin main && git push origin HEAD:main && break
+            sleep $((i * 10))
+          done
           gh workflow run deploy.yml --ref main
