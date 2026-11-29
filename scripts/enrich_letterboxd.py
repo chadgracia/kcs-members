@@ -184,6 +184,8 @@ def main():
     screened, cands = wanted_slugs()
     # full run: refresh screened films + fetch uncached candidates; --new-only (deploy): only slugs not cached yet
     slugs = list(dict.fromkeys(([] if new_only else screened) + [s for s in screened + cands if s not in old]))
+    if new_only:
+        slugs = slugs[:30]  # deploy-time top-up (admin-added films); the weekly/manual enrich run does the bulk
     print(f"ENRICH: {len(slugs)} to fetch ({len(screened)} screened, {len(cands)} candidates, {len(old)} cached)")
 
     new, ok, failed, blocked = dict(old), 0, [], []  # keep every cached entry; overwrite what we refetch
@@ -206,6 +208,8 @@ def main():
             failed.append(f"{slug} ({type(e).__name__}: {e})")
         if ok and ok % 50 == 0:
             print(f"ENRICH: {ok} fetched...", flush=True)
+            with open(OUT_PATH, "w", encoding="utf-8") as f:  # checkpoint: a killed run keeps its progress
+                f.write(json.dumps(new, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
 
     print(f"ENRICH: ok={ok} failed={len(failed)} blocked={len(blocked)} of {len(slugs)}")
     for line in failed + blocked:
