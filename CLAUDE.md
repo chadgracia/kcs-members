@@ -183,7 +183,10 @@ This project never handles payments.
   contrarian. Workflow `ops-badges.yml` prints members per badge (counts only).
 - Admin-granted attendance: `POST /admin/attendance {sub, grant[], revoke[], note}` (past screenings; source=admin credits
   `CREDIT#<sid>#admin#-`, untouched by ticket imports; revoke removes only the admin credit). Admin member page has a
-  per-screening checklist. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and
+  Attendance section (redesigned 2026-11-29): summary line (attended N: by ticket / I was there / admin / pending), an
+  "Attended" table (one row per credited past screening, source labels; ticket rows have no controls; admin and I-was-there
+  rows have Remove), pending requests with Approve/Reject inline, and a collapsed "Add attendance (no ticket)" checklist of
+  screenings with no credit. `GET /admin/member` includes pendingClaims. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and
   Picnic at Hanging Rock, granted via workflow `ops-attendance.yml` (scripts/ops/grant_attendance.py, also verifies
   /me, films seen, achievements, recaps through the real handlers; counts only).
 - Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`

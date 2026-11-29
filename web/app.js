@@ -169,6 +169,11 @@
       "pc.approve": "Approve", "pc.reject": "Reject", "pc.approveSel": "Approve selected", "pc.rejectSel": "Reject selected", "pc.done": "Done: {n}.",
       "flag.silent": "Silent", "flag.bw": "Black & white", "flag.admin": "Admin: film flags (used by badges and Future Films filters)",
       "fut.flagAny": "Any", "fut.flagFilter": "Type", "fut.onlySilent": "Silent films", "fut.onlyBw": "Black & white",
+      "att2.title": "Attendance", "att2.summary": "Attended {n} screenings: {x} by ticket, {y} I was there, {z} admin-granted, {p} pending",
+      "att2.attended": "Attended", "att2.none": "No attended screenings yet.", "att2.ticket": "Ticket", "att2.honor": "I was there", "att2.admin": "Admin",
+      "att2.remove": "Remove", "att2.confirmRemove": "Remove this attendance credit?", "att2.upcoming": "Tickets for upcoming screenings (count once the date passes): {n}",
+      "att2.pending": "Pending requests", "att2.add": "Add attendance (no ticket)", "att2.addHelp": "Screenings this member has no credit for. Tick the ones they attended without a ticket (hosts, guests, comps) and save.",
+      "att2.allAttended": "This member has a credit for every past screening.", "att2.save": "Save", "att2.saved": "Added {n}.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -336,6 +341,11 @@
       "pc.approve": "Підтвердити", "pc.reject": "Відхилити", "pc.approveSel": "Підтвердити вибрані", "pc.rejectSel": "Відхилити вибрані", "pc.done": "Готово: {n}.",
       "flag.silent": "Німий", "flag.bw": "Чорно-білий", "flag.admin": "Адмін: позначки фільму (для значків і фільтрів «Майбутніх фільмів»)",
       "fut.flagAny": "Будь-які", "fut.flagFilter": "Тип", "fut.onlySilent": "Німі фільми", "fut.onlyBw": "Чорно-білі",
+      "att2.title": "Відвідування", "att2.summary": "Відвідано показів: {n}: за квитком {x}, «Я там був(-ла)» {y}, від адміністратора {z}, очікують {p}",
+      "att2.attended": "Відвідані", "att2.none": "Відвіданих показів ще немає.", "att2.ticket": "Квиток", "att2.honor": "Я там був(-ла)", "att2.admin": "Адмін",
+      "att2.remove": "Прибрати", "att2.confirmRemove": "Прибрати це зарахування?", "att2.upcoming": "Квитки на майбутні покази (зарахуються після дати): {n}",
+      "att2.pending": "Запити на розгляді", "att2.add": "Додати відвідування (без квитка)", "att2.addHelp": "Покази, за які учасник ще не має зарахування. Позначте ті, де він був без квитка (ведучі, гості, запрошення), і збережіть.",
+      "att2.allAttended": "Учасник має зарахування за кожен минулий показ.", "att2.save": "Зберегти", "att2.saved": "Додано: {n}.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -1586,7 +1596,8 @@
       });
       async function detail(sub) {
         const md = document.getElementById("md");
-        const attPast = (await catalog()).screenings.filter((x) => x.date < todayKyiv()).slice().reverse();
+        const attAll = (await catalog()).screenings;
+        const attPast = attAll.filter((x) => x.date < todayKyiv()).slice().reverse();
         const r = await api("GET", "/admin/member?sub=" + encodeURIComponent(sub));
         const m = r.member;
         md.innerHTML = `<div class="card member-detail">
@@ -1615,32 +1626,51 @@
           <h3>${esc(t("ach.title"))}</h3>
           ${achStats(r.achievements)}
           ${achGrid(r.achievements)}
-          <h3>${esc(t("att.title"))}</h3>
-          <p class="hint">${esc(t("att.help"))}</p>
+          <section class="att" id="att">
+          <h3>${esc(t("att2.title"))}</h3>
           ${(() => {
-            const srcBy = {};
-            r.credits.forEach((x) => { if (x.screeningId) (srcBy[x.screeningId] = srcBy[x.screeningId] || new Set()).add(x.source); });
-            return `<form id="attf"><div class="row-actions"><button type="button" class="btn btn-small btn-ghost" data-att="all">${esc(t("att.all"))}</button>
-              <button type="button" class="btn btn-small btn-ghost" data-att="none">${esc(t("att.none"))}</button></div>
-              <div class="att-list">${attPast.map((x) => { const src = srcBy[x.id] || new Set(); const on = src.has("admin");
-                return `<label class="check"><input type="checkbox" name="att" value="${esc(x.id)}" data-orig="${on ? 1 : 0}"${on ? " checked" : ""}>
-                  ${esc(x.date + " · " + x.title)}${x.event === "countryside" ? " · Zubyria" : x.invitation ? " · Intermission" : ""}
-                  ${src.has("ticket") ? ` <span class="badge badge-ok">${esc(t("att.ticket"))}</span>` : ""}${src.has("honor") ? ` <span class="badge">${esc(t("att.honor"))}</span>` : ""}</label>`; }).join("")}</div>
-              <div class="row-actions"><button class="btn" type="submit">${esc(t("att.save"))}</button></div><div id="attm" aria-live="polite"></div></form>`;
+            // One row per credited past screening. Tickets are already counted (no controls); admin / I-was-there can be removed.
+            const today = todayKyiv(), byId = {};
+            attAll.forEach((x) => { byId[x.id] = x; });
+            const per = {};
+            r.credits.forEach((x) => { if (x.screeningId && byId[x.screeningId]) (per[x.screeningId] = per[x.screeningId] || []).push(x); });
+            const pend = new Set(r.pendingClaims || []);
+            const rows = Object.keys(per).filter((sid) => byId[sid].date < today).sort().reverse();
+            const upcoming = Object.keys(per).filter((sid) => byId[sid].date >= today).length;
+            const has = (sid, src) => per[sid].some((x) => x.source === src);
+            const x = rows.filter((sid) => has(sid, "ticket")).length;
+            const y = rows.filter((sid) => !has(sid, "ticket") && has(sid, "honor")).length;
+            const z = rows.filter((sid) => !has(sid, "ticket") && !has(sid, "honor") && has(sid, "admin")).length;
+            const where = (sc) => [sc.venue, sc.event === "countryside" && !/Zubyria/.test(sc.venue || "") ? "Zubyria" : "", sc.invitation ? "Intermission" : sc.series && sc.series !== "KCS" ? sc.series : ""].filter(Boolean).join(" · ");
+            const label = (sid) => [has(sid, "ticket") ? "att2.ticket" : "", has(sid, "honor") ? "att2.honor" : "", has(sid, "admin") ? "att2.admin" : ""].filter(Boolean)
+              .map((k) => `<span class="badge ${k === "att2.ticket" ? "badge-ok" : k === "att2.admin" ? "badge-flag" : ""}">${esc(t(k))}</span>`).join(" ");
+            const removeBtns = (sid) => has(sid, "ticket") ? "" : per[sid].filter((c) => c.source === "honor" || c.source === "admin")
+              .map((c) => `<button type="button" class="btn btn-small btn-ghost" data-att-rm="${esc(c.source)}" data-sid="${esc(sid)}" data-sk="${esc(c.sk)}">${esc(t("att2.remove"))}</button>`).join(" ");
+            const free = attPast.filter((sc) => !per[sc.id] && !pend.has(sc.id));
+            return `<p class="att-summary"><strong>${esc(t("att2.summary", { n: rows.length, x: x, y: y, z: z, p: pend.size }))}</strong></p>
+              ${upcoming ? `<p class="hint">${esc(t("att2.upcoming", { n: upcoming }))}</p>` : ""}
+              ${pend.size ? `<h4>${esc(t("att2.pending"))}</h4><div class="table-wrap"><table class="tbl"><tbody>${[...pend].sort().reverse().map((sid) => { const sc = byId[sid] || { date: sid.slice(0, 10), title: sid.slice(11) };
+                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td><span class="badge badge-pending">${esc(t("req.pending"))}</span></td>
+                <td class="nowrap"><button type="button" class="btn btn-small" data-pc="approve" data-sid="${esc(sid)}">${esc(t("pc.approve"))}</button>
+                <button type="button" class="btn btn-small btn-ghost" data-pc="reject" data-sid="${esc(sid)}">${esc(t("pc.reject"))}</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
+              <h4>${esc(t("att2.attended"))}</h4>
+              ${rows.length ? `<div class="table-wrap att-table"><table class="tbl"><tbody>${rows.map((sid) => { const sc = byId[sid];
+                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td>${label(sid)}</td><td class="nowrap">${removeBtns(sid)}</td></tr>`; }).join("")}</tbody></table></div>`
+                : `<p class="hint">${esc(t("att2.none"))}</p>`}
+              <details class="att-add"><summary>${esc(t("att2.add"))} (${free.length})</summary>
+                ${free.length ? `<p class="hint">${esc(t("att2.addHelp"))}</p><form id="attf"><div class="row-actions"><button type="button" class="btn btn-small btn-ghost" data-att="all">${esc(t("att.all"))}</button>
+                  <button type="button" class="btn btn-small btn-ghost" data-att="none">${esc(t("att.none"))}</button></div>
+                  <div class="att-list">${free.map((sc) => `<label class="check"><input type="checkbox" name="att" value="${esc(sc.id)}"> ${esc(sc.date + " · " + sc.title)}${where(sc) ? ` <span class="hint">· ${esc(where(sc))}</span>` : ""}</label>`).join("")}</div>
+                  <div class="row-actions"><button class="btn" type="submit">${esc(t("att2.save"))}</button></div></form>` : `<p class="hint">${esc(t("att2.allAttended"))}</p>`}
+              </details><div id="attm" aria-live="polite"></div>`;
           })()}
+          </section>
           <h3>${esc(t("mem.history"))}</h3>
           ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
             <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
               <td>${esc([x.note, x.orderId ? "#" + x.orderId : "", x.by].filter(Boolean).join(" · "))}</td>
               <td><button type="button" class="btn btn-small btn-ghost" data-sk="${esc(x.sk)}">${esc(t("mem.delete"))}</button></td></tr>`).join("")}</tbody></table></div>`
             : `<p class="hint">${esc(t("mem.none"))}</p>`}
-          <h3>${esc(t("mem.creditShow"))}</h3>
-          <form class="inline-form" id="msf">
-            <label class="grow">${esc(t("mem.pickShow"))}<select name="sid" required><option value=""></option>${(await catalog()).screenings.slice().reverse()
-              .filter((x) => x.date < todayKyiv()).map((x) => `<option value="${esc(x.id)}">${esc(x.date + " · " + x.title + (x.invitation ? " (Intermission)" : ""))}</option>`).join("")}</select></label>
-            <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
-            <button class="btn" type="submit">${esc(t("mem.addShow"))}</button>
-          </form>
           <h3>${esc(t("mem.adjust"))}</h3>
           <form class="inline-form" id="mf">
             <label>${esc(t("mem.n"))}<input type="number" name="n" min="-100" max="100" step="1" required></label>
@@ -1652,15 +1682,27 @@
         md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
           md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
         }));
-        document.getElementById("attf").addEventListener("submit", async (e) => {
+        const attMsg = (h) => { document.getElementById("attm").innerHTML = h; };
+        const attf = document.getElementById("attf");
+        if (attf) attf.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const boxes = [...e.target.querySelectorAll("input[name=att]")];
-          const grant = boxes.filter((x) => x.checked && x.dataset.orig !== "1").map((x) => x.value);
-          const revoke = boxes.filter((x) => !x.checked && x.dataset.orig === "1").map((x) => x.value);
-          try { const a = await api("POST", "/admin/attendance", { sub: sub, grant: grant, revoke: revoke }); await detail(sub);
-            document.getElementById("attm").innerHTML = okMsg("att.saved", { g: a.granted, r: a.revoked }); }
-          catch (err) { document.getElementById("attm").innerHTML = errMsg(err); }
+          const grant = [...e.target.querySelectorAll("input[name=att]:checked")].map((x) => x.value);
+          if (!grant.length) return;
+          try { const a = await api("POST", "/admin/attendance", { sub: sub, grant: grant }); await detail(sub); attMsg(okMsg("att2.saved", { n: a.granted })); }
+          catch (err) { attMsg(errMsg(err)); }
         });
+        md.querySelectorAll("button[data-att-rm]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("att2.confirmRemove"))) return;
+          try {
+            if (b.dataset.attRm === "admin") await api("POST", "/admin/attendance", { sub: sub, revoke: [b.dataset.sid] });
+            else await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk });
+            await detail(sub);
+          } catch (err) { attMsg(errMsg(err)); }
+        }));
+        md.querySelectorAll("button[data-pc]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("POST", "/admin/claims", { action: b.dataset.pc, items: [{ sub: sub, screeningId: b.dataset.sid }] }); await detail(sub); }
+          catch (err) { attMsg(errMsg(err)); }
+        }));
         const emErr = (e) => { document.getElementById("emm").innerHTML = `<div class="msg err">${esc(e.code === "email_in_use" ? t("em.inUse") : e.code === "bad_email" ? t("em.bad") : t("adm.saveErr", { e: e.code || e.message }))}</div>`; };
         document.getElementById("emf").addEventListener("submit", async (e) => {
           e.preventDefault();
@@ -1685,12 +1727,6 @@
           try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(sub); }
           catch (e) { document.getElementById("mm").innerHTML = errMsg(e); }
         }));
-        document.getElementById("msf").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const f = e.target;
-          try { await api("POST", "/admin/credits", { sub: sub, screeningId: f.sid.value, note: f.note.value }); await detail(sub); }
-          catch (err) { document.getElementById("mm").innerHTML = errMsg(err); }
-        });
         document.getElementById("mf").addEventListener("submit", async (e) => {
           e.preventDefault();
           const f = e.target;

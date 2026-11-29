@@ -754,6 +754,7 @@ def h_admin_member(event, ctx):
     return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
                                  "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
                       "emails": store.linked_emails(sub),
+                      "pendingClaims": store.claim_requests(sub),
                       "privatePhoto": photos.get_private(sub),
                       "credits": rows, "summary": summary, "achievements": ach})
 

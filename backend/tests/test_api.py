@@ -617,6 +617,7 @@ class ApiTests(unittest.TestCase):
         self.call("POST", "/me/claims", newbie, {"screeningId": past[2]})
         # admin list + permissions
         self.assertEqual(self.call("GET", "/admin/claims", newbie)[0], 403)
+        self.assertEqual(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-q"})[1]["pendingClaims"], sorted(past[:3]))
         cl = self.call("GET", "/admin/claims", BOSS)[1]["claims"]
         self.assertEqual(sorted(c["screeningId"] for c in cl), sorted(past[:3]))
         self.assertEqual(cl[0]["email"], "q@example.com")
