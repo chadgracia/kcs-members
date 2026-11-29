@@ -133,6 +133,13 @@ This project never handles payments.
 - Favicon: workflow `favicon.yml` (manual) fetches https://www.kyivcinemasociety.org/favicon.ico (webp) and commits
   web/favicon.ico, favicon-32.png and apple-touch-icon.png (180 px, on #8EB6DC).
 
+## Telegram handle
+- `PUT /me {telegram}` normalises (`normalize_telegram`): strips @, t.me / telegram.me links and query, lowercases; must be
+  5-32 chars [a-z0-9_] starting with a letter, else 400 bad_telegram. Stored without @, shown as `@name` (`show_telegram`,
+  also fixes legacy values). Profile shows only a hint under the field ("Optional, helps us recognise you." /
+  «Необовʼязково, допомагає нам вас впізнати.»): Chad dropped the first-sign-in prompt and reminders. Admin Members has a
+  "No Telegram" filter (no highlighting). No Telegram sign-in.
+
 ## Member ratings
 - `POST /me/rating {slug, rating: 0.5..5 half steps | null}`: only for films with a counting KCS credit (ticket, honor,
   admin; past screening) -> 403 `not_attended`; "seen elsewhere" never qualifies. Stored `MEMBER#<sub>/RATING#<slug>`

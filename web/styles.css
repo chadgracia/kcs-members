@@ -382,3 +382,4 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .att-table { max-height: 460px; overflow-y: auto; }
 .att-add { margin-top: 18px; border: 1px solid var(--line); padding: 8px 12px; background: #fff; }
 .att-add summary { cursor: pointer; font-weight: 500; }
+.field-hint { margin-top: -6px; }

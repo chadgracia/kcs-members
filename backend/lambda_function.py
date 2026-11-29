@@ -15,7 +15,24 @@ from kcs import achievements, badges, orders, photos, screenings, store
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
-TELEGRAM_RE = re.compile(r"^@?[A-Za-z0-9_]{5,32}$")
+TELEGRAM_RE = re.compile(r"^[a-z][a-z0-9_]{4,31}$")  # Telegram usernames: 5-32 chars, start with a letter
+TELEGRAM_LINK = re.compile(r"^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)/(?:s/)?@?([^/?#\s]+)", re.I)
+
+
+def normalize_telegram(v):
+    """'@Name', 'name', 't.me/Name', 'https://t.me/name?x' -> 'name' (lowercase, no @). None if not a valid handle."""
+    v = clean_text(v, 200)
+    m = TELEGRAM_LINK.match(v)
+    if m:
+        v = m.group(1)
+    v = v.strip().lstrip("@").lower()
+    return v if TELEGRAM_RE.match(v) else None
+
+
+def show_telegram(v):
+    """Stored canonical handle (legacy values may carry '@' / capitals) -> '@name' for display."""
+    v = (v or "").strip().lstrip("@").lower()
+    return "@" + v if v else ""
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -63,7 +80,7 @@ def public_view(profile, admin):
     return {
         "email": profile.get("email", ""),
         "name": profile.get("name", ""),
-        "telegram": profile.get("telegram", ""),
+        "telegram": show_telegram(profile.get("telegram")),
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
@@ -163,10 +180,11 @@ def h_me_put(event, ctx):
     if "name" in body:
         fields["name"] = clean_text(body.get("name"), MAX_NAME)
     if "telegram" in body:
-        t = clean_text(body.get("telegram"), 33)
-        if t and not TELEGRAM_RE.match(t):
+        raw = clean_text(body.get("telegram"), 200)
+        t = normalize_telegram(raw) if raw else ""
+        if t is None:
             return resp(400, {"error": "bad_telegram"})
-        fields["telegram"] = ("@" + t.lstrip("@")) if t else ""
+        fields["telegram"] = t  # canonical: lowercase, no @ (shown as @name)
     if "avatarPreset" in body:
         preset = body.get("avatarPreset")
         if preset not in photos.PRESETS:
@@ -730,7 +748,7 @@ def h_admin_overview(event, ctx):
     for sub, e in store.all_members_with_totals().items():
         p = e["profile"]
         st = badges.status(e["total"], tiers)
-        members.append({"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
+        members.append({"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
                         "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"],
                         "avatar": photos.avatar_view(p)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
@@ -751,7 +769,7 @@ def h_admin_member(event, ctx):
                      "date": s.get("date", ""), "title": s.get("title", ""), "note": c.get("note", ""), "by": c.get("by", ""),
                      "orderId": c.get("orderId", ""), "at": c.get("at", "")})
     summary, ach, _ = member_payload(sub, items)
-    return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
+    return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
                                  "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
                       "emails": store.linked_emails(sub),
                       "pendingClaims": store.claim_requests(sub),

@@ -143,6 +143,14 @@ class ApiTests(unittest.TestCase):
         s, b = self.call("PUT", "/me", MEMBER, {"name": " Olena\x07 ", "telegram": "olena_k"})
         self.assertEqual((b["member"]["name"], b["member"]["telegram"]), ("Olena", "@olena_k"))
         self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": "a b"})[0], 400)
+        # Telegram normalisation: @, t.me links and capitals -> one canonical handle (shown with @)
+        for raw in ("@Olena_K", "https://t.me/Olena_K", "t.me/olena_k?start=1", "  telegram.me/@OLENA_K/ ", "OLENA_K"):
+            self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": raw})[1]["member"]["telegram"], "@olena_k", raw)
+        for bad in ("ab", "1abcde", "https://t.me/", "olena k", "x" * 40):
+            self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": bad})[1]["error"], "bad_telegram", bad)
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": ""})[1]["member"]["telegram"], "")
+        self.call("PUT", "/me", MEMBER, {"telegram": "olena_k"})
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["members"][0]["telegram"], "@olena_k")
 
     def test_honor_claims(self):
         s, b = self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})

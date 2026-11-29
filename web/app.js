@@ -35,9 +35,9 @@
       "prof.title": "Your profile",
       "prof.lead": "Your name, contact and attendance.",
       "prof.signedOut": "Sign in to see your profile and badge.",
-      "prof.name": "Name", "prof.email": "Email", "prof.telegram": "Telegram (optional)",
+      "prof.name": "Name", "prof.email": "Email", "prof.telegram": "Telegram", "prof.telegramHint": "Optional, helps us recognise you.", "mem.noTelegram": "No Telegram",
       "prof.since": "Member since", "prof.save": "Save", "prof.saved": "Saved.",
-      "prof.badTelegram": "Telegram handle: 5–32 letters, digits or underscores.",
+      "prof.badTelegram": "Telegram: enter @username or a t.me link (5–32 letters, digits or underscores, starting with a letter).",
       "prof.attended": "Screenings attended", "prof.attendedSoon": "Attendance and badges arrive in a later update.",
       "adm.title": "Admin", "adm.lead": "Screenings, ticket imports and member credits.",
       "adm.denied": "This page is for KCS admins.",
@@ -207,9 +207,9 @@
       "prof.title": "Ваш профіль",
       "prof.lead": "Ваше ім’я, контакти та відвідування.",
       "prof.signedOut": "Увійдіть, щоб побачити свій профіль і значок.",
-      "prof.name": "Ім’я", "prof.email": "Email", "prof.telegram": "Telegram (необов’язково)",
+      "prof.name": "Ім’я", "prof.email": "Email", "prof.telegram": "Telegram", "prof.telegramHint": "Необовʼязково, допомагає нам вас впізнати.", "mem.noTelegram": "Без Telegram",
       "prof.since": "Учасник з", "prof.save": "Зберегти", "prof.saved": "Збережено.",
-      "prof.badTelegram": "Нік у Telegram: 5–32 латинські літери, цифри або підкреслення.",
+      "prof.badTelegram": "Telegram: введіть @нік або посилання t.me (5–32 латинські літери, цифри чи підкреслення, першою — літера).",
       "prof.attended": "Відвідані покази", "prof.attendedSoon": "Відвідування та значки з’являться в одному з наступних оновлень.",
       "adm.title": "Адмін", "adm.lead": "Покази, імпорт квитків і зарахування учасникам.",
       "adm.denied": "Ця сторінка для адміністраторів KCS.",
@@ -1294,7 +1294,8 @@
         <div class="card">
           <form class="stack" id="pf">
             <label>${esc(t("prof.name"))}<input name="name" maxlength="80" autocomplete="name" value="${esc(ME.name)}"></label>
-            <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="33" placeholder="@username" value="${esc(ME.telegram)}"></label>
+            <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram)}" aria-describedby="tg-hint"></label>
+            <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
             <dl class="kv"><dt>${esc(t("prof.email"))}</dt><dd>${esc(ME.email)}</dd>
             <dt>${esc(t("prof.since"))}</dt><dd>${esc(fmtDate(ME.createdAt))}</dd></dl>
             <div id="pf-msg" aria-live="polite"></div>
@@ -1334,6 +1335,7 @@
         const btn = f.querySelector("button"); btn.disabled = true;
         try {
           ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value })).member;
+          f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
           msg.innerHTML = `<div class="msg err">${esc(t(e.code === "bad_telegram" ? "prof.badTelegram" : "in.error"))}</div>`;
@@ -1579,16 +1581,19 @@
     async members(box) {
       const ov = await api("GET", "/admin/overview");
       box.innerHTML = `<p class="hint">${esc(t("mem.summary", { n: ov.members.length, p: ov.pending }))}</p>
-        <label class="filter filter-search">${esc(t("mem.search"))}<input type="search" id="ms" autocomplete="off"></label>
+        <div class="filters"><label class="filter filter-search">${esc(t("mem.search"))}<input type="search" id="ms" autocomplete="off"></label>
+        <label class="check"><input type="checkbox" id="mnotg"> ${esc(t("mem.noTelegram"))} (${ov.members.filter((m) => !m.telegram).length})</label></div>
         <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
-        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-q="${esc((m.name + " " + m.email + " " + m.telegram).toLowerCase())}">
+        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + m.email + " " + m.telegram).toLowerCase())}">
           <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
         <div id="md"></div>`;
-      document.getElementById("ms").addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = q && !tr.dataset.q.includes(q); });
-      });
+      const memFilter = () => {
+        const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked;
+        box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (noTg && tr.dataset.tg === "1"); });
+      };
+      document.getElementById("ms").addEventListener("input", memFilter);
+      document.getElementById("mnotg").addEventListener("change", memFilter);
       const open = (tr) => detail(tr.dataset.sub);
       box.querySelectorAll("tbody tr").forEach((tr) => {
         tr.addEventListener("click", () => open(tr));
