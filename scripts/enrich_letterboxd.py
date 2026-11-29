@@ -20,6 +20,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(ROOT, "data", "screenings.csv")
+CANDIDATES_PATH = os.path.join(ROOT, "data", "candidates.csv")
 OUT_PATH = os.path.join(ROOT, "data", "films.json")
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -145,12 +146,17 @@ def parse(html, slug):
 
 
 def main():
-    with open(CSV_PATH, encoding="utf-8") as f:
-        slugs = []
-        for row in csv.DictReader(f):
-            s = row["letterboxd_slug"].strip()
-            if s and s not in slugs:
-                slugs.append(s)
+    slugs = []
+    # screened films first, then the candidate list (films KCS hasn't screened yet)
+    for path in (CSV_PATH, CANDIDATES_PATH):
+        try:
+            with open(path, encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    s = (row.get("letterboxd_slug") or "").strip()
+                    if s and s not in slugs:
+                        slugs.append(s)
+        except OSError:
+            pass
     try:
         with open(OUT_PATH, encoding="utf-8") as f:
             old = json.load(f)

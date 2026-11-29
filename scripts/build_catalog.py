@@ -87,7 +87,45 @@ def build(rows, films):
         f["letterboxdUrl"] = f"https://letterboxd.com/film/{slug}/"
         if f.get("year"):
             f["decade"] = f"{f['year'] // 10 * 10}s"
-    return {"films": out, "screenings": screenings, "defaultReserveUrl": DEFAULT_RESERVE}
+    return {"films": out, "screenings": screenings, "defaultReserveUrl": DEFAULT_RESERVE, "candidates": {}}
+
+
+def build_candidates(catalog, rows, films):
+    """data/candidates.csv -> catalog["candidates"] (films KCS has NOT screened yet). Any candidate that appears in
+    screenings.csv is hidden automatically. Letterboxd data (films.json) fills poster/rating/director/runtime."""
+    screened = {s["slug"] for s in catalog["screenings"]}
+    out = {}
+    for r in rows:
+        slug = (r.get("letterboxd_slug") or "").strip()
+        if not slug or slug in screened or slug in out:
+            continue
+        f = {"slug": slug, "title": (r.get("title") or slug).strip(), "year": to_int(r.get("year")), "note": (r.get("note") or "").strip()}
+        if r.get("director"):
+            f["crew"] = {"director": [{"n": d.strip(), "s": slugify(d)} for d in r["director"].split("/") if d.strip()]}
+        csv_directors = (f.get("crew") or {}).get("director")
+        e = films.get(slug) or {}
+        for k, v in e.items():
+            if k in ("posterUrl",) or v in (None, "", [], {}):
+                continue
+            f[k] = v
+        if csv_directors and not (f.get("crew") or {}).get("director"):
+            f.setdefault("crew", {})["director"] = csv_directors
+        f["source"] = e.get("source", "csv")
+        f["letterboxdUrl"] = f"https://letterboxd.com/film/{slug}/"
+        f["candidate"] = True
+        if f.get("year"):
+            f["decade"] = f"{f['year'] // 10 * 10}s"
+        out[slug] = f
+    catalog["candidates"] = out
+    return catalog
+
+
+def load_candidates(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+    except OSError:
+        return []
 
 
 def poster_key(slug, url):
@@ -104,7 +142,7 @@ def sync_posters(catalog, films, bucket):
                         capture_output=True, text=True)
     existing = {line.split()[-1] for line in ls.stdout.splitlines() if line.strip()}
     copied = missing = 0
-    for slug, f in catalog["films"].items():
+    for slug, f in list(catalog["films"].items()) + list(catalog.get("candidates", {}).items()):
         url = (films.get(slug) or {}).get("posterUrl")
         if not url:
             missing += 1
@@ -131,7 +169,7 @@ def sync_posters(catalog, films, bucket):
             os.unlink(tmp.name)
             copied += 1
         f["poster"] = f"/media/posters/{key}"
-    print(f"posters: {copied} copied, {len(catalog['films']) - missing} available, {missing} without a poster URL")
+    print(f"posters: {copied} copied, {len(catalog['films']) + len(catalog.get('candidates', {})) - missing} available, {missing} without a poster URL")
 
 
 def today_kyiv():
@@ -173,6 +211,7 @@ def main():
     except (OSError, ValueError):
         films = {}
     catalog = build(rows, films)
+    build_candidates(catalog, load_candidates(os.path.join(ROOT, "data", "candidates.csv")), films)
     if a.bucket:
         sync_posters(catalog, films, a.bucket)
     public, full = split_public(catalog, a.today or today_kyiv())

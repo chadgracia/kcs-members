@@ -17,6 +17,7 @@ def catalog():
             c = json.load(f)
         _cache = {
             "raw_films": c["films"],
+            "candidates": c.get("candidates") or {},
             "screenings": {s["id"]: s for s in c["screenings"]},
             "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster"), "decade": v.get("decade"),
                           "directors": [d["s"] for d in (v.get("crew") or {}).get("director", [])],
@@ -56,6 +57,16 @@ def archive_slugs():
 
 def on_date(date):
     return sorted(s["id"] for s in catalog()["screenings"].values() if s["date"] == date)
+
+
+def candidate(slug):
+    return catalog()["candidates"].get(slug)
+
+
+def year_screenings(year):
+    """Past, counted (non-special) screenings in a calendar year."""
+    today = today_kyiv()
+    return [s for s in catalog()["screenings"].values() if s["date"][:4] == str(year) and s["date"] < today and s.get("event") != "special"]
 
 
 def has_film(slug):

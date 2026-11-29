@@ -113,6 +113,8 @@ def member_payload(sub, items=None):
     summary["seenElsewhere"] = store.seen_elsewhere(sub)
     summary["filmsSeen"] = films_seen(summary, summary["seenElsewhere"])
     summary["myRatings"] = store.my_ratings(sub)  # the member's own ratings only
+    summary["myReviews"] = store.my_reviews(sub)
+    summary["myWants"] = store.my_wants(sub)
     ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides(),
                                {"ratings": len(summary["myRatings"])})
     return summary, ach, tiers
@@ -232,6 +234,253 @@ def h_public_ratings(event, ctx):
     return resp(200, {"ratings": _ratings_cache["data"]})
 
 
+# ---------------- (A) linked emails ----------------
+
+def h_admin_member_emails(event, ctx):
+    """POST /admin/member/emails {sub, email, action: add|remove}: link another address to a member (ticket history and
+    held credits for it attach to that member)."""
+    b = ctx["body"]
+    sub, email = str(b.get("sub") or ""), str(b.get("email") or "").strip().lower()
+    p = store.get_profile(sub) if sub else None
+    if not p:
+        return resp(404, {"error": "no_member"})
+    if not EMAIL_RE.match(email) or len(email) > 254:
+        return resp(400, {"error": "bad_email"})
+    if b.get("action") == "remove":
+        store.unlink_email(sub, email)
+    else:
+        if email == p.get("email"):
+            return resp(400, {"error": "same_email"})
+        if store.link_email(sub, email, ctx["claims"]["email"]) == "in_use":
+            return resp(409, {"error": "email_in_use"})
+    return resp(200, {"emails": store.linked_emails(sub)})
+
+
+# ---------------- (B/C) candidates + watchlist ----------------
+
+def h_public_wants(event, ctx):
+    counts = store.want_counts()
+    return resp(200, {"wants": {s: n for s, n in counts.items() if screenings.candidate(s)}})
+
+
+def h_want(event, ctx):
+    c = ctx["claims"]
+    slug = ctx["body"].get("slug")
+    if not isinstance(slug, str) or not screenings.candidate(slug):
+        return resp(400, {"error": "not_candidate"})
+    store.ensure_profile(c["sub"], c["email"])
+    store.set_want(c["sub"], slug, ctx["body"].get("want", True) is not False)
+    counts = store.want_counts()
+    return resp(200, {"myWants": store.my_wants(c["sub"]), "count": counts.get(slug, 0)})
+
+
+def film_title(slug):
+    f = screenings.candidate(slug) or (screenings.catalog()["raw_films"].get(slug) or {})
+    return f.get("title") or slug
+
+
+# ---------------- (D) polls ----------------
+
+def poll_open(p):
+    return screenings.today_kyiv() <= p["closes"]
+
+
+def poll_view(p, sub, admin=False):
+    v = store.votes(p["SK"])
+    mine = v.get(sub)
+    is_open = poll_open(p)
+    out = {"id": p["SK"], "closes": p["closes"], "open": is_open, "myVote": mine,
+           "options": [{"slug": s, "title": film_title(s)} for s in p["options"]]}
+    if admin or mine or not is_open:
+        counts = {s: 0 for s in p["options"]}
+        for s in v.values():
+            if s in counts:
+                counts[s] += 1
+        out.update(results=counts, total=sum(counts.values()))
+    return out
+
+
+def h_polls(event, ctx):
+    """GET /me/polls: the open poll (results once you've voted) and the most recently closed one (results)."""
+    sub = ctx["claims"]["sub"]
+    ps = store.polls()
+    open_p = next((p for p in ps if poll_open(p)), None)
+    closed = next((p for p in ps if not poll_open(p)), None)
+    return resp(200, {"open": poll_view(open_p, sub) if open_p else None, "closed": poll_view(closed, sub) if closed else None})
+
+
+def h_vote(event, ctx):
+    c = ctx["claims"]
+    b = ctx["body"]
+    p = store.get_poll(str(b.get("pollId") or ""))
+    if not p:
+        return resp(404, {"error": "no_poll"})
+    if not poll_open(p):
+        return resp(409, {"error": "poll_closed"})
+    if b.get("slug") not in p["options"]:
+        return resp(400, {"error": "bad_option"})
+    store.ensure_profile(c["sub"], c["email"])
+    store.vote(p["SK"], c["sub"], b["slug"])
+    return resp(200, {"poll": poll_view(p, c["sub"])})
+
+
+def h_admin_candidates(event, ctx):
+    """GET /admin/candidates: ranked 'Most wanted' + every poll with results."""
+    counts = store.want_counts()
+    cands = screenings.catalog()["candidates"]
+    wanted = sorted(({"slug": s, "title": f.get("title", s), "n": counts.get(s, 0)} for s, f in cands.items()),
+                    key=lambda x: (-x["n"], x["title"].lower()))
+    return resp(200, {"wanted": wanted, "polls": [poll_view(p, ctx["claims"]["sub"], admin=True) for p in store.polls()]})
+
+
+def h_admin_poll_create(event, ctx):
+    b = ctx["body"]
+    opts, closes = b.get("options"), str(b.get("closes") or "")
+    if not isinstance(opts, list) or not 3 <= len(opts) <= 4 or len(set(opts)) != len(opts) \
+            or not all(isinstance(s, str) and screenings.candidate(s) for s in opts):
+        return resp(400, {"error": "bad_options"})
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", closes) or closes < screenings.today_kyiv():
+        return resp(400, {"error": "bad_closes"})
+    pid = closes + "-" + os.urandom(3).hex()
+    store.create_poll(pid, opts, closes, ctx["claims"]["email"])
+    return resp(200, {"id": pid})
+
+
+def h_admin_poll_delete(event, ctx):
+    store.delete_poll(str(ctx["body"].get("id") or ""))
+    return resp(200, {"ok": True})
+
+
+# ---------------- (E) one-line reviews ----------------
+
+MAX_REVIEW = 280
+
+
+def h_review(event, ctx):
+    """POST /me/review {slug, text}: one line (max 280) next to your star rating; empty text deletes it."""
+    c = ctx["claims"]
+    slug = ctx["body"].get("slug")
+    if not isinstance(slug, str) or not screenings.has_film(slug):
+        return resp(400, {"error": "bad_film"})
+    text = ctx["body"].get("text")
+    if text is not None and not isinstance(text, str):
+        return resp(400, {"error": "bad_text"})
+    if text and len(text.strip()) > MAX_REVIEW:
+        return resp(400, {"error": "too_long"})
+    text = clean_text(re.sub(r"\s+", " ", text or ""), MAX_REVIEW)
+    if not store.my_ratings(c["sub"]).get(slug):
+        return resp(409, {"error": "rate_first"})
+    store.set_review(c["sub"], slug, text)
+    return resp(200, {"myReviews": store.my_reviews(c["sub"])})
+
+
+def h_reviews(event, ctx):
+    """GET /me/reviews?slug=: reviews for a film with display name + avatar (signed-in members). Star values are NOT
+    included: individual ratings stay private. Hidden reviews only for admins (flagged)."""
+    slug = (event.get("queryStringParameters") or {}).get("slug", "")
+    items = store.film_reviews(slug) if slug else []
+    admin = ctx["admin"]
+    profs = store.profiles([it["PK"][7:] for it in items])
+    out = []
+    for it in sorted(items, key=lambda it: it.get("reviewAt", ""), reverse=True):
+        sub = it["PK"][7:]
+        if it.get("hidden") and not admin and sub != ctx["claims"]["sub"]:
+            continue
+        p = profs.get(sub) or {"sub": sub}
+        r = {"name": (p.get("name") or "").strip() or None, "avatar": photos.avatar_view(p), "text": it["review"],
+             "at": it.get("reviewAt", ""), "mine": sub == ctx["claims"]["sub"], "hidden": bool(it.get("hidden"))}
+        if admin:
+            r["sub"] = sub
+        out.append(r)
+    return resp(200, {"reviews": out})
+
+
+def h_admin_review_hide(event, ctx):
+    b = ctx["body"]
+    try:
+        store.hide_review(str(b.get("sub") or ""), str(b.get("slug") or ""), bool(b.get("hidden", True)))
+    except Exception as e:
+        if "ConditionalCheckFailed" in str(e):
+            return resp(404, {"error": "no_review"})
+        raise
+    return resp(200, {"ok": True})
+
+
+# ---------------- (F) year recap ----------------
+
+def recap_data(sub, year):
+    year = int(year)
+    profile = store.get_profile(sub) or {"sub": sub}
+    items = store.credits(sub)
+    tiers = store.get_tiers()
+    summary = summarize(items, tiers)
+    ys, ye = f"{year}-01-01", f"{year}-12-31"
+    shows = [a for a in summary["attended"] if ys <= a["date"] <= ye]
+    counted = [a for a in shows if not a["special"]]
+    year_all = screenings.year_screenings(year)
+    ratings = store.my_ratings(sub)
+    rated = [(ratings[a["slug"]], a["date"], a) for a in shows if ratings.get(a["slug"])]
+    top = max(rated, key=lambda x: (x[0], x[1]))[2] if rated else None
+
+    def upto(end, strict=False):
+        return [c for c in items if (not store.is_screening_credit(c) and (c.get("at", "")[:10] < end if strict else c.get("at", "")[:10] <= end))
+                or (store.is_screening_credit(c) and ((screenings.get(c["screeningId"]) or {}).get("date", "9999") < end if strict
+                                                       else (screenings.get(c["screeningId"]) or {}).get("date", "9999") <= end))]
+    before, through = upto(ys, strict=True), upto(ye)
+    t_before = badges.status(store.credit_total(before), tiers)["tier"]
+    t_end = badges.status(store.credit_total(through), tiers)["tier"]
+    ov = store.get_achievement_overrides()
+    sids = lambda its: [c["screeningId"] for c in its if store.is_screening_credit(c) and store.counts_now(c["screeningId"])]
+    had = {a["id"] for a in achievements.compute(sids(before), ov)["items"] if a["earned"]}
+    earned = [a for a in achievements.compute(sids(through), ov)["items"] if a["earned"] and a["id"] not in had]
+    return {
+        "year": year, "name": (profile.get("name") or "").strip(), "avatar": photos.avatar_view(profile),
+        "films": [{"slug": a["slug"], "title": a["title"], "date": a["date"], "special": a["special"]} for a in shows],
+        "screenings": len(counted), "yearScreenings": len(year_all),
+        "pct": round(100 * len({a["screeningId"] for a in counted}) / len(year_all)) if year_all else 0,
+        "topPick": {"slug": top["slug"], "title": top["title"], "rating": ratings[top["slug"]]} if top else None,
+        "zubyria": sum(1 for a in counted if (screenings.get(a["screeningId"]) or {}).get("event") == "countryside"),
+        "intermission": sum(1 for a in counted if (screenings.get(a["screeningId"]) or {}).get("event") == "intermission"),
+        "tier": t_end, "tierBefore": t_before,
+        "achievements": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in earned],
+    }
+
+
+def valid_year(y):
+    try:
+        y = int(y)
+    except (TypeError, ValueError):
+        return None
+    return y if 2024 <= y <= int(screenings.today_kyiv()[:4]) else None
+
+
+def h_recap(event, ctx):
+    y = valid_year((event.get("queryStringParameters") or {}).get("year"))
+    if not y:
+        return resp(400, {"error": "bad_year"})
+    sub = ctx["claims"]["sub"]
+    store.ensure_profile(sub, ctx["claims"]["email"])
+    share = store.get_recap_share(sub, y) or {}
+    return resp(200, {"recap": recap_data(sub, y), "share": {"public": bool(share.get("public")), "token": share.get("token")}})
+
+
+def h_recap_share(event, ctx):
+    y = valid_year(ctx["body"].get("year"))
+    if not y:
+        return resp(400, {"error": "bad_year"})
+    it = store.set_recap_share(ctx["claims"]["sub"], y, ctx["body"].get("public") is True)
+    return resp(200, {"share": {"public": it["public"], "token": it["token"]}})
+
+
+def h_public_recap(event, ctx):
+    """GET /public/recap?token=: a member's recap, only while they have made it public."""
+    token = (event.get("queryStringParameters") or {}).get("token", "")
+    it = store.recap_by_token(token) if re.match(r"^[A-Za-z0-9_-]{8,40}$", token or "") else None
+    if not it or not it.get("public"):
+        return resp(404, {"error": "not_found"})
+    return resp(200, {"recap": recap_data(it["sub"], it["year"])})
+
+
 def h_private_screenings(event, ctx):
     return resp(200, screenings.private_payload())
 
@@ -289,6 +538,7 @@ def h_admin_member(event, ctx):
     summary, ach, _ = member_payload(sub, items)
     return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": p.get("telegram", ""),
                                  "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
+                      "emails": store.linked_emails(sub),
                       "privatePhoto": photos.get_private(sub),
                       "credits": rows, "summary": summary, "achievements": ach})
 
@@ -542,6 +792,20 @@ ROUTES = {
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
     ("POST", "/me/seen"): (h_seen, "member"),
     ("POST", "/me/rating"): (h_rating, "member"),
+    ("POST", "/me/review"): (h_review, "member"),
+    ("GET", "/me/reviews"): (h_reviews, "member"),
+    ("POST", "/me/want"): (h_want, "member"),
+    ("GET", "/me/polls"): (h_polls, "member"),
+    ("POST", "/me/vote"): (h_vote, "member"),
+    ("GET", "/me/recap"): (h_recap, "member"),
+    ("POST", "/me/recap/share"): (h_recap_share, "member"),
+    ("GET", "/public/wants"): (h_public_wants, "public"),
+    ("GET", "/public/recap"): (h_public_recap, "public"),
+    ("POST", "/admin/member/emails"): (h_admin_member_emails, "admin"),
+    ("GET", "/admin/candidates"): (h_admin_candidates, "admin"),
+    ("POST", "/admin/polls"): (h_admin_poll_create, "admin"),
+    ("POST", "/admin/polls/delete"): (h_admin_poll_delete, "admin"),
+    ("POST", "/admin/reviews/hide"): (h_admin_review_hide, "admin"),
     ("GET", "/public/ratings"): (h_public_ratings, "public"),
     ("POST", "/me/avatar"): (h_me_avatar, "member"),
     ("POST", "/admin/member/photo"): (h_admin_member_photo, "admin"),

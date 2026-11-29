@@ -12,6 +12,11 @@ Key design (PK / SK; GSI1PK / GSI1SK):
 sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
 Credit.source is one of: ticket | honor | qr | admin (screening credit added by an admin) | manual. A ticket credit for a screening replaces an honor claim.
 Credits count ONCE per member per screening (credit_total), however many tickets or sources; manual items add n.
+  MEMBER#<sub>   EMAIL#<email>                          extra (linked) email, admin-set   GSI1: EMAIL#<email> / MEMBER
+  MEMBER#<sub>   WANT#<slug>                            "want to see" a candidate         GSI1: WANTS / <slug>#<sub>
+  MEMBER#<sub>   RECAP#<year>                           recap sharing {public, token}     GSI1: RECAPSHARE#<token> / RECAP
+  POLL           <pollId>                               {options, closes, createdAt, by}
+  VOTE#<pollId>  <sub>                                  {slug}
   MEMBER#<sub>   RATING#<film slug>                     member rating, h = half-stars 1..10   GSI1: RATINGS / <slug>#<sub>
                                                          (private: only averages are ever returned)
   MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
@@ -115,8 +120,31 @@ def update_profile(sub, fields):
 
 
 def member_by_email(email):
+    """The member owning this address: their sign-in email (PROFILE) or an admin-linked email (EMAIL#...).
+    An explicit admin link wins if both exist."""
     items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"EMAIL#{email}") & Key("GSI1SK").eq("MEMBER"))
+    items.sort(key=lambda it: 0 if it["SK"].startswith("EMAIL#") else 1)
     return items[0] if items else None
+
+
+def linked_emails(sub):
+    return sorted(it["SK"][6:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("EMAIL#")))
+
+
+def link_email(sub, email, by):
+    """Admin: attach another address to a member. Held (pending) ticket credits for it move to the member.
+    Returns 'ok' | 'in_use' (the address belongs to a different member)."""
+    owner = member_by_email(email)
+    if owner and owner["sub"] != sub:
+        return "in_use"
+    table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"EMAIL#{email}", "sub": sub, "email": email,
+                           "GSI1PK": f"EMAIL#{email}", "GSI1SK": "MEMBER", "by": by, "at": now_iso()})
+    claim_pending(sub, email)
+    return "ok"
+
+
+def unlink_email(sub, email):
+    table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"EMAIL#{email}"})
 
 
 def all_members_with_totals():
@@ -245,8 +273,10 @@ def my_ratings(sub):
 
 def set_rating(sub, slug, halves):
     key = {"PK": f"MEMBER#{sub}", "SK": f"RATING#{slug}"}
-    if halves:
-        table().put_item(Item=dict(key, h=int(halves), at=now_iso(), GSI1PK="RATINGS", GSI1SK=f"{slug}#{sub}"))
+    if halves:  # update, not put: keeps an existing one-line review
+        table().update_item(Key=key, UpdateExpression="SET h = :h, #a = :a, GSI1PK = :g, GSI1SK = :s",
+                            ExpressionAttributeNames={"#a": "at"},
+                            ExpressionAttributeValues={":h": int(halves), ":a": now_iso(), ":g": "RATINGS", ":s": f"{slug}#{sub}"})
     else:
         table().delete_item(Key=key)
 
@@ -260,6 +290,121 @@ def rating_averages(min_n=3):
         s[0] += int(it["h"])
         s[1] += 1
     return {k: {"avg": round(t / n / 2, 1), "n": n} for k, (t, n) in per.items() if n >= min_n}
+
+
+# ---------------- watchlist ("want to see" candidates) ----------------
+
+def my_wants(sub):
+    return sorted(it["SK"][5:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("WANT#")))
+
+
+def set_want(sub, slug, want):
+    key = {"PK": f"MEMBER#{sub}", "SK": f"WANT#{slug}"}
+    if want:
+        table().put_item(Item=dict(key, at=now_iso(), GSI1PK="WANTS", GSI1SK=f"{slug}#{sub}"))
+    else:
+        table().delete_item(Key=key)
+
+
+def want_counts():
+    out = {}
+    for it in _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("WANTS")):
+        slug = it["GSI1SK"].rsplit("#", 1)[0]
+        out[slug] = out.get(slug, 0) + 1
+    return out
+
+
+# ---------------- polls ----------------
+
+def create_poll(poll_id, options, closes, by):
+    item = {"PK": "POLL", "SK": poll_id, "options": options, "closes": closes, "createdAt": now_iso(), "by": by}
+    table().put_item(Item=item)
+    return item
+
+
+def polls():
+    return sorted(_query_all(KeyConditionExpression=Key("PK").eq("POLL")), key=lambda p: p["createdAt"], reverse=True)
+
+
+def get_poll(poll_id):
+    return table().get_item(Key={"PK": "POLL", "SK": poll_id}).get("Item")
+
+
+def delete_poll(poll_id):
+    table().delete_item(Key={"PK": "POLL", "SK": poll_id})
+
+
+def vote(poll_id, sub, slug):
+    table().put_item(Item={"PK": f"VOTE#{poll_id}", "SK": sub, "slug": slug, "at": now_iso()})
+
+
+def votes(poll_id):
+    return {it["SK"]: it["slug"] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"VOTE#{poll_id}"))}
+
+
+# ---------------- one-line reviews (on the rating item) ----------------
+
+def set_review(sub, slug, text):
+    key = {"PK": f"MEMBER#{sub}", "SK": f"RATING#{slug}"}
+    if text:
+        table().update_item(Key=key, UpdateExpression="SET review = :r, reviewAt = :a REMOVE #h", ExpressionAttributeNames={"#h": "hidden"},
+                            ExpressionAttributeValues={":r": text, ":a": now_iso()}, ConditionExpression="attribute_exists(PK)")
+    else:
+        table().update_item(Key=key, UpdateExpression="REMOVE review, reviewAt, #h", ExpressionAttributeNames={"#h": "hidden"},
+                            ConditionExpression="attribute_exists(PK)")
+
+
+def film_reviews(slug):
+    """Rating items with a review for one film (GSI1 RATINGS, SK prefix '<slug>#')."""
+    items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("RATINGS") & Key("GSI1SK").begins_with(f"{slug}#"))
+    return [it for it in items if it.get("review")]
+
+
+def hide_review(sub, slug, hidden):
+    key = {"PK": f"MEMBER#{sub}", "SK": f"RATING#{slug}"}
+    if hidden:
+        table().update_item(Key=key, UpdateExpression="SET #h = :h", ExpressionAttributeNames={"#h": "hidden"},
+                            ExpressionAttributeValues={":h": True}, ConditionExpression="attribute_exists(review)")
+    else:
+        table().update_item(Key=key, UpdateExpression="REMOVE #h", ExpressionAttributeNames={"#h": "hidden"},
+                            ConditionExpression="attribute_exists(review)")
+
+
+def my_reviews(sub):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("RATING#"))
+    return {it["SK"][7:]: {"text": it["review"], "hidden": bool(it.get("hidden"))} for it in items if it.get("review")}
+
+
+def profiles(subs):
+    out, subs = {}, list(dict.fromkeys(subs))
+    for i in range(0, len(subs), 100):
+        req = {table().name: {"Keys": [{"PK": f"MEMBER#{s}", "SK": "PROFILE"} for s in subs[i:i + 100]]}}
+        while req:
+            r = _resource().batch_get_item(RequestItems=req)
+            for it in r["Responses"].get(table().name, []):
+                out[it["sub"]] = it
+            req = r.get("UnprocessedKeys") or None
+    return out
+
+
+# ---------------- year recap sharing ----------------
+
+def get_recap_share(sub, year):
+    return table().get_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RECAP#{year}"}).get("Item")
+
+
+def set_recap_share(sub, year, public):
+    import secrets
+    it = get_recap_share(sub, year) or {"PK": f"MEMBER#{sub}", "SK": f"RECAP#{year}", "token": secrets.token_urlsafe(12),
+                                        "sub": sub, "year": year}
+    it.update(public=bool(public), GSI1PK=f"RECAPSHARE#{it['token']}", GSI1SK="RECAP", at=now_iso())
+    table().put_item(Item=it)
+    return it
+
+
+def recap_by_token(token):
+    items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"RECAPSHARE#{token}") & Key("GSI1SK").eq("RECAP"))
+    return items[0] if items else None
 
 
 # ---------------- order import ----------------

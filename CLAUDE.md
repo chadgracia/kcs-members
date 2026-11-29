@@ -135,6 +135,26 @@ This project never handles payments.
   "Members' top 10" strip and "Rate it" box (attended, unrated films, newest 3).
 - Ratings never affect credits/tiers/streaks; only the `critic` achievement (type `ratings`, 10 films).
 
+## Linked emails, candidates, watchlist, polls, reviews, recap
+- Linked emails (admin only, member page "Link another email"): `MEMBER#<sub>/EMAIL#<email>` with GSI1 `EMAIL#<email>/MEMBER`,
+  so `member_by_email` (ticket import) finds the member by any address; linking moves held `PENDING#<email>` credits.
+  An address that is another member's sign-in or linked email -> 409. Admin link wins if both exist.
+- Candidates: `data/candidates.csv` (letterboxd_slug,title,year,director,note) -> catalog `candidates` (build_catalog
+  `build_candidates`), any slug in screenings.csv hidden automatically; enrich_letterboxd.py also fetches them. `/candidates`
+  page + candidate film pages (`/film/<slug>` falls back to candidates). Currently a 5-film PLACEHOLDER list.
+- Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`
+  counts; admin tab "Candidates" = Most wanted + polls.
+- Polls: admin `POST /admin/polls {options: 3-4 candidate slugs, closes: YYYY-MM-DD}` (open while today Kyiv <= closes),
+  `POST /admin/polls/delete`; `GET /me/polls` (open + last closed), `POST /me/vote` (changeable until close). Results only
+  after voting or after close (admins always). Hub + /candidates show the open poll.
+- One-line reviews: `POST /me/review {slug, text}` (<=280, needs your rating; "" deletes), stored on the rating item;
+  `GET /me/reviews?slug=` (signed-in only) returns display name + avatar + text, NEVER the star value; admin
+  `POST /admin/reviews/hide {sub, slug, hidden}` (hidden ones only shown to admins and the author).
+- Recap: `/recap/<year>` (`GET /me/recap?year=`): films that year, % of the year's counted screenings, top pick (own highest
+  rating), Zubyria / Intermission counts, tier at year end, achievements first earned that year. Private by default;
+  `POST /me/recap/share {year, public}` creates an unguessable token -> `/recap/<year>/<token>` (`GET /public/recap?token=`,
+  404 unless public). Share image 1080x1350 drawn client-side on a canvas.
+
 ## SECURITY RULES — MANDATORY (read before any change)
 
 This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked from Chad's repos 5-6 times. Never again.

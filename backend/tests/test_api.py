@@ -72,7 +72,11 @@ class ApiTests(unittest.TestCase):
     def setUpClass(cls):
         rows = build_catalog.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
         cls.tmp = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-        _, full = build_catalog.split_public(build_catalog.build(rows, {}), TODAY)
+        cat = build_catalog.build(rows, {})
+        cands = build_catalog.load_candidates(os.path.join(ROOT, "data", "candidates.csv"))
+        cands.append({"letterboxd_slug": "paris-texas", "title": "Paris, Texas", "year": "1984", "director": "Wim Wenders"})  # screened: hidden
+        build_catalog.build_candidates(cat, cands, {})
+        _, full = build_catalog.split_public(cat, TODAY)
         json.dump(full, cls.tmp)
         cls.tmp.close()
         os.environ["CATALOG_PATH"] = cls.tmp.name
@@ -320,6 +324,125 @@ class ApiTests(unittest.TestCase):
             r = self.call("POST", "/me/rating", MEMBER, {"slug": slug, "rating": 3})[1]
             critic = next(a for a in r["achievements"]["items"] if a["id"] == "critic")
             self.assertEqual((critic["value"], critic["earned"]), (i + 1, i == 9))
+
+    def test_link_email(self):
+        self.call("GET", "/me", MEMBER)
+        csv_text = ("Order ID,Email,Financial Status,Lineitem quantity,Lineitem name\n"
+                    '7001,other.address@example.com,PAID,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th"\n'
+                    '7002,third@example.com,PAID,1,"The Fisher King - Wednesday, November 11th"\n')
+        self.import_all(csv_text)  # both held: nobody owns these addresses yet
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)
+        self.assertEqual(self.call("POST", "/admin/member/emails", MEMBER, {"sub": "sub-member", "email": "x@example.com"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/member/emails", BOSS, {"sub": "sub-member", "email": "nope"})[1]["error"], "bad_email")
+        r = self.call("POST", "/admin/member/emails", BOSS, {"sub": "sub-member", "email": " Other.Address@example.com "})[1]
+        self.assertEqual(r["emails"], ["other.address@example.com"])
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 1)  # held credit attached
+        # later tickets for the linked address go straight to the member
+        self.import_all(csv_text.replace("7001", "7003"))
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 1)  # same screening: counts once
+        me = self.call("GET", "/me", MEMBER)[1]["credits"]["attended"]
+        self.assertEqual(sorted(me[0]["sources"]), ["ticket"])
+        # an address owned by another member can't be linked
+        self.call("GET", "/me", BOSS)
+        self.assertEqual(self.call("POST", "/admin/member/emails", BOSS, {"sub": "sub-member", "email": "boss@example.com"})[0], 409)
+        self.assertEqual(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["emails"], ["other.address@example.com"])
+        r = self.call("POST", "/admin/member/emails", BOSS, {"sub": "sub-member", "email": "other.address@example.com", "action": "remove"})[1]
+        self.assertEqual(r["emails"], [])
+
+    def test_candidates_wants_and_polls(self):
+        cands = screenings.catalog()["candidates"]
+        self.assertEqual(len(cands), 5)
+        self.assertNotIn("paris-texas", cands)  # screened -> hidden automatically
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "paris-texas"})[1]["error"], "not_candidate")
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"], "count": 1})
+        other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
+        self.call("POST", "/me/want", other, {"slug": "tokyo-story"})
+        self.call("POST", "/me/want", other, {"slug": "la-strada"})
+        self.assertEqual(self.call("GET", "/public/wants")[1]["wants"], {"tokyo-story": 2, "la-strada": 1})
+        self.call("POST", "/me/want", other, {"slug": "la-strada", "want": False})
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["myWants"], ["tokyo-story"])
+        w = self.call("GET", "/admin/candidates", BOSS)[1]["wanted"]
+        self.assertEqual((w[0]["slug"], w[0]["n"]), ("tokyo-story", 2))
+        self.assertEqual(self.call("GET", "/admin/candidates", MEMBER)[0], 403)
+        # polls
+        opts = ["tokyo-story", "la-strada", "sunset-boulevard"]
+        for bad in ({"options": opts[:2], "closes": "2026-12-05"}, {"options": opts + ["paris-texas"], "closes": "2026-12-05"},
+                    {"options": opts, "closes": "2026-11-01"}):
+            self.assertEqual(self.call("POST", "/admin/polls", BOSS, bad)[0], 400)
+        pid = self.call("POST", "/admin/polls", BOSS, {"options": opts, "closes": "2026-12-05"})[1]["id"]
+        pv = self.call("GET", "/me/polls", MEMBER)[1]["open"]
+        self.assertEqual((pv["id"], pv["myVote"]), (pid, None))
+        self.assertNotIn("results", pv)  # no results before voting
+        self.assertEqual(self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "bicycle-thieves"})[1]["error"], "bad_option")
+        r = self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "tokyo-story"})[1]["poll"]
+        self.assertEqual((r["myVote"], r["results"]["tokyo-story"], r["total"]), ("tokyo-story", 1, 1))
+        r = self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "la-strada"})[1]["poll"]  # changeable
+        self.assertEqual((r["results"]["tokyo-story"], r["results"]["la-strada"], r["total"]), (0, 1, 1))
+        self.call("POST", "/me/vote", other, {"pollId": pid, "slug": "la-strada"})
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-06"):
+            self.assertEqual(self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "tokyo-story"})[1]["error"], "poll_closed")
+            b = self.call("GET", "/me/polls", {"sub": "sub-x", "email": "x@example.com", "token_use": "id"})[1]
+            self.assertIsNone(b["open"])
+            self.assertEqual((b["closed"]["results"]["la-strada"], b["closed"]["total"]), (2, 2))  # results after close
+        self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 2)
+
+    def test_reviews(self):
+        TT = "the-royal-tenenbaums"
+        self.assertEqual(self.call("POST", "/me/review", MEMBER, {"slug": TT, "text": "Great"})[1]["error"], "rate_first")
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
+        self.call("PUT", "/me", MEMBER, {"name": "Olena"})
+        self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 4})
+        self.assertEqual(self.call("POST", "/me/review", MEMBER, {"slug": TT, "text": "x" * 281})[1]["error"], "too_long")
+        r = self.call("POST", "/me/review", MEMBER, {"slug": TT, "text": "  Funny\nand sad.  "})[1]
+        self.assertEqual(r["myReviews"], {TT: {"text": "Funny and sad.", "hidden": False}})
+        self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 4.5})  # re-rating keeps the review
+        other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
+        rv = self.call("GET", "/me/reviews", other, query={"slug": TT})[1]["reviews"]
+        self.assertEqual([(x["name"], x["text"], x["mine"]) for x in rv], [("Olena", "Funny and sad.", False)])
+        self.assertNotIn("rating", rv[0])  # individual star values stay private
+        self.assertNotIn("sub", rv[0])
+        self.assertEqual(self.call("GET", "/me/reviews", None, query={"slug": TT})[0], 401)
+        # admin hides it: others no longer see it, admin sees it flagged, the author still sees their own
+        self.assertEqual(self.call("POST", "/admin/reviews/hide", other, {"sub": "sub-member", "slug": TT})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/reviews/hide", BOSS, {"sub": "sub-member", "slug": TT})[0], 200)
+        self.assertEqual(self.call("GET", "/me/reviews", other, query={"slug": TT})[1]["reviews"], [])
+        adm = self.call("GET", "/me/reviews", BOSS, query={"slug": TT})[1]["reviews"]
+        self.assertEqual((adm[0]["hidden"], adm[0]["sub"]), (True, "sub-member"))
+        self.assertTrue(self.call("GET", "/me/reviews", MEMBER, query={"slug": TT})[1]["reviews"][0]["hidden"])
+        # author deletes it
+        self.assertEqual(self.call("POST", "/me/review", MEMBER, {"slug": TT, "text": ""})[1]["myReviews"], {})
+        self.assertEqual(self.call("GET", "/me/reviews", BOSS, query={"slug": TT})[1]["reviews"], [])
+
+    def test_recap(self):
+        self.call("PUT", "/me", MEMBER, {"name": "Olena Test"})
+        y25 = [s for s in screenings.all_screenings() if s["date"].startswith("2025")]
+        zub = [s for s in y25 if s.get("event") == "countryside"][:2]
+        picks = zub + [s for s in y25 if not s.get("event")][:3]
+        for s in picks:
+            self.call("POST", "/me/claims", MEMBER, {"screeningId": s["id"]})
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})  # 2026: not in the 2025 recap
+        self.call("POST", "/me/rating", MEMBER, {"slug": picks[1]["slug"], "rating": 5})
+        self.call("POST", "/me/rating", MEMBER, {"slug": picks[2]["slug"], "rating": 3})
+        self.assertEqual(self.call("GET", "/me/recap", MEMBER, query={"year": "2031"})[1]["error"], "bad_year")
+        b = self.call("GET", "/me/recap", MEMBER, query={"year": "2025"})[1]
+        r = b["recap"]
+        self.assertEqual((r["screenings"], r["zubyria"], r["intermission"]), (5, 2, 0))
+        n25 = len([s for s in y25 if s.get("event") != "special"])
+        self.assertEqual((r["yearScreenings"], r["pct"]), (n25, round(500 / n25)))
+        self.assertEqual(r["topPick"]["slug"], picks[1]["slug"])
+        self.assertEqual(r["tier"]["en"], "Regular")
+        self.assertIsNone(r["tierBefore"])
+        self.assertIn("countryside", [a["id"] for a in r["achievements"]])
+        self.assertEqual(b["share"], {"public": False, "token": None})
+        # private by default; public only when switched on, via an unguessable token
+        tok = self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})[1]["share"]["token"]
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
+        self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": True})
+        pub = self.call("GET", "/public/recap", None, query={"token": tok})[1]["recap"]
+        self.assertEqual((pub["name"], pub["screenings"]), ("Olena Test", 5))
+        self.assertNotIn("email", json.dumps(pub))
+        self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
 
     def test_product_map_seed(self):
         import csv
