@@ -236,6 +236,56 @@ def set_seen_elsewhere(sub, slug, seen):
 
 # ---------------- order import ----------------
 
+def orderlines_existing(pairs):
+    """Set of (orderId, line) already imported, via BatchGetItem (100 keys per call)."""
+    pairs = list(dict.fromkeys(pairs))
+    found, name = set(), table().name
+    for i in range(0, len(pairs), 100):
+        req = {name: {"Keys": [{"PK": f"ORDERLINE#{o}#{l}", "SK": "META"} for o, l in pairs[i:i + 100]],
+                      "ProjectionExpression": "PK"}}
+        while req:
+            r = _resource().batch_get_item(RequestItems=req)
+            for it in r["Responses"].get(name, []):
+                o, l = it["PK"][10:].rsplit("#", 1)
+                found.add((o, int(l)))
+            req = r.get("UnprocessedKeys") or None
+    return found
+
+
+_res = None
+
+
+def _resource():
+    global _res
+    if _res is None:
+        import boto3
+        _res = boto3.resource("dynamodb")
+    return _res
+
+
+def write_import_block(writes, markers):
+    """One import block. Credits / pending items / honor deletes are flushed FIRST, then the ORDERLINE markers,
+    so a crash can leave a credit without its marker (re-import rewrites the same key: idempotent), never a marker
+    without its credit. writes: [("put", item) | ("delete", key)]; markers: [(orderId, line, assigned)]."""
+    with table().batch_writer(overwrite_by_pkeys=["PK", "SK"]) as w:
+        for op, x in writes:
+            w.put_item(Item=x) if op == "put" else w.delete_item(Key=x)
+    ts = now_iso()
+    with table().batch_writer(overwrite_by_pkeys=["PK", "SK"]) as w:
+        for o, l, assigned in markers:
+            w.put_item(Item={"PK": f"ORDERLINE#{o}#{l}", "SK": "META", "assigned": assigned, "at": ts})
+
+
+def ticket_credit_item(sub, sid, order_id, line, qty, product):
+    return _credit_item(sub, sid, "ticket", f"{order_id}#{line}", 1,
+                        {"orderId": order_id, "line": line, "product": product, "tickets": int(qty)})
+
+
+def pending_item(email, sid, order_id, line, n, product):
+    return {"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
+            "orderId": order_id, "line": line, "n": int(n), "product": product, "at": now_iso()}
+
+
 def mark_orderline(order_id, line, assigned):
     """Idempotency marker. True if this order line was not imported before."""
     try:

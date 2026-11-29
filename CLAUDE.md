@@ -69,6 +69,12 @@ This project never handles payments.
   screening -> that sid; several (LOTR 2025-11-29) -> `date:<d>` = a credit for every screening that day. Mappings saved in
   the admin tab (`PRODUCTMAP`) override the seed. Tickets for upcoming screenings are stored but count (credits, attended,
   achievements) only once the date passes (`store.counts_now`).
+- Import is CHUNKED (2026-11-29: the real 1,525-line file did ~5 DynamoDB calls per line in one request, hit the 29 s
+  Lambda/API Gateway limit -> http_503 after 1,125 lines). `POST /admin/orders/import {csv, start}` processes blocks of
+  100 lines (one BatchGetItem for markers, member lookups cached per email, batched writes) until a 12 s budget, then
+  returns `next`; the browser loops with a progress line. Credits/pending are flushed before their ORDERLINE markers, so an
+  interrupted run only ever leaves credits without markers, which a re-import rewrites under the same key (idempotent).
+  Workflow `ops-import.yml` (manual) prints long/timed-out invocations and table counts (no addresses).
 - Badge = highest tier with min <= total credits (`CONFIG/BADGES`, defaults 1/5/10/25/50, EN + UK names).
 - Admin tabs: Ticket import, Members (detail, manual +/- credits, delete a credit), Badges, Admins.
 - Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB + S3 (`pip install "moto[dynamodb,s3]" boto3`).

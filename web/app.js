@@ -118,7 +118,7 @@
       "seen.filter": "Seen", "seen.yes": "Seen", "seen.no": "Not seen yet", "seen.notYet": "See what you haven't seen yet",
       "seen.hint": "“Seen elsewhere” counts toward this % only, never toward credits, badges or achievements.",
       "seen.err": "Couldn't save. Try again.",
-      "ord.allOnDate": "all {n} screenings that day",
+      "ord.allOnDate": "all {n} screenings that day", "ord.progress": "Importing… {n} of {m} lines done",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -235,7 +235,7 @@
       "seen.filter": "Переглянуті", "seen.yes": "Переглянуті", "seen.no": "Ще не бачили", "seen.notYet": "Що ви ще не бачили",
       "seen.hint": "«Бачили деінде» рахується лише в цей відсоток, не в кредити, значки чи досягнення.",
       "seen.err": "Не вдалося зберегти. Спробуйте ще раз.",
-      "ord.allOnDate": "усі {n} покази цього дня",
+      "ord.allOnDate": "усі {n} покази цього дня", "ord.progress": "Імпорт… оброблено {n} з {m} рядків",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -1011,8 +1011,19 @@
           imp.disabled = true;
           try {
             await saveMap();
-            const r2 = await api("POST", "/admin/orders/import", { csv: csv });
-            msg(okMsg("ord.result", r2.result) + (r2.unmapped.length ? `<div class="msg err">${esc(t("ord.unmappedList"))}<br>${r2.unmapped.map((u) => esc(u.label + " (" + u.lines + ")")).join("<br>")}</div>` : ""));
+            // The server imports as much as fits in one request and returns `next`; keep going until done.
+            const sum = {}, unm = {};
+            let start = 0;
+            while (start !== null) {
+              const r2 = await api("POST", "/admin/orders/import", { csv: csv, start: start });
+              Object.entries(r2.result).forEach(([k, v]) => { if (k !== "members") sum[k] = (sum[k] || 0) + v; });
+              sum.members = Math.max(sum.members || 0, r2.result.members);
+              r2.unmapped.forEach((u) => { unm[u.label] = (unm[u.label] || 0) + u.lines; });
+              start = r2.next;
+              if (start !== null) msg(okMsg("ord.progress", { n: start, m: r2.total }));
+            }
+            const ul = Object.keys(unm).sort();
+            msg(okMsg("ord.result", sum) + (ul.length ? `<div class="msg err">${esc(t("ord.unmappedList"))}<br>${ul.map((k) => esc(k + " (" + unm[k] + ")")).join("<br>")}</div>` : ""));
             await preview();
           } catch (e) { msg(errMsg(e)); imp.disabled = false; }
         };

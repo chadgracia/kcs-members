@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import time
 import traceback
 
 from kcs import achievements, badges, orders, photos, screenings, store
@@ -409,10 +410,15 @@ def h_admin_product_map_put(event, ctx):
     return resp(200, {"map": product_map()})
 
 
+IMPORT_BLOCK = 100          # order lines per batch (one BatchGet + batched writes)
+IMPORT_BUDGET_S = 12.0      # stop and hand back `next` well inside the 29 s API Gateway / Lambda limit
+
+
 def h_admin_orders_preview(event, ctx):
     lines, problems = orders.parse(body_csv(ctx))
     pmap = product_map()
     products, counts = {}, {"lines": len(lines), "new": 0, "already": 0, "refunded": 0, "no_email": 0}
+    done = store.orderlines_existing([(ln["orderId"], ln["line"]) for ln in lines if not ln["skipped"]])
     for ln in lines:
         p = products.setdefault(ln["key"], {"key": ln["key"], "label": ln["label"], "lines": 0, "tickets": 0, "new": 0,
                                             "screeningId": pmap.get(ln["key"], "")})
@@ -423,7 +429,7 @@ def h_admin_orders_preview(event, ctx):
             continue
         if ln["skipped"] or p["screeningId"] == "-":
             continue
-        if store.orderline_exists(ln["orderId"], ln["line"]):
+        if (ln["orderId"], ln["line"]) in done:
             counts["already"] += 1
         else:
             counts["new"] += 1
@@ -433,45 +439,65 @@ def h_admin_orders_preview(event, ctx):
 
 
 def h_admin_orders_import(event, ctx):
+    """POST {csv, start}: imports parsed lines from index `start` in blocks until the time budget is used, then returns
+    `next` (index to continue from, or null when finished). The browser calls again with start=next until done.
+    Idempotent: lines already marked (ORDERLINE#) are skipped, and every write uses a deterministic key."""
+    t0 = time.monotonic()
     lines, problems = orders.parse(body_csv(ctx))
+    start = ctx["body"].get("start", 0)
+    if not isinstance(start, int) or start < 0:
+        return resp(400, {"error": "bad_start"})
     pmap = product_map()
     r = {"credited": 0, "held": 0, "tickets": 0, "duplicates": 0, "unmapped": 0, "ignored": 0, "refunded": 0, "no_email": 0,
          "members": 0}
-    touched, unmapped = set(), {}
-    for ln in lines:
-        if ln["skipped"] in ("refunded", "no_email"):
-            r[ln["skipped"]] += 1
-            continue
-        if ln["skipped"]:
-            continue
-        sid = pmap.get(ln["key"], "")
-        if not sid:
-            r["unmapped"] += 1
-            unmapped[ln["label"]] = unmapped.get(ln["label"], 0) + 1
-            continue
-        if sid == "-":
-            r["ignored"] += 1
-            continue
-        if store.orderline_exists(ln["orderId"], ln["line"]):
-            r["duplicates"] += 1
-            continue
-        member = store.member_by_email(ln["email"])
-        for one in map_targets(sid):
-            if member:
-                store.add_ticket_credit(member["sub"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])
+    touched, unmapped, members = set(), {}, {}
+    i = start
+    while i < len(lines) and (i == start or time.monotonic() - t0 < IMPORT_BUDGET_S):  # always at least one block
+        block = lines[i:i + IMPORT_BLOCK]
+        i += len(block)
+        todo = []
+        for ln in block:
+            if ln["skipped"] in ("refunded", "no_email"):
+                r[ln["skipped"]] += 1
+            elif ln["skipped"]:
+                continue
             else:
-                store.add_pending(ln["email"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])
-        if member:
-            r["credited"] += 1
-            touched.add(member["sub"])
-        else:
-            r["held"] += 1
-        r["tickets"] += ln["qty"]
-        store.mark_orderline(ln["orderId"], ln["line"], member["sub"] if member else ln["email"])
+                sid = pmap.get(ln["key"], "")
+                if not sid:
+                    r["unmapped"] += 1
+                    unmapped[ln["label"]] = unmapped.get(ln["label"], 0) + 1
+                elif sid == "-":
+                    r["ignored"] += 1
+                else:
+                    todo.append((ln, sid))
+        done = store.orderlines_existing([(ln["orderId"], ln["line"]) for ln, _ in todo])
+        writes, markers = [], []
+        for ln, sid in todo:
+            if (ln["orderId"], ln["line"]) in done:
+                r["duplicates"] += 1
+                continue
+            if ln["email"] not in members:
+                members[ln["email"]] = store.member_by_email(ln["email"])
+            member = members[ln["email"]]
+            for one in map_targets(sid):
+                if member:
+                    writes.append(("put", store.ticket_credit_item(member["sub"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])))
+                    writes.append(("delete", {"PK": f"MEMBER#{member['sub']}", "SK": f"CREDIT#{one}#honor#-"}))  # ticket supersedes a claim
+                else:
+                    writes.append(("put", store.pending_item(ln["email"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])))
+            if member:
+                r["credited"] += 1
+                touched.add(member["sub"])
+            else:
+                r["held"] += 1
+            r["tickets"] += ln["qty"]
+            markers.append((ln["orderId"], ln["line"], member["sub"] if member else ln["email"]))
+        store.write_import_block(writes, markers)
     r["members"] = len(touched)
-    print(f"orders import: {json.dumps(r)}")
-    return resp(200, {"result": r, "unmapped": [{"label": k, "lines": v} for k, v in sorted(unmapped.items())],
-                      "problems": problems[:50]})
+    nxt = i if i < len(lines) else None
+    print(f"orders import: start={start} next={nxt} total={len(lines)} {json.dumps(r)} in {time.monotonic() - t0:.1f}s")
+    return resp(200, {"result": r, "next": nxt, "total": len(lines),
+                      "unmapped": [{"label": k, "lines": v} for k, v in sorted(unmapped.items())], "problems": problems[:50]})
 
 
 ROUTES = {

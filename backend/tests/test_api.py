@@ -86,6 +86,7 @@ class ApiTests(unittest.TestCase):
         self.aws.start()
         make_table()
         store._table = None
+        store._res = None
         photos._s3 = None
         screenings.reset()
         achievements.reset()
@@ -98,6 +99,7 @@ class ApiTests(unittest.TestCase):
     def tearDown(self):
         self.aws.stop()
         store._table = None
+        store._res = None
 
     def call(self, method, path, claims=None, body=None, query=None):
         e = {"rawPath": path, "requestContext": {"http": {"method": method}}}
@@ -211,6 +213,69 @@ class ApiTests(unittest.TestCase):
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-24"):
             self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 8)
             self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 3)
+
+    def import_all(self, csv_text, claims=BOSS):
+        """Drive the chunked import the way the browser does; returns summed results and the number of requests."""
+        tot, start, calls = {}, 0, 0
+        while start is not None:
+            s, b = self.call("POST", "/admin/orders/import", claims, {"csv": csv_text, "start": start})
+            self.assertEqual(s, 200)
+            for k, v in b["result"].items():
+                tot[k] = tot.get(k, 0) + v
+            start, calls = b["next"], calls + 1
+        return tot, calls
+
+    def test_large_import_chunked_and_idempotent(self):
+        names = ["Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th", "The Fisher King - Wednesday, November 11th",
+                 "Lord of the Rings (extended) Marathon - Saturday, November 29th", "In the Mood for Love - Wednesday, December 9th"]
+
+        def export(base, who):
+            """~1,600 line items in the real shape: 2nd+ items on continuation rows with empty Email / status, reused SKU."""
+            rows, oid, n, lotr = ["Order ID,Email,Financial Status,Paid at,Lineitem quantity,Lineitem name,Lineitem sku,Cancelled at"], base, 0, 0
+            while n < 1600:
+                oid += 1
+                for k in range(1 + oid % 3):
+                    name = names[(oid + k) % 4]
+                    rows.append(f'{oid},{"%s%d@example.com" % (who, oid % 400) if k == 0 else ""},{"PAID" if k == 0 else ""},,1,"{name}",SQ0440235,')
+                    n += 1
+                    lotr += "Lord of the Rings" in name
+            return "\n".join(rows) + "\n", n, lotr
+
+        big, lines, lotr = export(5000, "buyer")
+        self.assertGreaterEqual(lines, 1600)
+        pv = self.call("POST", "/admin/orders/preview", BOSS, {"csv": big})[1]["counts"]
+        self.assertEqual((pv["lines"], pv["new"]), (lines, lines))
+        # a zero time budget forces one block per request: the browser keeps calling with start=next
+        with mock.patch.object(lf, "IMPORT_BLOCK", 250), mock.patch.object(lf, "IMPORT_BUDGET_S", 0.0):
+            tot, calls = self.import_all(big)
+        self.assertEqual(calls, -(-lines // 250))
+        self.assertEqual((tot["held"], tot["tickets"]), (lines, lines))
+        self.assertEqual(self.call("POST", "/admin/orders/preview", BOSS, {"csv": big})[1]["counts"]["already"], lines)
+        pending = lines + 2 * lotr  # a LOTR ticket = 3 screenings
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], pending)
+        # re-run: nothing new, nothing doubled
+        tot, _ = self.import_all(big)
+        self.assertEqual((tot["held"], tot["duplicates"]), (0, lines))
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], pending)
+
+        # interrupted after the credits but before the markers (a timeout): re-import completes it with no doubles
+        other, n2, lotr2 = export(20000, "other")
+        real = store.write_import_block
+
+        def crash(writes, markers):
+            real(writes, [])
+            raise TimeoutError("simulated Lambda timeout")
+        with mock.patch.object(store, "write_import_block", side_effect=crash):
+            self.assertEqual(self.call("POST", "/admin/orders/import", BOSS, {"csv": other, "start": 0})[0], 500)
+        tot, _ = self.import_all(other)
+        self.assertEqual((tot["held"], tot["duplicates"]), (n2, 0))
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], pending + n2 + 2 * lotr2)
+
+        # default settings: a real-size file goes through in a few requests
+        third, n3, _ = export(40000, "third")
+        tot, calls = self.import_all(third)
+        self.assertEqual(tot["held"], n3)
+        self.assertLessEqual(calls, 3)
 
     def test_product_map_seed(self):
         import csv
