@@ -69,6 +69,25 @@ for h in hashes:
           f"across {len(vs)} spelling(s)")
     print("  imported order lines marked to it (unregistered at import):", sum(marker_emails.get(v, 0) for v in vs))
 
+import csv as _csv
+from datetime import datetime, timedelta, timezone
+_dates = {f"{r['date']}_{r['letterboxd_slug']}": (r["date"], r.get("event", "")) for r in _csv.DictReader(open(os.path.join(ROOT, "data", "screenings.csv")))}
+_today = (datetime.now(timezone.utc) + timedelta(hours=2)).strftime("%Y-%m-%d")
+for sub, p in profiles.items():
+    if H(p.get("email", "")) not in hashes:
+        continue
+    per = collections.defaultdict(set)
+    upcoming = 0
+    for it in items:
+        if it["PK"] == f"MEMBER#{sub}" and it["SK"].startswith("CREDIT#") and it.get("source") != "manual":
+            d, ev = _dates.get(it.get("screeningId", ""), ("", ""))
+            if d and d >= _today:
+                upcoming += 1
+            elif d and ev != "special":
+                per[d[:4]].add(it["screeningId"])
+    print(f"\nmember {sub[:8]}...: counted screenings per year (= recap 'screenings'):",
+          {y: len(v) for y, v in sorted(per.items())}, f"| held for upcoming screenings: {upcoming}")
+
 if os.environ.get("APPLY") == "1":
     src, dst = os.environ.get("LINK_FROM", ""), os.environ.get("LINK_TO", "")
     sh = next((h for h in hashes if h.startswith(src) and h in variants), None) if len(src) >= 8 else None
