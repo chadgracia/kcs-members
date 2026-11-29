@@ -139,9 +139,8 @@ This project never handles payments.
 - Linked emails (admin only, member page "Link another email"): `MEMBER#<sub>/EMAIL#<email>` with GSI1 `EMAIL#<email>/MEMBER`,
   so `member_by_email` (ticket import) finds the member by any address; linking moves held `PENDING#<email>` credits.
   An address that is another member's sign-in or linked email -> 409. Admin link wins if both exist.
-- Linked-email incident (2026-11-29): Chad's tickets were bought with his gmail; the link was never made, so they sat in
-  `PENDING#` and his account showed nothing ("I was there" instead of a ticket, empty recap, stars locked). Fixed by linking
-  via workflow `ops-link.yml` (scripts/ops/member_link_state.py: hash prefixes + counts only, APPLY=1 uses store.link_email).
+- Linked emails (2026-11-29): Chad's gmail held 9 imported ticket lines (6 screenings, 2024); linked to his account via
+  workflow `ops-link.yml` (scripts/ops/member_link_state.py: hash prefixes + counts only, APPLY=1 uses store.link_email).
   His 9 gmail lines = 6 screenings, all 2024. NOTE: config/admin_email_hashes.txt's gmail hash is NOT chadgracia@gmail.com.
 - Future Films (`/future`; `/candidates` redirects): `data/candidates.csv` (title,year,letterboxd_slug; Chad's 991 films from
   the 1001 Movies list) + admin overrides in DynamoDB `CANDIDATE/<slug>` {added,title,year | removed | confirmed}.
@@ -157,6 +156,11 @@ This project never handles payments.
 - "You asked for this" achievement (`asked_for_this`, type `asked`): hearted films that have a past screening. Recap
   `fromList` = hearted films screened that year.
 - Rating stars on past films a member isn't credited for are shown locked and explain why ("Mark I was there…").
+- Admin-granted attendance: `POST /admin/attendance {sub, grant[], revoke[], note}` (past screenings; source=admin credits
+  `CREDIT#<sid>#admin#-`, untouched by ticket imports; revoke removes only the admin credit). Admin member page has a
+  per-screening checklist. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and
+  Picnic at Hanging Rock, granted via workflow `ops-attendance.yml` (scripts/ops/grant_attendance.py, also verifies
+  /me, films seen, achievements, recaps through the real handlers; counts only).
 - Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`
   counts; admin tab "Candidates" = Most wanted + polls.
 - Polls: admin `POST /admin/polls {options: 3-4 candidate slugs, closes: YYYY-MM-DD}` (open while today Kyiv <= closes),

@@ -367,3 +367,4 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .btn.claim.pulse { animation: kcs-pulse .8s ease-in-out 2; }
 @keyframes kcs-pulse { 50% { box-shadow: 0 0 0 6px rgba(20, 112, 175, .35); } }
 .admin-cand { margin-top: 18px; }
+.att-list { max-height: 420px; overflow-y: auto; border: 1px solid var(--line); background: #fff; padding: 8px 12px; margin: 8px 0; display: grid; gap: 4px; }

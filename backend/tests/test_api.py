@@ -509,6 +509,38 @@ class ApiTests(unittest.TestCase):
             del screenings.catalog()["screenings"]["2026-11-20_seven-samurai"]
             lf._cand_cache["data"] = None
 
+    def test_admin_attendance_grant_revoke(self):
+        """Hosts / guests / comps: admin-granted attendance per screening, survives ticket re-imports, unlocks rating."""
+        host = {"sub": "sub-host", "email": "host@example.com", "token_use": "id"}
+        self.call("GET", "/me", host)
+        past = [s for s in screenings.all_screenings() if s["date"] < TODAY]
+        skip = {"badlands", "picnic-at-hanging-rock"}
+        grant = [s["id"] for s in past if s["slug"] not in skip]
+        self.assertEqual(self.call("POST", "/admin/attendance", MEMBER, {"sub": "sub-host", "grant": grant})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-host", "grant": [FUTURE]})[1]["error"], "bad_screening")
+        r = self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-host", "grant": grant, "note": "host"})[1]
+        self.assertEqual(r["granted"], len(grant))
+        me = self.call("GET", "/me", host)[1]
+        counted = {s["id"] for s in past if s["slug"] not in skip and s.get("event") != "special"}
+        self.assertEqual(me["credits"]["total"], len(counted))
+        fs = me["credits"]["filmsSeen"]
+        self.assertEqual(fs["kcs"], len({s["slug"] for s in past if s["slug"] not in skip}))
+        self.assertLess(fs["pct"], 100)
+        self.assertEqual(me["credits"]["tier"]["en"], "Founding Circle" if len(counted) >= 50 else me["credits"]["tier"]["en"])
+        ach = {a["id"]: a["earned"] for a in me["achievements"]["items"]}
+        self.assertTrue(ach["countryside"] and ach["zubyria_regular"] and ach["intermission"])
+        rc = self.call("GET", "/me/recap", host, query={"year": "2026"})[1]["recap"]
+        n26 = len([s for s in past if s["date"].startswith("2026") and s.get("event") != "special" and s["slug"] not in skip])
+        self.assertEqual(rc["screenings"], n26)
+        self.assertEqual(self.call("POST", "/me/rating", host, {"slug": "the-royal-tenenbaums", "rating": 5})[0], 200)
+        self.assertEqual(self.call("POST", "/me/rating", host, {"slug": "badlands", "rating": 5})[1]["error"], "not_attended")
+        # a ticket import for the same screening doesn't disturb the admin credit; revoke removes only the admin one
+        self.import_all('Order ID,Email,Financial Status,Lineitem quantity,Lineitem name\n9001,host@example.com,PAID,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th"\n')
+        r = self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-host", "revoke": [PAST]})[1]
+        self.assertEqual(r["summary"]["total"], len(counted))  # still covered by the ticket
+        srcs = {a["screeningId"]: a["sources"] for a in r["summary"]["attended"]}
+        self.assertEqual(srcs[PAST], ["ticket"])
+
     def test_product_map_seed(self):
         import csv
         with open(os.path.join(ROOT, "data", "product_map.csv"), encoding="utf-8") as f:

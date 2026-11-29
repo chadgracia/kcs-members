@@ -1,0 +1,34 @@
+name: Ops - grant attendance
+on:
+  workflow_dispatch:
+    inputs:
+      member_hash:
+        description: sha256 prefix (8+ chars) of the member's sign-in email
+        required: true
+      exclude:
+        description: comma-separated slugs to leave out
+        default: ""
+      apply:
+        description: "1 = write admin attendance credits; 0 = dry run + verify"
+        default: "0"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  grant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Grant + verify (counts only; no addresses)
+        env:
+          MEMBER_HASH: ${{ inputs.member_hash }}
+          EXCLUDE: ${{ inputs.exclude }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/build_catalog.py --out /tmp/catalog.json --full-out backend/catalog.json > /dev/null
+          python3 scripts/ops/grant_attendance.py

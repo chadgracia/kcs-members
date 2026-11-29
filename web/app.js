@@ -159,6 +159,8 @@
       "admf.confirmed": "Coming up (confirmed)", "admf.removed": "Removed films", "admf.restore": "Restore", "admf.pollSearch": "Add another film to the poll",
       "rt.locked": "Mark “I was there” (or link your ticket) to rate this film.", "rt.lockedShort": "Mark “I was there” first", "rt.signIn": "Sign in to rate films you saw at KCS.",
       "rc.fromList": "from your Future Films list screened",
+      "att.title": "Attendance (admin-granted)", "att.help": "Tick screenings this member attended without a ticket (hosts, guests, comps). Separate from tickets; re-imports never change it.",
+      "att.all": "Tick all", "att.none": "Untick all", "att.save": "Save attendance", "att.saved": "Saved: {g} granted, {r} revoked.", "att.ticket": "ticket", "att.honor": "I was there",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -316,6 +318,8 @@
       "admf.confirmed": "Незабаром (підтверджено)", "admf.removed": "Прибрані фільми", "admf.restore": "Повернути", "admf.pollSearch": "Додати інший фільм до голосування",
       "rt.locked": "Позначте «Я там був(-ла)» (або пов’яжіть квиток), щоб оцінити фільм.", "rt.lockedShort": "Спершу позначте «Я там був(-ла)»", "rt.signIn": "Увійдіть, щоб оцінювати фільми, які бачили в KCS.",
       "rc.fromList": "з вашого списку «Майбутні фільми» показано",
+      "att.title": "Відвідування (від адміністратора)", "att.help": "Позначте покази, де учасник був без квитка (ведучі, гості, запрошення). Окремо від квитків; повторний імпорт цього не змінює.",
+      "att.all": "Позначити всі", "att.none": "Зняти всі", "att.save": "Зберегти відвідування", "att.saved": "Збережено: додано {g}, прибрано {r}.", "att.ticket": "квиток", "att.honor": "Я там був(-ла)",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -1505,6 +1509,7 @@
       });
       async function detail(sub) {
         const md = document.getElementById("md");
+        const attPast = (await catalog()).screenings.filter((x) => x.date < todayKyiv()).slice().reverse();
         const r = await api("GET", "/admin/member?sub=" + encodeURIComponent(sub));
         const m = r.member;
         md.innerHTML = `<div class="card member-detail">
@@ -1533,6 +1538,19 @@
           <h3>${esc(t("ach.title"))}</h3>
           ${achStats(r.achievements)}
           ${achGrid(r.achievements)}
+          <h3>${esc(t("att.title"))}</h3>
+          <p class="hint">${esc(t("att.help"))}</p>
+          ${(() => {
+            const srcBy = {};
+            r.credits.forEach((x) => { if (x.screeningId) (srcBy[x.screeningId] = srcBy[x.screeningId] || new Set()).add(x.source); });
+            return `<form id="attf"><div class="row-actions"><button type="button" class="btn btn-small btn-ghost" data-att="all">${esc(t("att.all"))}</button>
+              <button type="button" class="btn btn-small btn-ghost" data-att="none">${esc(t("att.none"))}</button></div>
+              <div class="att-list">${attPast.map((x) => { const src = srcBy[x.id] || new Set(); const on = src.has("admin");
+                return `<label class="check"><input type="checkbox" name="att" value="${esc(x.id)}" data-orig="${on ? 1 : 0}"${on ? " checked" : ""}>
+                  ${esc(x.date + " · " + x.title)}${x.event === "countryside" ? " · Zubyria" : x.invitation ? " · Intermission" : ""}
+                  ${src.has("ticket") ? ` <span class="badge badge-ok">${esc(t("att.ticket"))}</span>` : ""}${src.has("honor") ? ` <span class="badge">${esc(t("att.honor"))}</span>` : ""}</label>`; }).join("")}</div>
+              <div class="row-actions"><button class="btn" type="submit">${esc(t("att.save"))}</button></div><div id="attm" aria-live="polite"></div></form>`;
+          })()}
           <h3>${esc(t("mem.history"))}</h3>
           ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
             <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
@@ -1554,6 +1572,18 @@
           </form>
           <div id="mm" aria-live="polite"></div>
         </div>`;
+        md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
+          md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
+        }));
+        document.getElementById("attf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const boxes = [...e.target.querySelectorAll("input[name=att]")];
+          const grant = boxes.filter((x) => x.checked && x.dataset.orig !== "1").map((x) => x.value);
+          const revoke = boxes.filter((x) => !x.checked && x.dataset.orig === "1").map((x) => x.value);
+          try { const a = await api("POST", "/admin/attendance", { sub: sub, grant: grant, revoke: revoke }); await detail(sub);
+            document.getElementById("attm").innerHTML = okMsg("att.saved", { g: a.granted, r: a.revoked }); }
+          catch (err) { document.getElementById("attm").innerHTML = errMsg(err); }
+        });
         const emErr = (e) => { document.getElementById("emm").innerHTML = `<div class="msg err">${esc(e.code === "email_in_use" ? t("em.inUse") : e.code === "bad_email" ? t("em.bad") : t("adm.saveErr", { e: e.code || e.message }))}</div>`; };
         document.getElementById("emf").addEventListener("submit", async (e) => {
           e.preventDefault();

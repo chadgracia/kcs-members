@@ -688,6 +688,29 @@ def h_admin_achievements_put(event, ctx):
     return resp(200, {"achievements": achievements.with_overrides(overrides)})
 
 
+def h_admin_attendance(event, ctx):
+    """POST /admin/attendance {sub, grant: [sid], revoke: [sid], note}: admin-granted attendance per screening (hosts,
+    guests, comps). Stored as source=admin credits (CREDIT#<sid>#admin#-), separate from tickets, so ticket re-imports
+    never touch them. Revoke removes only the admin credit. Past screenings only."""
+    b = ctx["body"]
+    sub = str(b.get("sub") or "")
+    if not store.get_profile(sub):
+        return resp(404, {"error": "no_member"})
+    grant, revoke = b.get("grant") or [], b.get("revoke") or []
+    if not isinstance(grant, list) or not isinstance(revoke, list) or len(grant) + len(revoke) > 500:
+        return resp(400, {"error": "bad_list"})
+    for sid in grant + revoke:
+        if not isinstance(sid, str) or not valid_sid(sid) or not screenings.is_past(sid):
+            return resp(400, {"error": "bad_screening", "screeningId": str(sid)[:40]})
+    note = clean_text(b.get("note"), 200)
+    for sid in grant:
+        store.add_admin_screening_credit(sub, sid, note, ctx["claims"]["email"])
+    for sid in revoke:
+        store.remove_admin_screening_credit(sub, sid)
+    summary, ach, _ = member_payload(sub)
+    return resp(200, {"granted": len(grant), "revoked": len(revoke), "summary": summary})
+
+
 def h_admin_credit_add(event, ctx):
     b = ctx["body"]
     sub = b.get("sub", "")
@@ -910,6 +933,7 @@ ROUTES = {
     ("GET", "/public/wants"): (h_public_wants, "public"),
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
+    ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
     ("POST", "/admin/candidates/set"): (h_admin_candidate_set, "admin"),
     ("GET", "/public/recap"): (h_public_recap, "public"),
     ("POST", "/admin/member/emails"): (h_admin_member_emails, "admin"),

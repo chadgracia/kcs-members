@@ -241,6 +241,11 @@ def add_admin_screening_credit(sub, sid, note, by):
     unclaim_honor(sub, sid)
 
 
+def remove_admin_screening_credit(sub, sid):
+    """Revoke admin-granted attendance only; ticket / "I was there" credits are untouched."""
+    table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#admin#-"})
+
+
 def add_manual_credit(sub, n, note, by):
     ts = now_iso()
     table().put_item(Item=_credit_item(sub, "~manual", "manual", ts, n, {"note": note, "by": by, "screeningId": ""}))
