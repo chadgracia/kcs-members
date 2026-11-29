@@ -91,10 +91,23 @@ def summarize(credit_items, tiers):
     return out
 
 
+def films_seen(summary, elsewhere):
+    """Share of archive films seen: KCS attendance (any past screening) wins over 'seen elsewhere'."""
+    archive = screenings.archive_slugs()
+    kcs = {a["slug"] for a in summary["attended"]} & archive
+    other = (set(elsewhere) & archive) - kcs
+    total = len(archive)
+    seen = len(kcs) + len(other)
+    return {"seen": seen, "total": total, "kcs": len(kcs), "elsewhere": len(other),
+            "pct": round(100 * seen / total) if total else 0}
+
+
 def member_payload(sub, items=None):
     items = store.credits(sub) if items is None else items
     tiers = store.get_tiers()
     summary = summarize(items, tiers)
+    summary["seenElsewhere"] = store.seen_elsewhere(sub)
+    summary["filmsSeen"] = films_seen(summary, summary["seenElsewhere"])
     ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides())
     return summary, ach, tiers
 
@@ -167,6 +180,18 @@ def h_me_avatar(event, ctx):
         profile = store.set_profile_fields(c["sub"], {"avatarKey": key}, ["avatarPreset"])
     photos.delete_avatar(old.get("avatarKey"))
     return resp(200, {"member": public_view(profile, ctx["admin"])})
+
+
+def h_seen(event, ctx):
+    """POST /me/seen {slug, seen: bool}: 'seen elsewhere' (outside KCS). Never a credit."""
+    c = ctx["claims"]
+    slug = ctx["body"].get("slug")
+    if not isinstance(slug, str) or not screenings.has_film(slug):
+        return resp(400, {"error": "bad_film"})
+    store.ensure_profile(c["sub"], c["email"])
+    store.set_seen_elsewhere(c["sub"], slug, ctx["body"].get("seen", True) is not False)
+    summary, ach, _ = member_payload(c["sub"])
+    return resp(200, {"credits": summary, "achievements": ach})
 
 
 def h_private_screenings(event, ctx):
@@ -408,6 +433,7 @@ ROUTES = {
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
+    ("POST", "/me/seen"): (h_seen, "member"),
     ("POST", "/me/avatar"): (h_me_avatar, "member"),
     ("POST", "/admin/member/photo"): (h_admin_member_photo, "admin"),
     ("GET", "/admin/achievements"): (h_admin_achievements_get, "admin"),

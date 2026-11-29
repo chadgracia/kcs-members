@@ -233,3 +233,15 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visi
 .ach-body .progress { display: block; }
 .badge-special { background: var(--line); color: var(--text); text-transform: none; letter-spacing: 0; }
 .badge-invite { background: #2b3a55; color: #fff; text-transform: none; letter-spacing: 0; font-size: 12px; padding: 7px 9px; }
+
+/* Films seen + "Seen elsewhere" (not a credit) */
+.films-box { margin-top: 14px; }
+.films-medal { font-size: 1.05rem; background: var(--line); color: inherit; }
+.cf-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.cf-wrap > .seen-tog, .cf-wrap > .seen-mark { align-self: flex-start; }
+.seen-tog { font: inherit; font-size: .78rem; padding: 3px 9px; border-radius: 999px; border: 1px dashed var(--line); background: transparent; color: var(--muted, inherit); cursor: pointer; }
+.seen-tog:hover { border-color: var(--accent); }
+.seen-tog.on { border-style: solid; border-color: var(--accent); color: var(--accent); background: transparent; }
+.seen-mark { font-size: .78rem; }
+.film-seen { margin: 6px 0 10px; }
+.film-seen .seen-tog.btn { font-size: .85rem; padding: 5px 12px; }

@@ -113,6 +113,11 @@
       "ach2.help": "Rules (thresholds, directors, dates) live in config/achievements.json. Here you can rename or switch achievements off.",
       "ach2.on": "On", "ach2.rule": "Rule", "ach2.save": "Save achievements", "ach2.saved": "Achievements saved.",
       "err.account": "You're signed in, but we couldn't load your account just now. Please refresh the page in a minute.",
+      "seen.elsewhere": "Seen elsewhere", "seen.elsewhereOn": "✓ Seen elsewhere", "seen.kcs": "✓ Seen at KCS",
+      "seen.title": "Films seen", "seen.of": "{n} of {m} films ({p}%)", "seen.split": "{k} at KCS · {e} elsewhere",
+      "seen.filter": "Seen", "seen.yes": "Seen", "seen.no": "Not seen yet", "seen.notYet": "See what you haven't seen yet",
+      "seen.hint": "“Seen elsewhere” counts toward this % only, never toward credits, badges or achievements.",
+      "seen.err": "Couldn't save. Try again.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -224,6 +229,11 @@
       "ach2.help": "Правила (пороги, режисери, дати) зберігаються в config/achievements.json. Тут можна перейменувати або вимкнути досягнення.",
       "ach2.on": "Увімк.", "ach2.rule": "Правило", "ach2.save": "Зберегти досягнення", "ach2.saved": "Досягнення збережено.",
       "err.account": "Ви увійшли, але зараз не вдалося завантажити ваш акаунт. Оновіть сторінку за хвилину.",
+      "seen.elsewhere": "Бачили деінде", "seen.elsewhereOn": "✓ Бачили деінде", "seen.kcs": "✓ Бачили в KCS",
+      "seen.title": "Переглянуті фільми", "seen.of": "{n} з {m} фільмів ({p}%)", "seen.split": "{k} у KCS · {e} деінде",
+      "seen.filter": "Переглянуті", "seen.yes": "Переглянуті", "seen.no": "Ще не бачили", "seen.notYet": "Що ви ще не бачили",
+      "seen.hint": "«Бачили деінде» рахується лише в цей відсоток, не в кредити, значки чи досягнення.",
+      "seen.err": "Не вдалося зберегти. Спробуйте ще раз.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -432,6 +442,27 @@
     return ME;
   }
   const tierName = (tr) => (tr ? ((lang === "uk" && tr.uk) || tr.en) : "");
+  // Films seen: KCS attendance wins; "seen elsewhere" (outside KCS) counts only toward the films-seen %.
+  const kcsSeen = () => new Set(((MYC && MYC.attended) || []).map((a) => a.slug));
+  const elseSeen = () => new Set((MYC && MYC.seenElsewhere) || []);
+  function seenCtl(slug, big) {
+    if (!ME) return "";
+    if (kcsSeen().has(slug)) return `<span class="badge badge-ok seen-mark">${esc(t("seen.kcs"))}</span>`;
+    const on = elseSeen().has(slug);
+    return `<button type="button" class="seen-tog${on ? " on" : ""}${big ? " btn btn-small" : ""}" data-slug="${esc(slug)}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${esc(t(on ? "seen.elsewhereOn" : "seen.elsewhere"))}</button>`;
+  }
+  function filmsBox(cr) {
+    const fs = (cr && cr.filmsSeen) || { seen: 0, total: 0, kcs: 0, elsewhere: 0, pct: 0 };
+    return `<div class="badge-box films-box">
+      <div class="badge-medal films-medal" aria-hidden="true">${esc(fs.pct + "%")}</div>
+      <div class="badge-info">
+        <p class="eyebrow">${esc(t("seen.title"))}</p>
+        <p class="badge-name">${esc(t("seen.of", { n: fs.seen, m: fs.total, p: fs.pct }))}</p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${fs.pct}"><span style="width:${fs.pct}%"></span></div>
+        <p class="hint">${esc(t("seen.split", { k: fs.kcs, e: fs.elsewhere }))} · <a href="/archive?seen=no" data-link>${esc(t("seen.notYet"))}</a></p>
+      </div>
+    </div>`;
+  }
   const attendedMap = () => { const m = {}; ((MYC && MYC.attended) || []).forEach((a) => { m[a.screeningId] = a; }); return m; };
 
   // ---------------- shared view bits ----------------
@@ -460,7 +491,7 @@
       const past = (c.byFilm[s] || []).filter((x) => x.date < today);
       const d = lastDate(c, s, today) || lastDate(c, s);
       const extra = past.length > 1 ? t("arc.screenedTimes", { n: past.length }) : "";
-      return card(c, f, d ? fmtShort(d) : "", extra);
+      return ME ? `<div class="cf-wrap">${card(c, f, d ? fmtShort(d) : "", extra)}${seenCtl(s)}</div>` : card(c, f, d ? fmtShort(d) : "", extra);
     }).join("")}</div>`;
   }
 
@@ -608,7 +639,7 @@
         view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
           ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
           <div class="hub-top">
-            <section>${badgeBox(MYC)}${achStrip(ACH)}</section>
+            <section>${badgeBox(MYC)}${filmsBox(MYC)}${achStrip(ACH)}</section>
             <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
               ${up.length ? calList(c, up.slice(0, 1)) : empty("cal.empty", "cal.emptyHint")}
               ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
@@ -652,7 +683,7 @@
       pastSlugs.sort((a, b) => lastDate(c, b, today).localeCompare(lastDate(c, a, today)));
 
       const q = new URLSearchParams(location.search);
-      const st = { q: q.get("q") || "", year: q.get("year") || "", genre: q.get("genre") || "", country: q.get("country") || "", decade: q.get("decade") || "" };
+      const st = { q: q.get("q") || "", year: q.get("year") || "", genre: q.get("genre") || "", country: q.get("country") || "", decade: q.get("decade") || "", seen: ME ? (q.get("seen") || "") : "" };
       const years = [...new Set(c.screenings.filter((s) => s.date < today).map((s) => s.date.slice(0, 4)))].sort().reverse();
       const opts = (type) => {
         const m = {};
@@ -669,6 +700,7 @@
           ${sel("genre", "arc.genre", opts("genre"))}
           ${sel("country", "arc.country", opts("country"))}
           ${sel("decade", "arc.decade", opts("decade"))}
+          ${ME ? sel("seen", "seen.filter", [["yes", t("seen.yes")], ["no", t("seen.no")]]) : ""}
           <button class="btn btn-ghost btn-small" type="reset">${esc(t("arc.clear"))}</button>
         </form>
         <p class="hint arc-count" id="ac"></p>
@@ -679,7 +711,9 @@
       const norm = (s) => String(s || "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
       function apply() {
         const needle = norm(st.q.trim());
+        const kcs = kcsSeen(), other = elseSeen();
         const list = pastSlugs.filter((s) => {
+          if (st.seen && (kcs.has(s) || other.has(s)) !== (st.seen === "yes")) return false;
           const f = c.films[s];
           const tags = filmTags(f);
           if (st.year && !(c.byFilm[s] || []).some((x) => x.date < today && x.date.startsWith(st.year))) return false;
@@ -720,6 +754,7 @@
           <div class="film-main">
             <div class="badges">${[...new Set(shows.map((s) => s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
+            ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">★ ${esc(Number(f.rating).toFixed(2))} / 5</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}</p>` : ""}
             ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
@@ -813,6 +848,9 @@
         </div>
         <h2>${esc(t("hub.badge"))}</h2>
         ${badgeBox(MYC)}
+        <h2>${esc(t("seen.title"))}</h2>
+        ${filmsBox(MYC)}
+        <p class="hint">${esc(t("seen.hint"))}</p>
         <h2 id="achievements">${esc(t("ach.title"))}</h2>
         ${achStats(ACH)}
         ${achGrid(ACH)}
@@ -1173,6 +1211,28 @@
     } catch (err) {
       b.disabled = false;
       b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("film.claimErr"))}</span>`);
+    }
+  });
+
+  // "Seen elsewhere" toggle (film pages + archive cards). Not a credit.
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.seen-tog");
+    if (!b || !ME) return;
+    e.preventDefault();
+    b.disabled = true;
+    try {
+      const r = await api("POST", "/me/seen", { slug: b.dataset.slug, seen: b.dataset.on !== "1" });
+      MYC = r.credits;
+      ACH = r.achievements || ACH;
+      if (location.pathname.startsWith("/archive")) {
+        // keep scroll position and filters: just redraw this card's control (and re-apply a Seen filter)
+        b.outerHTML = seenCtl(b.dataset.slug);
+        const sel = document.querySelector('#af select[name="seen"]');
+        if (sel && sel.value) sel.dispatchEvent(new Event("input", { bubbles: true }));
+      } else render();
+    } catch (err) {
+      b.disabled = false;
+      b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("seen.err"))}</span>`);
     }
   });
 

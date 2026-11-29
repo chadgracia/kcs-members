@@ -12,6 +12,7 @@ Key design (PK / SK; GSI1PK / GSI1SK):
 sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
 Credit.source is one of: ticket | honor | qr | admin (screening credit added by an admin) | manual. A ticket credit for a screening replaces an honor claim.
 Credits count ONCE per member per screening (credit_total), however many tickets or sources; manual items add n.
+  MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
@@ -209,6 +210,21 @@ def add_manual_credit(sub, n, note, by):
 
 def delete_credit(sub, sk):
     table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": sk})
+
+
+# ---------------- seen elsewhere (not credits) ----------------
+
+def seen_elsewhere(sub):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("SEEN#"))
+    return sorted(it["SK"][5:] for it in items)
+
+
+def set_seen_elsewhere(sub, slug, seen):
+    key = {"PK": f"MEMBER#{sub}", "SK": f"SEEN#{slug}"}
+    if seen:
+        table().put_item(Item=dict(key, at=now_iso()))
+    else:
+        table().delete_item(Key=key)
 
 
 # ---------------- order import ----------------

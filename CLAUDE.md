@@ -96,6 +96,13 @@ This project never handles payments.
 - Private photos: `s3://kcs-members-private-<acct>/members/<sub>/photo` (no CloudFront, public access blocked). Only
   `GET /admin/member` returns it, as a data: URL. Never add it to /me, /admin/overview or any public response.
 
+## Films seen + "Seen elsewhere"
+- `credits.filmsSeen` {seen,total,kcs,elsewhere,pct} in /me and claim/seen responses (`films_seen`): total = distinct films
+  with a past screening (`screenings.archive_slugs`); KCS attendance wins over "seen elsewhere" for the same film.
+- `POST /me/seen {slug, seen}` stores `SEEN#<slug>` under the member. NEVER a credit: no effect on credits, tiers,
+  achievements, streaks or screening counts. UI: toggle on film pages + archive cards ("✓ Seen at KCS" mark when
+  attended), films-seen box on hub + profile, archive filter `?seen=yes|no` (signed-in only).
+
 ## SECURITY RULES — MANDATORY (read before any change)
 
 This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked from Chad's repos 5-6 times. Never again.

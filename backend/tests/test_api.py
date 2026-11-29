@@ -265,6 +265,32 @@ class ApiTests(unittest.TestCase):
         self.assertEqual({a["screeningId"]: a["sources"] for a in me["attended"]},
                          {"2026-11-22_roman-holiday": ["admin"], PAST: ["admin"]})
 
+    def test_seen_elsewhere(self):
+        self.assertEqual(self.call("POST", "/me/seen", None, {"slug": "paris-texas"})[0], 401)
+        self.assertEqual(self.call("POST", "/me/seen", MEMBER, {"slug": "nope"})[1]["error"], "bad_film")
+        b = self.call("GET", "/me", MEMBER)[1]["credits"]["filmsSeen"]
+        total = b["total"]
+        self.assertGreater(total, 50)
+        self.assertNotIn("in-the-mood-for-love", screenings.archive_slugs())  # upcoming-only: not in the archive
+        r = self.call("POST", "/me/seen", MEMBER, {"slug": "paris-texas"})[1]
+        self.call("POST", "/me/seen", MEMBER, {"slug": "in-the-mood-for-love"})  # allowed, but not in the %
+        r = self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})[1]
+        fs = r["credits"]["filmsSeen"]
+        self.assertEqual((fs["seen"], fs["kcs"], fs["elsewhere"], fs["total"]), (2, 1, 1, total))
+        self.assertEqual(fs["pct"], round(200 / total))
+        # never a credit, tier, achievement or streak
+        self.assertEqual(r["credits"]["total"], 1)
+        self.assertEqual(r["achievements"]["stats"]["films"], 1)
+        self.assertEqual(sorted(r["credits"]["seenElsewhere"]), ["in-the-mood-for-love", "paris-texas"])
+        # KCS attendance takes precedence over "seen elsewhere" for the same film
+        self.call("POST", "/me/seen", MEMBER, {"slug": "the-royal-tenenbaums"})
+        fs = self.call("GET", "/me", MEMBER)[1]["credits"]["filmsSeen"]
+        self.assertEqual((fs["seen"], fs["kcs"], fs["elsewhere"]), (2, 1, 1))
+        # untick
+        fs = self.call("POST", "/me/seen", MEMBER, {"slug": "paris-texas", "seen": False})[1]["credits"]["filmsSeen"]
+        self.assertEqual((fs["seen"], fs["elsewhere"]), (1, 0))
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["members"][0]["total"], 1)
+
     def test_zubyria_regular(self):
         for sid in ("2025-05-24_cinema-paradiso", "2025-09-13_the-russian-woodpecker"):
             r = self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[1]

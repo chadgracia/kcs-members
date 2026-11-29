@@ -48,6 +48,16 @@ def private_payload():
     return {"screenings": shows, "films": {s["slug"]: c["raw_films"][s["slug"]] for s in shows if s["slug"] in c["raw_films"]}}
 
 
+def archive_slugs():
+    """Distinct films with at least one past screening (the archive; upcoming-only films excluded)."""
+    today = today_kyiv()
+    return {s["slug"] for s in catalog()["screenings"].values() if s["date"] < today}
+
+
+def has_film(slug):
+    return slug in catalog()["films"]
+
+
 def film(slug):
     return catalog()["films"].get(slug) or {}
 
