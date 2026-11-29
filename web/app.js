@@ -161,6 +161,7 @@
       "rc.fromList": "from your Future Films list screened",
       "att.title": "Attendance (admin-granted)", "att.help": "Tick screenings this member attended without a ticket (hosts, guests, comps). Separate from tickets; re-imports never change it.",
       "att.all": "Tick all", "att.none": "Untick all", "att.save": "Save attendance", "att.saved": "Saved: {g} granted, {r} revoked.", "att.ticket": "ticket", "att.honor": "I was there",
+      "vote.locked": "Attend {need} screenings to vote (you have {have})",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -320,6 +321,7 @@
       "rc.fromList": "з вашого списку «Майбутні фільми» показано",
       "att.title": "Відвідування (від адміністратора)", "att.help": "Позначте покази, де учасник був без квитка (ведучі, гості, запрошення). Окремо від квитків; повторний імпорт цього не змінює.",
       "att.all": "Позначити всі", "att.none": "Зняти всі", "att.save": "Зберегти відвідування", "att.saved": "Збережено: додано {g}, прибрано {r}.", "att.ticket": "квиток", "att.honor": "Я там був(-ла)",
+      "vote.locked": "Відвідайте {need} покази, щоб голосувати (у вас {have})",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -575,10 +577,17 @@
   }
   const wantsLabel = (slug) => { const n = WANTS[slug] || 0; return n ? (n === 1 ? t("cand.wants1") : t("cand.wants", { n: n })) : ""; };
   const myWants = () => new Set((MYC && MYC.myWants) || []);
+  // Hearts and poll votes need settings.voteMinScreenings attended screenings (the API enforces it too).
+  const voting = () => (MYC && MYC.voting) || { have: 0, need: 3, eligible: false };
+  const voteLockedMsg = () => t("vote.locked", { need: voting().need, have: voting().have });
   function wantCtl(slug, big) {
     const n = WANTS[slug] || 0;
     if (!ME) return n ? `<span class="heart heart-ro" title="${esc(wantsLabel(slug))}">♥ <span data-want-n="${esc(slug)}">${n}</span></span>` : "";
     const on = myWants().has(slug);
+    if (!voting().eligible && !on) {
+      return `<button type="button" class="heart heart-locked${big ? " heart-big" : ""}" disabled aria-disabled="true" title="${esc(voteLockedMsg())}"
+        aria-label="${esc(t("fut.heart") + ". " + voteLockedMsg())}">♡ <span data-want-n="${esc(slug)}">${n || ""}</span></button>${big ? ` <span class="hint vote-locked">${esc(voteLockedMsg())}</span>` : ""}`;
+    }
     return `<button type="button" class="want-tog heart${on ? " on" : ""}${big ? " heart-big" : ""}" data-slug="${esc(slug)}" data-on="${on ? 1 : 0}" aria-pressed="${on}"
       aria-label="${esc(t(on ? "fut.heartOn" : "fut.heart"))}" title="${esc(t(on ? "fut.heartOn" : "fut.heart"))}">${on ? "♥" : "♡"} <span data-want-n="${esc(slug)}">${n || ""}</span>${big ? ` <span class="heart-lbl">${esc(t(on ? "fut.heartOn" : "fut.heart"))}</span>` : ""}</button>`;
   }
@@ -599,11 +608,12 @@
     if (poll) {
       return `<section class="poll-box" id="poll"><h2>${esc(t("poll.title"))}</h2>
         <p class="hint">${esc(t("poll.closes", { d: fmtLong(poll.closes) }))}${poll.myVote ? " · " + esc(t("poll.change")) : ""}</p>
+        ${ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : ""}
         <div class="poll-opts">${poll.options.map((o) => {
           const f = (FUT && FUT.bySlug[o.slug]) || c.films[o.slug] || { slug: o.slug, title: o.title };
           return `<div class="poll-opt${poll.myVote === o.slug ? " on" : ""}"><a href="/film/${encodeURIComponent(o.slug)}" data-link>${poster(f)}</a>
             <span class="cf-title">${esc(o.title)}</span>
-            <button type="button" class="btn btn-small poll-vote${poll.myVote === o.slug ? "" : " btn-ghost"}" data-poll="${esc(poll.id)}" data-slug="${esc(o.slug)}" aria-pressed="${poll.myVote === o.slug}">${esc(poll.myVote === o.slug ? "✓ " + t("poll.yours") : t("poll.vote"))}</button></div>`;
+            <button type="button" class="btn btn-small poll-vote${poll.myVote === o.slug ? "" : " btn-ghost"}" data-poll="${esc(poll.id)}" data-slug="${esc(o.slug)}" aria-pressed="${poll.myVote === o.slug}"${voting().eligible ? "" : ` disabled title="${esc(voteLockedMsg())}"`}>${esc(poll.myVote === o.slug ? "✓ " + t("poll.yours") : t("poll.vote"))}</button></div>`;
         }).join("")}</div>
         ${poll.results ? `<h3>${esc(t("poll.results"))}</h3>${res(poll)}` : ""}</section>`;
     }
@@ -1075,7 +1085,7 @@
       const confirmedL = F.list.filter((f) => f.confirmed);
       const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
       const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
-      view.innerHTML = header("fut.title", "fut.lead") + `
+      view.innerHTML = header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + `
         ${confirmedL.length || ME ? `<section class="fut-coming" id="fut-coming">${confirmedL.length ? `<h2>${esc(t("fut.coming"))}</h2><p class="hint">${esc(t("fut.comingLead"))}</p>
           <div class="strip">${confirmedL.map((f) => candCard(c, f)).join("")}</div>` : ""}<div id="fut-poll"></div></section>` : ""}
         ${most.length ? `<h2>${esc(t("fut.mostWanted"))}</h2><div class="strip">${most.map((f) => candCard(c, f)).join("")}</div>` : ""}

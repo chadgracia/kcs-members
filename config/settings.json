@@ -1,0 +1,4 @@
+{
+  "_doc": "Site rules bundled into the Lambda (settings.json) and sent to the browser via /public/future. voteMinScreenings = attended screenings (ticket, admin-granted or 'I was there'; one per screening; specials excluded) needed to use the Want-to-see heart and vote in polls.",
+  "voteMinScreenings": 3
+}

@@ -16,7 +16,8 @@ os.environ.update({"TABLE_NAME": "kcs-test", "AWS_DEFAULT_REGION": "us-east-1",
                    "AWS_ACCESS_KEY_ID": "test-key", "AWS_SECRET_ACCESS_KEY": "test-key",
                    "MEDIA_BUCKET": "site-test", "PRIVATE_BUCKET": "private-test",
                    "ACHIEVEMENTS_PATH": os.path.join(ROOT, "config", "achievements.json"),
-                   "PRODUCT_MAP_PATH": os.path.join(ROOT, "data", "product_map.csv")})
+                   "PRODUCT_MAP_PATH": os.path.join(ROOT, "data", "product_map.csv"),
+                   "SETTINGS_PATH": os.path.join(ROOT, "config", "settings.json")})
 
 import boto3  # noqa: E402
 from moto import mock_aws  # noqa: E402
@@ -96,6 +97,7 @@ class ApiTests(unittest.TestCase):
         achievements.reset()
         lf._seed_cache = None
         lf._ratings_cache["data"] = None
+        lf._elig_cache["data"] = None
         lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
@@ -219,6 +221,12 @@ class ApiTests(unittest.TestCase):
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-24"):
             self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 8)
             self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 3)
+
+    def make_eligible(self, claims, n=3):
+        """Admin-grant attendance at n past (non-special) screenings so the member may heart / vote."""
+        self.call("GET", "/me", claims)
+        past = [s["id"] for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"][:n]
+        self.call("POST", "/admin/attendance", BOSS, {"sub": claims["sub"], "grant": past})
 
     def import_all(self, csv_text, claims=BOSS):
         """Drive the chunked import the way the browser does; returns summed results and the number of requests."""
@@ -355,8 +363,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(cands), 991)
         self.assertNotIn("paris-texas", cands)  # screened -> hidden automatically
         self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "paris-texas"})[1]["error"], "not_candidate")
-        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"], "count": 1})
         other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
+        self.make_eligible(MEMBER)
+        self.make_eligible(other)
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"], "count": 1})
         self.call("POST", "/me/want", other, {"slug": "tokyo-story"})
         self.call("POST", "/me/want", other, {"slug": "la-strada"})
         self.assertEqual(self.call("GET", "/public/wants")[1]["wants"], {"tokyo-story": 2, "la-strada": 1})
@@ -472,6 +482,7 @@ class ApiTests(unittest.TestCase):
 
     def test_future_films_admin_and_asked_for_this(self):
         slug = "seven-samurai"
+        self.make_eligible(MEMBER)
         self.assertTrue(lf.cand(slug))
         # admin: confirm, remove, restore, add by Letterboxd URL
         self.assertEqual(self.call("POST", "/admin/candidates/set", MEMBER, {"slug": slug, "confirmed": True})[0], 403)
@@ -503,7 +514,7 @@ class ApiTests(unittest.TestCase):
             me = self.call("GET", "/me", MEMBER)[1]
             ach = {a["id"]: a for a in me["achievements"]["items"]}
             self.assertTrue(ach["asked_for_this"]["earned"])
-            self.assertEqual(me["credits"]["total"], 0)  # a badge, never a credit
+            self.assertEqual(me["credits"]["total"], 3)  # a badge, never a credit (3 = the attendance that made them eligible)
             self.assertEqual(self.call("GET", "/me/recap", MEMBER, query={"year": "2026"})[1]["recap"]["fromList"], [slug])
         finally:
             del screenings.catalog()["screenings"]["2026-11-20_seven-samurai"]
@@ -540,6 +551,45 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["summary"]["total"], len(counted))  # still covered by the ticket
         srcs = {a["screeningId"]: a["sources"] for a in r["summary"]["attended"]}
         self.assertEqual(srcs[PAST], ["ticket"])
+
+    def test_vote_eligibility(self):
+        """Hearts and poll votes need settings.voteMinScreenings (3) attended screenings; counts only include eligible members."""
+        self.assertEqual(lf.vote_min(), 3)
+        newbie = {"sub": "sub-new", "email": "new@example.com", "token_use": "id"}
+        self.call("GET", "/me", newbie)
+        self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["voting"], {"have": 0, "need": 3, "eligible": False})
+        r = self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})
+        self.assertEqual((r[0], r[1]), (403, {"error": "not_eligible", "have": 0, "need": 3}))
+        # specials don't count; one per screening (admin + "I was there" on the same screening = 1)
+        special = next(s["id"] for s in screenings.all_screenings() if s.get("event") == "special")
+        self.call("POST", "/me/claims", newbie, {"screeningId": special})
+        self.call("POST", "/me/claims", newbie, {"screeningId": PAST})
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-new", "grant": [PAST, PAST2]})
+        self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["voting"]["have"], 2)
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[1]["have"], 2)
+        # a stray heart stored for an ineligible member is not counted
+        store.set_want("sub-new", "la-strada", True)
+        lf._elig_cache["data"] = None
+        fut = self.call("GET", "/public/future")[1]
+        self.assertEqual((fut["wants"], fut["voteMinScreenings"]), ({}, 3))
+        pid = self.call("POST", "/admin/polls", BOSS, {"options": ["tokyo-story", "la-strada", "sunset-boulevard"], "closes": "2026-12-05"})[1]["id"]
+        self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[0], 403)
+        # a third screening ("I was there") -> eligible: heart and vote count
+        third = next(s["id"] for s in screenings.all_screenings()
+                     if s["date"] < TODAY and s.get("event") != "special" and s["id"] not in (PAST, PAST2))
+        self.call("POST", "/me/claims", newbie, {"screeningId": third})
+        self.assertTrue(self.call("GET", "/me", newbie)[1]["credits"]["voting"]["eligible"])
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[1]["count"], 1)
+        self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[1]["poll"]["total"], 1)
+        lf._elig_cache["data"] = None
+        self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {"tokyo-story": 1, "la-strada": 1})
+        # losing eligibility drops their hearts / votes from the counts; removing a heart is always allowed
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-new", "revoke": [PAST2]})
+        self.call("POST", "/me/claims", newbie, {"screeningId": third, "attended": False})
+        lf._elig_cache["data"] = None
+        self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {})
+        self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 0)
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story", "want": False})[0], 200)
 
     def test_product_map_seed(self):
         import csv

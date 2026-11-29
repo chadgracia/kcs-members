@@ -112,7 +112,8 @@ jobs:
         run: |
           cp config/achievements.json backend/achievements.json
           cp data/product_map.csv backend/product_map.csv
-          (cd backend && zip -qr ../function.zip lambda_function.py kcs catalog.json achievements.json product_map.csv -x '*/__pycache__/*')
+          cp config/settings.json backend/settings.json
+          (cd backend && zip -qr ../function.zip lambda_function.py kcs catalog.json achievements.json product_map.csv settings.json -x '*/__pycache__/*')
           aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \
             --zip-file fileb://function.zip > /dev/null
           aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null

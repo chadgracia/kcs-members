@@ -153,6 +153,12 @@ This project never handles payments.
   (top 12), full grid (daily seeded shuffle, 48 per page + infinite scroll, decade/search title-director-actor/sort),
   My list tab. Admin tab "Future Films": add by Letterboxd URL, confirmed/removed lists, most wanted, polls; candidate
   pages have admin Confirm/Remove buttons.
+- Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser
+  in /public/future) = attended screenings (ticket / admin / "I was there", one per screening, past, specials excluded;
+  `store.screenings_attended`) needed to heart or vote. API: `POST /me/want` (want=true) and `POST /me/vote` -> 403
+  `not_eligible {have, need}`; un-hearting always allowed. Want counts, Most wanted, admin ranking and poll results count
+  only eligible members (`eligible_voters()`, one credit scan cached 60 s). `/me` credits.voting {have, need, eligible};
+  ineligible members see disabled hearts / vote buttons with "Attend 3 screenings to vote (you have N)".
 - "You asked for this" achievement (`asked_for_this`, type `asked`): hearted films that have a past screening. Recap
   `fromList` = hearted films screened that year.
 - Rating stars on past films a member isn't credited for are shown locked and explain why ("Mark I was there…").

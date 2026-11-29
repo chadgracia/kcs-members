@@ -115,6 +115,7 @@ def member_payload(sub, items=None):
     summary["myRatings"] = store.my_ratings(sub)  # the member's own ratings only
     summary["myReviews"] = store.my_reviews(sub)
     summary["myWants"] = store.my_wants(sub)
+    summary["voting"] = voting_status(sub, items)
     past = screenings.past_screenings_by_slug()
     asked = [w for w in store.wanted_slugs_all(sub) if w in past]  # hearted on Future Films, since screened
     summary["askedFor"] = asked
@@ -261,6 +262,47 @@ def h_admin_member_emails(event, ctx):
 
 # ---------------- (B/C) candidates + watchlist ----------------
 
+_settings = None
+
+
+def settings():
+    """config/settings.json (bundled as settings.json): site rules, e.g. voteMinScreenings."""
+    global _settings
+    if _settings is None:
+        path = os.environ.get("SETTINGS_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+        try:
+            with open(path, encoding="utf-8") as f:
+                _settings = json.load(f)
+        except (OSError, ValueError):
+            _settings = {}
+    return _settings
+
+
+def vote_min():
+    return int(settings().get("voteMinScreenings", 3))
+
+
+_elig_cache = {"at": -1e9, "data": None}
+
+
+def eligible_voters():
+    """Subs with >= voteMinScreenings attended screenings (cached 60 s; refreshed when a member's own status changes)."""
+    if _elig_cache["data"] is None or time.monotonic() - _elig_cache["at"] > 60:
+        need = vote_min()
+        _elig_cache.update(at=time.monotonic(), data={s for s, n in store.screening_counts().items() if n >= need})
+    return _elig_cache["data"]
+
+
+def voting_status(sub, items=None):
+    have = store.screenings_attended(store.credits(sub) if items is None else items)
+    need = vote_min()
+    return {"have": have, "need": need, "eligible": have >= need}
+
+
+def eligible_want_counts():
+    return store.want_counts(eligible_voters())
+
+
 _cand_cache = {"at": -1e9, "data": None}
 
 
@@ -288,17 +330,18 @@ def cand(slug):
 
 
 def h_public_wants(event, ctx):
-    counts = store.want_counts()
+    counts = eligible_want_counts()
     return resp(200, {"wants": {s: n for s, n in counts.items() if cand(s)}})
 
 
 def h_public_future(event, ctx):
     """GET /public/future: what the static web/candidates.json can't know: want counts and admin overrides."""
     idx = cand_index()
-    counts = store.want_counts()
+    counts = eligible_want_counts()
     ov = _cand_cache.get("overrides") or {}
     return resp(200, {
         "wants": {s: n for s, n in counts.items() if s in idx},
+        "voteMinScreenings": vote_min(),
         "removed": sorted(s for s, o in ov.items() if o.get("removed")),
         "confirmed": sorted(s for s, f in idx.items() if f.get("confirmed")),
         "added": [{"slug": s, "title": f["title"], "year": f.get("year")} for s, f in idx.items() if f.get("added")],
@@ -361,14 +404,27 @@ def h_admin_candidate_set(event, ctx):
     return resp(200, {"ok": True, "candidate": cand(slug)})
 
 
+def not_eligible(st):
+    return resp(403, {"error": "not_eligible", "have": st["have"], "need": st["need"]})
+
+
 def h_want(event, ctx):
+    """POST /me/want {slug, want}: Want-to-see heart. Only members with voteMinScreenings attended screenings may heart
+    (removing a heart is always allowed)."""
     c = ctx["claims"]
     slug = ctx["body"].get("slug")
     if not isinstance(slug, str) or not cand(slug):
         return resp(400, {"error": "not_candidate"})
     store.ensure_profile(c["sub"], c["email"])
-    store.set_want(c["sub"], slug, ctx["body"].get("want", True) is not False)
-    counts = store.want_counts()
+    want = ctx["body"].get("want", True) is not False
+    if want:
+        st = voting_status(c["sub"])
+        if not st["eligible"]:
+            return not_eligible(st)
+        if _elig_cache["data"] is not None:
+            _elig_cache["data"].add(c["sub"])  # count this heart right away
+    store.set_want(c["sub"], slug, want)
+    counts = eligible_want_counts()
     return resp(200, {"myWants": store.my_wants(c["sub"]), "count": counts.get(slug, 0)})
 
 
@@ -388,6 +444,8 @@ def poll_open(p):
 def poll_view(p, sub, admin=False):
     v = store.votes(p["SK"])
     mine = v.get(sub)
+    elig = eligible_voters()
+    v = {k: x for k, x in v.items() if k in elig}  # only eligible members' votes count
     is_open = poll_open(p)
     out = {"id": p["SK"], "closes": p["closes"], "open": is_open, "myVote": mine,
            "options": [{"slug": s, "title": film_title(s)} for s in p["options"]]}
@@ -420,6 +478,11 @@ def h_vote(event, ctx):
     if b.get("slug") not in p["options"]:
         return resp(400, {"error": "bad_option"})
     store.ensure_profile(c["sub"], c["email"])
+    st = voting_status(c["sub"])
+    if not st["eligible"]:
+        return not_eligible(st)
+    if _elig_cache["data"] is not None:
+        _elig_cache["data"].add(c["sub"])
     store.vote(p["SK"], c["sub"], b["slug"])
     return resp(200, {"poll": poll_view(p, c["sub"])})
 
@@ -427,7 +490,7 @@ def h_vote(event, ctx):
 def h_admin_candidates(event, ctx):
     """GET /admin/candidates: every Future Films film ranked by Want-to-see (+ confirmed flag), removed films, and every
     poll with results."""
-    counts = store.want_counts()
+    counts = eligible_want_counts()
     cands = cand_index()
     wanted = sorted(({"slug": s, "title": f.get("title", s), "year": f.get("year"), "n": counts.get(s, 0),
                       "confirmed": bool(f.get("confirmed"))} for s, f in cands.items()),

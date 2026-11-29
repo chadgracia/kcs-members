@@ -312,12 +312,37 @@ def set_want(sub, slug, want):
         table().delete_item(Key=key)
 
 
-def want_counts():
+def want_counts(eligible=None):
+    """{slug: hearts}; with `eligible` (a set of subs) only those members' hearts count."""
     out = {}
     for it in _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("WANTS")):
-        slug = it["GSI1SK"].rsplit("#", 1)[0]
-        out[slug] = out.get(slug, 0) + 1
+        slug, sub = it["GSI1SK"].rsplit("#", 1)
+        if eligible is None or sub in eligible:
+            out[slug] = out.get(slug, 0) + 1
     return out
+
+
+def screening_counts():
+    """{sub: attended screenings} for every member: distinct screening ids with a ticket / admin / honor / qr credit,
+    date passed, specials excluded (manual +/- credits don't count). One scan of credit items."""
+    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId",
+                   "ExpressionAttributeNames": {"#s": "source"}}
+    while True:
+        r = table().scan(**kw)
+        for it in r.get("Items", []):
+            if it["PK"].startswith("MEMBER#") and is_screening_credit(it) and counts_now(it["screeningId"]) \
+                    and not screenings.is_special(it["screeningId"]):
+                per.setdefault(it["PK"][7:], set()).add(it["screeningId"])
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    return {k: len(v) for k, v in per.items()}
+
+
+def screenings_attended(items):
+    """Same rule as screening_counts, for one member's credit items."""
+    return len({c["screeningId"] for c in items if is_screening_credit(c) and counts_now(c["screeningId"])
+                and not screenings.is_special(c["screeningId"])})
 
 
 def wanted_slugs_all(sub):
