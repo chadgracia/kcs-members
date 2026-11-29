@@ -153,6 +153,18 @@ This project never handles payments.
   leaderboard" (`leaderboard`, default on) opts out. Viewer outside the top 10 gets their own rank line. Cached 60 s,
   cleared on opt-out/in.
 
+## Member profiles, "me too" hearts, Cinema Twin
+- Profiles `/member/<pid>` (`GET /me/member?id=`; signed-in only, never public): opt-in `profilePublic` (default off; the
+  owner can preview). pid = sha256("kcs-member|"+sub)[:12] (never the Cognito sub). Shows display name, avatar, tier,
+  screening count, earned badges, bio (`bio` <= 160), up to 4 `favourites` (screened films or candidates), Future Films
+  hearts. Never email, Telegram, internal name, ratings or attendance dates. Leaderboard rows carry pid only for public
+  profiles.
+- "Me too": hearts on a profile use the viewer's own `POST /me/want` (same 3-screening rule).
+- Cinema Twin (`GET /me/twins`; Home under the leaderboard): opt-in `twinOptIn` (default off) on BOTH sides; >= 5 films
+  rated by both; score = round(100 * (1 - mean|a-b| / 4.5)); top 3 with % in sync, 3 most-agreed films, biggest
+  disagreement. Films only, never star values. Messages: opt in / rate 5 (you've rated N) / not enough members (< 2
+  qualified opted-in members). Ratings of opted-in members cached 60 s, cleared on rating or opt change.
+
 ## Member ratings
 - `POST /me/rating {slug, rating: 0.5..5 half steps | null}`: only for films with a counting KCS credit (ticket, honor,
   admin; past screening) -> 403 `not_attended`; "seen elsewhere" never qualifies. Stored `MEMBER#<sub>/RATING#<slug>`

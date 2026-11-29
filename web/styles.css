@@ -397,3 +397,12 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 @media (max-width: 560px) { .lb-row { grid-template-columns: 36px 32px 1fr auto; } .lb-tier { display: none; } }
 .name-prompt { margin-bottom: 22px; border-left: 4px solid var(--accent); }
 .name-prompt h2 { margin-top: 0; }
+.mp-fields { border: 1px solid var(--line); padding: 10px 14px 4px; margin: 10px 0; display: grid; gap: 6px; }
+.mp-fields legend { font-weight: 500; padding: 0 6px; }
+.fav-list { list-style: none; padding: 0; margin: 4px 0 6px; display: grid; gap: 4px; }
+.fav-label { font-size: 14px; }
+.twins { margin: 22px 0 8px; }
+.twin-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.twin { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; }
+.twin p { margin: 0 0 4px; }
+.member-bio { margin: 6px 0 18px; }

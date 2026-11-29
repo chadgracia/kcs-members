@@ -85,6 +85,11 @@ def public_view(profile, admin):
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
         "leaderboard": profile.get("leaderboard", True) is not False,
+        "profilePublic": bool(profile.get("profilePublic")),
+        "twinOptIn": bool(profile.get("twinOptIn")),
+        "bio": profile.get("bio", ""),
+        "favourites": list(profile.get("favourites") or []),
+        "pid": public_id(profile.get("sub", "")),
     }
 
 
@@ -184,6 +189,22 @@ def h_me_put(event, ctx):
         fields["name"] = clean_text(body.get("name"), MAX_NAME)
         if not fields["name"]:
             return resp(400, {"error": "name_required"})  # display name is required (any name or nickname)
+    for flag in ("profilePublic", "twinOptIn"):
+        if flag in body:
+            fields[flag] = body.get(flag) is True  # both default OFF
+            _board_cache.clear()
+            _twin_cache.clear()
+    if "bio" in body:
+        bio = re.sub(r"\s+", " ", body.get("bio") if isinstance(body.get("bio"), str) else "")
+        if len(bio.strip()) > MAX_BIO:
+            return resp(400, {"error": "bio_too_long"})
+        fields["bio"] = clean_text(bio, MAX_BIO)
+    if "favourites" in body:
+        favs = body.get("favourites")
+        if not isinstance(favs, list) or len(favs) > 4 or len(set(favs)) != len(favs) \
+                or not all(isinstance(x, str) and (screenings.has_film(x) or cand(x) or screenings.catalog_candidate(x)) for x in favs):
+            return resp(400, {"error": "bad_favourites"})
+        fields["favourites"] = favs
     if "leaderboard" in body:
         fields["leaderboard"] = body.get("leaderboard") is not False
         _board_cache.clear()  # opting out / in applies at once
@@ -254,6 +275,7 @@ def h_rating(event, ctx):
     if halves and slug not in {a["slug"] for a in summary["attended"]}:
         return resp(403, {"error": "not_attended"})
     store.set_rating(c["sub"], slug, halves)
+    _twin_cache.clear()
     _ratings_cache["data"] = None  # this container serves the new average at once; others within 60 s
     summary, ach, _ = member_payload(c["sub"])
     return resp(200, {"credits": summary, "achievements": ach})
@@ -295,6 +317,7 @@ def leaderboard_rows(period):
         n = store.screenings_attended(items)
         if n:
             rows.append({"sub": sub, "n": n, "name": (p.get("name") or "").strip() or None, "avatar": photos.avatar_view(p),
+                         "pid": public_id(sub) if p.get("profilePublic") else None,
                          "tier": badges.status(store.credit_total(e["items"]), tiers)["tier"]})
     rows.sort(key=lambda r: (-r["n"], (r["name"] or "~").lower()))
     rank, prev = 0, None
@@ -312,11 +335,115 @@ def h_leaderboard(event, ctx):
     period = "year" if (event.get("queryStringParameters") or {}).get("period") == "year" else "all"
     rows = leaderboard_rows(period)
     me = ctx["claims"]["sub"]
-    pub = lambda r: {"rank": r["rank"], "name": r["name"], "avatar": r["avatar"], "tier": r["tier"], "n": r["n"], "me": r["sub"] == me}
+    pub = lambda r: {"rank": r["rank"], "name": r["name"], "avatar": r["avatar"], "tier": r["tier"], "n": r["n"], "me": r["sub"] == me,
+                     "pid": r["pid"]}
     top = [pub(r) for r in rows[:10]]
     mine = next((pub(r) for r in rows if r["sub"] == me), None)
     outside = mine if mine and not any(t["me"] for t in top) else None
     return resp(200, {"period": period, "top": top, "me": outside, "ranked": mine is not None, "total": len(rows)})
+
+
+# ---------------- member profiles (opt-in, signed-in members only) ----------------
+
+MAX_BIO = 160
+
+
+def public_id(sub):
+    """Opaque id for /member/<pid> (never the Cognito sub)."""
+    return hashlib.sha256(f"kcs-member|{sub}".encode()).hexdigest()[:12] if sub else ""
+
+
+_pid_cache = {"at": -1e9, "data": None}
+
+
+def sub_for_pid(pid):
+    if _pid_cache["data"] is None or pid not in _pid_cache["data"] or time.monotonic() - _pid_cache["at"] > 60:
+        subs, kw = [], {"FilterExpression": store.Attr("SK").eq("PROFILE"), "ProjectionExpression": "#s", "ExpressionAttributeNames": {"#s": "sub"}}
+        while True:
+            r = store.table().scan(**kw)
+            subs += [it["sub"] for it in r["Items"]]
+            if "LastEvaluatedKey" not in r:
+                break
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        _pid_cache.update(at=time.monotonic(), data={public_id(s): s for s in subs})
+    return _pid_cache["data"].get(pid)
+
+
+def h_member_profile(event, ctx):
+    """GET /me/member?id=<pid>: a member's profile if they opted in (the owner can always preview their own). Name,
+    avatar, tier, screening count, earned badges, bio, favourite films, Future Films hearts. Never email, Telegram,
+    internal name, ratings or attendance dates."""
+    pid = str((event.get("queryStringParameters") or {}).get("id") or "")
+    sub = sub_for_pid(pid) if re.match(r"^[0-9a-f]{12}$", pid) else None
+    p = store.get_profile(sub) if sub else None
+    own = bool(p) and sub == ctx["claims"]["sub"]
+    if not p or not (p.get("profilePublic") or own):
+        return resp(404, {"error": "not_found"})
+    summary, ach, _ = member_payload(sub)
+    idx = cand_index()
+    return resp(200, {"profile": {
+        "pid": pid, "own": own, "public": bool(p.get("profilePublic")), "name": (p.get("name") or "").strip() or None,
+        "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
+        "badges": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in ach["items"] if a["earned"]],
+        "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
+        "hearts": [w for w in summary["myWants"] if w in idx],
+    }})
+
+
+# ---------------- Cinema Twin (opt-in on both sides) ----------------
+
+_twin_cache = {}
+TWIN_MIN = 5
+
+
+def twin_ratings():
+    """{sub: {slug: rating}} for members who opted in to Cinema Twin (one GSI query + profile reads, cached 60 s)."""
+    c = _twin_cache.get("r")
+    if c and time.monotonic() - c[0] < 60:
+        return c[1]
+    per = {}
+    for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq("RATINGS")):
+        slug, sub = it["GSI1SK"].rsplit("#", 1)
+        per.setdefault(sub, {})[slug] = int(it["h"]) / 2
+    profs = store.profiles(list(per))
+    data = {s: r for s, r in per.items() if (profs.get(s) or {}).get("twinOptIn")}
+    _twin_cache["r"] = (time.monotonic(), data, profs)
+    return data
+
+
+def h_twins(event, ctx):
+    """GET /me/twins: top 3 Cinema Twins (both opted in, >= 5 films rated by both). Agreement = 1 - mean |a-b| / 4.5.
+    Returns film slugs only (never the twin's star values)."""
+    me = ctx["claims"]["sub"]
+    p = store.get_profile(me) or {}
+    mine_n = len(store.my_ratings(me))
+    out = {"optedIn": bool(p.get("twinOptIn")), "rated": mine_n, "need": TWIN_MIN, "twins": [], "enough": True}
+    if not out["optedIn"]:
+        return resp(200, out)
+    data = twin_ratings()
+    profs = _twin_cache["r"][2]
+    mine = store.my_ratings(me)
+    qualified = [s for s, r in data.items() if len(r) >= TWIN_MIN]
+    out["enough"] = len(set(qualified) | ({me} if mine_n >= TWIN_MIN else set())) >= 2
+    if mine_n < TWIN_MIN or not out["enough"]:
+        return resp(200, out)
+    rows = []
+    for sub, theirs in data.items():
+        if sub == me:
+            continue
+        shared = [s for s in mine if s in theirs]
+        if len(shared) < TWIN_MIN:
+            continue
+        diffs = sorted(((abs(mine[s] - theirs[s]), -(mine[s] + theirs[s]), s) for s in shared))
+        score = round(100 * (1 - sum(d[0] for d in diffs) / len(diffs) / 4.5))
+        tp = profs.get(sub) or {}
+        worst = max(diffs, key=lambda d: (d[0], d[2]))
+        rows.append({"score": score, "shared": len(shared), "name": (tp.get("name") or "").strip() or None, "avatar": photos.avatar_view(tp),
+                     "pid": public_id(sub) if tp.get("profilePublic") else None,
+                     "agree": [d[2] for d in diffs[:3]], "disagree": worst[2] if worst[0] > 0 else None})
+    rows.sort(key=lambda r: (-r["score"], -r["shared"], (r["name"] or "~").lower()))
+    out["twins"] = rows[:3]
+    return resp(200, out)
 
 
 def h_admin_member_profile(event, ctx):
@@ -1168,6 +1295,8 @@ ROUTES = {
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
     ("POST", "/admin/member/profile"): (h_admin_member_profile, "admin"),
     ("GET", "/me/leaderboard"): (h_leaderboard, "member"),
+    ("GET", "/me/member"): (h_member_profile, "member"),
+    ("GET", "/me/twins"): (h_twins, "member"),
     ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
     ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),

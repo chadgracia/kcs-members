@@ -182,6 +182,14 @@
       "dn.title": "Choose a display name", "dn.hint": "Shown to other members. A first name or nickname is fine.", "dn.save": "Save",
       "dn.later": "Not now", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
+      "mp.section": "Your public profile", "mp.public": "Let other members see my profile", "mp.publicHelp": "Signed-in members only, never public. Shows your display name, avatar, badge, screening count, badges, bio, favourite films and Future Films hearts.",
+      "mp.bio": "Bio", "mp.bioHelp": "Up to 160 characters.", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
+      "mp.view": "View my profile", "mp.twin": "Find my Cinema Twin", "mp.twinHelp": "Compares your ratings with other members who also opted in. Only the films are shown, never your star ratings.",
+      "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Only you can see this preview: your profile is hidden from other members (Profile).",
+      "mp.notFound": "This profile isn't available.", "mp.bioTooLong": "Bio: 160 characters at most.", "mp.badFavs": "Favourites: up to 4 different films.",
+      "tw.title": "Cinema Twin", "tw.sync": "{p}% in sync", "tw.shared": "{n} films you both rated", "tw.agree": "You agree on", "tw.disagree": "Biggest disagreement",
+      "tw.optIn": "Turn on “Find my Cinema Twin” in your Profile to see who rates films like you.", "tw.rateMore": "Rate at least 5 films to find your Cinema Twin (you've rated {n}).",
+      "tw.notEnough": "Not enough members yet, check back soon.", "tw.none": "No twin yet: nobody who opted in shares 5 rated films with you.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -362,6 +370,14 @@
       "dn.title": "Оберіть ім’я для відображення", "dn.hint": "Видно іншим учасникам. Досить імені або нікнейму.", "dn.save": "Зберегти",
       "dn.later": "Не зараз", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
+      "mp.section": "Ваш профіль для учасників", "mp.public": "Дозволити іншим учасникам бачити мій профіль", "mp.publicHelp": "Лише для учасників, які увійшли; ніколи не публічно. Показує ваше ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми та серця в «Майбутніх фільмах».",
+      "mp.bio": "Біо", "mp.bioHelp": "До 160 символів.", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
+      "mp.view": "Переглянути мій профіль", "mp.twin": "Знайти мого Кіноблизнюка", "mp.twinHelp": "Порівнює ваші оцінки з іншими учасниками, які теж увімкнули цю опцію. Показуємо лише фільми, а не ваші зірки.",
+      "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Цей перегляд бачите лише ви: ваш профіль приховано від інших учасників (Профіль).",
+      "mp.notFound": "Цей профіль недоступний.", "mp.bioTooLong": "Біо: щонайбільше 160 символів.", "mp.badFavs": "Улюблені: до 4 різних фільмів.",
+      "tw.title": "Кіноблизнюк", "tw.sync": "Збіг {p}%", "tw.shared": "Спільно оцінених фільмів: {n}", "tw.agree": "Ви погоджуєтеся щодо", "tw.disagree": "Найбільша розбіжність",
+      "tw.optIn": "Увімкніть «Знайти мого Кіноблизнюка» в Профілі, щоб побачити, хто оцінює фільми як ви.", "tw.rateMore": "Оцініть щонайменше 5 фільмів, щоб знайти Кіноблизнюка (ви оцінили {n}).",
+      "tw.notEnough": "Поки замало учасників, загляньте пізніше.", "tw.none": "Кіноблизнюка ще немає: ніхто з учасників, що увімкнули опцію, не має з вами 5 спільних оцінок.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -770,7 +786,7 @@
     let r;
     try { r = await api("GET", "/me/leaderboard?period=" + period); } catch (e) { box.innerHTML = ""; return; }
     const row = (x) => `<li class="lb-row${x.me ? " lb-me" : ""}"><span class="lb-rank">#${x.rank}</span>${avatarImg(x.avatar, "avatar-sm")}
-      <span class="lb-name">${esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""}</span>
+      <span class="lb-name">${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""}</span>
       <span class="lb-tier hint">${esc(tierName(x.tier) || "")}</span><span class="lb-n"><strong>${x.n}</strong> <span class="hint">${esc(t("lb.screenings"))}</span></span></li>`;
     box.innerHTML = `<div class="lb-head"><h2>${esc(t("lb.title"))}</h2><div class="lang lb-toggle" role="group">
         <button type="button" data-lb="all" class="${period === "all" ? "on" : ""}" aria-pressed="${period === "all"}">${esc(t("lb.all"))}</button>
@@ -779,6 +795,28 @@
       ${r.me ? `<p class="lb-mine">${esc(t("lb.yourRank", { r: r.me.rank, n: r.me.n }))}</p>` : ""}
       ${ME && ME.leaderboard === false ? `<p class="hint">${esc(t("lb.optedOut"))}</p>` : ""}`;
     box.querySelectorAll("button[data-lb]").forEach((b) => { b.onclick = () => leaderboard(b.dataset.lb); });
+  }
+
+  // Cinema Twin (both members opted in; films only, never star values)
+  async function twins(c) {
+    const box = document.getElementById("twins");
+    if (!box) return;
+    let r;
+    try { r = await api("GET", "/me/twins"); } catch (e) { box.innerHTML = ""; return; }
+    const F = await future();
+    const title = (slug) => (c.films[slug] || F.bySlug[slug] || { title: slug }).title;
+    const filmLink = (slug) => `<a href="/film/${encodeURIComponent(slug)}" data-link>${esc(title(slug))}</a>`;
+    let body;
+    if (!r.optedIn) body = `<p class="hint">${esc(t("tw.optIn"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>`;
+    else if (r.rated < r.need) body = `<p class="hint">${esc(t("tw.rateMore", { n: r.rated }))}</p>${r.enough ? "" : `<p class="hint">${esc(t("tw.notEnough"))}</p>`}`;
+    else if (!r.enough) body = `<p class="hint">${esc(t("tw.notEnough"))}</p>`;
+    else if (!r.twins.length) body = `<p class="hint">${esc(t("tw.none"))}</p>`;
+    else body = `<ol class="twin-list">${r.twins.map((x) => `<li class="twin">${avatarImg(x.avatar, "avatar-sm")}
+        <div><p class="twin-head"><strong>${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}</strong>
+          <span class="badge badge-ok">${esc(t("tw.sync", { p: x.score }))}</span> <span class="hint">${esc(t("tw.shared", { n: x.shared }))}</span></p>
+        <p class="hint">${esc(t("tw.agree"))}: ${x.agree.map(filmLink).join(", ")}</p>
+        ${x.disagree ? `<p class="hint">${esc(t("tw.disagree"))}: ${filmLink(x.disagree)}</p>` : ""}</div></li>`).join("")}</ol>`;
+    box.innerHTML = `<h2>${esc(t("tw.title"))}</h2>${body}`;
   }
 
   async function loadPolls() { try { return await api("GET", "/me/polls"); } catch (e) { return { open: null, closed: null }; } }
@@ -1011,12 +1049,14 @@
           ${rateBox(c)}
           ${topRated(c).length ? `<h2>${esc(t("rt.top"))}</h2><div class="strip">${topRated(c).map((s) => card(c, c.films[s])).join("")}</div>` : ""}
           <section class="lb" id="lb"></section>
+          <section class="twins" id="twins"></section>
           <h2>${esc(t("hub.mine"))}</h2>
           ${myTiles(c, MYC)}
           <h2>${esc(t("hub.recent"))}</h2>
           <div class="strip">${recent.slice(0, 12).map((s) => card(c, c.films[s], fmtShort(lastDate(c, s, today)))).join("")}</div>
           <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>`;
         leaderboard("all");
+        twins(c);
         loadPolls().then(async (p) => { if (!p.open) return; await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, null); });
         return;
       }
@@ -1232,6 +1272,26 @@
       apply();
     },
 
+    async member(pid) {
+      if (!ME) { go("/signin"); return; }
+      const c = await catalog(), F = await future();
+      let p;
+      try { p = (await api("GET", "/me/member?id=" + encodeURIComponent(pid))).profile; }
+      catch (e) { setTitle(t("mp.notFound")); view.innerHTML = empty("mp.notFound", ""); return; }
+      setTitle(p.name || t("lb.member"));
+      const film = (slug) => c.films[slug] || F.bySlug[slug] || { slug: slug, title: slug };
+      const filmCard = (slug) => c.films[slug] ? card(c, c.films[slug]) : F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : card(c, film(slug));
+      view.innerHTML = `${p.own && !p.public ? `<p class="msg vote-locked-msg">${esc(t("mp.preview"))}</p>` : ""}
+        <article class="member-profile">
+          <header class="recap-head">${avatarImg(p.avatar, "avatar-md")}<div><h1>${esc(p.name || t("lb.member"))}</h1>
+            <p class="hint">${p.tier ? `<span class="badge">${esc(tierName(p.tier))}</span> ` : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
+          ${p.bio ? `<p class="lead member-bio">${esc(p.bio)}</p>` : ""}
+          ${p.favourites.length ? `<h2>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h2><div class="film-grid">${p.favourites.map(filmCard).join("")}</div>` : ""}
+          ${p.badges.length ? `<h2>${esc(t("mp.badges"))}</h2><ul class="recap-ach">${p.badges.map((a) => `<li><span aria-hidden="true">${esc(a.icon)}</span> ${esc(lang === "uk" ? a.uk : a.en)}</li>`).join("")}</ul>` : ""}
+          ${p.hearts.length ? `<h2>${esc(t("mp.hearts"))}</h2><div class="film-grid">${p.hearts.map((slug) => F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : "").join("")}</div>` : ""}
+        </article>`;
+    },
+
     async recap(year, token) {
       const c = await catalog();
       let r, share = null;
@@ -1335,6 +1395,17 @@
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
+            <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
+              <label class="check"><input type="checkbox" name="profilePublic"${ME.profilePublic ? " checked" : ""}> ${esc(t("mp.public"))}</label>
+              <p class="hint field-hint">${esc(t("mp.publicHelp"))}</p>
+              <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="160" rows="2">${esc(ME.bio || "")}</textarea></label>
+              <p class="hint field-hint"><span id="bio-n">${(ME.bio || "").length}</span>/160 · ${esc(t("mp.bioHelp"))}</p>
+              <div class="fav-pick"><span class="fav-label">${esc(t("mp.favs"))}</span><ul class="fav-list" id="favs"></ul>
+                <label>${esc(t("mp.favAdd"))}<input id="fav-add" list="fav-options" autocomplete="off"></label><datalist id="fav-options"></datalist></div>
+              <label class="check"><input type="checkbox" name="twinOptIn"${ME.twinOptIn ? " checked" : ""}> ${esc(t("mp.twin"))}</label>
+              <p class="hint field-hint">${esc(t("mp.twinHelp"))}</p>
+              <p><a class="back" href="/member/${esc(ME.pid)}" data-link>${esc(t("mp.view"))}</a></p>
+            </fieldset>
             <dl class="kv"><dt>${esc(t("prof.email"))}</dt><dd>${esc(ME.email)}</dd>
             <dt>${esc(t("prof.since"))}</dt><dd>${esc(fmtDate(ME.createdAt))}</dd></dl>
             <div id="pf-msg" aria-live="polite"></div>
@@ -1368,16 +1439,34 @@
       }));
       if (location.hash === "#achievements") document.getElementById("achievements").scrollIntoView();
       const f = document.getElementById("pf");
+      // Favourite films picker: KCS screenings + Future Films, up to 4
+      const favSel = [...(ME.favourites || [])];
+      const cat0 = await catalog(), F0 = await future();
+      const favFilm = (slug) => cat0.films[slug] || F0.bySlug[slug] || { slug: slug, title: slug };
+      const favLabel = (x) => x.title + (x.year ? " (" + x.year + ")" : "");
+      const favOpts = new Map([...Object.values(cat0.films), ...F0.list].map((x) => [favLabel(x), x.slug]));
+      document.getElementById("fav-options").innerHTML = [...favOpts.keys()].sort().map((l) => `<option value="${esc(l)}"></option>`).join("");
+      const drawFavs = () => {
+        document.getElementById("favs").innerHTML = favSel.map((slug) => `<li>${esc(favLabel(favFilm(slug)))} <button type="button" class="rate-clear" data-fav-rm="${esc(slug)}">${esc(t("mp.favRemove"))}</button></li>`).join("");
+        document.getElementById("fav-add").disabled = favSel.length >= 4;
+        f.querySelectorAll("button[data-fav-rm]").forEach((b) => { b.onclick = () => { favSel.splice(favSel.indexOf(b.dataset.favRm), 1); drawFavs(); }; });
+      };
+      drawFavs();
+      const favIn = document.getElementById("fav-add");
+      favIn.addEventListener("change", () => { const slug = favOpts.get(favIn.value); if (slug && !favSel.includes(slug) && favSel.length < 4) favSel.push(slug); favIn.value = ""; drawFavs(); });
+      favIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); favIn.dispatchEvent(new Event("change")); } });
+      f.bio.addEventListener("input", () => { document.getElementById("bio-n").textContent = f.bio.value.length; });
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const msg = document.getElementById("pf-msg");
-        const btn = f.querySelector("button"); btn.disabled = true;
+        const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, leaderboard: f.leaderboard.checked })).member;
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, leaderboard: f.leaderboard.checked,
+            profilePublic: f.profilePublic.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
-          msg.innerHTML = `<div class="msg err">${esc(t(e.code === "bad_telegram" ? "prof.badTelegram" : "in.error"))}</div>`;
+          msg.innerHTML = `<div class="msg err">${esc(t({ bad_telegram: "prof.badTelegram", bio_too_long: "mp.bioTooLong", bad_favourites: "mp.badFavs", name_required: "dn.required" }[e.code] || "in.error"))}</div>`;
         } finally { btn.disabled = false; }
       });
     },
@@ -2024,12 +2113,13 @@
     if (!a) return ["home"];
     if (a === "film" && b) return ["film", b];
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];
+    if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
     if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future"].includes(a)) return [a];
     return ["home"];
   }
-  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile" };  // candidate film pages highlight archive too
+  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home" };  // candidate film pages highlight archive too
   async function render() {
     const [name, ...args] = route();
     const navName = NAV_FOR[name] || name;

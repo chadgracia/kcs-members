@@ -100,6 +100,8 @@ class ApiTests(unittest.TestCase):
         lf._elig_cache["data"] = None
         lf._flag_cache["data"] = None
         lf._board_cache.clear()
+        lf._twin_cache.clear()
+        lf._pid_cache["data"] = None
         lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
@@ -764,6 +766,92 @@ class ApiTests(unittest.TestCase):
         # this year only
         y = self.call("GET", "/me/leaderboard", people[0], query={"period": "year"})[1]
         self.assertEqual((y["period"], y["top"][0]["name"], y["top"][0]["n"]), ("year", "Yuliia Makagon", 6))
+
+    def _member(self, i, name, n_screenings=3):
+        m = {"sub": f"sub-t{i}", "email": f"t{i}@example.com", "token_use": "id"}
+        self.call("GET", "/me", m)
+        self.call("PUT", "/me", m, {"name": name})
+        past = [s["id"] for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        self.call("POST", "/admin/attendance", BOSS, {"sub": m["sub"], "grant": past[:n_screenings]})
+        return m
+
+    def test_member_profiles(self):
+        a, b = self._member(1, "Anna Film"), self._member(2, "Bohdan")
+        me_a = self.call("GET", "/me", a)[1]["member"]
+        self.assertEqual((me_a["profilePublic"], me_a["twinOptIn"], me_a["bio"], me_a["favourites"]), (False, False, "", []))
+        pid = me_a["pid"]
+        self.assertNotIn("sub-t1", pid)
+        # default off: others get 404, the owner can preview
+        self.assertEqual(self.call("GET", "/me/member", b, query={"id": pid})[0], 404)
+        own = self.call("GET", "/me/member", a, query={"id": pid})[1]["profile"]
+        self.assertEqual((own["own"], own["public"]), (True, False))
+        self.assertEqual(self.call("GET", "/me/member", None, query={"id": pid})[0], 401)  # never public
+        # validation
+        self.assertEqual(self.call("PUT", "/me", a, {"bio": "x" * 161})[1]["error"], "bio_too_long")
+        for bad in (["nope"], ["casablanca"] * 2, ["casablanca", "vertigo", "tokyo-story", "ikiru", "paris-texas"], "casablanca"):
+            self.assertEqual(self.call("PUT", "/me", a, {"favourites": bad})[1]["error"], "bad_favourites", bad)
+        self.call("PUT", "/me", a, {"profilePublic": True, "bio": "  Noir and\nnoodles. ", "favourites": ["casablanca", "tokyo-story"]})
+        self.call("POST", "/me/want", a, {"slug": "vertigo"})
+        self.call("POST", "/admin/member/profile", BOSS, {"sub": "sub-t1", "internalName": "Secret Realname"})
+        self.call("PUT", "/me", a, {"telegram": "anna_film"})
+        prof = self.call("GET", "/me/member", b, query={"id": pid})[1]["profile"]
+        self.assertEqual((prof["name"], prof["bio"], prof["favourites"], prof["hearts"], prof["screenings"]),
+                         ("Anna Film", "Noir and noodles.", ["casablanca", "tokyo-story"], ["vertigo"], 3))
+        self.assertTrue(prof["badges"])
+        blob = json.dumps(prof)
+        for leak in ("@example.com", "anna_film", "Secret Realname", "sub-t1", "rating", "date"):
+            self.assertNotIn(leak, blob)
+        # leaderboard links only opted-in profiles
+        board = self.call("GET", "/me/leaderboard", b)[1]["top"]
+        self.assertEqual({r["name"]: r["pid"] for r in board}, {"Anna Film": pid, "Bohdan": None})
+        # B) "me too" heart: the viewer toggles their own want for a film on someone's list (same eligibility rule)
+        self.assertEqual(self.call("POST", "/me/want", b, {"slug": "vertigo"})[1]["count"], 2)
+        newbie = self._member(3, "Newbie", 1)
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "vertigo"})[0], 403)
+        # opting out hides it again
+        self.call("PUT", "/me", a, {"profilePublic": False})
+        self.assertEqual(self.call("GET", "/me/member", b, query={"id": pid})[0], 404)
+
+    def test_cinema_twin(self):
+        past = [s for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        slugs = list(dict.fromkeys(s["slug"] for s in past))[:8]
+        people = [self._member(10 + i, n, len(past)) for i, n in enumerate(["Viewer", "Close", "Far", "Hidden", "Shy"])]
+        v, close, far, hidden, shy = people
+        mine = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5]
+        self.assertEqual(self.call("GET", "/me/twins", v)[1], {"optedIn": False, "rated": 0, "need": 5, "twins": [], "enough": True})
+        for p in people[:4]:
+            self.call("PUT", "/me", p, {"twinOptIn": True})
+        self.call("PUT", "/me", close, {"profilePublic": True})
+        for i, slug in enumerate(slugs[:4]):
+            self.call("POST", "/me/rating", v, {"slug": slug, "rating": mine[i]})
+        r = self.call("GET", "/me/twins", v)[1]
+        self.assertEqual((r["rated"], r["twins"]), (4, []))
+        self.assertFalse(r["enough"])  # nobody else has rated 5 films yet
+        for i, slug in enumerate(slugs):
+            self.call("POST", "/me/rating", v, {"slug": slug, "rating": mine[i]})
+            self.call("POST", "/me/rating", close, {"slug": slug, "rating": mine[i] if i != 7 else 5})  # one big disagreement
+            self.call("POST", "/me/rating", far, {"slug": slug, "rating": 5.5 - mine[i]})
+            self.call("POST", "/me/rating", shy, {"slug": slug, "rating": mine[i]})       # identical, but not opted in
+        for slug in slugs[:3]:
+            self.call("POST", "/me/rating", hidden, {"slug": slug, "rating": 3})        # opted in, only 3 shared
+        r = self.call("GET", "/me/twins", v)[1]
+        self.assertTrue(r["enough"])
+        names = [t["name"] for t in r["twins"]]
+        self.assertEqual(names, ["Close", "Far"])  # Shy didn't opt in, Hidden shares < 5
+        top = r["twins"][0]
+        self.assertGreater(top["score"], r["twins"][1]["score"])
+        self.assertEqual(top["shared"], 8)
+        self.assertEqual(len(top["agree"]), 3)
+        self.assertEqual(top["disagree"], slugs[7])
+        self.assertTrue(top["pid"])
+        self.assertIsNone(r["twins"][1]["pid"])  # profile not visible -> no link
+        blob = json.dumps(r)
+        self.assertNotIn("Shy", blob)
+        self.assertNotIn("sub-t", blob)
+        # the twin sees the viewer too (both opted in); opting out removes you from others' results
+        self.assertIn("Viewer", [t["name"] for t in self.call("GET", "/me/twins", close)[1]["twins"]])
+        self.call("PUT", "/me", v, {"twinOptIn": False})
+        self.assertNotIn("Viewer", [t["name"] for t in self.call("GET", "/me/twins", close)[1]["twins"]])
 
     def test_product_map_seed(self):
         import csv
