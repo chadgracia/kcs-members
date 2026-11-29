@@ -151,6 +151,26 @@ def unlink_email(sub, email):
     table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"EMAIL#{email}"})
 
 
+def members_with_credits():
+    """One scan: {sub: {"profile": item, "items": [credit items]}} for members with a profile."""
+    out, start = {}, None
+    while True:
+        kw = {"FilterExpression": Attr("PK").begins_with("MEMBER#")}
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = table().scan(**kw)
+        for it in r.get("Items", []):
+            e = out.setdefault(it["PK"].split("#", 1)[1], {"profile": None, "items": []})
+            if it["SK"] == "PROFILE":
+                e["profile"] = it
+            elif it["SK"].startswith("CREDIT#"):
+                e["items"].append(it)
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            break
+    return {k: v for k, v in out.items() if v["profile"]}
+
+
 def all_members_with_totals():
     """Scan profiles + credits (small table). Returns {sub: {profile, total}}."""
     out, start = {}, None

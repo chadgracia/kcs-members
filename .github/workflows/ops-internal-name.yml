@@ -1,0 +1,28 @@
+name: Ops - set internal name
+on:
+  workflow_dispatch:
+    inputs:
+      member_hash:
+        description: sha256 prefix (8+ chars) of the member's email
+        required: true
+      internal_name:
+        description: admin-only internal name
+        required: true
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  set:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mask the name in all logs
+        run: echo "::add-mask::$(jq -r '.inputs.internal_name' "$GITHUB_EVENT_PATH")"
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Set (reads inputs from the event file; prints no name or address)
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/set_internal_name.py

@@ -174,6 +174,14 @@
       "att2.remove": "Remove", "att2.confirmRemove": "Remove this attendance credit?", "att2.upcoming": "Tickets for upcoming screenings (count once the date passes): {n}",
       "att2.pending": "Pending requests", "att2.add": "Add attendance (no ticket)", "att2.addHelp": "Screenings this member has no credit for. Tick the ones they attended without a ticket (hosts, guests, comps) and save.",
       "att2.allAttended": "This member has a credit for every past screening.", "att2.save": "Save", "att2.saved": "Added {n}.",
+      "mn.title": "Name", "mn.save": "Save name", "mn.saved": "Name saved.",
+      "lb.title": "Leaderboard", "lb.all": "All time", "lb.year": "This year", "lb.screenings": "screenings", "lb.member": "KCS member",
+      "lb.you": "You", "lb.yourRank": "Your rank: #{r} with {n} screenings", "lb.empty": "No one on the leaderboard yet.",
+      "lb.optedOut": "You're hidden from the leaderboard (Profile).", "lb.optIn": "Show me on the leaderboard",
+      "lb.optHelp": "Shows your first name, last initial, avatar, badge and screening count to signed-in members.",
+      "dn.title": "Choose a display name", "dn.hint": "Shown to other members. A first name or nickname is fine.", "dn.save": "Save",
+      "dn.later": "Not now", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
+      "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -346,6 +354,14 @@
       "att2.remove": "Прибрати", "att2.confirmRemove": "Прибрати це зарахування?", "att2.upcoming": "Квитки на майбутні покази (зарахуються після дати): {n}",
       "att2.pending": "Запити на розгляді", "att2.add": "Додати відвідування (без квитка)", "att2.addHelp": "Покази, за які учасник ще не має зарахування. Позначте ті, де він був без квитка (ведучі, гості, запрошення), і збережіть.",
       "att2.allAttended": "Учасник має зарахування за кожен минулий показ.", "att2.save": "Зберегти", "att2.saved": "Додано: {n}.",
+      "mn.title": "Ім’я", "mn.save": "Зберегти ім’я", "mn.saved": "Ім’я збережено.",
+      "lb.title": "Рейтинг глядачів", "lb.all": "За весь час", "lb.year": "Цього року", "lb.screenings": "показів", "lb.member": "Учасник KCS",
+      "lb.you": "Ви", "lb.yourRank": "Ваше місце: #{r}, показів: {n}", "lb.empty": "У рейтингу поки нікого немає.",
+      "lb.optedOut": "Вас приховано з рейтингу (Профіль).", "lb.optIn": "Показувати мене в рейтингу",
+      "lb.optHelp": "Учасники, які увійшли, бачать ваше ім’я, першу літеру прізвища, аватар, значок і кількість показів.",
+      "dn.title": "Оберіть ім’я для відображення", "dn.hint": "Видно іншим учасникам. Досить імені або нікнейму.", "dn.save": "Зберегти",
+      "dn.later": "Не зараз", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
+      "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -539,7 +555,7 @@
     return data;
   }
 
-  let ME = null, MYC = null, TIERS = [], ACH = null, ME_ERR = false;
+  let ME = null, MYC = null, TIERS = [], ACH = null, ME_ERR = false, NEW_MEMBER = false;
   // Members' averages (only films with 3+ ratings; individual ratings are never sent to the browser).
   let RATINGS = {};
   let WANTS = {};
@@ -559,7 +575,7 @@
   async function loadMe() {
     ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
     if (auth.session()) {
-      try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; ACH = r.achievements; }
+      try { const r = await api("GET", "/me"); ME = r.member; MYC = r.credits; TIERS = r.tiers || []; ACH = r.achievements; if (r.created) NEW_MEMBER = true; }
       catch (e) {
         // 401 = the session really is invalid. Anything else (network/CORS failure, 5xx) is NOT "signed out":
         // keep the session and say so, instead of silently showing the signed-out page.
@@ -745,6 +761,24 @@
     a.download = `kcs-recap-${r.year}.png`;
     a.href = cv.toDataURL("image/png");
     a.click();
+  }
+
+  // Leaderboard (signed-in hub): rank, avatar, first name + last initial, tier, count. Admins and opted-out members excluded.
+  async function leaderboard(period) {
+    const box = document.getElementById("lb");
+    if (!box) return;
+    let r;
+    try { r = await api("GET", "/me/leaderboard?period=" + period); } catch (e) { box.innerHTML = ""; return; }
+    const row = (x) => `<li class="lb-row${x.me ? " lb-me" : ""}"><span class="lb-rank">#${x.rank}</span>${avatarImg(x.avatar, "avatar-sm")}
+      <span class="lb-name">${esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""}</span>
+      <span class="lb-tier hint">${esc(tierName(x.tier) || "")}</span><span class="lb-n"><strong>${x.n}</strong> <span class="hint">${esc(t("lb.screenings"))}</span></span></li>`;
+    box.innerHTML = `<div class="lb-head"><h2>${esc(t("lb.title"))}</h2><div class="lang lb-toggle" role="group">
+        <button type="button" data-lb="all" class="${period === "all" ? "on" : ""}" aria-pressed="${period === "all"}">${esc(t("lb.all"))}</button>
+        <button type="button" data-lb="year" class="${period === "year" ? "on" : ""}" aria-pressed="${period === "year"}">${esc(t("lb.year"))}</button></div></div>
+      ${r.top.length ? `<ol class="lb-list">${r.top.map(row).join("")}</ol>` : `<p class="hint">${esc(t("lb.empty"))}</p>`}
+      ${r.me ? `<p class="lb-mine">${esc(t("lb.yourRank", { r: r.me.rank, n: r.me.n }))}</p>` : ""}
+      ${ME && ME.leaderboard === false ? `<p class="hint">${esc(t("lb.optedOut"))}</p>` : ""}`;
+    box.querySelectorAll("button[data-lb]").forEach((b) => { b.onclick = () => leaderboard(b.dataset.lb); });
   }
 
   async function loadPolls() { try { return await api("GET", "/me/polls"); } catch (e) { return { open: null, closed: null }; } }
@@ -976,11 +1010,13 @@
           <div id="hub-poll"></div>
           ${rateBox(c)}
           ${topRated(c).length ? `<h2>${esc(t("rt.top"))}</h2><div class="strip">${topRated(c).map((s) => card(c, c.films[s])).join("")}</div>` : ""}
+          <section class="lb" id="lb"></section>
           <h2>${esc(t("hub.mine"))}</h2>
           ${myTiles(c, MYC)}
           <h2>${esc(t("hub.recent"))}</h2>
           <div class="strip">${recent.slice(0, 12).map((s) => card(c, c.films[s], fmtShort(lastDate(c, s, today)))).join("")}</div>
           <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>`;
+        leaderboard("all");
         loadPolls().then(async (p) => { if (!p.open) return; await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, null); });
         return;
       }
@@ -1293,9 +1329,12 @@
         </div>
         <div class="card">
           <form class="stack" id="pf">
-            <label>${esc(t("prof.name"))}<input name="name" maxlength="80" autocomplete="name" value="${esc(ME.name)}"></label>
+            <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" value="${esc(ME.name)}" aria-describedby="pn-hint"></label>
+            <p class="hint field-hint" id="pn-hint">${esc(t("dn.hint"))}</p>
             <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram)}" aria-describedby="tg-hint"></label>
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
+            <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
+            <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <dl class="kv"><dt>${esc(t("prof.email"))}</dt><dd>${esc(ME.email)}</dd>
             <dt>${esc(t("prof.since"))}</dt><dd>${esc(fmtDate(ME.createdAt))}</dd></dl>
             <div id="pf-msg" aria-live="polite"></div>
@@ -1334,7 +1373,7 @@
         const msg = document.getElementById("pf-msg");
         const btn = f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value })).member;
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, leaderboard: f.leaderboard.checked })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
@@ -1585,8 +1624,8 @@
         <label class="check"><input type="checkbox" id="mnotg"> ${esc(t("mem.noTelegram"))} (${ov.members.filter((m) => !m.telegram).length})</label></div>
         <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
-        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + m.email + " " + m.telegram).toLowerCase())}">
-          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
+        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
+          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}${m.internalName ? `<br><span class="hint">${esc(m.internalName)}</span>` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
         <div id="md"></div>`;
       const memFilter = () => {
         const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked;
@@ -1610,6 +1649,8 @@
           <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2></div>
           <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
           ${badgeBox(r.summary)}
+          <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
+            <button class="btn" type="submit">${esc(t("dn.save"))}</button></form><p class="hint">${esc(t("in.internalHelp"))}</p><div id="mnm" aria-live="polite"></div>
           <section class="emails"><h3>${esc(t("em.title"))}</h3>
             <p class="hint">${esc(t("em.signin"))}: ${esc(m.email)}</p>
             <p class="hint">${esc(t("em.help"))}</p>
@@ -1687,6 +1728,12 @@
         md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
           md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
         }));
+        document.getElementById("mnf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try { await api("POST", "/admin/member/profile", { sub: sub, internalName: e.target.internalName.value }); await detail(sub);
+            document.getElementById("mnm").innerHTML = okMsg("in.saved"); }
+          catch (err) { document.getElementById("mnm").innerHTML = errMsg(err); }
+        });
         const attMsg = (h) => { document.getElementById("attm").innerHTML = h; };
         const attf = document.getElementById("attf");
         if (attf) attf.addEventListener("submit", async (e) => {
@@ -1989,7 +2036,31 @@
     document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("active", x.dataset.route === navName));
     applyStatic();
     try { await VIEWS[name](...args); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; }
+    namePrompt();
     applyStatic();
+  }
+  // Display name is required: new members must set one; existing members without one are asked once (per browser).
+  function namePrompt() {
+    if (!ME || (ME.name || "").trim() || location.pathname.startsWith("/signin")) return;
+    let asked = false;
+    try { asked = localStorage.getItem("kcs.nameAsked") === "1"; } catch (e) { /* ignore */ }
+    if (!NEW_MEMBER && asked) return;
+    view.insertAdjacentHTML("afterbegin", `<form class="card name-prompt" id="dnf"><h2>${esc(t("dn.title"))}</h2>
+      <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" aria-describedby="dn-hint"></label>
+      <p class="hint" id="dn-hint">${esc(t("dn.hint"))}</p>
+      <div class="row-actions"><button class="btn" type="submit">${esc(t("dn.save"))}</button>
+      ${NEW_MEMBER ? "" : `<button class="btn btn-ghost" type="button" id="dnl">${esc(t("dn.later"))}</button>`}</div><div id="dnm" aria-live="polite"></div></form>`);
+    const f = document.getElementById("dnf");
+    if (!NEW_MEMBER) try { localStorage.setItem("kcs.nameAsked", "1"); } catch (e) { /* ignore */ }
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!f.name.value.trim()) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t("dn.required"))}</div>`; return; }
+      try { ME = (await api("PUT", "/me", { name: f.name.value })).member; NEW_MEMBER = false; render(); }
+      catch (err) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t(err.code === "name_required" ? "dn.required" : "in.error"))}</div>`; }
+    });
+    const later = document.getElementById("dnl");
+    if (later) later.onclick = () => f.remove();
+    f.name.focus();
   }
   function go(path, replace) {
     if (replace) history.replaceState(null, "", path); else history.pushState(null, "", path);

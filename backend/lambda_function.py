@@ -84,6 +84,7 @@ def public_view(profile, admin):
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
+        "leaderboard": profile.get("leaderboard", True) is not False,
     }
 
 
@@ -169,6 +170,8 @@ def h_me_get(event, ctx):
     c = ctx["claims"]
     profile, created = store.ensure_profile(c["sub"], c["email"])
     summary, ach, tiers = member_payload(c["sub"])
+    if created:
+        _board_cache.clear()
     return resp(200, {"member": public_view(profile, ctx["admin"]), "created": created,
                       "credits": summary, "achievements": ach, "tiers": tiers})
 
@@ -179,6 +182,11 @@ def h_me_put(event, ctx):
     fields = {}
     if "name" in body:
         fields["name"] = clean_text(body.get("name"), MAX_NAME)
+        if not fields["name"]:
+            return resp(400, {"error": "name_required"})  # display name is required (any name or nickname)
+    if "leaderboard" in body:
+        fields["leaderboard"] = body.get("leaderboard") is not False
+        _board_cache.clear()  # opting out / in applies at once
     if "telegram" in body:
         raw = clean_text(body.get("telegram"), 200)
         t = normalize_telegram(raw) if raw else ""
@@ -262,6 +270,67 @@ def h_public_ratings(event, ctx):
 
 
 # ---------------- (A) linked emails ----------------
+
+# ---------------- leaderboard ----------------
+
+_board_cache = {}
+
+
+def leaderboard_rows(period):
+    """Ranked members by credited screenings (all-time or this calendar year in Kyiv). Excludes admins (Chad hosts every
+    screening), members who opted out, and members with 0. Ties share a rank (1, 1, 3). Cached 60 s per period."""
+    c = _board_cache.get(period)
+    if c and time.monotonic() - c[0] < 60:
+        return c[1]
+    year = screenings.today_kyiv()[:4]
+    tiers = store.get_tiers()
+    rows = []
+    for sub, e in store.members_with_credits().items():
+        p = e["profile"]
+        if p.get("leaderboard", True) is False or is_admin(p.get("email", "")):
+            continue
+        items = e["items"]
+        if period == "year":
+            items = [x for x in items if store.is_screening_credit(x) and (screenings.get(x["screeningId"]) or {}).get("date", "")[:4] == year]
+        n = store.screenings_attended(items)
+        if n:
+            rows.append({"sub": sub, "n": n, "name": (p.get("name") or "").strip() or None, "avatar": photos.avatar_view(p),
+                         "tier": badges.status(store.credit_total(e["items"]), tiers)["tier"]})
+    rows.sort(key=lambda r: (-r["n"], (r["name"] or "~").lower()))
+    rank, prev = 0, None
+    for i, r in enumerate(rows, start=1):
+        if r["n"] != prev:
+            rank, prev = i, r["n"]
+        r["rank"] = rank
+    _board_cache[period] = (time.monotonic(), rows)
+    return rows
+
+
+def h_leaderboard(event, ctx):
+    """GET /me/leaderboard?period=all|year: top 10 (rank, avatar, first name + last initial, tier, count; never email or
+    Telegram) + the viewer's own row if they're ranked but outside the top 10."""
+    period = "year" if (event.get("queryStringParameters") or {}).get("period") == "year" else "all"
+    rows = leaderboard_rows(period)
+    me = ctx["claims"]["sub"]
+    pub = lambda r: {"rank": r["rank"], "name": r["name"], "avatar": r["avatar"], "tier": r["tier"], "n": r["n"], "me": r["sub"] == me}
+    top = [pub(r) for r in rows[:10]]
+    mine = next((pub(r) for r in rows if r["sub"] == me), None)
+    outside = mine if mine and not any(t["me"] for t in top) else None
+    return resp(200, {"period": period, "top": top, "me": outside, "ranked": mine is not None, "total": len(rows)})
+
+
+def h_admin_member_profile(event, ctx):
+    """POST /admin/member/profile {sub, internalName}: admin-only internal name (who this person really is). Never
+    overwrites the member's own display name; never shown to the member, on public pages or the leaderboard."""
+    b = ctx["body"]
+    sub = str(b.get("sub") or "")
+    if not store.get_profile(sub):
+        return resp(404, {"error": "no_member"})
+    if "internalName" not in b:
+        return resp(400, {"error": "nothing_to_update"})
+    p = store.update_profile(sub, {"internalName": clean_text(b.get("internalName"), MAX_NAME)})
+    return resp(200, {"member": {"sub": sub, "internalName": p.get("internalName", "")}})
+
 
 def h_admin_member_emails(event, ctx):
     """POST /admin/member/emails {sub, email, action: add|remove}: link another address to a member (ticket history and
@@ -748,7 +817,8 @@ def h_admin_overview(event, ctx):
     for sub, e in store.all_members_with_totals().items():
         p = e["profile"]
         st = badges.status(e["total"], tiers)
-        members.append({"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
+        members.append({"sub": sub, "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
+                        "telegram": show_telegram(p.get("telegram")),
                         "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"],
                         "avatar": photos.avatar_view(p)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
@@ -769,7 +839,8 @@ def h_admin_member(event, ctx):
                      "date": s.get("date", ""), "title": s.get("title", ""), "note": c.get("note", ""), "by": c.get("by", ""),
                      "orderId": c.get("orderId", ""), "at": c.get("at", "")})
     summary, ach, _ = member_payload(sub, items)
-    return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
+    return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "internalName": p.get("internalName", ""),
+                                 "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
                                  "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
                       "emails": store.linked_emails(sub),
                       "pendingClaims": store.claim_requests(sub),
@@ -1095,6 +1166,8 @@ ROUTES = {
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
+    ("POST", "/admin/member/profile"): (h_admin_member_profile, "admin"),
+    ("GET", "/me/leaderboard"): (h_leaderboard, "member"),
     ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
     ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),

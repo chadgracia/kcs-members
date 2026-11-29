@@ -99,6 +99,7 @@ class ApiTests(unittest.TestCase):
         lf._ratings_cache["data"] = None
         lf._elig_cache["data"] = None
         lf._flag_cache["data"] = None
+        lf._board_cache.clear()
         lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
@@ -143,6 +144,7 @@ class ApiTests(unittest.TestCase):
         s, b = self.call("PUT", "/me", MEMBER, {"name": " Olena\x07 ", "telegram": "olena_k"})
         self.assertEqual((b["member"]["name"], b["member"]["telegram"]), ("Olena", "@olena_k"))
         self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": "a b"})[0], 400)
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"name": "   "})[1]["error"], "name_required")
         # Telegram normalisation: @, t.me links and capitals -> one canonical handle (shown with @)
         for raw in ("@Olena_K", "https://t.me/Olena_K", "t.me/olena_k?start=1", "  telegram.me/@OLENA_K/ ", "OLENA_K"):
             self.assertEqual(self.call("PUT", "/me", MEMBER, {"telegram": raw})[1]["member"]["telegram"], "@olena_k", raw)
@@ -700,6 +702,68 @@ class ApiTests(unittest.TestCase):
         finally:
             for slug in ("american-movie", "buena-vista-social-club", "man-on-wire"):
                 films[slug]["genres"] = []
+
+    def test_admin_internal_name(self):
+        """Admin-only internal name: never replaces the member's display name, never shown to the member or publicly."""
+        self.call("GET", "/me", MEMBER)
+        self.call("PUT", "/me", MEMBER, {"name": "Kino Fox"})
+        self.assertEqual(self.call("POST", "/admin/member/profile", MEMBER, {"sub": "sub-member", "internalName": "X"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/member/profile", BOSS, {"sub": "nobody", "internalName": "X"})[0], 404)
+        r = self.call("POST", "/admin/member/profile", BOSS, {"sub": "sub-member", "internalName": "  Yuliia\x07 Test  "})[1]
+        self.assertEqual(r["member"]["internalName"], "Yuliia Test")
+        me = self.call("GET", "/me", MEMBER)[1]
+        self.assertEqual(me["member"]["name"], "Kino Fox")
+        self.assertNotIn("Yuliia", json.dumps(me))
+        adm = self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["member"]
+        self.assertEqual((adm["name"], adm["internalName"]), ("Kino Fox", "Yuliia Test"))
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["members"][0]["internalName"], "Yuliia Test")
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-member", "grant": [PAST]})
+        board = json.dumps(self.call("GET", "/me/leaderboard", MEMBER)[1])
+        self.assertIn("Kino Fox", board)
+        self.assertNotIn("Yuliia", board)
+
+    def test_leaderboard(self):
+        past = [s["id"] for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        this_year = [sid for sid in past if sid.startswith(TODAY[:4])]
+        last_year = [sid for sid in past if not sid.startswith(TODAY[:4])]
+        people = []
+        for i, (name, n_old, n_new) in enumerate([("Yuliia Makagon", 0, 6), ("Oleh Petrenko", 9, 1), ("Anna", 3, 3), ("", 2, 4),
+                                                   ("Opted Out", 20, 20)] + [(f"P{i} Q", 0, 1) for i in range(9)]):
+            m = {"sub": f"sub-l{i}", "email": f"l{i}@example.com", "token_use": "id"}
+            people.append(m)
+            self.call("GET", "/me", m)
+            if name:
+                self.call("PUT", "/me", m, {"name": name})
+            self.call("POST", "/admin/attendance", BOSS, {"sub": m["sub"], "grant": last_year[:n_old] + this_year[:n_new]})
+        self.call("PUT", "/me", people[4], {"leaderboard": False})
+        self.assertFalse(self.call("GET", "/me", people[4])[1]["member"]["leaderboard"])
+        self.call("GET", "/me", BOSS)
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-boss", "grant": past})  # admins never ranked
+        lf._board_cache.clear()
+        b = self.call("GET", "/me/leaderboard", people[0])[1]
+        top = b["top"]
+        self.assertEqual((top[0]["name"], top[0]["n"], top[0]["rank"]), ("Oleh Petrenko", 10, 1))  # display name exactly as written
+        self.assertEqual({(r["name"], r["rank"]) for r in top[1:4]}, {("Anna", 2), (None, 2), ("Yuliia Makagon", 2)})  # ties share a rank
+        self.assertEqual(top[4]["rank"], 5)
+        self.assertEqual(len(top), 10)
+        blob = json.dumps(b)
+        for leak in ("@example.com", "Opted Out", "telegram", "sub-l", "boss"):
+            self.assertNotIn(leak, blob)
+        self.assertTrue(next(r for r in top if r["name"] == "Yuliia Makagon")["me"])
+        self.assertIsNone(b["me"])
+        self.assertEqual(top[0]["tier"]["en"], "Cinephile")
+        # a viewer outside the top 10 sees their own row below; opted-out / admin viewers aren't ranked
+        last = self.call("GET", "/me/leaderboard", people[-1])[1]
+        self.assertEqual((last["me"]["rank"], last["me"]["n"], last["me"]["me"]), (5, 1, True))
+        self.assertFalse(self.call("GET", "/me/leaderboard", people[4])[1]["ranked"])
+        # opting out takes effect immediately (no cache delay)
+        self.call("PUT", "/me", people[1], {"leaderboard": False})
+        self.assertNotIn("Oleh Petrenko", [r["name"] for r in self.call("GET", "/me/leaderboard", people[0])[1]["top"]])
+        self.call("PUT", "/me", people[1], {"leaderboard": True})
+        self.assertFalse(self.call("GET", "/me/leaderboard", BOSS)[1]["ranked"])
+        # this year only
+        y = self.call("GET", "/me/leaderboard", people[0], query={"period": "year"})[1]
+        self.assertEqual((y["period"], y["top"][0]["name"], y["top"][0]["n"]), ("year", "Yuliia Makagon", 6))
 
     def test_product_map_seed(self):
         import csv

@@ -383,3 +383,17 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .att-add { margin-top: 18px; border: 1px solid var(--line); padding: 8px 12px; background: #fff; }
 .att-add summary { cursor: pointer; font-weight: 500; }
 .field-hint { margin-top: -6px; }
+.lb { margin: 26px 0 8px; }
+.lb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lb-head h2 { margin: 0; }
+.lb-toggle button { font-size: 13px; padding: 6px 10px; }
+.lb-list { list-style: none; padding: 0; margin: 12px 0 0; background: var(--surface); border: 1px solid var(--line); }
+.lb-row { display: grid; grid-template-columns: 44px 36px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); }
+.lb-row:first-child { border-top: 0; }
+.lb-me { background: #D6E6F4; }
+.lb-rank { font: 600 18px/1 var(--display); }
+.lb-name { font-weight: 500; }
+.lb-mine { margin: 10px 0 0; font-weight: 500; }
+@media (max-width: 560px) { .lb-row { grid-template-columns: 36px 32px 1fr auto; } .lb-tier { display: none; } }
+.name-prompt { margin-bottom: 22px; border-left: 4px solid var(--accent); }
+.name-prompt h2 { margin-top: 0; }
