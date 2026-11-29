@@ -1,5 +1,5 @@
 {
-  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen). `min` = target.",
+  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen), ratings (films rated by the member). `min` = target.",
   "achievements": [
     {
       "id": "films_10",
@@ -154,6 +154,16 @@
       "uk": "Без перерви",
       "desc_en": "Attend 3 KCS screenings in a row.",
       "desc_uk": "Відвідайте 3 покази KCS поспіль."
+    },
+    {
+      "id": "critic",
+      "type": "ratings",
+      "min": 10,
+      "icon": "⭐",
+      "en": "Critic",
+      "uk": "Критик",
+      "desc_en": "Rate 10 films you saw at KCS.",
+      "desc_uk": "Оцініть 10 фільмів, які ви бачили в KCS."
     }
   ]
 }

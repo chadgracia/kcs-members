@@ -119,6 +119,11 @@
       "seen.hint": "“Seen elsewhere” counts toward this % only, never toward credits, badges or achievements.",
       "seen.err": "Couldn't save. Try again.",
       "ord.allOnDate": "all {n} screenings that day", "ord.progress": "Importing… {n} of {m} lines done",
+      "rt.members": "KCS members ★ {a} ({n})", "rt.letterboxd": "Letterboxd ★ {a}", "rt.yours": "Your rating",
+      "rt.remove": "Remove", "rt.only": "Members who attended a KCS screening of this film can rate it.",
+      "rt.star": "{n} stars", "rt.err": "Couldn't save your rating. Try again.", "rt.rateIt": "Rate it",
+      "rt.rateLead": "How was it? Only averages are shown; your rating stays private.",
+      "rt.top": "Members' top 10", "rt.sort": "Sort", "rt.sortRecent": "Recently screened", "rt.sortRated": "Highest rated by members",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -236,6 +241,11 @@
       "seen.hint": "«Бачили деінде» рахується лише в цей відсоток, не в кредити, значки чи досягнення.",
       "seen.err": "Не вдалося зберегти. Спробуйте ще раз.",
       "ord.allOnDate": "усі {n} покази цього дня", "ord.progress": "Імпорт… оброблено {n} з {m} рядків",
+      "rt.members": "Учасники KCS ★ {a} ({n})", "rt.letterboxd": "Letterboxd ★ {a}", "rt.yours": "Ваша оцінка",
+      "rt.remove": "Прибрати", "rt.only": "Оцінити фільм можуть учасники, які були на його показі в KCS.",
+      "rt.star": "{n} зірок", "rt.err": "Не вдалося зберегти оцінку. Спробуйте ще раз.", "rt.rateIt": "Оцініть",
+      "rt.rateLead": "Як вам? Показуємо лише середні оцінки; ваша залишається приватною.",
+      "rt.top": "Топ-10 учасників", "rt.sort": "Сортування", "rt.sortRecent": "Нещодавно показані", "rt.sortRated": "Найвище оцінені учасниками",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -430,6 +440,11 @@
   }
 
   let ME = null, MYC = null, TIERS = [], ACH = null, ME_ERR = false;
+  // Members' averages (only films with 3+ ratings; individual ratings are never sent to the browser).
+  let RATINGS = {};
+  async function loadRatings() {
+    try { RATINGS = (await (await fetch(CFG.apiUrl + "/public/ratings")).json()).ratings || {}; } catch (e) { RATINGS = {}; }
+  }
   async function loadMe() {
     ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
     if (auth.session()) {
@@ -465,6 +480,28 @@
       </div>
     </div>`;
   }
+  const myRating = (slug) => ((MYC && MYC.myRatings) || {})[slug] || 0;
+  function starsCtl(slug) {
+    const v = myRating(slug);
+    const stars = [1, 2, 3, 4, 5].map((i) => {
+      const cls = v >= i ? "full" : v >= i - 0.5 ? "half" : "";
+      return `<span class="star ${cls}" aria-hidden="false">${[i - 0.5, i].map((x) => `<button type="button" class="rate-btn ${x % 1 ? "l" : "r"}" data-slug="${esc(slug)}" data-v="${x}" aria-label="${esc(t("rt.star", { n: x }))}" aria-pressed="${v === x}"></button>`).join("")}</span>`;
+    }).join("");
+    return `<span class="stars" role="group" aria-label="${esc(t("rt.yours"))}">${stars}</span>
+      <span class="hint rate-val">${v ? esc(v.toFixed(1)) : ""}</span>
+      ${v ? `<button type="button" class="rate-btn rate-clear" data-slug="${esc(slug)}" data-v="">${esc(t("rt.remove"))}</button>` : ""}`;
+  }
+  function rateBox(c) {
+    const rated = (MYC && MYC.myRatings) || {};
+    const seen = new Set();
+    const todo = ((MYC && MYC.attended) || []).filter((a) => !rated[a.slug] && !seen.has(a.slug) && seen.add(a.slug)).slice(0, 3);
+    if (!todo.length) return "";
+    return `<section class="rate-box"><h2>${esc(t("rt.rateIt"))}</h2><p class="hint">${esc(t("rt.rateLead"))}</p>
+      ${todo.map((a) => `<div class="rate-row"><a href="/film/${encodeURIComponent(a.slug)}" data-link>${esc((c.films[a.slug] || {}).title || a.title)}</a>
+        <span class="hint">${esc(fmtShort(a.date))}</span><span class="rate-ctl">${starsCtl(a.slug)}</span></div>`).join("")}</section>`;
+  }
+  const topRated = (c) => Object.keys(RATINGS).filter((s) => c.films[s])
+    .sort((a, b) => RATINGS[b].avg - RATINGS[a].avg || RATINGS[b].n - RATINGS[a].n).slice(0, 10);
   const attendedMap = () => { const m = {}; ((MYC && MYC.attended) || []).forEach((a) => { m[a.screeningId] = a; }); return m; };
 
   // ---------------- shared view bits ----------------
@@ -484,6 +521,7 @@
       ${poster(f)}
       <span class="cf-title">${esc(f.title)}</span>
       <span class="cf-meta">${esc(f.year || "")}${dateLabel ? " · " + esc(dateLabel) : ""}${extra ? " · " + esc(extra) : ""}</span>
+      ${RATINGS[f.slug] ? `<span class="cf-rate">${esc(t("rt.members", { a: RATINGS[f.slug].avg.toFixed(1), n: RATINGS[f.slug].n }))}</span>` : ""}
     </a>`;
   }
 
@@ -647,6 +685,8 @@
               ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
             </section>
           </div>
+          ${rateBox(c)}
+          ${topRated(c).length ? `<h2>${esc(t("rt.top"))}</h2><div class="strip">${topRated(c).map((s) => card(c, c.films[s])).join("")}</div>` : ""}
           <h2>${esc(t("hub.mine"))}</h2>
           ${myTiles(c, MYC)}
           <h2>${esc(t("hub.recent"))}</h2>
@@ -685,7 +725,7 @@
       pastSlugs.sort((a, b) => lastDate(c, b, today).localeCompare(lastDate(c, a, today)));
 
       const q = new URLSearchParams(location.search);
-      const st = { q: q.get("q") || "", year: q.get("year") || "", genre: q.get("genre") || "", country: q.get("country") || "", decade: q.get("decade") || "", seen: ME ? (q.get("seen") || "") : "" };
+      const st = { q: q.get("q") || "", year: q.get("year") || "", genre: q.get("genre") || "", country: q.get("country") || "", decade: q.get("decade") || "", seen: ME ? (q.get("seen") || "") : "", sort: q.get("sort") === "rated" ? "rated" : "" };
       const years = [...new Set(c.screenings.filter((s) => s.date < today).map((s) => s.date.slice(0, 4)))].sort().reverse();
       const opts = (type) => {
         const m = {};
@@ -703,6 +743,7 @@
           ${sel("country", "arc.country", opts("country"))}
           ${sel("decade", "arc.decade", opts("decade"))}
           ${ME ? sel("seen", "seen.filter", [["yes", t("seen.yes")], ["no", t("seen.no")]]) : ""}
+          <label class="filter">${esc(t("rt.sort"))}<select name="sort"><option value="">${esc(t("rt.sortRecent"))}</option><option value="rated"${st.sort === "rated" ? " selected" : ""}>${esc(t("rt.sortRated"))}</option></select></label>
           <button class="btn btn-ghost btn-small" type="reset">${esc(t("arc.clear"))}</button>
         </form>
         <p class="hint arc-count" id="ac"></p>
@@ -728,6 +769,10 @@
           }
           return true;
         });
+        if (st.sort === "rated") {
+          const pos = new Map(pastSlugs.map((s, i) => [s, i]));
+          list.sort((a, b) => (RATINGS[b] ? RATINGS[b].avg : -1) - (RATINGS[a] ? RATINGS[a].avg : -1) || pos.get(a) - pos.get(b));
+        }
         document.getElementById("ac").textContent = list.length === 1 ? t("arc.count1") : t("arc.count", { n: list.length });
         document.getElementById("ag").innerHTML = list.length ? grid(c, list, today) : empty("arc.empty", "arc.emptyHint");
         const p = new URLSearchParams();
@@ -758,7 +803,8 @@
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
-            ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">★ ${esc(Number(f.rating).toFixed(2))} / 5</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}</p>` : ""}
+            ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
+            ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>` : ME && shows.some((s) => s.date < today) ? `<p class="hint">${esc(t("rt.only"))}</p>` : ""}
             ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
             ${f.synopsis ? `<p class="synopsis">${esc(f.synopsis)}</p>` : ""}
             <dl class="kv facts">
@@ -1231,6 +1277,25 @@
     }
   });
 
+  // Member ratings (film page + hub "Rate it"). Never a credit; individual ratings stay private.
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.rate-btn");
+    if (!b || !ME) return;
+    e.preventDefault();
+    const v = b.dataset.v === "" ? null : Number(b.dataset.v);
+    b.closest(".stars, p, .rate-ctl, .rate-row").querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    try {
+      const r = await api("POST", "/me/rating", { slug: b.dataset.slug, rating: v });
+      MYC = r.credits;
+      ACH = r.achievements || ACH;
+      await loadRatings();
+      render();
+    } catch (err) {
+      b.closest(".stars, p, .rate-ctl, .rate-row").querySelectorAll("button").forEach((x) => { x.disabled = false; });
+      b.closest(".stars").insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("rt.err"))}</span>`);
+    }
+  });
+
   // "Seen elsewhere" toggle (film pages + archive cards). Not a credit.
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button.seen-tog");
@@ -1299,7 +1364,7 @@
   (async function boot() {
     view.innerHTML = `<p class="hint">${esc(t("loading"))}</p>`;
     try { await loadConfig(); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; return; }
-    await loadMe();
+    await Promise.all([loadMe(), loadRatings()]);
     render();
   })();
 })();

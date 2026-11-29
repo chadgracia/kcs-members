@@ -91,6 +91,7 @@ class ApiTests(unittest.TestCase):
         screenings.reset()
         achievements.reset()
         lf._seed_cache = None
+        lf._ratings_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
@@ -276,6 +277,49 @@ class ApiTests(unittest.TestCase):
         tot, calls = self.import_all(third)
         self.assertEqual(tot["held"], n3)
         self.assertLessEqual(calls, 3)
+
+    def test_member_ratings(self):
+        TT = "the-royal-tenenbaums"
+        self.assertEqual(self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 4})[1]["error"], "not_attended")
+        self.call("POST", "/me/seen", MEMBER, {"slug": TT})
+        self.assertEqual(self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 4})[0], 403)  # seen elsewhere doesn't qualify
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
+        for bad in (0, 0.25, 5.5, "4", True, 4.3):
+            self.assertEqual(self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": bad})[1]["error"], "bad_rating", bad)
+        before = self.call("GET", "/me", MEMBER)[1]
+        r = self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 4.5})[1]
+        self.assertEqual(r["credits"]["myRatings"], {TT: 4.5})
+        self.assertEqual(r["credits"]["total"], before["credits"]["total"])  # never a credit
+        r = self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": 3.5})[1]  # editable, still one rating
+        self.assertEqual(r["credits"]["myRatings"], {TT: 3.5})
+        # averages only with 3+ ratings, never individual ones
+        self.assertEqual(self.call("GET", "/public/ratings")[1]["ratings"], {})
+        for i, v in enumerate((5, 4)):
+            who = {"sub": f"sub-r{i}", "email": f"r{i}@example.com", "token_use": "id"}
+            self.call("POST", "/me/claims", who, {"screeningId": PAST})
+            self.assertEqual(self.call("POST", "/me/rating", who, {"slug": TT, "rating": v})[0], 200)
+        pub = self.call("GET", "/public/ratings")[1]
+        self.assertEqual(pub, {"ratings": {TT: {"avg": 4.2, "n": 3}}})
+        self.assertNotIn("sub-r0", json.dumps(pub))
+        # remove
+        r = self.call("POST", "/me/rating", MEMBER, {"slug": TT, "rating": None})[1]
+        self.assertEqual(r["credits"]["myRatings"], {})
+        self.assertEqual(self.call("GET", "/public/ratings")[1]["ratings"], {})
+        self.assertEqual(len(self.call("GET", "/admin/overview", BOSS)[1]["members"]), 3)
+
+    def test_critic_achievement(self):
+        past = [s for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        slugs = []
+        for s in past:
+            if s["slug"] not in slugs:
+                self.call("POST", "/me/claims", MEMBER, {"screeningId": s["id"]})
+                slugs.append(s["slug"])
+            if len(slugs) == 10:
+                break
+        for i, slug in enumerate(slugs):
+            r = self.call("POST", "/me/rating", MEMBER, {"slug": slug, "rating": 3})[1]
+            critic = next(a for a in r["achievements"]["items"] if a["id"] == "critic")
+            self.assertEqual((critic["value"], critic["earned"]), (i + 1, i == 9))
 
     def test_product_map_seed(self):
         import csv

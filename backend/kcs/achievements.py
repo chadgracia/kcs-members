@@ -52,7 +52,7 @@ def _longest_streak(attended_dates):
     return best
 
 
-def value_of(rule, shows):
+def value_of(rule, shows, extra=None):
     """shows: attended screening dicts (each with id, date, slug, event)."""
     films = {s["slug"] for s in shows}
     t = rule["type"]
@@ -81,10 +81,13 @@ def value_of(rule, shows):
         return sum(1 for s in shows if s["date"] < rule["date"])
     if t == "streak":
         return _longest_streak({s["date"] for s in shows})
+    if t == "ratings":
+        return int((extra or {}).get("ratings", 0))
     return 0
 
 
-def compute(attended_sids, overrides):
+def compute(attended_sids, overrides, extra=None):
+    """extra: {"ratings": number of films the member has rated} (ratings never affect anything else)."""
     # Special screenings never count toward achievements.
     shows = [s for s in (screenings.get(sid) for sid in attended_sids) if s and s.get("event") != "special"]
     films = {s["slug"] for s in shows}
@@ -93,7 +96,7 @@ def compute(attended_sids, overrides):
         if not r["enabled"]:
             continue
         target = int(r.get("min", 1))
-        v = value_of(r, shows)
+        v = value_of(r, shows, extra)
         out.append({"id": r["id"], "icon": r.get("icon", ""), "en": r["en"], "uk": r.get("uk") or r["en"],
                     "desc_en": r.get("desc_en", ""), "desc_uk": r.get("desc_uk", ""),
                     "value": v, "target": target, "earned": v >= target})

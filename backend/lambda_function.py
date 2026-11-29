@@ -112,7 +112,9 @@ def member_payload(sub, items=None):
     summary = summarize(items, tiers)
     summary["seenElsewhere"] = store.seen_elsewhere(sub)
     summary["filmsSeen"] = films_seen(summary, summary["seenElsewhere"])
-    ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides())
+    summary["myRatings"] = store.my_ratings(sub)  # the member's own ratings only
+    ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides(),
+                               {"ratings": len(summary["myRatings"])})
     return summary, ach, tiers
 
 
@@ -196,6 +198,38 @@ def h_seen(event, ctx):
     store.set_seen_elsewhere(c["sub"], slug, ctx["body"].get("seen", True) is not False)
     summary, ach, _ = member_payload(c["sub"])
     return resp(200, {"credits": summary, "achievements": ach})
+
+
+def h_rating(event, ctx):
+    """POST /me/rating {slug, rating: 0.5..5 in half steps, or null to remove}. Only for films the member has a KCS
+    credit for (ticket, 'I was there', admin) on a past screening; 'seen elsewhere' does not qualify."""
+    c = ctx["claims"]
+    slug, val = ctx["body"].get("slug"), ctx["body"].get("rating")
+    if not isinstance(slug, str) or not screenings.has_film(slug):
+        return resp(400, {"error": "bad_film"})
+    halves = 0
+    if val is not None:
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not 0.5 <= val <= 5 or (val * 2) % 1:
+            return resp(400, {"error": "bad_rating"})
+        halves = int(val * 2)
+    store.ensure_profile(c["sub"], c["email"])
+    summary, _, _ = member_payload(c["sub"])
+    if halves and slug not in {a["slug"] for a in summary["attended"]}:
+        return resp(403, {"error": "not_attended"})
+    store.set_rating(c["sub"], slug, halves)
+    _ratings_cache["data"] = None  # this container serves the new average at once; others within 60 s
+    summary, ach, _ = member_payload(c["sub"])
+    return resp(200, {"credits": summary, "achievements": ach})
+
+
+_ratings_cache = {"at": 0, "data": None}
+
+
+def h_public_ratings(event, ctx):
+    """GET /public/ratings: members' average per film, only with 3+ ratings. Individual ratings stay private."""
+    if _ratings_cache["data"] is None or time.monotonic() - _ratings_cache["at"] > 60:
+        _ratings_cache.update(at=time.monotonic(), data=store.rating_averages(3))
+    return resp(200, {"ratings": _ratings_cache["data"]})
 
 
 def h_private_screenings(event, ctx):
@@ -507,6 +541,8 @@ ROUTES = {
     ("POST", "/me/claims"): (h_claim, "member"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
     ("POST", "/me/seen"): (h_seen, "member"),
+    ("POST", "/me/rating"): (h_rating, "member"),
+    ("GET", "/public/ratings"): (h_public_ratings, "public"),
     ("POST", "/me/avatar"): (h_me_avatar, "member"),
     ("POST", "/admin/member/photo"): (h_admin_member_photo, "admin"),
     ("GET", "/admin/achievements"): (h_admin_achievements_get, "admin"),

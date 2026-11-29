@@ -12,6 +12,8 @@ Key design (PK / SK; GSI1PK / GSI1SK):
 sid (screening id) = "<YYYY-MM-DD>_<letterboxd slug>" from data/screenings.csv.
 Credit.source is one of: ticket | honor | qr | admin (screening credit added by an admin) | manual. A ticket credit for a screening replaces an honor claim.
 Credits count ONCE per member per screening (credit_total), however many tickets or sources; manual items add n.
+  MEMBER#<sub>   RATING#<film slug>                     member rating, h = half-stars 1..10   GSI1: RATINGS / <slug>#<sub>
+                                                         (private: only averages are ever returned)
   MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
@@ -232,6 +234,32 @@ def set_seen_elsewhere(sub, slug, seen):
         table().put_item(Item=dict(key, at=now_iso()))
     else:
         table().delete_item(Key=key)
+
+
+# ---------------- member ratings (private; averages only) ----------------
+
+def my_ratings(sub):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("RATING#"))
+    return {it["SK"][7:]: int(it["h"]) / 2 for it in items}
+
+
+def set_rating(sub, slug, halves):
+    key = {"PK": f"MEMBER#{sub}", "SK": f"RATING#{slug}"}
+    if halves:
+        table().put_item(Item=dict(key, h=int(halves), at=now_iso(), GSI1PK="RATINGS", GSI1SK=f"{slug}#{sub}"))
+    else:
+        table().delete_item(Key=key)
+
+
+def rating_averages(min_n=3):
+    """{slug: {"avg": 4.2, "n": 17}} for films with >= min_n ratings. Never individual ratings."""
+    per = {}
+    for it in _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("RATINGS")):
+        slug = it["GSI1SK"].rsplit("#", 1)[0]
+        s = per.setdefault(slug, [0, 0])
+        s[0] += int(it["h"])
+        s[1] += 1
+    return {k: {"avg": round(t / n / 2, 1), "n": n} for k, (t, n) in per.items() if n >= min_n}
 
 
 # ---------------- order import ----------------

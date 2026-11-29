@@ -1,27 +1,25 @@
 :root {
-  --bg: #f6f2ea;
-  --surface: #fffdf8;
-  --text: #1d1a16;
-  --muted: #6b645a;
-  --line: #e2dacb;
-  --accent: #b3261e;
-  --accent-ink: #ffffff;
-  --gold: #a87b1d;
-  --radius: 10px;
-  --serif: "Fraunces", Georgia, serif;
-  --sans: "Inter", system-ui, -apple-system, Segoe UI, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12100e;
-    --surface: #1b1815;
-    --text: #efe9df;
-    --muted: #a59d90;
-    --line: #2f2a24;
-    --accent: #e0574e;
-    --accent-ink: #12100e;
-    --gold: #d9a845;
-  }
+  /* Matches kyivcinemasociety.org (Squarespace). --display is the heading/title face: the main site uses Adobe
+     "new-spirit-condensed" 600 (licensed to Squarespace only, never hotlinked); Fraunces 600 stands in. To use
+     New Spirit later, add the Adobe Fonts kit <link> in index.html and put "new-spirit-condensed" first here. */
+  --display: "Fraunces", "Young Serif", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --serif: var(--display);
+  --sans: var(--mono);
+  --bg: #EAEAEE;            /* page */
+  --surface: #F7F7F9;       /* cards */
+  --header: #8EB6DC;        /* header / hero light blue */
+  --text: #000000;
+  --muted: #45464D;         /* 8.0:1 on --bg */
+  --line: #C9CAD3;
+  --accent: #1470AF;        /* fills (white text 5.3:1) */
+  --link: #0F64A0;          /* text links: 5.1:1 on --bg (#1470AF is 4.4:1, just under AA) */
+  --accent-ink: #FFFFFF;
+  --gold: #1470AF;          /* former gold highlights (progress, earned) now use the blue */
+  --btn: #000000;
+  --btn-ink: #8EB6DC;       /* 9.9:1 on black */
+  --radius: 8px;
+  --track: -0.04em;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -245,3 +243,70 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visi
 .seen-mark { font-size: .78rem; }
 .film-seen { margin: 6px 0 10px; }
 .film-seen .seen-tog.btn { font-size: .85rem; padding: 5px 12px; }
+
+/* ---------- Main-site look (kyivcinemasociety.org) ---------- */
+body { font: 400 16px/1.6 var(--mono); letter-spacing: var(--track); background: var(--bg); color: var(--text); }
+h1, h2, .brand-text, .badge-name, .empty strong, .tagline, .poster-blank span, .stats strong, .badge-medal { font-family: var(--display); letter-spacing: 0; }
+h1 { font-weight: 600; font-size: 38px; line-height: 1.1; font-stretch: 87.5%; }
+h2 { font-weight: 600; font-size: 24px; font-stretch: 87.5%; }
+a { color: var(--link); }
+.card-film, .card-film:hover, .brand, .nav a, .cal-body h2 a, .tag-list a { color: var(--text); }
+.site-header { background: var(--header); border-bottom: 0; }
+.brand-mark { display: none; }
+.brand-text { font: 600 24px/1.1 var(--display); font-stretch: 87.5%; color: #000; }
+.nav a { font: 400 16px/1.2 var(--mono); letter-spacing: var(--track); color: #000; padding: 6px 8px; border-radius: 0; background: none; }
+.nav a:hover { color: #000; text-decoration: underline; text-underline-offset: 4px; }
+.nav a.active { color: #000; background: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.lang { border-color: #000; background: transparent; }
+.lang button { color: #000; font-family: var(--mono); }
+.lang button.on, .lang button[aria-pressed="true"] { background: #000; color: var(--header); }
+.btn { background: var(--btn); border-color: var(--btn); color: var(--btn-ink); font: 500 15px/1 var(--mono); letter-spacing: var(--track); border-radius: 0; }
+.btn:hover { background: #222; border-color: #222; color: var(--btn-ink); }
+.btn-ghost { background: transparent; color: #000; border-color: #000; }
+.btn-ghost:hover { background: #000; color: var(--btn-ink); }
+.site-header .btn { background: #000; color: var(--header); }
+.badge { font-family: var(--mono); letter-spacing: .02em; border-radius: 2px; }
+.badge-ok, .badge-up { background: var(--accent); color: #fff; }
+.badge-invite { background: #000; color: var(--header); }
+.btn.claim.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.badge-medal { background: radial-gradient(circle at 30% 30%, var(--header), var(--accent)); color: #fff; }
+.films-medal { background: var(--header); color: #000; }
+.progress { background: var(--line); }
+.progress span { background: var(--accent); }
+.cal-date, .arc-browse a, .back, .film-by .tag, .tag:hover, .tag-list a:hover { color: var(--link); }
+.rating a { color: var(--link); }
+.tabs a.on { border-bottom-color: #000; color: #000; }
+.signin-prompt { border-left-color: var(--accent); }
+.msg.err { background: #F6DADA; color: #6B0F0F; }
+.msg.ok { background: #D6E6F4; color: #0A3557; }
+input, select, textarea { background: #fff; border-radius: 0; font-family: var(--mono); letter-spacing: var(--track); }
+.poster, .poster-blank { border-radius: 2px; }
+.card-film:focus-visible, input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visible { outline-color: #000; }
+.seen-tog.on { border-color: var(--accent); color: var(--link); }
+.site-footer { border-top-color: var(--line); }
+
+/* ---------- Member ratings ---------- */
+.cf-rate { font-size: 12px; color: var(--link); }
+.members-rating { margin-left: 10px; color: var(--link); font-weight: 500; }
+.my-rating { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.stars { display: inline-flex; gap: 2px; }
+.star { position: relative; display: inline-block; width: 26px; height: 26px; }
+.star::before { content: "★"; position: absolute; inset: 0; font: 26px/26px var(--display); color: #B8BAC6; text-align: center; }
+.star.full::before { color: var(--accent); }
+.star.half::before { background: linear-gradient(90deg, var(--accent) 50%, #B8BAC6 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.star .rate-btn { position: absolute; top: 0; bottom: 0; width: 50%; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 1; }
+.star .rate-btn.l { left: 0; } .star .rate-btn.r { right: 0; }
+.star .rate-btn:focus-visible { outline: 2px solid #000; outline-offset: 1px; }
+.rate-clear { font: 400 13px/1 var(--mono); border: 0; background: none; color: var(--link); text-decoration: underline; cursor: pointer; padding: 4px; }
+.rate-box { background: var(--surface); border: 1px solid var(--line); padding: 4px 18px 14px; margin: 24px 0 8px; }
+.rate-box h2 { margin-top: 14px; }
+.rate-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.rate-row > a { font-weight: 500; color: #000; }
+.rate-ctl { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+@media (max-width: 560px) { .rate-ctl { margin-left: 0; } h1 { font-size: 30px; } }
+@media (max-width: 720px) {
+  .brand-text { display: inline; font-size: 21px; }
+  .header-row { gap: 6px 12px; }
+  .header-tools { margin-left: auto; }
+  .nav a { font-size: 15px; padding: 4px 6px; }
+}

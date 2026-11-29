@@ -117,6 +117,24 @@ This project never handles payments.
   achievements, streaks or screening counts. UI: toggle on film pages + archive cards ("✓ Seen at KCS" mark when
   attended), films-seen box on hub + profile, archive filter `?seen=yes|no` (signed-in only).
 
+## Look (matches kyivcinemasociety.org)
+- CSS variables in `web/styles.css` `:root`: header #8EB6DC, page #EAEAEE, accent fills #1470AF, text links #0F64A0
+  (#1470AF is 4.4:1 on the page, just under AA), text #000, buttons black with #8EB6DC text. No dark mode.
+- Fonts: `--display` = Fraunces 600 (condensed via wdth) standing in for the main site's Adobe "new-spirit-condensed"
+  (licensed to Squarespace only: never hotlink; to switch, add an Adobe Fonts kit link and put it first in `--display`).
+  `--mono` = IBM Plex Mono 400/500 for body, nav and buttons, letter-spacing -0.04em.
+- Favicon: workflow `favicon.yml` (manual) fetches https://www.kyivcinemasociety.org/favicon.ico (webp) and commits
+  web/favicon.ico, favicon-32.png and apple-touch-icon.png (180 px, on #8EB6DC).
+
+## Member ratings
+- `POST /me/rating {slug, rating: 0.5..5 half steps | null}`: only for films with a counting KCS credit (ticket, honor,
+  admin; past screening) -> 403 `not_attended`; "seen elsewhere" never qualifies. Stored `MEMBER#<sub>/RATING#<slug>`
+  (h = half-stars), GSI1 `RATINGS` / `<slug>#<sub>`. `/me` returns the member's own `myRatings` only.
+- `GET /public/ratings` = averages for films with 3+ ratings (`{slug: {avg, n}}`, cached 60 s per container); individual
+  ratings are never returned. UI: "KCS members ★ 4.2 (17)" on cards and film pages, archive sort `?sort=rated`, hub
+  "Members' top 10" strip and "Rate it" box (attended, unrated films, newest 3).
+- Ratings never affect credits/tiers/streaks; only the `critic` achievement (type `ratings`, 10 films).
+
 ## SECURITY RULES — MANDATORY (read before any change)
 
 This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked from Chad's repos 5-6 times. Never again.
