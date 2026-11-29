@@ -18,7 +18,8 @@ os.environ.setdefault("TABLE_NAME", "kcs-members")
 
 H = lambda e: hashlib.sha256(e.strip().lower().encode()).hexdigest()
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-hashes = [h.strip() for h in open(os.path.join(ROOT, "config", "admin_email_hashes.txt")) if h.strip() and not h.startswith("#")]
+hashes = [h.strip() for h in open(os.path.join(ROOT, "config", "admin_email_hashes.txt")).read().replace("\n", ",").split(",")
+          if h.strip() and not h.strip().startswith("#")]
 t = boto3.resource("dynamodb", region_name="us-east-1").Table("kcs-members")
 
 items, kw = [], {}
