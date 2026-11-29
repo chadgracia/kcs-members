@@ -1,0 +1,25 @@
+name: Ops - ticket import state
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: Hours of Lambda logs to scan
+        default: "24"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  state:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Import state (counts and redacted log lines only)
+        env:
+          HOURS: ${{ inputs.hours }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/import_state.py
