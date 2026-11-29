@@ -140,7 +140,8 @@ This project never handles payments.
 - `GET /public/ratings` = averages for films with 3+ ratings (`{slug: {avg, n}}`, cached 60 s per container); individual
   ratings are never returned. UI: "KCS members ★ 4.2 (17)" on cards and film pages, archive sort `?sort=rated`, hub
   "Members' top 10" strip and "Rate it" box (attended, unrated films, newest 3).
-- Ratings never affect credits/tiers/streaks; only the `critic` achievement (type `ratings`, 10 films).
+- Ratings never affect credits/tiers/streaks; only the `critic` achievement (type `ratings`, 10 films), shown as
+  "Rater" / «Оцінювач» (renamed 2026-11-29 so it doesn't clash with The Critic / «Критик», which is for 10 reviews).
 
 ## Linked emails, candidates, watchlist, polls, reviews, recap
 - Linked emails (admin only, member page "Link another email"): `MEMBER#<sub>/EMAIL#<email>` with GSI1 `EMAIL#<email>/MEMBER`,

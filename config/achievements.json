@@ -255,8 +255,8 @@
       "type": "ratings",
       "min": 10,
       "icon": "⭐",
-      "en": "Critic",
-      "uk": "Критик",
+      "en": "Rater",
+      "uk": "Оцінювач",
       "desc_en": "Rate 10 films you saw at KCS.",
       "desc_uk": "Оцініть 10 фільмів, які ви бачили в KCS."
     },
