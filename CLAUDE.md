@@ -169,6 +169,17 @@ This project never handles payments.
 - "You asked for this" achievement (`asked_for_this`, type `asked`): hearted films that have a past screening. Recap
   `fromList` = hearted films screened that year.
 - Rating stars on past films a member isn't credited for are shown locked and explain why ("Mark I was there…").
+- Silent / black-and-white: `silent` and `bw` columns ("1" or blank) in data/screenings.csv and data/candidates.csv (Letterboxd
+  has no field; filled from knowledge by scripts/silent_bw_flags.py, borderline calls in its UNSURE dict). Admin override per
+  film on film/candidate pages (`POST /admin/film-flags {slug, silent?, bw?}` -> DynamoDB `FILMFLAG/<slug>`, cached 60 s;
+  `GET /public/flags`; candidate overrides also in /public/future). Film pages show Silent / Black & white chips; Future
+  Films has a Type filter (`?type=silent|bw`).
+- Badges added 2026-11-29 (config/achievements.json): bergman_believer (3 Bergman), silence_is_golden (1 silent),
+  shades_of_grey (5 B&W), truths_a_second (3 Letterboxd Documentary), sensei (4 Kurosawa; replaced kurosawa_fan),
+  wim_wanderer (3 Wenders; replaced wenders_fan), passport_stamped (10 countries), time_traveller (6 decades), iron_bladder
+  (runtime > 180), founding_audience (any 2024 screening; replaced early_bird), the_critic (10 one-line reviews),
+  contrarian (a rating >= 2 stars from the Letterboxd average). New rule types: flag, genre, runtime_over, reviews,
+  contrarian. Workflow `ops-badges.yml` prints members per badge (counts only).
 - Admin-granted attendance: `POST /admin/attendance {sub, grant[], revoke[], note}` (past screenings; source=admin credits
   `CREDIT#<sid>#admin#-`, untouched by ticket imports; revoke removes only the admin credit). Admin member page has a
   per-screening checklist. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and

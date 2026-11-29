@@ -1,5 +1,5 @@
 {
-  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen), ratings (films rated by the member), asked (films the member hearted on Future Films that KCS has since screened). `min` = target.",
+  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen), ratings (films rated by the member), asked (films the member hearted on Future Films that KCS has since screened), flag (`flag` = silent | bw; data/*.csv columns, admin can override per film), genre (Letterboxd genre slug), runtime_over (any film longer than `minutes`), reviews (one-line reviews written), contrarian (films rated >= 2 stars away from the Letterboxd average). `min` = target.",
   "achievements": [
     {
       "id": "films_10",
@@ -90,26 +90,132 @@
       "desc_uk": "Витримайте всі три частини марафону «Володар перснів»."
     },
     {
-      "id": "kurosawa_fan",
+      "id": "bergman_believer",
       "type": "director",
-      "director": "akira-kurosawa",
+      "director": "ingmar-bergman",
       "min": 3,
-      "icon": "⚔️",
-      "en": "Kurosawa Fan",
-      "uk": "Фанат Куросави",
-      "desc_en": "See 3 Akira Kurosawa films.",
-      "desc_uk": "Подивіться 3 фільми Акіри Куросави."
+      "icon": "♟️",
+      "en": "Bergman Believer",
+      "uk": "Вірянин Бергмана",
+      "desc_en": "See 3 films directed by Ingmar Bergman at KCS.",
+      "desc_uk": "Подивіться в KCS 3 фільми Інгмара Бергмана."
     },
     {
-      "id": "wenders_fan",
+      "id": "silence_is_golden",
+      "type": "flag",
+      "flag": "silent",
+      "min": 1,
+      "icon": "🎹",
+      "en": "Silence Is Golden",
+      "uk": "Мовчання — золото",
+      "desc_en": "See a silent film at KCS.",
+      "desc_uk": "Подивіться в KCS німий фільм."
+    },
+    {
+      "id": "shades_of_grey",
+      "type": "flag",
+      "flag": "bw",
+      "min": 5,
+      "icon": "🌗",
+      "en": "Shades of Grey",
+      "uk": "Відтінки сірого",
+      "desc_en": "See 5 black-and-white films at KCS.",
+      "desc_uk": "Подивіться в KCS 5 чорно-білих фільмів."
+    },
+    {
+      "id": "truths_a_second",
+      "type": "genre",
+      "genre": "documentary",
+      "min": 3,
+      "icon": "🔎",
+      "en": "24 Truths a Second",
+      "uk": "24 правди на секунду",
+      "desc_en": "See 3 documentaries at KCS.",
+      "desc_uk": "Подивіться в KCS 3 документальні фільми."
+    },
+    {
+      "id": "sensei",
+      "type": "director",
+      "director": "akira-kurosawa",
+      "min": 4,
+      "icon": "⚔️",
+      "en": "Sensei",
+      "uk": "Сенсей",
+      "desc_en": "See 4 Akira Kurosawa films at KCS.",
+      "desc_uk": "Подивіться в KCS 4 фільми Акіри Куросави."
+    },
+    {
+      "id": "wim_wanderer",
       "type": "director",
       "director": "wim-wenders",
-      "min": 2,
+      "min": 3,
       "icon": "🛣️",
-      "en": "Wenders Wanderer",
-      "uk": "Шляхами Вендерса",
-      "desc_en": "See 2 Wim Wenders films.",
-      "desc_uk": "Подивіться 2 фільми Віма Вендерса."
+      "en": "Wim Wanderer",
+      "uk": "Мандрівник Вендерса",
+      "desc_en": "See 3 Wim Wenders films at KCS.",
+      "desc_uk": "Подивіться в KCS 3 фільми Віма Вендерса."
+    },
+    {
+      "id": "passport_stamped",
+      "type": "countries",
+      "min": 10,
+      "icon": "🛂",
+      "en": "Passport Stamped",
+      "uk": "Штамп у паспорті",
+      "desc_en": "See films from 10 different production countries at KCS.",
+      "desc_uk": "Подивіться в KCS фільми з 10 різних країн виробництва."
+    },
+    {
+      "id": "time_traveller",
+      "type": "decades",
+      "min": 6,
+      "icon": "🕰️",
+      "en": "Time Traveller",
+      "uk": "Мандрівник у часі",
+      "desc_en": "See films from 6 different decades at KCS.",
+      "desc_uk": "Подивіться в KCS фільми з 6 різних десятиліть."
+    },
+    {
+      "id": "iron_bladder",
+      "type": "runtime_over",
+      "minutes": 180,
+      "min": 1,
+      "icon": "🥤",
+      "en": "Iron Bladder",
+      "uk": "Залізний міхур",
+      "desc_en": "See a film longer than 3 hours at KCS.",
+      "desc_uk": "Подивіться в KCS фільм, довший за 3 години."
+    },
+    {
+      "id": "founding_audience",
+      "type": "before",
+      "date": "2025-01-01",
+      "min": 1,
+      "icon": "🪑",
+      "en": "Founding Audience",
+      "uk": "Перша зала",
+      "desc_en": "Attended a KCS screening in 2024, the first season.",
+      "desc_uk": "Були на показі KCS у 2024 році, першому сезоні."
+    },
+    {
+      "id": "the_critic",
+      "type": "reviews",
+      "min": 10,
+      "icon": "✍️",
+      "en": "The Critic",
+      "uk": "Критик",
+      "desc_en": "Write 10 one-line reviews.",
+      "desc_uk": "Напишіть 10 відгуків одним рядком."
+    },
+    {
+      "id": "contrarian",
+      "type": "contrarian",
+      "min": 1,
+      "icon": "🙃",
+      "en": "Contrarian",
+      "uk": "Опонент",
+      "desc_en": "Rate a film at least 2 stars away from its Letterboxd average.",
+      "desc_uk": "Оцініть фільм щонайменше на 2 зірки інакше, ніж середня оцінка на Letterboxd."
     },
     {
       "id": "wilder_fan",
@@ -133,17 +239,6 @@
       "uk": "Різдвяний завсідник",
       "desc_en": "Attend 2 Christmas-season screenings.",
       "desc_uk": "Відвідайте 2 різдвяні покази."
-    },
-    {
-      "id": "early_bird",
-      "type": "before",
-      "date": "2025-01-01",
-      "min": 1,
-      "icon": "🐦",
-      "en": "Early Bird",
-      "uk": "Рання пташка",
-      "desc_en": "Attend a screening in the first season (2024).",
-      "desc_uk": "Відвідайте показ першого сезону (2024)."
     },
     {
       "id": "streak",

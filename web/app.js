@@ -167,6 +167,8 @@
       "rt.request": "Request credit for a screening first; you can rate once an admin confirms it.",
       "adm.tab.claims": "Pending credits", "pc.none": "No pending credit requests.", "pc.member": "Member", "pc.screening": "Screening", "pc.asked": "Requested",
       "pc.approve": "Approve", "pc.reject": "Reject", "pc.approveSel": "Approve selected", "pc.rejectSel": "Reject selected", "pc.done": "Done: {n}.",
+      "flag.silent": "Silent", "flag.bw": "Black & white", "flag.admin": "Admin: film flags (used by badges and Future Films filters)",
+      "fut.flagAny": "Any", "fut.flagFilter": "Type", "fut.onlySilent": "Silent films", "fut.onlyBw": "Black & white",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -332,6 +334,8 @@
       "rt.request": "Спершу запросіть зарахування показу; оцінити можна буде після підтвердження адміністратором.",
       "adm.tab.claims": "Запити на зарахування", "pc.none": "Запитів немає.", "pc.member": "Учасник", "pc.screening": "Показ", "pc.asked": "Запит",
       "pc.approve": "Підтвердити", "pc.reject": "Відхилити", "pc.approveSel": "Підтвердити вибрані", "pc.rejectSel": "Відхилити вибрані", "pc.done": "Готово: {n}.",
+      "flag.silent": "Німий", "flag.bw": "Чорно-білий", "flag.admin": "Адмін: позначки фільму (для значків і фільтрів «Майбутніх фільмів»)",
+      "fut.flagAny": "Будь-які", "fut.flagFilter": "Тип", "fut.onlySilent": "Німі фільми", "fut.onlyBw": "Чорно-білі",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -529,9 +533,18 @@
   // Members' averages (only films with 3+ ratings; individual ratings are never sent to the browser).
   let RATINGS = {};
   let WANTS = {};
+  let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
+  const flagOf = (f, k) => { const o = FLAGS[f.slug] || {}; return k in o ? !!o[k] : !!f[k]; };
+  function flagChips(f) {
+    return ["silent", "bw"].filter((k) => flagOf(f, k)).map((k) => ` <span class="badge badge-flag">${esc(t("flag." + k))}</span>`).join("");
+  }
+  function flagAdmin(f) {
+    if (!ME || !ME.isAdmin) return "";
+    return `<p class="flag-admin hint">${esc(t("flag.admin"))}: ${["silent", "bw"].map((k) => `<label class="check inline"><input type="checkbox" class="film-flag" data-slug="${esc(f.slug)}" data-k="${k}"${flagOf(f, k) ? " checked" : ""}> ${esc(t("flag." + k))}</label>`).join(" ")}</p>`;
+  }
   async function loadRatings() {
     const get = async (p, k) => { try { return (await (await fetch(CFG.apiUrl + p)).json())[k] || {}; } catch (e) { return {}; } };
-    [RATINGS, WANTS] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants")]);
+    [RATINGS, WANTS, FLAGS] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants"), get("/public/flags", "flags")]);
   }
   async function loadMe() {
     ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
@@ -581,6 +594,7 @@
     const have = new Set(list.map((f) => f.slug));
     (live.added || []).forEach((a) => { if (!have.has(a.slug)) list.push({ slug: a.slug, title: a.title, year: a.year, decade: a.year ? Math.floor(a.year / 10) * 10 + "s" : "", pending: true }); });
     list.forEach((f) => { f.confirmed = confirmed.has(f.slug); });
+    Object.assign(FLAGS, live.flags || {});
     Object.assign(WANTS, live.wants || {});
     FUT = { list: list, bySlug: Object.fromEntries(list.map((f) => [f.slug, f])) };
     return FUT;
@@ -637,7 +651,7 @@
       <article class="film">
         <div class="film-poster">${poster(f, "poster poster-lg")}</div>
         <div class="film-main">
-          <div class="badges"><span class="badge badge-invite">${esc(t("fut.badge"))}</span>${f.confirmed ? ` <span class="badge badge-ok">${esc(t("fut.confirmedBadge"))}</span>` : ""}</div>
+          <div class="badges"><span class="badge badge-invite">${esc(t("fut.badge"))}</span>${f.confirmed ? ` <span class="badge badge-ok">${esc(t("fut.confirmedBadge"))}</span>` : ""}${flagChips(f)}</div>
           <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
           ${(f.dirs || []).length ? `<p class="film-by">${list("dirs")}</p>` : ""}
           <p class="rating"><a href="https://letterboxd.com/film/${encodeURIComponent(f.slug)}/" target="_blank" rel="noopener">${f.rating ? esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) })) : "Letterboxd"}</a></p>
@@ -651,6 +665,7 @@
             ${(f.genres || []).length ? `<dt>${esc(t("film.genres"))}</dt><dd>${list("genres")}</dd>` : ""}
             ${(f.countries || []).length ? `<dt>${esc(t("film.countries"))}</dt><dd>${list("countries")}</dd>` : ""}
           </dl>
+          ${flagAdmin(f)}
           ${ME && ME.isAdmin ? `<div class="row-actions admin-cand">
             <button type="button" class="btn btn-small btn-ghost" data-cand-set="confirmed" data-v="${f.confirmed ? 0 : 1}" data-slug="${esc(f.slug)}">${esc(t(f.confirmed ? "fut.adminUnconfirm" : "fut.adminConfirm"))}</button>
             <button type="button" class="btn btn-small btn-ghost" data-cand-set="removed" data-v="1" data-slug="${esc(f.slug)}">${esc(t("fut.adminRemove"))}</button></div>` : ""}
@@ -1065,7 +1080,7 @@
         <article class="film">
           <div class="film-poster">${poster(f, "poster poster-lg")}</div>
           <div class="film-main">
-            <div class="badges">${[...new Set(shows.map((s) => s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}</div>
+            <div class="badges">${[...new Set(shows.map((s) => s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}${flagChips(f)}</div>
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
@@ -1093,6 +1108,7 @@
             </li>`).join("")}</ul>
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
             ${(f.cast || []).length ? `<h2>${esc(t("film.cast"))}</h2><ul class="cast">${f.cast.slice(0, 8).map((p) => `<li>${tagLink("actor", p)}${p.c ? ` <span class="hint">${esc(p.c)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+            ${flagAdmin(f)}
             ${ME ? `<section id="reviews"></section>` : ""}
           </div>
         </article>`;
@@ -1104,7 +1120,7 @@
       const c = await catalog();
       const F = await future();
       const q = new URLSearchParams(location.search);
-      const st = { tab: q.get("tab") === "mine" ? "mine" : "", q: q.get("q") || "", decade: q.get("decade") || "", sort: q.get("sort") || "" };
+      const st = { tab: q.get("tab") === "mine" ? "mine" : "", q: q.get("q") || "", decade: q.get("decade") || "", type: ["silent", "bw"].includes(q.get("type")) ? q.get("type") : "", sort: q.get("sort") || "" };
       const confirmedL = F.list.filter((f) => f.confirmed);
       const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
       const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
@@ -1116,6 +1132,8 @@
           <a href="/future?tab=mine" data-link class="${st.tab ? "on" : ""}">${esc(t("fut.mine"))}${ME ? ` (${myWants().size})` : ""}</a></nav>
         <form class="filters" id="ff" role="search">
           <label class="filter filter-search">${esc(t("fut.search"))}<input type="search" name="q" value="${esc(st.q)}" autocomplete="off"></label>
+          <label class="filter">${esc(t("fut.flagFilter"))}<select name="type"><option value="">${esc(t("fut.flagAny"))}</option>
+            <option value="silent"${st.type === "silent" ? " selected" : ""}>${esc(t("fut.onlySilent"))}</option><option value="bw"${st.type === "bw" ? " selected" : ""}>${esc(t("fut.onlyBw"))}</option></select></label>
           <label class="filter">${esc(t("fut.decade"))}<select name="decade"><option value="">${esc(t("arc.any"))}</option>${decades.map((d) => `<option${st.decade === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
           <label class="filter">${esc(t("fut.sort"))}<select name="sort">${[["", "fut.sortRandom"], ["wanted", "fut.sortWanted"], ["new", "fut.sortYearNew"], ["old", "fut.sortYearOld"], ["rating", "fut.sortRating"]]
             .map(([v, k]) => `<option value="${v}"${st.sort === v ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select></label>
@@ -1142,7 +1160,8 @@
       function apply() {
         const needle = norm(st.q.trim());
         const mine = myWants();
-        rows = shuffled.filter((f) => (!st.tab || mine.has(f.slug)) && (!st.decade || f.decade === st.decade) && (!needle || hay.get(f.slug).includes(needle)));
+        rows = shuffled.filter((f) => (!st.tab || mine.has(f.slug)) && (!st.decade || f.decade === st.decade) && (!st.type || flagOf(f, st.type))
+          && (!needle || hay.get(f.slug).includes(needle)));
         const by = { wanted: (a, b) => (WANTS[b.slug] || 0) - (WANTS[a.slug] || 0), new: (a, b) => (b.year || 0) - (a.year || 0),
           old: (a, b) => (a.year || 9999) - (b.year || 9999), rating: (a, b) => (b.rating || 0) - (a.rating || 0) }[st.sort];
         if (by) rows = rows.slice().sort(by);
@@ -1804,6 +1823,17 @@
       const tab = document.querySelector(".fut-tabs a:last-child");
       if (tab) tab.textContent = `${t("fut.mine")} (${myWants().size})`;
     } catch (err) { b.disabled = false; }
+  });
+  // Admin: silent / B&W flag toggles on film pages
+  document.addEventListener("change", async (e) => {
+    const x = e.target.closest("input.film-flag");
+    if (!x || !ME || !ME.isAdmin) return;
+    x.disabled = true;
+    try {
+      const r = await api("POST", "/admin/film-flags", { slug: x.dataset.slug, [x.dataset.k]: x.checked });
+      FLAGS[x.dataset.slug] = r.flags;
+      render();
+    } catch (err) { x.checked = !x.checked; x.disabled = false; }
   });
   // Locked stars: say why instead of doing nothing
   document.addEventListener("click", (e) => {

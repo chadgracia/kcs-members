@@ -73,6 +73,10 @@ def build(rows, films):
             f["runtime"] = to_int(r["runtime_min"])
         if r.get("director"):
             f["crew"] = {"director": [{"n": d.strip(), "s": slugify(d)} for d in r["director"].split("/") if d.strip()]}
+        # silent / black-and-white: our own data (Letterboxd has no field); admin can override at runtime
+        for flag in ("silent", "bw"):
+            if (r.get(flag) or "").strip() in ("1", "true", "yes"):
+                f[flag] = True
 
     for slug, f in out.items():
         e = films.get(slug) or {}
@@ -118,16 +122,19 @@ def build_candidates(catalog, rows, films, overrides=None):
     list automatically. Letterboxd data (films.json) fills poster/rating/director/cast/genres/runtime."""
     screened = {s["slug"] for s in catalog["screenings"]}
     overrides = overrides or {}
-    order = [((r.get("letterboxd_slug") or "").strip(), r.get("title"), r.get("year")) for r in rows]
-    order += [(s, o.get("title"), o.get("year")) for s, o in sorted(overrides.items()) if o.get("added")]
+    order = [((r.get("letterboxd_slug") or "").strip(), r.get("title"), r.get("year"), r) for r in rows]
+    order += [(s, o.get("title"), o.get("year"), {}) for s, o in sorted(overrides.items()) if o.get("added")]
     out = {}
-    for slug, title, year in order:
+    for slug, title, year, row in order:
         o = overrides.get(slug) or {}
         if not slug or slug in screened or slug in out or o.get("removed"):
             continue
         f = candidate_record(slug, (title or "").strip(), year, films.get(slug) or {})
         if o.get("confirmed"):
             f["confirmed"] = True
+        for flag in ("silent", "bw"):
+            if (row.get(flag) or "").strip() in ("1", "true", "yes"):
+                f[flag] = True
         if (films.get(slug) or {}).get("posterUrl"):
             f["_posterUrl"] = films[slug]["posterUrl"]
         out[slug] = f

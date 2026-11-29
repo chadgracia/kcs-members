@@ -15,6 +15,7 @@ Credits count ONCE per member per screening (credit_total), however many tickets
   MEMBER#<sub>   EMAIL#<email>                          extra (linked) email, admin-set   GSI1: EMAIL#<email> / MEMBER
   MEMBER#<sub>   WANT#<slug>                            "want to see" a candidate         GSI1: WANTS / <slug>#<sub>
   MEMBER#<sub>   RECAP#<year>                           recap sharing {public, token}     GSI1: RECAPSHARE#<token> / RECAP
+  FILMFLAG       <slug>                                 admin override of silent / bw {silent: bool, bw: bool}
   CANDIDATE      <slug>                                 Future Films admin override {added,title,year | removed | confirmed}
   POLL           <pollId>                               {options, closes, createdAt, by}
   VOTE#<pollId>  <sub>                                  {slug}
@@ -376,6 +377,19 @@ def screenings_attended(items):
 
 def wanted_slugs_all(sub):
     return [it["SK"][5:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("WANT#"))]
+
+
+# ---------------- silent / black-and-white admin overrides ----------------
+
+def film_flag_overrides():
+    return {it["SK"]: {k: bool(it[k]) for k in ("silent", "bw") if k in it}
+            for it in _query_all(KeyConditionExpression=Key("PK").eq("FILMFLAG"))}
+
+
+def set_film_flags(slug, fields, by):
+    cur = table().get_item(Key={"PK": "FILMFLAG", "SK": slug}).get("Item") or {"PK": "FILMFLAG", "SK": slug}
+    cur.update({k: bool(v) for k, v in fields.items()}, by=by, at=now_iso())
+    table().put_item(Item=cur)
 
 
 # ---------------- Future Films admin overrides ----------------

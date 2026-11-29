@@ -72,6 +72,20 @@ class CatalogTests(unittest.TestCase):
         public2, _ = bc.split_public(bc.build(self.rows, {}), "2026-11-30")  # the day after: public archive
         self.assertIn("2026-11-29_a-matter-of-life-and-death", [s["id"] for s in public2["screenings"]])
 
+    def test_silent_and_bw_flags(self):
+        cat = bc.build(self.rows, {})
+        self.assertTrue(cat["films"]["casablanca"]["bw"])
+        self.assertFalse(cat["films"]["casablanca"].get("silent", False))
+        self.assertFalse(cat["films"]["blade-runner"].get("bw", False))
+        bc.build_candidates(cat, bc.load_candidates(os.path.join(ROOT, "data", "candidates.csv")), {})
+        c = cat["candidates"]
+        self.assertTrue(c["metropolis"]["silent"] and c["metropolis"]["bw"])
+        self.assertTrue(c["the-artist"]["silent"] and c["the-artist"]["bw"])
+        self.assertFalse(c["the-jazz-singer"].get("silent", False))
+        self.assertFalse(c["vertigo"].get("bw", False))
+        self.assertTrue(c["schindlers-list"]["bw"])
+        self.assertEqual(sum(1 for f in c.values() if f.get("silent")), 33)
+
     def test_screened_twice(self):
         c = bc.build(self.rows, {})
         dates = [s["date"] for s in c["screenings"] if s["slug"] == "casablanca"]

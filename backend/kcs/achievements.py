@@ -85,6 +85,15 @@ def value_of(rule, shows, extra=None):
         return int((extra or {}).get("ratings", 0))
     if t == "asked":
         return int((extra or {}).get("asked", 0))
+    if t == "flag":  # silent / bw: catalog value, admin override wins
+        ov = (extra or {}).get("flags") or {}
+        return sum(1 for slug in films if (ov.get(slug) or {}).get(rule["flag"], screenings.film(slug).get(rule["flag"], False)))
+    if t == "genre":
+        return sum(1 for slug in films if rule["genre"] in screenings.film(slug).get("genres", []))
+    if t == "runtime_over":
+        return sum(1 for slug in films if (screenings.film(slug).get("runtime") or 0) > int(rule["minutes"]))
+    if t in ("reviews", "contrarian"):
+        return int((extra or {}).get(t, 0))
     return 0
 
 

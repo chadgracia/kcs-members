@@ -121,8 +121,11 @@ def member_payload(sub, items=None):
     past = screenings.past_screenings_by_slug()
     asked = [w for w in store.wanted_slugs_all(sub) if w in past]  # hearted on Future Films, since screened
     summary["askedFor"] = asked
+    lb = {slug: screenings.film(slug).get("rating") for slug in summary["myRatings"]}
+    contrarian = sum(1 for slug, r in summary["myRatings"].items() if lb.get(slug) and abs(float(r) - float(lb[slug])) >= 2)
     ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides(),
-                               {"ratings": len(summary["myRatings"]), "asked": len(asked)})
+                               {"ratings": len(summary["myRatings"]), "asked": len(asked), "flags": film_flags(),
+                                "reviews": len(summary["myReviews"]), "contrarian": contrarian})
     return summary, ach, tiers
 
 
@@ -284,6 +287,35 @@ def vote_min():
     return int(settings().get("voteMinScreenings", 3))
 
 
+_flag_cache = {"at": -1e9, "data": None}
+
+
+def film_flags():
+    """Admin overrides of silent / bw ({slug: {silent, bw}}), cached 60 s."""
+    if _flag_cache["data"] is None or time.monotonic() - _flag_cache["at"] > 60:
+        _flag_cache.update(at=time.monotonic(), data=store.film_flag_overrides())
+    return _flag_cache["data"]
+
+
+def h_public_flags(event, ctx):
+    return resp(200, {"flags": film_flags()})
+
+
+def h_admin_film_flags(event, ctx):
+    """POST /admin/film-flags {slug, silent?, bw?}: override the silent / black-and-white flags for a screened film or a
+    Future Films candidate (badges and the Future Films filters use them)."""
+    b = ctx["body"]
+    slug = str(b.get("slug") or "")
+    if not (screenings.has_film(slug) or cand(slug)):
+        return resp(404, {"error": "no_film"})
+    fields = {k: bool(b[k]) for k in ("silent", "bw") if k in b}
+    if not fields:
+        return resp(400, {"error": "nothing_to_set"})
+    store.set_film_flags(slug, fields, ctx["claims"]["email"])
+    _flag_cache["data"] = None
+    return resp(200, {"flags": film_flags().get(slug, {})})
+
+
 _elig_cache = {"at": -1e9, "data": None}
 
 
@@ -344,6 +376,7 @@ def h_public_future(event, ctx):
     return resp(200, {
         "wants": {s: n for s, n in counts.items() if s in idx},
         "voteMinScreenings": vote_min(),
+        "flags": {k: v for k, v in film_flags().items() if k in idx},
         "removed": sorted(s for s, o in ov.items() if o.get("removed")),
         "confirmed": sorted(s for s, f in idx.items() if f.get("confirmed")),
         "added": [{"slug": s, "title": f["title"], "year": f.get("year")} for s, f in idx.items() if f.get("added")],
@@ -1043,6 +1076,8 @@ ROUTES = {
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
+    ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
+    ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),
     ("POST", "/admin/claims"): (h_admin_claims_decide, "admin"),
     ("POST", "/admin/candidates/set"): (h_admin_candidate_set, "admin"),

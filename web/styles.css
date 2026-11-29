@@ -374,3 +374,6 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .vote-locked { font-size: 13px; }
 .badge-pending { background: #F3E3B5; color: #4A3700; }
 .nowrap { white-space: nowrap; }
+.badge-flag { background: #000; color: #fff; }
+.flag-admin { margin-top: 14px; }
+.check.inline { display: inline-flex; margin-right: 10px; }

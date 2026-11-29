@@ -98,6 +98,7 @@ class ApiTests(unittest.TestCase):
         lf._seed_cache = None
         lf._ratings_cache["data"] = None
         lf._elig_cache["data"] = None
+        lf._flag_cache["data"] = None
         lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
@@ -642,6 +643,55 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 4)
         self.assertEqual(self.call("GET", "/admin/claims", BOSS)[1]["claims"][0]["screeningId"], past[5])  # older request stays for review
 
+    def test_new_badges(self):
+        """Bergman / silent / B&W / documentary / Kurosawa / Wenders / countries / decades / >180 min / 2024 / reviews / contrarian."""
+        fan = {"sub": "sub-fan", "email": "fan@example.com", "token_use": "id"}
+        self.call("GET", "/me", fan)
+        past = [s for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        films = screenings.catalog()["films"]
+        # the test catalog has no Letterboxd data: give three films the Documentary genre
+        for slug in ("american-movie", "buena-vista-social-club", "man-on-wire"):
+            films[slug]["genres"] = ["documentary"]
+        try:
+            self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-fan", "grant": [s["id"] for s in past]})
+            ach = {a["id"]: a for a in self.call("GET", "/me", fan)[1]["achievements"]["items"]}
+            ids = [a["id"] for a in ach.values()]
+            for gone in ("kurosawa_fan", "wenders_fan", "early_bird"):
+                self.assertNotIn(gone, ids)  # replaced by sensei / wim_wanderer / founding_audience
+            self.assertEqual((ach["sensei"]["value"], ach["sensei"]["earned"]), (4, True))           # Rashomon, Ikiru, Hidden Fortress, High and Low
+            self.assertEqual((ach["wim_wanderer"]["value"], ach["wim_wanderer"]["earned"]), (3, True))  # Paris, Texas, Wings of Desire, Buena Vista Social Club
+            self.assertEqual((ach["bergman_believer"]["value"], ach["bergman_believer"]["earned"]), (1, False))
+            self.assertTrue(ach["shades_of_grey"]["earned"])
+            self.assertEqual(ach["shades_of_grey"]["value"], sum(1 for f in films.values() if f["bw"]))
+            self.assertEqual((ach["silence_is_golden"]["value"], ach["silence_is_golden"]["earned"]), (0, False))
+            self.assertEqual((ach["truths_a_second"]["value"], ach["truths_a_second"]["earned"]), (3, True))
+            self.assertTrue(ach["iron_bladder"]["earned"])            # The Return of the King, extended, 201 min
+            self.assertTrue(ach["founding_audience"]["earned"])
+            self.assertTrue(ach["time_traveller"]["earned"])
+            self.assertEqual((ach["the_critic"]["value"], ach["contrarian"]["value"]), (0, 0))
+            # admin flags a film silent -> Silence Is Golden; flags are validated and admin-only
+            self.assertEqual(self.call("POST", "/admin/film-flags", fan, {"slug": "the-great-dictator", "silent": True})[0], 403)
+            self.assertEqual(self.call("POST", "/admin/film-flags", BOSS, {"slug": "nope", "silent": True})[0], 404)
+            self.call("POST", "/admin/film-flags", BOSS, {"slug": "the-great-dictator", "silent": True})
+            self.call("POST", "/admin/film-flags", BOSS, {"slug": "tokyo-story", "bw": False})  # candidates too
+            self.assertEqual(self.call("GET", "/public/flags")[1]["flags"]["the-great-dictator"], {"silent": True})
+            self.assertEqual(self.call("GET", "/public/future")[1]["flags"], {"tokyo-story": {"bw": False}})
+            ach = {a["id"]: a for a in self.call("GET", "/me", fan)[1]["achievements"]["items"]}
+            self.assertTrue(ach["silence_is_golden"]["earned"])
+            # reviews + contrarian
+            rated = [s["slug"] for s in past if films[s["slug"]].get("rating")][:10]
+            for slug in rated:
+                lbr = float(films[slug]["rating"])
+                self.call("POST", "/me/rating", fan, {"slug": slug, "rating": 5 if lbr < 3 else 1.5 if slug == rated[0] else round(lbr * 2) / 2})
+                self.call("POST", "/me/review", fan, {"slug": slug, "text": "Worth it."})
+            ach = {a["id"]: a for a in self.call("GET", "/me", fan)[1]["achievements"]["items"]}
+            self.assertEqual((ach["the_critic"]["value"], ach["the_critic"]["earned"]), (10, True))
+            self.assertTrue(ach["contrarian"]["earned"])
+            self.assertTrue(ach["critic"]["earned"])  # the existing 10-ratings badge stays
+        finally:
+            for slug in ("american-movie", "buena-vista-social-club", "man-on-wire"):
+                films[slug]["genres"] = []
+
     def test_product_map_seed(self):
         import csv
         with open(os.path.join(ROOT, "data", "product_map.csv"), encoding="utf-8") as f:
@@ -676,9 +726,9 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": sid})[0], 200)
         a = self.call("GET", "/me", MEMBER)[1]["achievements"]
         got = {x["id"]: x for x in a["items"]}
-        for k in ("marathoner", "countryside", "christmas_regular", "early_bird", "streak", "completist", "films_10"):
+        for k in ("marathoner", "countryside", "christmas_regular", "founding_audience", "streak", "completist", "films_10"):
             self.assertTrue(got[k]["earned"], k)
-        self.assertEqual((got["kurosawa_fan"]["value"], got["kurosawa_fan"]["earned"]), (2, False))
+        self.assertEqual((got["sensei"]["value"], got["sensei"]["earned"]), (2, False))
         self.assertEqual(got["streak"]["value"], 3)  # 28 Oct, 11 Nov, 25 Nov in a row
         self.assertFalse(got["intermission"]["earned"])
         self.assertEqual(a["stats"]["films"], 11)
