@@ -1,0 +1,40 @@
+name: Favicon from main site
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  favicon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch kyivcinemasociety.org favicon and convert
+        run: |
+          pip install --quiet pillow
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/src.img https://www.kyivcinemasociety.org/favicon.ico
+          file /tmp/src.img
+          python3 - <<'PY'
+          from PIL import Image
+          im = Image.open("/tmp/src.img"); im.load()
+          print("source", im.format, im.size, im.mode)
+          im = im.convert("RGBA")
+          side = max(im.size)
+          sq = Image.new("RGBA", (side, side), (0, 0, 0, 0)); sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+          sq.save("web/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48)])
+          sq.resize((32, 32), Image.LANCZOS).save("web/favicon-32.png")
+          # iOS ignores transparency (shows black): flatten onto the site's light blue header colour
+          bg = Image.new("RGBA", (side, side), (0x8E, 0xB6, 0xDC, 255)); bg.alpha_composite(sq)
+          bg.convert("RGB").resize((180, 180), Image.LANCZOS).save("web/apple-touch-icon.png")
+          PY
+          ls -l web/favicon.ico web/favicon-32.png web/apple-touch-icon.png
+      - name: Commit
+        run: |
+          git config user.name "kcs-favicon-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/favicon.ico web/favicon-32.png web/apple-touch-icon.png
+          git diff --cached --quiet && { echo "unchanged"; exit 0; }
+          python3 .github/scripts/secret_guard.py --tree
+          git commit -m "Favicon from kyivcinemasociety.org"
+          git push origin HEAD:main
