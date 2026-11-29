@@ -131,6 +131,8 @@ jobs:
           echo "preflight /me: $pre | /public/health: $health"
           if [ "$pre" != 204 ] && [ "$pre" != 200 ]; then echo "::error::CORS preflight to /me returned $pre: browsers cannot call signed-in API routes"; exit 1; fi
           [ "$health" = 200 ] || { echo "::error::/public/health returned $health"; exit 1; }
+          vmin=$(curl -s "$API/public/future" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("voteMinScreenings"))' || true)
+          echo "Future Films voteMinScreenings (live): $vmin"
 
       - name: Site
         run: |

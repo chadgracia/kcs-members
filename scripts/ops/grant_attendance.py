@@ -54,6 +54,7 @@ me = call("/me")["credits"]
 ach = call("/me")["achievements"]
 src = collections.Counter(x for a in me["attended"] for x in a["sources"])
 print(f"credits total: {me['total']} | tier: {(me.get('tier') or {}).get('en')} | sources: {dict(src)}")
+print("voting (Future Films hearts / polls):", me.get("voting"))
 fs = me["filmsSeen"]
 print(f"films seen: {fs['seen']} of {fs['total']} ({fs['pct']}%), {fs['kcs']} at KCS, {fs['elsewhere']} elsewhere")
 print("achievements earned:", [a["id"] for a in ach["items"] if a["earned"]])
