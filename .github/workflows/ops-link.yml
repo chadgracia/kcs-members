@@ -1,0 +1,33 @@
+name: Ops - member email links
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "1 = link LINK_FROM's address to LINK_TO's member (hash prefixes from config/admin_email_hashes.txt)"
+        default: "0"
+      link_from:
+        description: hash prefix (8+ chars) of the address to link
+        default: ""
+      link_to:
+        description: hash prefix (8+ chars) of the member's sign-in address
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Link state (hash prefixes and counts only; no addresses)
+        env:
+          APPLY: ${{ inputs.apply }}
+          LINK_FROM: ${{ inputs.link_from }}
+          LINK_TO: ${{ inputs.link_to }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/member_link_state.py
