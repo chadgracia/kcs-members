@@ -130,7 +130,7 @@
       "poll.title": "Vote: what should we screen next?", "poll.closes": "Voting closes {d}", "poll.vote": "Vote", "poll.yours": "Your vote",
       "poll.change": "You can change your vote until it closes.", "poll.closed": "Poll closed {d}", "poll.votes": "{n} votes", "poll.votes1": "1 vote", "poll.signIn": "Sign in to vote.",
       "poll.results": "Results", "poll.lastResult": "Last vote",
-      "adm.tab.candidates": "Candidates", "admc.wanted": "Most wanted", "admc.film": "Film", "admc.n": "Want to see",
+      "adm.tab.candidates": "Future Films", "admc.wanted": "Most wanted", "admc.film": "Film", "admc.n": "Want to see",
       "admc.newPoll": "New poll", "admc.pick": "Pick 3 or 4 candidates", "admc.closes": "Closes (last voting day)", "admc.create": "Create poll",
       "admc.polls": "Polls", "admc.open": "open", "admc.closedLbl": "closed", "admc.delete": "Delete", "admc.confirm": "Delete this poll and its votes?",
       "admc.created": "Poll created.", "admc.pickErr": "Pick 3 or 4 films and a closing date (today or later).",
@@ -146,6 +146,19 @@
       "rc.public": "Make this recap public", "rc.publicHelp": "Off by default. When on, anyone with the link can see this page (name, avatar and the films above).",
       "rc.shareLink": "Share link", "rc.copy": "Copy link", "rc.copied": "Copied.", "rc.image": "Download image (1080×1350)",
       "rc.notFound": "This recap isn't public.", "rc.newBadge": "New this year",
+      "nav.future": "Future Films", "fut.title": "Future Films", "fut.lead": "Films KCS hasn't screened yet. Heart the ones you want to see; the most wanted get screened.",
+      "fut.coming": "Coming up", "fut.comingLead": "Confirmed for a future KCS screening (tickets not on sale yet).", "fut.mostWanted": "Most wanted",
+      "fut.all": "All films", "fut.mine": "My list", "fut.mineEmpty": "Nothing on your list yet. Tap ♥ on any film.", "fut.signInMine": "Sign in to keep your own list.",
+      "fut.search": "Search title, director or actor", "fut.decade": "Decade", "fut.sort": "Sort", "fut.sortRandom": "Shuffle (new every day)",
+      "fut.sortWanted": "Most wanted", "fut.sortYearNew": "Year (newest)", "fut.sortYearOld": "Year (oldest)", "fut.sortRating": "Letterboxd rating",
+      "fut.count": "{n} films", "fut.more": "Show more", "fut.heart": "Want to see", "fut.heartOn": "On your list", "fut.badge": "Future Films",
+      "fut.confirmedBadge": "Coming up", "fut.adminConfirm": "Mark as coming up", "fut.adminUnconfirm": "Unmark coming up", "fut.adminRemove": "Remove from Future Films",
+      "fut.removed": "Removed.", "fut.pending": "Poster and details arrive with the next deploy.",
+      "admf.add": "Add a film", "admf.url": "Letterboxd URL (e.g. https://letterboxd.com/film/perfect-days-2023/)", "admf.addBtn": "Add",
+      "admf.added": "Added: {t}", "admf.badUrl": "Paste a letterboxd.com/film/... link.", "admf.screened": "KCS has already screened that film.",
+      "admf.confirmed": "Coming up (confirmed)", "admf.removed": "Removed films", "admf.restore": "Restore", "admf.pollSearch": "Add another film to the poll",
+      "rt.locked": "Mark “I was there” (or link your ticket) to rate this film.", "rt.lockedShort": "Mark “I was there” first", "rt.signIn": "Sign in to rate films you saw at KCS.",
+      "rc.fromList": "from your Future Films list screened",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -274,7 +287,7 @@
       "poll.title": "Голосування: що покажемо далі?", "poll.closes": "Голосування до {d}", "poll.vote": "Голосувати", "poll.yours": "Ваш голос",
       "poll.change": "Голос можна змінити до завершення.", "poll.closed": "Голосування завершено {d}", "poll.votes": "Голосів: {n}", "poll.votes1": "Голосів: 1", "poll.signIn": "Увійдіть, щоб проголосувати.",
       "poll.results": "Результати", "poll.lastResult": "Минуле голосування",
-      "adm.tab.candidates": "Кандидати", "admc.wanted": "Найбажаніші", "admc.film": "Фільм", "admc.n": "Хочуть подивитися",
+      "adm.tab.candidates": "Майбутні фільми", "admc.wanted": "Найбажаніші", "admc.film": "Фільм", "admc.n": "Хочуть подивитися",
       "admc.newPoll": "Нове голосування", "admc.pick": "Оберіть 3 або 4 кандидати", "admc.closes": "Завершення (останній день)", "admc.create": "Створити",
       "admc.polls": "Голосування", "admc.open": "триває", "admc.closedLbl": "завершено", "admc.delete": "Видалити", "admc.confirm": "Видалити це голосування разом із голосами?",
       "admc.created": "Голосування створено.", "admc.pickErr": "Оберіть 3 або 4 фільми і дату завершення (сьогодні або пізніше).",
@@ -290,6 +303,19 @@
       "rc.public": "Зробити підсумки публічними", "rc.publicHelp": "Типово вимкнено. Якщо увімкнути, сторінку побачить кожен, хто має посилання (ім’я, аватар і фільми вище).",
       "rc.shareLink": "Посилання", "rc.copy": "Копіювати", "rc.copied": "Скопійовано.", "rc.image": "Завантажити зображення (1080×1350)",
       "rc.notFound": "Ці підсумки не публічні.", "rc.newBadge": "Нове цього року",
+      "nav.future": "Майбутні фільми", "fut.title": "Майбутні фільми", "fut.lead": "Фільми, яких KCS ще не показував. Позначайте серцем ті, що хочете подивитися: найбажаніші покажемо.",
+      "fut.coming": "Незабаром", "fut.comingLead": "Підтверджено для майбутнього показу KCS (квитки ще не в продажу).", "fut.mostWanted": "Найбажаніші",
+      "fut.all": "Усі фільми", "fut.mine": "Мій список", "fut.mineEmpty": "У вашому списку ще нічого немає. Натисніть ♥ на будь-якому фільмі.", "fut.signInMine": "Увійдіть, щоб вести власний список.",
+      "fut.search": "Пошук: назва, режисер або актор", "fut.decade": "Десятиліття", "fut.sort": "Сортування", "fut.sortRandom": "Перемішати (щодня інакше)",
+      "fut.sortWanted": "Найбажаніші", "fut.sortYearNew": "Рік (новіші)", "fut.sortYearOld": "Рік (старші)", "fut.sortRating": "Рейтинг Letterboxd",
+      "fut.count": "Фільмів: {n}", "fut.more": "Показати ще", "fut.heart": "Хочу подивитися", "fut.heartOn": "У вашому списку", "fut.badge": "Майбутні фільми",
+      "fut.confirmedBadge": "Незабаром", "fut.adminConfirm": "Позначити «Незабаром»", "fut.adminUnconfirm": "Зняти «Незабаром»", "fut.adminRemove": "Прибрати з «Майбутніх фільмів»",
+      "fut.removed": "Прибрано.", "fut.pending": "Постер і деталі з’являться після наступного оновлення сайту.",
+      "admf.add": "Додати фільм", "admf.url": "Посилання Letterboxd (напр. https://letterboxd.com/film/perfect-days-2023/)", "admf.addBtn": "Додати",
+      "admf.added": "Додано: {t}", "admf.badUrl": "Вставте посилання letterboxd.com/film/...", "admf.screened": "KCS уже показував цей фільм.",
+      "admf.confirmed": "Незабаром (підтверджено)", "admf.removed": "Прибрані фільми", "admf.restore": "Повернути", "admf.pollSearch": "Додати інший фільм до голосування",
+      "rt.locked": "Позначте «Я там був(-ла)» (або пов’яжіть квиток), щоб оцінити фільм.", "rt.lockedShort": "Спершу позначте «Я там був(-ла)»", "rt.signIn": "Увійдіть, щоб оцінювати фільми, які бачили в KCS.",
+      "rc.fromList": "з вашого списку «Майбутні фільми» показано",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -526,19 +552,38 @@
       </div>
     </div>`;
   }
-  // ---- candidates / watchlist / polls ----
+  // ---- Future Films (candidates; lazy-loaded from /candidates.json + live overrides) ----
+  let FUT = null;
+  async function future() {
+    if (FUT) return FUT;
+    const [cj, live] = await Promise.all([
+      fetch("/candidates.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => ({ candidates: [] })),
+      fetch(CFG.apiUrl + "/public/future").then((r) => r.json()).catch(() => ({})),
+    ]);
+    const removed = new Set(live.removed || []), confirmed = new Set(live.confirmed || []);
+    const list = (cj.candidates || []).filter((f) => !removed.has(f.slug));
+    const have = new Set(list.map((f) => f.slug));
+    (live.added || []).forEach((a) => { if (!have.has(a.slug)) list.push({ slug: a.slug, title: a.title, year: a.year, decade: a.year ? Math.floor(a.year / 10) * 10 + "s" : "", pending: true }); });
+    list.forEach((f) => { f.confirmed = confirmed.has(f.slug); });
+    Object.assign(WANTS, live.wants || {});
+    FUT = { list: list, bySlug: Object.fromEntries(list.map((f) => [f.slug, f])) };
+    return FUT;
+  }
   const wantsLabel = (slug) => { const n = WANTS[slug] || 0; return n ? (n === 1 ? t("cand.wants1") : t("cand.wants", { n: n })) : ""; };
+  const myWants = () => new Set((MYC && MYC.myWants) || []);
   function wantCtl(slug, big) {
-    if (!ME) return "";
-    const on = ((MYC && MYC.myWants) || []).includes(slug);
-    return `<button type="button" class="want-tog seen-tog${on ? " on" : ""}${big ? " btn btn-small" : ""}" data-slug="${esc(slug)}" data-on="${on ? 1 : 0}" aria-pressed="${on}">${esc(t(on ? "cand.wantOn" : "cand.want"))}</button>`;
+    const n = WANTS[slug] || 0;
+    if (!ME) return n ? `<span class="heart heart-ro" title="${esc(wantsLabel(slug))}">♥ <span data-want-n="${esc(slug)}">${n}</span></span>` : "";
+    const on = myWants().has(slug);
+    return `<button type="button" class="want-tog heart${on ? " on" : ""}${big ? " heart-big" : ""}" data-slug="${esc(slug)}" data-on="${on ? 1 : 0}" aria-pressed="${on}"
+      aria-label="${esc(t(on ? "fut.heartOn" : "fut.heart"))}" title="${esc(t(on ? "fut.heartOn" : "fut.heart"))}">${on ? "♥" : "♡"} <span data-want-n="${esc(slug)}">${n || ""}</span>${big ? ` <span class="heart-lbl">${esc(t(on ? "fut.heartOn" : "fut.heart"))}</span>` : ""}</button>`;
   }
   function candCard(c, f) {
-    return `<div class="cf-wrap"><a class="card-film" href="/film/${encodeURIComponent(f.slug)}" data-link>
+    return `<div class="cf-wrap cand-card"><a class="card-film" href="/film/${encodeURIComponent(f.slug)}" data-link>
       ${poster(f)}<span class="cf-title">${esc(f.title)}</span>
-      <span class="cf-meta">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</span>
-      ${f.rating ? `<span class="cf-rate">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</span>` : ""}
-      <span class="cf-rate want-n" data-want-n="${esc(f.slug)}">${esc(wantsLabel(f.slug))}</span></a>${wantCtl(f.slug)}</div>`;
+      <span class="cf-meta">${esc([f.year, (f.dirs || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span>
+      ${f.rating ? `<span class="cf-rate">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</span>` : ""}</a>
+      <div class="cand-actions">${wantCtl(f.slug)}</div></div>`;
   }
   function pollBox(c, poll, closedPoll) {
     const title = (o) => o.title;
@@ -551,7 +596,7 @@
       return `<section class="poll-box" id="poll"><h2>${esc(t("poll.title"))}</h2>
         <p class="hint">${esc(t("poll.closes", { d: fmtLong(poll.closes) }))}${poll.myVote ? " · " + esc(t("poll.change")) : ""}</p>
         <div class="poll-opts">${poll.options.map((o) => {
-          const f = c.candidates[o.slug] || c.films[o.slug] || { slug: o.slug, title: o.title };
+          const f = (FUT && FUT.bySlug[o.slug]) || c.films[o.slug] || { slug: o.slug, title: o.title };
           return `<div class="poll-opt${poll.myVote === o.slug ? " on" : ""}"><a href="/film/${encodeURIComponent(o.slug)}" data-link>${poster(f)}</a>
             <span class="cf-title">${esc(o.title)}</span>
             <button type="button" class="btn btn-small poll-vote${poll.myVote === o.slug ? "" : " btn-ghost"}" data-poll="${esc(poll.id)}" data-slug="${esc(o.slug)}" aria-pressed="${poll.myVote === o.slug}">${esc(poll.myVote === o.slug ? "✓ " + t("poll.yours") : t("poll.vote"))}</button></div>`;
@@ -563,24 +608,28 @@
   }
   function candidateFilm(c, f) {
     setTitle(f.title);
-    const crew = f.crew || {};
-    const row = (label, items, type) => items && items.length ? `<dt>${esc(t(label))}</dt><dd>${items.map((x) => tagLink(type, x)).join(" ")}</dd>` : "";
-    view.innerHTML = `<p><a href="/candidates" data-link class="back">← ${esc(t("nav.candidates"))}</a></p>
+    const list = (k) => (f[k] || []).map(esc).join(", ");
+    view.innerHTML = `<p><a href="/future" data-link class="back">← ${esc(t("fut.title"))}</a></p>
       <article class="film">
         <div class="film-poster">${poster(f, "poster poster-lg")}</div>
         <div class="film-main">
-          <div class="badges"><span class="badge badge-invite">${esc(t("cand.badge"))}</span></div>
+          <div class="badges"><span class="badge badge-invite">${esc(t("fut.badge"))}</span>${f.confirmed ? ` <span class="badge badge-ok">${esc(t("fut.confirmedBadge"))}</span>` : ""}</div>
           <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
-          ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => esc(d.n)).join(", ")}</p>` : ""}
-          ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a></p>` : ""}
-          <p class="film-seen">${ME ? wantCtl(f.slug, true) : `<a href="/signin" data-link>${esc(t("cand.signIn"))}</a>`} <span class="hint" data-want-n="${esc(f.slug)}">${esc(wantsLabel(f.slug))}</span></p>
-          ${f.note ? `<p class="hint">${esc(f.note)}</p>` : ""}
+          ${(f.dirs || []).length ? `<p class="film-by">${list("dirs")}</p>` : ""}
+          <p class="rating"><a href="https://letterboxd.com/film/${encodeURIComponent(f.slug)}/" target="_blank" rel="noopener">${f.rating ? esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) })) : "Letterboxd"}</a></p>
+          <p class="film-seen">${wantCtl(f.slug, true)} ${ME ? "" : `<a href="/signin" data-link class="hint">${esc(t("cand.signIn"))}</a>`}</p>
+          ${f.pending ? `<p class="hint">${esc(t("fut.pending"))}</p>` : ""}
           ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
           ${f.synopsis ? `<p class="synopsis">${esc(f.synopsis)}</p>` : ""}
           <dl class="kv facts">
             ${f.runtime ? `<dt>${esc(t("film.length"))}</dt><dd>${esc(t("film.runtime", { n: f.runtime }))}</dd>` : ""}
-            ${row("film.countries", f.countries, "country")}${row("film.genres", f.genres, "genre")}
+            ${(f.cast || []).length ? `<dt>${esc(t("film.cast"))}</dt><dd>${list("cast")}</dd>` : ""}
+            ${(f.genres || []).length ? `<dt>${esc(t("film.genres"))}</dt><dd>${list("genres")}</dd>` : ""}
+            ${(f.countries || []).length ? `<dt>${esc(t("film.countries"))}</dt><dd>${list("countries")}</dd>` : ""}
           </dl>
+          ${ME && ME.isAdmin ? `<div class="row-actions admin-cand">
+            <button type="button" class="btn btn-small btn-ghost" data-cand-set="confirmed" data-v="${f.confirmed ? 0 : 1}" data-slug="${esc(f.slug)}">${esc(t(f.confirmed ? "fut.adminUnconfirm" : "fut.adminConfirm"))}</button>
+            <button type="button" class="btn btn-small btn-ghost" data-cand-set="removed" data-v="1" data-slug="${esc(f.slug)}">${esc(t("fut.adminRemove"))}</button></div>` : ""}
         </div>
       </article>`;
   }
@@ -652,8 +701,14 @@
   async function loadPolls() { try { return await api("GET", "/me/polls"); } catch (e) { return { open: null, closed: null }; } }
 
   const myRating = (slug) => ((MYC && MYC.myRatings) || {})[slug] || 0;
-  function starsCtl(slug) {
-    const v = myRating(slug);
+  function starsCtl(slug, locked) {
+    const v = locked ? 0 : myRating(slug);
+    if (locked) {
+      // Not credited (or signed out): show the stars, and say why they can't be used instead of doing nothing.
+      return `<span class="stars stars-locked">${[1, 2, 3, 4, 5].map(() => `<span class="star"></span>`).join("")}</span>
+        <button type="button" class="rate-locked" data-msg="${esc(t(ME ? "rt.locked" : "rt.signIn"))}">${esc(t(ME ? "rt.lockedShort" : "rt.signIn"))}</button>
+        <span class="hint rate-locked-msg" aria-live="polite"></span>`;
+    }
     const stars = [1, 2, 3, 4, 5].map((i) => {
       const cls = v >= i ? "full" : v >= i - 0.5 ? "half" : "";
       return `<span class="star ${cls}" aria-hidden="false">${[i - 0.5, i].map((x) => `<button type="button" class="rate-btn ${x % 1 ? "l" : "r"}" data-slug="${esc(slug)}" data-v="${x}" aria-label="${esc(t("rt.star", { n: x }))}" aria-pressed="${v === x}"></button>`).join("")}</span>`;
@@ -864,7 +919,7 @@
           <h2>${esc(t("hub.recent"))}</h2>
           <div class="strip">${recent.slice(0, 12).map((s) => card(c, c.films[s], fmtShort(lastDate(c, s, today)))).join("")}</div>
           <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>`;
-        loadPolls().then((p) => { const el = document.getElementById("hub-poll"); if (el && p.open) el.innerHTML = pollBox(c, p.open, null); });
+        loadPolls().then(async (p) => { if (!p.open) return; await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, null); });
         return;
       }
       setTitle("");
@@ -961,7 +1016,7 @@
     async film(slug) {
       const c = await catalog();
       const f = c.films[slug];
-      if (!f && c.candidates && c.candidates[slug]) return candidateFilm(c, c.candidates[slug]);
+      if (!f) { const F = await future(); if (F.bySlug[slug]) return candidateFilm(c, F.bySlug[slug]); }
       if (!f) { setTitle(t("film.notFound")); view.innerHTML = `<p><a href="/archive" data-link>${esc(t("film.back"))}</a></p>` + empty("film.notFound", ""); return; }
       setTitle(f.title);
       const today = todayKyiv();
@@ -978,7 +1033,8 @@
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
-            ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}` : ME && shows.some((s) => s.date < today) ? `<p class="hint">${esc(t("rt.only"))}</p>` : ""}
+            ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}`
+              : shows.some((s) => s.date < today) ? `<p class="my-rating locked"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug, true)}</p>` : ""}
             ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
             ${f.synopsis ? `<p class="synopsis">${esc(f.synopsis)}</p>` : ""}
             <dl class="kv facts">
@@ -1006,14 +1062,72 @@
       if (ME) loadReviews(slug);
     },
 
-    async candidates() {
-      setTitle(t("nav.candidates"));
+    async future() {
+      setTitle(t("fut.title"));
       const c = await catalog();
-      const list = Object.values(c.candidates || {}).sort((a, b) => (WANTS[b.slug] || 0) - (WANTS[a.slug] || 0) || a.title.localeCompare(b.title));
-      view.innerHTML = `<div id="cand-poll"></div>` + header("cand.title", "cand.lead") +
-        (ME ? "" : `<p class="hint"><a href="/signin" data-link>${esc(t("cand.signIn"))}</a></p>`) +
-        (list.length ? `<div class="film-grid">${list.map((f) => candCard(c, f)).join("")}</div>` : empty("cand.empty", ""));
-      if (ME) loadPolls().then((p) => { const el = document.getElementById("cand-poll"); if (el) el.innerHTML = pollBox(c, p.open, p.closed); });
+      const F = await future();
+      const q = new URLSearchParams(location.search);
+      const st = { tab: q.get("tab") === "mine" ? "mine" : "", q: q.get("q") || "", decade: q.get("decade") || "", sort: q.get("sort") || "" };
+      const confirmedL = F.list.filter((f) => f.confirmed);
+      const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
+      const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
+      view.innerHTML = header("fut.title", "fut.lead") + `
+        ${confirmedL.length || ME ? `<section class="fut-coming" id="fut-coming">${confirmedL.length ? `<h2>${esc(t("fut.coming"))}</h2><p class="hint">${esc(t("fut.comingLead"))}</p>
+          <div class="strip">${confirmedL.map((f) => candCard(c, f)).join("")}</div>` : ""}<div id="fut-poll"></div></section>` : ""}
+        ${most.length ? `<h2>${esc(t("fut.mostWanted"))}</h2><div class="strip">${most.map((f) => candCard(c, f)).join("")}</div>` : ""}
+        <nav class="tabs fut-tabs"><a href="/future" data-link class="${st.tab ? "" : "on"}">${esc(t("fut.all"))}</a>
+          <a href="/future?tab=mine" data-link class="${st.tab ? "on" : ""}">${esc(t("fut.mine"))}${ME ? ` (${myWants().size})` : ""}</a></nav>
+        <form class="filters" id="ff" role="search">
+          <label class="filter filter-search">${esc(t("fut.search"))}<input type="search" name="q" value="${esc(st.q)}" autocomplete="off"></label>
+          <label class="filter">${esc(t("fut.decade"))}<select name="decade"><option value="">${esc(t("arc.any"))}</option>${decades.map((d) => `<option${st.decade === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
+          <label class="filter">${esc(t("fut.sort"))}<select name="sort">${[["", "fut.sortRandom"], ["wanted", "fut.sortWanted"], ["new", "fut.sortYearNew"], ["old", "fut.sortYearOld"], ["rating", "fut.sortRating"]]
+            .map(([v, k]) => `<option value="${v}"${st.sort === v ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select></label>
+        </form>
+        <p class="hint arc-count" id="fc"></p><div class="film-grid" id="fg"></div>
+        <p class="fut-more"><button type="button" class="btn btn-ghost" id="fmore" hidden>${esc(t("fut.more"))}</button></p>`;
+      if (ME) loadPolls().then((p) => { const el = document.getElementById("fut-poll"); if (el && (p.open || p.closed)) el.innerHTML = pollBox(c, p.open, p.closed); });
+      // Daily shuffle: stable within a day (seeded by today's Kyiv date), different tomorrow.
+      let seed = 0;
+      for (const ch of todayKyiv()) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+      const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let x = seed; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      const shuffled = F.list.slice().sort((a, b) => a.slug.localeCompare(b.slug));
+      for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+      const norm = (x) => String(x || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const hay = new Map(F.list.map((f) => [f.slug, norm([f.title, (f.dirs || []).join(" "), (f.cast || []).join(" ")].join(" | "))]));
+      const PAGE = 48;
+      let rows = [], shown = 0, io = null;
+      const grid = document.getElementById("fg"), more = document.getElementById("fmore");
+      function page() {
+        grid.insertAdjacentHTML("beforeend", rows.slice(shown, shown + PAGE).map((f) => candCard(c, f)).join(""));
+        shown = Math.min(rows.length, shown + PAGE);
+        more.hidden = shown >= rows.length;
+      }
+      function apply() {
+        const needle = norm(st.q.trim());
+        const mine = myWants();
+        rows = shuffled.filter((f) => (!st.tab || mine.has(f.slug)) && (!st.decade || f.decade === st.decade) && (!needle || hay.get(f.slug).includes(needle)));
+        const by = { wanted: (a, b) => (WANTS[b.slug] || 0) - (WANTS[a.slug] || 0), new: (a, b) => (b.year || 0) - (a.year || 0),
+          old: (a, b) => (a.year || 9999) - (b.year || 9999), rating: (a, b) => (b.rating || 0) - (a.rating || 0) }[st.sort];
+        if (by) rows = rows.slice().sort(by);
+        document.getElementById("fc").textContent = t("fut.count", { n: rows.length });
+        grid.innerHTML = "";
+        shown = 0;
+        if (st.tab && !ME) { grid.innerHTML = `<p class="hint"><a href="/signin" data-link>${esc(t("fut.signInMine"))}</a></p>`; more.hidden = true; }
+        else if (!rows.length && st.tab) { grid.innerHTML = empty("fut.mineEmpty", ""); more.hidden = true; }
+        else page();
+        const p = new URLSearchParams();
+        Object.entries(st).forEach(([k, v]) => { if (v) p.set(k, v); });
+        history.replaceState(null, "", "/future" + (p.toString() ? "?" + p : ""));
+      }
+      const form = document.getElementById("ff");
+      form.addEventListener("input", (e) => { if (e.target.name) { st[e.target.name] = e.target.value; apply(); } });
+      form.addEventListener("submit", (e) => e.preventDefault());
+      more.onclick = page;
+      if ("IntersectionObserver" in window) {
+        io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && !more.hidden) page(); }, { rootMargin: "600px" });
+        io.observe(more);
+      }
+      apply();
     },
 
     async recap(year, token) {
@@ -1034,6 +1148,7 @@
           <div><strong>${r.pct}%</strong><span>${esc(t("rc.pct"))}</span></div>
           ${r.zubyria ? `<div><strong>${r.zubyria}</strong><span>${esc(t("rc.zub"))}</span></div>` : ""}
           ${r.intermission ? `<div><strong>${r.intermission}</strong><span>${esc(t("rc.inter"))}</span></div>` : ""}
+          ${(r.fromList || []).length ? `<div><strong>${r.fromList.length}</strong><span>${esc(t("rc.fromList"))}</span></div>` : ""}
           ${r.tier ? `<div><strong class="recap-tier">${esc(tierName(r.tier))}</strong><span>${esc(t("rc.badge"))}${r.tier && (!r.tierBefore || r.tierBefore.min !== r.tier.min) ? " · " + esc(t("rc.newBadge")) : ""}</span></div>` : ""}
         </div>
         ${r.topPick ? `<h2>${esc(t("rc.top"))}</h2><div class="recap-top">${card(c, c.films[r.topPick.slug] || { slug: r.topPick.slug, title: r.topPick.title }, "★ " + r.topPick.rating.toFixed(1))}</div>` : ""}
@@ -1247,18 +1362,49 @@
       const c = await catalog();
       const r = await api("GET", "/admin/candidates");
       const tomorrow = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-      box.innerHTML = `<h2>${esc(t("admc.wanted"))}</h2>
-        <div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>${esc(t("admc.film"))}</th><th>${esc(t("admc.n"))}</th></tr></thead>
-        <tbody>${r.wanted.map((w, i) => `<tr><td>${i + 1}</td><td><a href="/film/${encodeURIComponent(w.slug)}" data-link>${esc(w.title)}</a></td><td>${w.n}</td></tr>`).join("")}</tbody></table></div>
+      const wanted = r.wanted.filter((w) => w.n > 0);
+      const confirmedL = r.wanted.filter((w) => w.confirmed);
+      const pick = [...new Map([...confirmedL, ...wanted.slice(0, 12)].map((w) => [w.slug, w])).values()];
+      box.innerHTML = `<h2>${esc(t("admf.add"))}</h2>
+        <form class="inline-form" id="faf"><label class="grow">${esc(t("admf.url"))}<input name="url" required autocomplete="off" inputmode="url"></label>
+          <button class="btn" type="submit">${esc(t("admf.addBtn"))}</button></form><div id="fam" aria-live="polite"></div>
+        <h2>${esc(t("admf.confirmed"))}</h2>
+        ${confirmedL.length ? `<ul class="email-list">${confirmedL.map((w) => `<li><a href="/film/${encodeURIComponent(w.slug)}" data-link>${esc(w.title)}</a>
+          <button type="button" class="btn btn-small btn-ghost" data-cs="${esc(w.slug)}" data-k="confirmed" data-v="0">${esc(t("fut.adminUnconfirm"))}</button></li>`).join("")}</ul>` : `<p class="hint">—</p>`}
+        ${r.removed && r.removed.length ? `<h2>${esc(t("admf.removed"))}</h2><ul class="email-list">${r.removed.map((w) => `<li>${esc(w.title)}
+          <button type="button" class="btn btn-small btn-ghost" data-cs="${esc(w.slug)}" data-k="removed" data-v="0">${esc(t("admf.restore"))}</button></li>`).join("")}</ul>` : ""}
+        <h2>${esc(t("admc.wanted"))}</h2>
+        ${wanted.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>${esc(t("admc.film"))}</th><th>${esc(t("admc.n"))}</th></tr></thead>
+        <tbody>${wanted.slice(0, 50).map((w, i) => `<tr><td>${i + 1}</td><td><a href="/film/${encodeURIComponent(w.slug)}" data-link>${esc(w.title)}</a></td><td>${w.n}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">—</p>`}
         <h2>${esc(t("admc.newPoll"))}</h2>
-        <form class="card stack" id="pf"><fieldset class="poll-pick"><legend>${esc(t("admc.pick"))}</legend>
-          ${r.wanted.map((w) => `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}"> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`).join("")}</fieldset>
+        <form class="card stack" id="pf"><fieldset class="poll-pick" id="pp"><legend>${esc(t("admc.pick"))}</legend>
+          ${pick.map((w) => `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}"> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`).join("")}</fieldset>
+          <label>${esc(t("admf.pollSearch"))}<input list="cand-titles" id="padd" autocomplete="off"></label>
+          <datalist id="cand-titles">${r.wanted.map((w) => `<option value="${esc(w.title + (w.year ? " (" + w.year + ")" : ""))}"></option>`).join("")}</datalist>
           <label>${esc(t("admc.closes"))}<input type="date" name="closes" required min="${esc(todayKyiv())}" value="${esc(tomorrow)}"></label>
           <div><button class="btn" type="submit">${esc(t("admc.create"))}</button></div><div id="pfm" aria-live="polite"></div></form>
         <h2>${esc(t("admc.polls"))}</h2>
         ${r.polls.map((p) => `<div class="card admin-poll"><p><strong>${esc(p.closes)}</strong> · ${esc(t(p.open ? "admc.open" : "admc.closedLbl"))} · ${esc(t("poll.votes", { n: p.total }))}
           <button type="button" class="btn btn-small btn-ghost" data-del="${esc(p.id)}">${esc(t("admc.delete"))}</button></p>
           <ol>${p.options.map((o) => `<li>${esc(o.title)} — ${p.results[o.slug]}</li>`).join("")}</ol></div>`).join("") || `<p class="hint">—</p>`}`;
+      const byLabel = new Map(r.wanted.map((w) => [w.title + (w.year ? " (" + w.year + ")" : ""), w]));
+      document.getElementById("padd").addEventListener("change", (e) => {
+        const w = byLabel.get(e.target.value);
+        if (!w) return;
+        if (!box.querySelector(`#pp input[value="${CSS.escape(w.slug)}"]`)) document.getElementById("pp").insertAdjacentHTML("beforeend",
+          `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}" checked> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`);
+        else box.querySelector(`#pp input[value="${CSS.escape(w.slug)}"]`).checked = true;
+        e.target.value = "";
+      });
+      document.getElementById("faf").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const m = document.getElementById("fam");
+        try { const a = await api("POST", "/admin/candidates/add", { url: e.target.url.value }); FUT = null; await ADMIN.candidates(box); document.getElementById("fam").innerHTML = okMsg("admf.added", { t: a.title }); }
+        catch (err) { m.innerHTML = `<div class="msg err">${esc(t(err.code === "already_screened" ? "admf.screened" : err.code === "bad_url" ? "admf.badUrl" : "rv.err"))}</div>`; }
+      });
+      box.querySelectorAll("button[data-cs]").forEach((b) => b.addEventListener("click", async () => {
+        await api("POST", "/admin/candidates/set", { slug: b.dataset.cs, [b.dataset.k]: b.dataset.v === "1" }); FUT = null; await ADMIN.candidates(box);
+      }));
       document.getElementById("pf").addEventListener("submit", async (e) => {
         e.preventDefault();
         const opts = [...e.target.querySelectorAll("input[name=opt]:checked")].map((x) => x.value);
@@ -1548,7 +1694,7 @@
     }
   });
 
-  // "Want to see" (candidates page + candidate film pages)
+  // ♥ Want to see (Future Films cards + candidate film pages)
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button.want-tog");
     if (!b || !ME) return;
@@ -1558,11 +1704,33 @@
       const r = await api("POST", "/me/want", { slug: b.dataset.slug, want: b.dataset.on !== "1" });
       MYC.myWants = r.myWants;
       WANTS[b.dataset.slug] = r.count;
-      document.querySelectorAll(`[data-want-n="${b.dataset.slug}"]`).forEach((x) => { x.textContent = wantsLabel(b.dataset.slug); });
-      b.outerHTML = wantCtl(b.dataset.slug, b.classList.contains("btn"));
+      document.querySelectorAll(`button.want-tog[data-slug="${CSS.escape(b.dataset.slug)}"]`).forEach((x) => { x.outerHTML = wantCtl(x.dataset.slug, x.classList.contains("heart-big")); });
+      const tab = document.querySelector(".fut-tabs a:last-child");
+      if (tab) tab.textContent = `${t("fut.mine")} (${myWants().size})`;
     } catch (err) { b.disabled = false; }
   });
-  // Poll votes (hub + candidates page)
+  // Locked stars: say why instead of doing nothing
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.rate-locked, .stars-locked");
+    if (!b) return;
+    const p = b.closest(".my-rating");
+    const btn = p.querySelector("button.rate-locked");
+    p.querySelector(".rate-locked-msg").textContent = btn.dataset.msg;
+    const claim = document.querySelector("#shows button.claim");
+    if (claim) { claim.classList.add("pulse"); claim.focus(); setTimeout(() => claim.classList.remove("pulse"), 1600); }
+    else if (!ME) go("/signin");
+  });
+  // Admin: confirm / remove a Future Films candidate from its page
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-cand-set]");
+    if (!b || !ME || !ME.isAdmin) return;
+    try {
+      await api("POST", "/admin/candidates/set", { slug: b.dataset.slug, [b.dataset.candSet]: b.dataset.v === "1" });
+      FUT = null;
+      if (b.dataset.candSet === "removed") go("/future"); else render();
+    } catch (err) { /* ignore */ }
+  });
+    // Poll votes (hub + candidates page)
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("button.poll-vote");
     if (!b || !ME) return;
@@ -1643,10 +1811,11 @@
     if (a === "film" && b) return ["film", b];
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];
     if (a === "tag" && b && c) return ["tag", b, c];
-    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "candidates"].includes(a)) return [a];
+    if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future"].includes(a)) return [a];
     return ["home"];
   }
-  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile" };
+  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile" };  // candidate film pages highlight archive too
   async function render() {
     const [name, ...args] = route();
     const navName = NAV_FOR[name] || name;

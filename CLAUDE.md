@@ -139,9 +139,24 @@ This project never handles payments.
 - Linked emails (admin only, member page "Link another email"): `MEMBER#<sub>/EMAIL#<email>` with GSI1 `EMAIL#<email>/MEMBER`,
   so `member_by_email` (ticket import) finds the member by any address; linking moves held `PENDING#<email>` credits.
   An address that is another member's sign-in or linked email -> 409. Admin link wins if both exist.
-- Candidates: `data/candidates.csv` (letterboxd_slug,title,year,director,note) -> catalog `candidates` (build_catalog
-  `build_candidates`), any slug in screenings.csv hidden automatically; enrich_letterboxd.py also fetches them. `/candidates`
-  page + candidate film pages (`/film/<slug>` falls back to candidates). Currently a 5-film PLACEHOLDER list.
+- Linked-email incident (2026-11-29): Chad's tickets were bought with his gmail; the link was never made, so they sat in
+  `PENDING#` and his account showed nothing ("I was there" instead of a ticket, empty recap, stars locked). Fixed by linking
+  via workflow `ops-link.yml` (scripts/ops/member_link_state.py: hash prefixes + counts only, APPLY=1 uses store.link_email).
+  His 9 gmail lines = 6 screenings, all 2024. NOTE: config/admin_email_hashes.txt's gmail hash is NOT chadgracia@gmail.com.
+- Future Films (`/future`; `/candidates` redirects): `data/candidates.csv` (title,year,letterboxd_slug; Chad's 991 films from
+  the 1001 Movies list) + admin overrides in DynamoDB `CANDIDATE/<slug>` {added,title,year | removed | confirmed}.
+  `scripts/candidate_overrides.py` dumps them to data/candidate_overrides.json (gitignored) in deploy + enrich.
+  build_catalog `build_candidates` writes LIGHT records to `web/candidates.json` (lazy-loaded by the page; NOT in
+  catalog.json) and the Lambda catalog; a slug with any screening leaves the list (build time and `cand_index()`).
+  Enrichment is cached: full runs refresh screened films + fetch only uncached candidates at ~1 req/s; deploy runs
+  `enrich_letterboxd.py --new-only` so admin-added films get poster/details on the next deploy. Posters copied with boto3
+  in 8 threads. `GET /public/future` = wants + removed/confirmed/added. Page: Coming up (confirmed + poll), Most wanted
+  (top 12), full grid (daily seeded shuffle, 48 per page + infinite scroll, decade/search title-director-actor/sort),
+  My list tab. Admin tab "Future Films": add by Letterboxd URL, confirmed/removed lists, most wanted, polls; candidate
+  pages have admin Confirm/Remove buttons.
+- "You asked for this" achievement (`asked_for_this`, type `asked`): hearted films that have a past screening. Recap
+  `fromList` = hearted films screened that year.
+- Rating stars on past films a member isn't credited for are shown locked and explain why ("Mark I was there…").
 - Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`
   counts; admin tab "Candidates" = Most wanted + polls.
 - Polls: admin `POST /admin/polls {options: 3-4 candidate slugs, closes: YYYY-MM-DD}` (open while today Kyiv <= closes),

@@ -145,28 +145,51 @@ def parse(html, slug):
     return film
 
 
-def main():
-    slugs = []
-    # screened films first, then the candidate list (films KCS hasn't screened yet)
-    for path in (CSV_PATH, CANDIDATES_PATH):
+OVERRIDES_PATH = os.path.join(ROOT, "data", "candidate_overrides.json")  # generated in CI from DynamoDB (admin adds)
+
+
+def wanted_slugs():
+    """(screened, candidates): screened films are refreshed every full run; candidate films are fetched once and
+    cached in films.json (later runs only fetch new slugs)."""
+    def read(path):
+        out = []
         try:
             with open(path, encoding="utf-8") as f:
                 for row in csv.DictReader(f):
                     s = (row.get("letterboxd_slug") or "").strip()
-                    if s and s not in slugs:
-                        slugs.append(s)
+                    if s and s not in out:
+                        out.append(s)
         except OSError:
             pass
+        return out
+    screened = read(CSV_PATH)
+    cands = [s for s in read(CANDIDATES_PATH) if s not in screened]
+    try:
+        with open(OVERRIDES_PATH, encoding="utf-8") as f:
+            for s, o in json.load(f).items():
+                if o.get("added") and s not in screened and s not in cands:
+                    cands.append(s)
+    except (OSError, ValueError):
+        pass
+    return screened, cands
+
+
+def main():
+    new_only = "--new-only" in sys.argv
     try:
         with open(OUT_PATH, encoding="utf-8") as f:
             old = json.load(f)
     except (OSError, ValueError):
         old = {}
+    screened, cands = wanted_slugs()
+    # full run: refresh screened films + fetch uncached candidates; --new-only (deploy): only slugs not cached yet
+    slugs = list(dict.fromkeys(([] if new_only else screened) + [s for s in screened + cands if s not in old]))
+    print(f"ENRICH: {len(slugs)} to fetch ({len(screened)} screened, {len(cands)} candidates, {len(old)} cached)")
 
-    new, ok, failed, blocked = {}, 0, [], []
+    new, ok, failed, blocked = dict(old), 0, [], []  # keep every cached entry; overwrite what we refetch
     for i, slug in enumerate(slugs):
         if i:
-            time.sleep(1)
+            time.sleep(1.0)  # ~1 request/second
         try:
             film = parse(fetch(slug), slug)
             if not film.get("year") or not film.get("title"):
@@ -175,18 +198,14 @@ def main():
             ok += 1
         except Blocked as e:
             blocked.append(f"{slug} ({e})")
-            if slug in old:
-                new[slug] = old[slug]
+            if len(blocked) >= 3 and ok == 0 or len(blocked) >= 10:
+                print("ENRICH: Letterboxd is blocking this runner; stopping early (progress so far is kept).")
+                break
+            time.sleep(20)
         except Exception as e:  # keep the previous entry
             failed.append(f"{slug} ({type(e).__name__}: {e})")
-            if slug in old:
-                new[slug] = old[slug]
-        if len(blocked) >= 3 and ok == 0:
-            print("ENRICH: Letterboxd is blocking this runner; stopping early.")
-            for s in slugs[i + 1:]:
-                if s in old:
-                    new[s] = old[s]
-            break
+        if ok and ok % 50 == 0:
+            print(f"ENRICH: {ok} fetched...", flush=True)
 
     print(f"ENRICH: ok={ok} failed={len(failed)} blocked={len(blocked)} of {len(slugs)}")
     for line in failed + blocked:

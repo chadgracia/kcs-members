@@ -83,6 +83,8 @@ def value_of(rule, shows, extra=None):
         return _longest_streak({s["date"] for s in shows})
     if t == "ratings":
         return int((extra or {}).get("ratings", 0))
+    if t == "asked":
+        return int((extra or {}).get("asked", 0))
     return 0
 
 

@@ -1,5 +1,5 @@
 {
-  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen), ratings (films rated by the member). `min` = target.",
+  "_doc": "Achievement rules. Admins can rename or disable each one on the admin page (stored as overrides in DynamoDB); edit this file to change rules. Types: same_director (most films by one director), director (films by `director` slug), countries, decades, event (screenings whose CSV `event` = `event`), screenings (all of the listed screening ids), date_window (screenings with MM-DD between `from` and `to`), before (screenings before `date`), streak (consecutive KCS screening dates attended), films (distinct films seen), ratings (films rated by the member), asked (films the member hearted on Future Films that KCS has since screened). `min` = target.",
   "achievements": [
     {
       "id": "films_10",
@@ -164,6 +164,16 @@
       "uk": "Критик",
       "desc_en": "Rate 10 films you saw at KCS.",
       "desc_uk": "Оцініть 10 фільмів, які ви бачили в KCS."
+    },
+    {
+      "id": "asked_for_this",
+      "type": "asked",
+      "min": 1,
+      "icon": "💌",
+      "en": "You asked for this",
+      "uk": "Ви цього хотіли",
+      "desc_en": "A film you hearted on Future Films was screened at KCS.",
+      "desc_uk": "Фільм, який ви позначили серцем у «Майбутніх фільмах», показали в KCS."
     }
   ]
 }

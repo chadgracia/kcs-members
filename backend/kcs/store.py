@@ -15,6 +15,7 @@ Credits count ONCE per member per screening (credit_total), however many tickets
   MEMBER#<sub>   EMAIL#<email>                          extra (linked) email, admin-set   GSI1: EMAIL#<email> / MEMBER
   MEMBER#<sub>   WANT#<slug>                            "want to see" a candidate         GSI1: WANTS / <slug>#<sub>
   MEMBER#<sub>   RECAP#<year>                           recap sharing {public, token}     GSI1: RECAPSHARE#<token> / RECAP
+  CANDIDATE      <slug>                                 Future Films admin override {added,title,year | removed | confirmed}
   POLL           <pollId>                               {options, closes, createdAt, by}
   VOTE#<pollId>  <sub>                                  {slug}
   MEMBER#<sub>   RATING#<film slug>                     member rating, h = half-stars 1..10   GSI1: RATINGS / <slug>#<sub>
@@ -312,6 +313,30 @@ def want_counts():
         slug = it["GSI1SK"].rsplit("#", 1)[0]
         out[slug] = out.get(slug, 0) + 1
     return out
+
+
+def wanted_slugs_all(sub):
+    return [it["SK"][5:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("WANT#"))]
+
+
+# ---------------- Future Films admin overrides ----------------
+
+def candidate_overrides():
+    return {it["SK"]: {k: v for k, v in it.items() if k not in ("PK", "SK")} for it in _query_all(KeyConditionExpression=Key("PK").eq("CANDIDATE"))}
+
+
+def set_candidate_override(slug, fields, by):
+    cur = table().get_item(Key={"PK": "CANDIDATE", "SK": slug}).get("Item") or {"PK": "CANDIDATE", "SK": slug}
+    for k, v in fields.items():
+        if v in (None, False, ""):
+            cur.pop(k, None)
+        else:
+            cur[k] = v
+    if set(cur) - {"PK", "SK", "by", "at", "title", "year"}:
+        cur.update(by=by, at=now_iso())
+        table().put_item(Item=cur)
+    else:
+        table().delete_item(Key={"PK": "CANDIDATE", "SK": slug})
 
 
 # ---------------- polls ----------------

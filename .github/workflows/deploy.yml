@@ -101,7 +101,12 @@ jobs:
           done
 
       - name: Catalog + posters
-        run: python3 scripts/build_catalog.py --bucket "${{ steps.out.outputs.SiteBucketName }}"
+        run: |
+          pip install --quiet boto3 beautifulsoup4==4.12.3
+          # Future Films admin adds/removes/confirmations, then Letterboxd data for newly added films only
+          python3 scripts/candidate_overrides.py
+          timeout 900 python3 scripts/enrich_letterboxd.py --new-only || echo "enrich (new only) skipped: $?"
+          python3 scripts/build_catalog.py --bucket "${{ steps.out.outputs.SiteBucketName }}"
 
       - name: Lambda code
         run: |

@@ -96,6 +96,7 @@ class ApiTests(unittest.TestCase):
         achievements.reset()
         lf._seed_cache = None
         lf._ratings_cache["data"] = None
+        lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
@@ -351,7 +352,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 5)
+        self.assertEqual(len(cands), 991)
         self.assertNotIn("paris-texas", cands)  # screened -> hidden automatically
         self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "paris-texas"})[1]["error"], "not_candidate")
         self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"], "count": 1})
@@ -443,6 +444,70 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("email", json.dumps(pub))
         self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})
         self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
+
+    def test_linked_email_credits_show_in_recap(self):
+        """Regression (Chad, 2026-11-29): tickets bought with a second address only count once that address is linked;
+        then credits, film pages and the recap all read them."""
+        chad = {"sub": "sub-chad", "email": "work@example.com", "token_use": "id"}
+        self.call("GET", "/me", chad)
+        csv_text = ("Order ID,Email,Financial Status,Lineitem quantity,Lineitem name\n"
+                    '8001,Personal@Example.com,PAID,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th"\n'
+                    '8001,,,1,"The Fisher King - Wednesday, November 11th"\n'
+                    '8002,personal@example.com,PAID,1,"Badlands - June 18th - 7pm"\n')
+        self.import_all(csv_text)
+        self.assertEqual(self.call("GET", "/me", chad)[1]["credits"]["total"], 0)  # not linked yet: held
+        self.assertEqual(self.call("POST", "/me/rating", chad, {"slug": "the-royal-tenenbaums", "rating": 4})[1]["error"], "not_attended")
+        self.assertEqual(self.call("GET", "/me/recap", chad, query={"year": "2026"})[1]["recap"]["screenings"], 0)
+        self.call("POST", "/admin/member/emails", BOSS, {"sub": "sub-chad", "email": "personal@example.com"})
+        me = self.call("GET", "/me", chad)[1]["credits"]
+        self.assertEqual(me["total"], 3)
+        self.assertIn(PAST, {a["screeningId"] for a in me["attended"]})  # film page shows "✓ Ticket", not "I was there"
+        self.assertEqual(self.call("POST", "/me/claims", chad, {"screeningId": PAST})[1]["result"], "ticket")
+        rc = self.call("GET", "/me/recap", chad, query={"year": "2026"})[1]["recap"]
+        self.assertEqual((rc["screenings"], sorted(f["slug"] for f in rc["films"])), (2, ["the-fisher-king", "the-royal-tenenbaums"]))
+        self.assertEqual(self.call("GET", "/me/recap", chad, query={"year": "2025"})[1]["recap"]["screenings"], 1)
+        # ...and the stars work: a linked ticket qualifies for rating (403 before the link)
+        self.assertEqual(self.call("POST", "/me/rating", chad, {"slug": "the-royal-tenenbaums", "rating": 4.5})[1]["credits"]["myRatings"],
+                         {"the-royal-tenenbaums": 4.5})
+
+    def test_future_films_admin_and_asked_for_this(self):
+        slug = "seven-samurai"
+        self.assertTrue(lf.cand(slug))
+        # admin: confirm, remove, restore, add by Letterboxd URL
+        self.assertEqual(self.call("POST", "/admin/candidates/set", MEMBER, {"slug": slug, "confirmed": True})[0], 403)
+        self.call("POST", "/admin/candidates/set", BOSS, {"slug": slug, "confirmed": True})
+        self.assertEqual(self.call("GET", "/public/future")[1]["confirmed"], [slug])
+        self.call("POST", "/admin/candidates/set", BOSS, {"slug": "vertigo", "removed": True})
+        self.assertIsNone(lf.cand("vertigo"))
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "vertigo"})[1]["error"], "not_candidate")
+        self.assertEqual(self.call("GET", "/public/future")[1]["removed"], ["vertigo"])
+        self.call("POST", "/admin/candidates/set", BOSS, {"slug": "vertigo", "removed": False})
+        self.assertTrue(lf.cand("vertigo"))
+        for bad in ("https://example.com/film/x/", "not a url", ""):
+            self.assertEqual(self.call("POST", "/admin/candidates/add", BOSS, {"url": bad})[1]["error"], "bad_url")
+        self.assertEqual(self.call("POST", "/admin/candidates/add", BOSS, {"url": "https://letterboxd.com/film/paris-texas/"})[1]["error"], "already_screened")
+        with mock.patch.object(lf, "letterboxd_title", return_value=("Perfect Days", 2023)):
+            r = self.call("POST", "/admin/candidates/add", BOSS, {"url": "https://letterboxd.com/someone/film/perfect-days-2023/"})[1]
+        self.assertEqual((r["slug"], r["title"], r["year"]), ("perfect-days-2023", "Perfect Days", 2023))
+        self.assertEqual(self.call("GET", "/public/future")[1]["added"], [{"slug": "perfect-days-2023", "title": "Perfect Days", "year": 2023}])
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "perfect-days-2023"})[1]["count"], 1)
+        # "You asked for this": a hearted film that KCS has since screened (date passed)
+        self.call("POST", "/me/want", MEMBER, {"slug": slug})
+        ach = {a["id"]: a for a in self.call("GET", "/me", MEMBER)[1]["achievements"]["items"]}
+        self.assertFalse(ach["asked_for_this"]["earned"])
+        screenings.catalog()["screenings"]["2026-11-20_seven-samurai"] = {"id": "2026-11-20_seven-samurai", "date": "2026-11-20",
+                                                                         "slug": slug, "title": "Seven Samurai", "event": ""}
+        try:
+            lf._cand_cache["data"] = None
+            self.assertIsNone(lf.cand(slug))  # screened -> leaves Future Films
+            me = self.call("GET", "/me", MEMBER)[1]
+            ach = {a["id"]: a for a in me["achievements"]["items"]}
+            self.assertTrue(ach["asked_for_this"]["earned"])
+            self.assertEqual(me["credits"]["total"], 0)  # a badge, never a credit
+            self.assertEqual(self.call("GET", "/me/recap", MEMBER, query={"year": "2026"})[1]["recap"]["fromList"], [slug])
+        finally:
+            del screenings.catalog()["screenings"]["2026-11-20_seven-samurai"]
+            lf._cand_cache["data"] = None
 
     def test_product_map_seed(self):
         import csv

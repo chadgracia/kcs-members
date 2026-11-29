@@ -9,6 +9,7 @@ concurrency:
 permissions:
   contents: write
   actions: write
+  id-token: write
 jobs:
   enrich:
     runs-on: ubuntu-latest
@@ -16,9 +17,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
       - name: Fetch and parse Letterboxd pages
         run: |
-          pip install --quiet beautifulsoup4==4.12.3
+          pip install --quiet beautifulsoup4==4.12.3 boto3
+          python3 scripts/candidate_overrides.py || echo "overrides unavailable"
           python3 scripts/enrich_letterboxd.py | tee enrich.log
           grep '^ENRICH:' enrich.log >> "$GITHUB_STEP_SUMMARY" || true
       - name: Commit films.json if changed, then deploy

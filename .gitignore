@@ -5,3 +5,5 @@ web/catalog.json
 backend/catalog.json
 backend/achievements.json
 backend/product_map.csv
+web/candidates.json
+data/candidate_overrides.json

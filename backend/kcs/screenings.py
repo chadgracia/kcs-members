@@ -59,8 +59,23 @@ def on_date(date):
     return sorted(s["id"] for s in catalog()["screenings"].values() if s["date"] == date)
 
 
-def candidate(slug):
+def catalog_candidate(slug):
+    """From the bundled catalog only (CSV list; screened films already removed). Use lambda_function.cand_index()
+    for the live list including admin adds / removes / confirmations."""
     return catalog()["candidates"].get(slug)
+
+
+def screened_slugs():
+    return {s["slug"] for s in catalog()["screenings"].values()}
+
+
+def past_screenings_by_slug():
+    today = today_kyiv()
+    out = {}
+    for s in catalog()["screenings"].values():
+        if s["date"] < today and s.get("event") != "special":
+            out.setdefault(s["slug"], []).append(s)
+    return out
 
 
 def year_screenings(year):

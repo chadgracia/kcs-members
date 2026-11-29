@@ -90,34 +90,57 @@ def build(rows, films):
     return {"films": out, "screenings": screenings, "defaultReserveUrl": DEFAULT_RESERVE, "candidates": {}}
 
 
-def build_candidates(catalog, rows, films):
-    """data/candidates.csv -> catalog["candidates"] (films KCS has NOT screened yet). Any candidate that appears in
-    screenings.csv is hidden automatically. Letterboxd data (films.json) fills poster/rating/director/runtime."""
+def candidate_record(slug, title, year, e):
+    """Light record for Future Films cards and candidate pages (web/candidates.json is lazy-loaded)."""
+    crew = e.get("crew") or {}
+    f = {"slug": slug, "title": e.get("title") or title or slug, "year": e.get("year") or to_int(year)}
+    if f["year"]:
+        f["decade"] = f"{f['year'] // 10 * 10}s"
+    if e.get("rating"):
+        f["rating"] = e["rating"]
+    if e.get("runtime"):
+        f["runtime"] = e["runtime"]
+    for k, src, n in (("dirs", crew.get("director"), 3), ("cast", e.get("cast"), 5), ("genres", e.get("genres"), 4),
+                      ("countries", e.get("countries"), 3)):
+        if src:
+            f[k] = [x["n"] for x in src[:n]]
+    if e.get("tagline"):
+        f["tagline"] = e["tagline"][:160]
+    if e.get("synopsis"):
+        syn = e["synopsis"]
+        f["synopsis"] = syn if len(syn) <= 320 else syn[:317].rsplit(" ", 1)[0] + "…"
+    return f
+
+
+def build_candidates(catalog, rows, films, overrides=None):
+    """Future Films. data/candidates.csv (title,year,letterboxd_slug) + admin overrides from DynamoDB (added / removed /
+    confirmed, dumped to data/candidate_overrides.json in CI). Any candidate that appears in screenings.csv leaves the
+    list automatically. Letterboxd data (films.json) fills poster/rating/director/cast/genres/runtime."""
     screened = {s["slug"] for s in catalog["screenings"]}
+    overrides = overrides or {}
+    order = [((r.get("letterboxd_slug") or "").strip(), r.get("title"), r.get("year")) for r in rows]
+    order += [(s, o.get("title"), o.get("year")) for s, o in sorted(overrides.items()) if o.get("added")]
     out = {}
-    for r in rows:
-        slug = (r.get("letterboxd_slug") or "").strip()
-        if not slug or slug in screened or slug in out:
+    for slug, title, year in order:
+        o = overrides.get(slug) or {}
+        if not slug or slug in screened or slug in out or o.get("removed"):
             continue
-        f = {"slug": slug, "title": (r.get("title") or slug).strip(), "year": to_int(r.get("year")), "note": (r.get("note") or "").strip()}
-        if r.get("director"):
-            f["crew"] = {"director": [{"n": d.strip(), "s": slugify(d)} for d in r["director"].split("/") if d.strip()]}
-        csv_directors = (f.get("crew") or {}).get("director")
-        e = films.get(slug) or {}
-        for k, v in e.items():
-            if k in ("posterUrl",) or v in (None, "", [], {}):
-                continue
-            f[k] = v
-        if csv_directors and not (f.get("crew") or {}).get("director"):
-            f.setdefault("crew", {})["director"] = csv_directors
-        f["source"] = e.get("source", "csv")
-        f["letterboxdUrl"] = f"https://letterboxd.com/film/{slug}/"
-        f["candidate"] = True
-        if f.get("year"):
-            f["decade"] = f"{f['year'] // 10 * 10}s"
+        f = candidate_record(slug, (title or "").strip(), year, films.get(slug) or {})
+        if o.get("confirmed"):
+            f["confirmed"] = True
+        if (films.get(slug) or {}).get("posterUrl"):
+            f["_posterUrl"] = films[slug]["posterUrl"]
         out[slug] = f
     catalog["candidates"] = out
     return catalog
+
+
+def load_overrides(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def load_candidates(path):
@@ -137,39 +160,52 @@ def bigger(url):
     return re.sub(r"-0-\d+-0-\d+-crop", "-0-500-0-750-crop", url)
 
 
+def _download(url):
+    for u in (bigger(url), url):
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except Exception:
+            continue
+    return None
+
+
 def sync_posters(catalog, films, bucket):
-    ls = subprocess.run(["aws", "s3", "ls", f"s3://{bucket}/media/posters/"],
-                        capture_output=True, text=True)
-    existing = {line.split()[-1] for line in ls.stdout.splitlines() if line.strip()}
-    copied = missing = 0
-    for slug, f in list(catalog["films"].items()) + list(catalog.get("candidates", {}).items()):
+    """Copy posters to s3://<bucket>/media/posters/ (never hotlinked). Only missing keys are downloaded; uploads go
+    through boto3 in 8 threads (the first Future Films deploy copies ~1,000 posters)."""
+    import boto3
+    from concurrent.futures import ThreadPoolExecutor
+    s3 = boto3.client("s3")
+    existing = set()
+    for page in s3.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix="media/posters/"):
+        existing.update(o["Key"].rsplit("/", 1)[-1] for o in page.get("Contents", []))
+    todo, missing = [], 0
+    entries = list(catalog["films"].items()) + list(catalog.get("candidates", {}).items())
+    for slug, f in entries:
         url = (films.get(slug) or {}).get("posterUrl")
+        f.pop("_posterUrl", None)
         if not url:
             missing += 1
             continue
         key = poster_key(slug, url)
-        if key not in existing:
-            data = None
-            for u in (bigger(url), url):
-                try:
-                    req = urllib.request.Request(u, headers={"User-Agent": UA})
-                    with urllib.request.urlopen(req, timeout=30) as r:
-                        data = r.read()
-                    break
-                except Exception:
-                    continue
-            if not data:
-                print(f"poster: download failed for {slug}")
-                continue
-            with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
-                tmp.write(data)
-            subprocess.run(["aws", "s3", "cp", tmp.name, f"s3://{bucket}/media/posters/{key}",
-                            "--content-type", "image/jpeg", "--cache-control",
-                            "public, max-age=31536000, immutable", "--only-show-errors"], check=True)
-            os.unlink(tmp.name)
-            copied += 1
         f["poster"] = f"/media/posters/{key}"
-    print(f"posters: {copied} copied, {len(catalog['films']) + len(catalog.get('candidates', {})) - missing} available, {missing} without a poster URL")
+        if key not in existing:
+            todo.append((slug, f, url, key))
+
+    def one(job):
+        slug, f, url, key = job
+        data = _download(url)
+        if not data:
+            print(f"poster: download failed for {slug}")
+            f.pop("poster", None)
+            return 0
+        s3.put_object(Bucket=bucket, Key=f"media/posters/{key}", Body=data, ContentType="image/jpeg",
+                      CacheControl="public, max-age=31536000, immutable")
+        return 1
+    with ThreadPoolExecutor(8) as ex:
+        copied = sum(ex.map(one, todo))
+    print(f"posters: {copied} copied, {len(entries) - missing} available, {missing} without a poster URL")
 
 
 def today_kyiv():
@@ -182,13 +218,15 @@ def today_kyiv():
 
 
 def split_public(catalog, today):
+    """Also moves `candidates` (Future Films, ~1,000 films) out of the public catalog: the site lazy-loads them from
+    web/candidates.json. The Lambda's full catalog keeps them."""
     """Upcoming invitation-only (Intermission) screenings are members-only: the public catalog (served as a static
     file) leaves them out, and films that appear only in them. The full catalog goes into the Lambda package only,
     flagged `private`, and signed-in members get those screenings from GET /me/private-screenings."""
     full = json.loads(json.dumps(catalog))
     for s in full["screenings"]:
         s["private"] = bool(s.get("invitation")) and s["date"] >= today
-    public = {k: v for k, v in full.items() if k not in ("screenings", "films")}
+    public = {k: v for k, v in full.items() if k not in ("screenings", "films", "candidates")}
     public["screenings"] = [dict(s, private=False) for s in full["screenings"] if not s["private"]]
     used = {s["slug"] for s in public["screenings"]}
     public["films"] = {k: v for k, v in full["films"].items() if k in used}
@@ -211,7 +249,8 @@ def main():
     except (OSError, ValueError):
         films = {}
     catalog = build(rows, films)
-    build_candidates(catalog, load_candidates(os.path.join(ROOT, "data", "candidates.csv")), films)
+    build_candidates(catalog, load_candidates(os.path.join(ROOT, "data", "candidates.csv")), films,
+                     load_overrides(os.path.join(ROOT, "data", "candidate_overrides.json")))
     if a.bucket:
         sync_posters(catalog, films, a.bucket)
     public, full = split_public(catalog, a.today or today_kyiv())
@@ -219,6 +258,10 @@ def main():
         json.dump(public, f, ensure_ascii=False, separators=(",", ":"))
     with open(a.full_out, "w", encoding="utf-8") as f:
         json.dump(full, f, ensure_ascii=False, separators=(",", ":"))
+    for c in full.get("candidates", {}).values():
+        c.pop("_posterUrl", None)
+    with open(os.path.join(os.path.dirname(a.out), "candidates.json"), "w", encoding="utf-8") as f:
+        json.dump({"candidates": list(full.get("candidates", {}).values())}, f, ensure_ascii=False, separators=(",", ":"))
     enriched = sum(1 for f in catalog["films"].values() if f["source"] == "letterboxd")
     hidden = len(full["screenings"]) - len(public["screenings"])
     print(f"catalog: {len(full['screenings'])} screenings ({hidden} members-only), {len(full['films'])} films, {enriched} enriched")

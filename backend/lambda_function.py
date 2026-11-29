@@ -115,8 +115,11 @@ def member_payload(sub, items=None):
     summary["myRatings"] = store.my_ratings(sub)  # the member's own ratings only
     summary["myReviews"] = store.my_reviews(sub)
     summary["myWants"] = store.my_wants(sub)
+    past = screenings.past_screenings_by_slug()
+    asked = [w for w in store.wanted_slugs_all(sub) if w in past]  # hearted on Future Films, since screened
+    summary["askedFor"] = asked
     ach = achievements.compute([a["screeningId"] for a in summary["attended"]], store.get_achievement_overrides(),
-                               {"ratings": len(summary["myRatings"])})
+                               {"ratings": len(summary["myRatings"]), "asked": len(asked)})
     return summary, ach, tiers
 
 
@@ -258,15 +261,110 @@ def h_admin_member_emails(event, ctx):
 
 # ---------------- (B/C) candidates + watchlist ----------------
 
+_cand_cache = {"at": -1e9, "data": None}
+
+
+def cand_index():
+    """Live Future Films list: bundled catalog candidates + admin overrides (added / removed / confirmed), minus
+    anything that has a screening. Cached 30 s per container."""
+    if _cand_cache["data"] is None or time.monotonic() - _cand_cache["at"] > 30:
+        ov = store.candidate_overrides()
+        screened = screenings.screened_slugs()
+        out = {}
+        for slug, f in screenings.catalog()["candidates"].items():
+            o = ov.get(slug) or {}
+            if not o.get("removed") and slug not in screened:
+                out[slug] = dict(f, confirmed=bool(o.get("confirmed") or f.get("confirmed")))
+        for slug, o in ov.items():
+            if o.get("added") and not o.get("removed") and slug not in out and slug not in screened:
+                out[slug] = {"slug": slug, "title": o.get("title") or slug, "year": int(o["year"]) if o.get("year") else None, "added": True,
+                             "confirmed": bool(o.get("confirmed"))}
+        _cand_cache.update(at=time.monotonic(), data=out, overrides=ov)
+    return _cand_cache["data"]
+
+
+def cand(slug):
+    return cand_index().get(slug)
+
+
 def h_public_wants(event, ctx):
     counts = store.want_counts()
-    return resp(200, {"wants": {s: n for s, n in counts.items() if screenings.candidate(s)}})
+    return resp(200, {"wants": {s: n for s, n in counts.items() if cand(s)}})
+
+
+def h_public_future(event, ctx):
+    """GET /public/future: what the static web/candidates.json can't know: want counts and admin overrides."""
+    idx = cand_index()
+    counts = store.want_counts()
+    ov = _cand_cache.get("overrides") or {}
+    return resp(200, {
+        "wants": {s: n for s, n in counts.items() if s in idx},
+        "removed": sorted(s for s, o in ov.items() if o.get("removed")),
+        "confirmed": sorted(s for s, f in idx.items() if f.get("confirmed")),
+        "added": [{"slug": s, "title": f["title"], "year": f.get("year")} for s, f in idx.items() if f.get("added")],
+    })
+
+
+LB_URL = re.compile(r"^(?:https?://)?(?:www\.)?letterboxd\.com/(?:[^/]+/)?film/([a-z0-9][a-z0-9-]{0,120})/?(?:[?#].*)?$", re.I)
+
+
+def letterboxd_title(slug):
+    """Best effort: title/year from the Letterboxd page (og:title "Title (1999)"); None if unreachable."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(f"https://letterboxd.com/film/{slug}/", headers={"User-Agent": "Mozilla/5.0 (KCS Members)"})
+        with urllib.request.urlopen(req, timeout=4) as r:
+            html = r.read(200000).decode("utf-8", "replace")
+        m = re.search(r'<meta property="og:title" content="([^"]+)"', html)
+        if m:
+            import html as h
+            t = h.unescape(m.group(1))
+            ym = re.match(r"^(.*) \((\d{4})\)$", t)
+            return (ym.group(1), int(ym.group(2))) if ym else (t, None)
+    except Exception as e:
+        print(f"letterboxd lookup failed for {slug}: {type(e).__name__}")
+    return None
+
+
+def h_admin_candidate_add(event, ctx):
+    """POST /admin/candidates/add {url}: add a film to Future Films by its Letterboxd URL. Poster, director etc. arrive
+    with the next deploy (it enriches newly added slugs)."""
+    m = LB_URL.match(str(ctx["body"].get("url") or "").strip())
+    if not m:
+        return resp(400, {"error": "bad_url"})
+    slug = m.group(1).lower()
+    if slug in screenings.screened_slugs():
+        return resp(409, {"error": "already_screened"})
+    got = letterboxd_title(slug) if not screenings.catalog_candidate(slug) else None
+    title, year = got if got else (slug.replace("-", " ").title(), None)
+    store.set_candidate_override(slug, {"added": True, "removed": None, "title": title, "year": year}, ctx["claims"]["email"])
+    _cand_cache["data"] = None
+    return resp(200, {"slug": slug, "title": title, "year": year})
+
+
+def h_admin_candidate_set(event, ctx):
+    """POST /admin/candidates/set {slug, removed?, confirmed?}: remove a film from Future Films (or restore it), or
+    mark it confirmed (coming up, not yet on sale)."""
+    b = ctx["body"]
+    slug = str(b.get("slug") or "")
+    if not (screenings.catalog_candidate(slug) or (store.candidate_overrides().get(slug) or {}).get("added")):
+        return resp(404, {"error": "not_candidate"})
+    fields = {}
+    if "removed" in b:
+        fields["removed"] = bool(b["removed"])
+        if b["removed"]:
+            fields["confirmed"] = None
+    if "confirmed" in b:
+        fields["confirmed"] = bool(b["confirmed"])
+    store.set_candidate_override(slug, fields, ctx["claims"]["email"])
+    _cand_cache["data"] = None
+    return resp(200, {"ok": True, "candidate": cand(slug)})
 
 
 def h_want(event, ctx):
     c = ctx["claims"]
     slug = ctx["body"].get("slug")
-    if not isinstance(slug, str) or not screenings.candidate(slug):
+    if not isinstance(slug, str) or not cand(slug):
         return resp(400, {"error": "not_candidate"})
     store.ensure_profile(c["sub"], c["email"])
     store.set_want(c["sub"], slug, ctx["body"].get("want", True) is not False)
@@ -275,7 +373,9 @@ def h_want(event, ctx):
 
 
 def film_title(slug):
-    f = screenings.candidate(slug) or (screenings.catalog()["raw_films"].get(slug) or {})
+    f = cand(slug) or screenings.catalog_candidate(slug) or (screenings.catalog()["raw_films"].get(slug) or {})
+    if not f:
+        f = (store.candidate_overrides().get(slug) or {}) if slug else {}
     return f.get("title") or slug
 
 
@@ -325,19 +425,25 @@ def h_vote(event, ctx):
 
 
 def h_admin_candidates(event, ctx):
-    """GET /admin/candidates: ranked 'Most wanted' + every poll with results."""
+    """GET /admin/candidates: every Future Films film ranked by Want-to-see (+ confirmed flag), removed films, and every
+    poll with results."""
     counts = store.want_counts()
-    cands = screenings.catalog()["candidates"]
-    wanted = sorted(({"slug": s, "title": f.get("title", s), "n": counts.get(s, 0)} for s, f in cands.items()),
+    cands = cand_index()
+    wanted = sorted(({"slug": s, "title": f.get("title", s), "year": f.get("year"), "n": counts.get(s, 0),
+                      "confirmed": bool(f.get("confirmed"))} for s, f in cands.items()),
                     key=lambda x: (-x["n"], x["title"].lower()))
-    return resp(200, {"wanted": wanted, "polls": [poll_view(p, ctx["claims"]["sub"], admin=True) for p in store.polls()]})
+    ov = _cand_cache.get("overrides") or {}
+    removed = [{"slug": s, "title": film_title(s) if screenings.catalog_candidate(s) else (o.get("title") or s)}
+               for s, o in sorted(ov.items()) if o.get("removed")]
+    return resp(200, {"wanted": wanted, "removed": removed,
+                      "polls": [poll_view(p, ctx["claims"]["sub"], admin=True) for p in store.polls()]})
 
 
 def h_admin_poll_create(event, ctx):
     b = ctx["body"]
     opts, closes = b.get("options"), str(b.get("closes") or "")
     if not isinstance(opts, list) or not 3 <= len(opts) <= 4 or len(set(opts)) != len(opts) \
-            or not all(isinstance(s, str) and screenings.candidate(s) for s in opts):
+            or not all(isinstance(s, str) and cand(s) for s in opts):
         return resp(400, {"error": "bad_options"})
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", closes) or closes < screenings.today_kyiv():
         return resp(400, {"error": "bad_closes"})
@@ -442,6 +548,8 @@ def recap_data(sub, year):
         "zubyria": sum(1 for a in counted if (screenings.get(a["screeningId"]) or {}).get("event") == "countryside"),
         "intermission": sum(1 for a in counted if (screenings.get(a["screeningId"]) or {}).get("event") == "intermission"),
         "tier": t_end, "tierBefore": t_before,
+        "fromList": sorted({w for w in store.wanted_slugs_all(sub) for sc in screenings.past_screenings_by_slug().get(w, [])
+                            if ys <= sc["date"] <= ye}),
         "achievements": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in earned],
     }
 
@@ -800,6 +908,9 @@ ROUTES = {
     ("GET", "/me/recap"): (h_recap, "member"),
     ("POST", "/me/recap/share"): (h_recap_share, "member"),
     ("GET", "/public/wants"): (h_public_wants, "public"),
+    ("GET", "/public/future"): (h_public_future, "public"),
+    ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
+    ("POST", "/admin/candidates/set"): (h_admin_candidate_set, "admin"),
     ("GET", "/public/recap"): (h_public_recap, "public"),
     ("POST", "/admin/member/emails"): (h_admin_member_emails, "admin"),
     ("GET", "/admin/candidates"): (h_admin_candidates, "admin"),
