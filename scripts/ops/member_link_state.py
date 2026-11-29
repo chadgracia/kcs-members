@@ -38,9 +38,23 @@ credits = collections.defaultdict(collections.Counter)
 for it in items:
     if it["PK"].startswith("MEMBER#") and it["SK"].startswith("CREDIT#"):
         credits[it["PK"][7:]][it.get("source", "?")] += 1
-by_hash_email = {}
+def canon(e):
+    """Gmail ignores dots and +tags in the local part: chad.gracia+x@googlemail.com == chadgracia@gmail.com."""
+    e = e.strip().lower()
+    local, _, dom = e.partition("@")
+    if dom in ("gmail.com", "googlemail.com"):
+        return local.split("+", 1)[0].replace(".", "") + "@gmail.com"
+    return e
+
+
+by_hash_email, variants = {}, collections.defaultdict(set)
 for e in list(pending) + [e for e in marker_emails if "@" in e]:
     by_hash_email[H(e)] = e
+    variants[H(canon(e))].add(e)
+extra = os.environ.get("EXTRA_HASH", "").strip().lower()
+if len(extra) >= 8:
+    hashes = hashes + [h for h in variants if h.startswith(extra) and h not in hashes]
+    print(f"extra address prefix {extra[:8]}: {sum(1 for h in variants if h.startswith(extra))} match(es) in held credits / import markers")
 
 print(f"members: {len(profiles)} | linked-email items: {len(links)} | held (pending) credits: {sum(pending.values())}")
 for h in hashes:
@@ -50,20 +64,24 @@ for h in hashes:
     print(f"\naddress {h[:8]}:")
     print("  sign-in member:", f"yes (sub {p['sub'][:8]}..., credits {dict(credits[p['sub']])})" if p else "no")
     print("  linked to member:", ", ".join(f"sub {l['PK'][7:15]}..." for l in ln) or "no")
-    print("  held credits under this address:", pending.get(e, 0) if e else 0)
-    print("  imported order lines marked to this address (unregistered at import):", marker_emails.get(e, 0) if e else 0)
+    vs = sorted(variants.get(h, set()))
+    print("  held credits under this address (incl. Gmail dot/+tag variants):", sum(pending.get(v, 0) for v in vs),
+          f"across {len(vs)} spelling(s)")
+    print("  imported order lines marked to it (unregistered at import):", sum(marker_emails.get(v, 0) for v in vs))
 
 if os.environ.get("APPLY") == "1":
     src, dst = os.environ.get("LINK_FROM", ""), os.environ.get("LINK_TO", "")
-    sh = next((h for h in hashes if h.startswith(src)), None) if len(src) >= 8 else None
+    sh = next((h for h in hashes if h.startswith(src) and h in variants), None) if len(src) >= 8 else None
     dh = next((h for h in hashes if h.startswith(dst)), None) if len(dst) >= 8 else None
-    email = by_hash_email.get(sh) if sh else None
+    sh = sh or (next((h for h in variants if h.startswith(src)), None) if len(src) >= 8 else None)
+    emails = sorted(variants.get(sh, set())) if sh else []
     member = next((p for p in profiles.values() if dh and H(p.get("email", "")) == dh), None)
-    if not (email and member):
+    if not (emails and member):
         sys.exit("APPLY: source address not found in the table or target member has not signed in; nothing changed.")
     from kcs import store  # same code path as the admin button
-    res = store.link_email(member["sub"], email, "ops:member_link_state")
-    print(f"\nAPPLY: link {sh[:8]} -> member {member['sub'][:8]}...: {res}")
+    for email in emails:
+        res = store.link_email(member["sub"], email, "ops:member_link_state")
+        print(f"APPLY: link spelling {H(email)[:8]} -> member {member['sub'][:8]}...: {res}")
     after = collections.Counter(c.get("source") for c in store.credits(member["sub"]))
-    print("APPLY: member credits now", dict(after), "| held left for that address:",
-          len(t.query(KeyConditionExpression=Key("PK").eq(f"PENDING#{email}"))["Items"]))
+    left = sum(len(t.query(KeyConditionExpression=Key("PK").eq(f"PENDING#{e}"))["Items"]) for e in emails)
+    print("APPLY: member credits now", dict(after), "| held left for those addresses:", left)

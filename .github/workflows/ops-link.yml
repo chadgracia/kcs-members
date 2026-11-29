@@ -8,6 +8,9 @@ on:
       link_from:
         description: hash prefix (8+ chars) of the address to link
         default: ""
+      extra_hash:
+        description: sha256 prefix (8+ chars) of another address to look for
+        default: ""
       link_to:
         description: hash prefix (8+ chars) of the member's sign-in address
         default: ""
@@ -28,6 +31,7 @@ jobs:
           APPLY: ${{ inputs.apply }}
           LINK_FROM: ${{ inputs.link_from }}
           LINK_TO: ${{ inputs.link_to }}
+          EXTRA_HASH: ${{ inputs.extra_hash }}
         run: |
           pip install --quiet boto3
           python3 scripts/ops/member_link_state.py
