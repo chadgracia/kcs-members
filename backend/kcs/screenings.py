@@ -54,6 +54,10 @@ def archive_slugs():
     return {s["slug"] for s in catalog()["screenings"].values() if s["date"] < today}
 
 
+def on_date(date):
+    return sorted(s["id"] for s in catalog()["screenings"].values() if s["date"] == date)
+
+
 def has_film(slug):
     return slug in catalog()["films"]
 

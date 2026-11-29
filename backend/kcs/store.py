@@ -147,10 +147,17 @@ def is_screening_credit(c):
     return c.get("source") != "manual" and bool(sid) and not sid.startswith("~")
 
 
+def counts_now(sid):
+    """Tickets for upcoming screenings are held: they count only once the screening date has passed."""
+    s = screenings.get(sid)
+    return not s or s["date"] < screenings.today_kyiv()
+
+
 def credit_total(items):
     """One credit per distinct screening attended (ticket, honor or qr) + manual adjustments.
-    Special screenings (event = special) are listed but never counted."""
-    sids = {c["screeningId"] for c in items if is_screening_credit(c) and not screenings.is_special(c["screeningId"])}
+    Special screenings (event = special) are listed but never counted; upcoming ones count once they pass."""
+    sids = {c["screeningId"] for c in items if is_screening_credit(c) and counts_now(c["screeningId"])
+            and not screenings.is_special(c["screeningId"])}
     manual = sum(int(c.get("n", 1)) for c in items if not is_screening_credit(c))
     return len(sids) + manual
 
@@ -246,7 +253,7 @@ def orderline_exists(order_id, line):
 
 
 def add_pending(email, sid, order_id, line, n, product):
-    table().put_item(Item={"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}", "screeningId": sid,
+    table().put_item(Item={"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
                            "orderId": order_id, "line": line, "n": int(n), "product": product, "at": now_iso()})
 
 

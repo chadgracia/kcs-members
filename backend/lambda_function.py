@@ -3,6 +3,7 @@
 Routes under /public/* are anonymous (GET only). Everything else arrives with a Cognito
 id token already verified by the API Gateway JWT authorizer; claims are in the event.
 """
+import csv
 import hashlib
 import json
 import os
@@ -76,6 +77,8 @@ def summarize(credit_items, tiers):
             manual.append({"n": int(c.get("n", 1)), "note": c.get("note", ""), "at": c.get("at", "")})
             continue
         sid = c["screeningId"]
+        if not store.counts_now(sid):
+            continue  # ticket for an upcoming screening: held until the date passes
         e = by_sid.setdefault(sid, {"screeningId": sid, "sources": []})
         if c["source"] not in e["sources"]:
             e["sources"].append(c["source"])
@@ -346,8 +349,49 @@ def h_admin_admins(event, ctx):
     return resp(200, {"extra": sorted(store.list_admins())})
 
 
+_seed_cache = None
+
+
+def seed_product_map():
+    """data/product_map.csv (bundled as product_map.csv): exact Lineitem name -> screening date or IGNORE.
+    A date with one screening maps to that sid; several (LOTR marathon) -> "date:<d>" = every screening that day."""
+    global _seed_cache
+    if _seed_cache is None:
+        path = os.environ.get("PRODUCT_MAP_PATH") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "product_map.csv")
+        out = {}
+        try:
+            with open(path, encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    d = (row.get("screening_date") or "").strip()
+                    if d.upper() == "IGNORE":
+                        v = "-"
+                    else:
+                        sids = screenings.on_date(d)
+                        v = sids[0] if len(sids) == 1 else (f"date:{d}" if sids else "")
+                    if v:
+                        out[orders.product_key(row.get("lineitem_name"))] = v
+        except FileNotFoundError:
+            pass
+        _seed_cache = out
+    return _seed_cache
+
+
+def product_map():
+    """Effective mapping: the seed file, overridden by anything saved in the admin Ticket import tab."""
+    m = dict(seed_product_map())
+    m.update(store.product_map())
+    return m
+
+
+def map_targets(v):
+    """Mapping value -> screening ids ([] = unmapped / ignored)."""
+    if v.startswith("date:"):
+        return screenings.on_date(v[5:])
+    return [v] if v and v != "-" else []
+
+
 def h_admin_product_map_get(event, ctx):
-    return resp(200, {"map": store.product_map()})
+    return resp(200, {"map": product_map()})
 
 
 def h_admin_product_map_put(event, ctx):
@@ -358,16 +402,16 @@ def h_admin_product_map_put(event, ctx):
         key, sid = str(it.get("key") or ""), str(it.get("screeningId") or "")
         if not key.startswith(("sku:", "name:")) or len(key) > 300:
             return resp(400, {"error": "bad_key"})
-        if sid not in ("", "-") and not valid_sid(sid):
+        if sid not in ("", "-") and not (valid_sid(sid) or (sid.startswith("date:") and screenings.on_date(sid[5:]))):
             return resp(400, {"error": "bad_screening"})
     for it in items:
         store.set_product_map(it["key"], it.get("screeningId") or "", ctx["claims"]["email"])
-    return resp(200, {"map": store.product_map()})
+    return resp(200, {"map": product_map()})
 
 
 def h_admin_orders_preview(event, ctx):
     lines, problems = orders.parse(body_csv(ctx))
-    pmap = store.product_map()
+    pmap = product_map()
     products, counts = {}, {"lines": len(lines), "new": 0, "already": 0, "refunded": 0, "no_email": 0}
     for ln in lines:
         p = products.setdefault(ln["key"], {"key": ln["key"], "label": ln["label"], "lines": 0, "tickets": 0, "new": 0,
@@ -390,7 +434,7 @@ def h_admin_orders_preview(event, ctx):
 
 def h_admin_orders_import(event, ctx):
     lines, problems = orders.parse(body_csv(ctx))
-    pmap = store.product_map()
+    pmap = product_map()
     r = {"credited": 0, "held": 0, "tickets": 0, "duplicates": 0, "unmapped": 0, "ignored": 0, "refunded": 0, "no_email": 0,
          "members": 0}
     touched, unmapped = set(), {}
@@ -412,12 +456,15 @@ def h_admin_orders_import(event, ctx):
             r["duplicates"] += 1
             continue
         member = store.member_by_email(ln["email"])
+        for one in map_targets(sid):
+            if member:
+                store.add_ticket_credit(member["sub"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])
+            else:
+                store.add_pending(ln["email"], one, ln["orderId"], ln["line"], ln["qty"], ln["label"])
         if member:
-            store.add_ticket_credit(member["sub"], sid, ln["orderId"], ln["line"], ln["qty"], ln["label"])
             r["credited"] += 1
             touched.add(member["sub"])
         else:
-            store.add_pending(ln["email"], sid, ln["orderId"], ln["line"], ln["qty"], ln["label"])
             r["held"] += 1
         r["tickets"] += ln["qty"]
         store.mark_orderline(ln["orderId"], ln["line"], member["sub"] if member else ln["email"])

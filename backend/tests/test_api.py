@@ -15,14 +15,15 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 os.environ.update({"TABLE_NAME": "kcs-test", "AWS_DEFAULT_REGION": "us-east-1",
                    "AWS_ACCESS_KEY_ID": "test-key", "AWS_SECRET_ACCESS_KEY": "test-key",
                    "MEDIA_BUCKET": "site-test", "PRIVATE_BUCKET": "private-test",
-                   "ACHIEVEMENTS_PATH": os.path.join(ROOT, "config", "achievements.json")})
+                   "ACHIEVEMENTS_PATH": os.path.join(ROOT, "config", "achievements.json"),
+                   "PRODUCT_MAP_PATH": os.path.join(ROOT, "data", "product_map.csv")})
 
 import boto3  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
 import build_catalog  # noqa: E402
 import lambda_function as lf  # noqa: E402
-from kcs import achievements, photos, screenings, store  # noqa: E402
+from kcs import achievements, orders, photos, screenings, store  # noqa: E402
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 200).decode()
 GIF = base64.b64encode(b"GIF89a" + b"0" * 200).decode()
@@ -34,12 +35,23 @@ FUTURE = "2026-12-09_in-the-mood-for-love"
 MEMBER = {"sub": "sub-member", "email": "Member@Example.com", "token_use": "id"}
 BOSS = {"sub": "sub-boss", "email": "boss@example.com", "token_use": "id"}
 
-ORDERS_CSV = """Order ID,Email,Financial Status,Paid at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem variant
-1001,member@example.com,paid,2026-11-20,1,Reserve Seat,200,,The Royal Tenenbaums
-1001,,paid,2026-11-20,2,Reserve Seat,200,,The Fisher King
-1002,newcomer@example.com,paid,2026-11-21,1,Reserve Seat,200,,The Royal Tenenbaums
-1003,refund@example.com,refunded,2026-11-21,1,Reserve Seat,200,,The Royal Tenenbaums
-1004,member@example.com,paid,2026-11-22,1,KCS Tote Bag,300,TOTE-1,
+# Real Squarespace export shape: 2nd+ line items have the same Order ID and EMPTY Email / Financial Status /
+# Cancelled at; SKU SQ0440235 was reused for two different screenings. Names come from data/product_map.csv.
+ORDERS_CSV = """Order ID,Email,Financial Status,Paid at,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem variant,Cancelled at
+1001,member@example.com,PAID,2026-11-20,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th",200,SQ1,,
+1001,,,,2,"The Fisher King - Wednesday, November 11th",200,SQ2,,
+1002,newcomer@example.com,PAID,2026-11-21,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th",200,SQ1,,
+1003,refund@example.com,refunded,2026-11-21,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th",200,SQ1,,
+1003,,,,1,"The Fisher King - Wednesday, November 11th",200,SQ2,,
+1004,member@example.com,PAID,2026-11-22,1,KCS Tote Bag,300,TOTE-1,,
+1005,member@example.com,PAID,2025-08-01,1,"Lord of the Rings (extended) Marathon - Saturday, August 23rd",500,SQ9,,
+1006,member@example.com,PAID,2026-11-26,1,"In the Mood for Love - Wednesday, December 9th",200,SQ7,,
+1007,member@example.com,PAID,2026-06-20,1,"Do the Right Thing - Wednesday, July 1st",200,SQ0440235,,
+1008,member@example.com,PAID,2026-07-20,1,"High Noon - Wednesday, July 29th",200,SQ0440235,,
+1009,member@example.com,PAID,2026-11-01,1,"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th",200,SQ1,,2026-11-02
+1009,,,,1,"The Fisher King - Wednesday, November 11th",200,SQ2,,
+1010,newcomer@example.com,PAID,2026-11-27,1,"It's a Wonderful Life  -  Wednesday, December 23th",200,SQ8,,
+1010,,,,1,"Sex in the Soviet Union - Thursdsay, November 6th",200,SQ3,,
 """
 
 
@@ -77,6 +89,7 @@ class ApiTests(unittest.TestCase):
         photos._s3 = None
         screenings.reset()
         achievements.reset()
+        lf._seed_cache = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
@@ -164,34 +177,52 @@ class ApiTests(unittest.TestCase):
         self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})  # honor claim, superseded by the ticket
         s, pv = self.call("POST", "/admin/orders/preview", BOSS, {"csv": ORDERS_CSV})
         self.assertEqual(s, 200)
-        self.assertEqual(pv["counts"], {"lines": 5, "new": 4, "already": 0, "refunded": 1, "no_email": 0})
-        keys = {p["label"]: p["key"] for p in pv["products"]}
-        self.assertIn("Reserve Seat — The Fisher King", keys)
-        # nothing mapped yet -> nothing imported, nothing marked
+        # 1003 refunded and 1009 cancelled: their continuation rows inherit that from the order's first row
+        self.assertEqual(pv["counts"], {"lines": 14, "new": 10, "already": 0, "refunded": 4, "no_email": 0})
+        by = {p["label"]: p for p in pv["products"]}
+        # mapped by exact name (seeded from data/product_map.csv), never by the reused SKU
+        self.assertEqual(by["Do the Right Thing - Wednesday, July 1st"]["screeningId"], "2026-07-01_do-the-right-thing")
+        self.assertEqual(by["High Noon - Wednesday, July 29th"]["screeningId"], "2026-07-29_high-noon")
+        self.assertEqual(by["Lord of the Rings (extended) Marathon - Saturday, August 23rd"]["screeningId"], "date:2025-11-29")
+        self.assertEqual(by["It's a Wonderful Life - Wednesday, December 23th"]["screeningId"][:10], "2026-12-23")  # quotes/spaces normalised
+        self.assertEqual(by["Sex in the Soviet Union - Thursdsay, November 6th"]["screeningId"][:10], "2025-11-06")
+        self.assertEqual(by["KCS Tote Bag"]["screeningId"], "")
         r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
-        self.assertEqual((r["credited"], r["unmapped"]), (0, 4))
-        s, _ = self.call("PUT", "/admin/product-map", BOSS, {"items": [
-            {"key": keys["Reserve Seat — The Royal Tenenbaums"], "screeningId": PAST},
-            {"key": keys["Reserve Seat — The Fisher King"], "screeningId": PAST2},
-            {"key": keys["KCS Tote Bag (SKU TOTE-1)"], "screeningId": "-"}]})
-        self.assertEqual(s, 200)
-        self.assertEqual(self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": "name:x", "screeningId": "bogus"}]})[0], 400)
-        r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
-        self.assertEqual((r["credited"], r["held"], r["ignored"], r["refunded"], r["tickets"], r["members"]), (2, 1, 1, 1, 4, 1))
+        self.assertEqual((r["credited"], r["held"], r["unmapped"], r["refunded"], r["tickets"], r["members"]), (6, 3, 1, 4, 10, 1))
         me = self.call("GET", "/me", MEMBER)[1]["credits"]
-        self.assertEqual(me["total"], 2)  # one per screening (2 tickets for Fisher King count once); honor claim replaced
-        self.assertEqual([a["sources"] for a in me["attended"]], [["ticket"], ["ticket"]])
+        # Tenenbaums + Fisher King (2 tickets, once) + 3 LOTR films + Do the Right Thing + High Noon; Dec 9 is held
+        self.assertEqual(me["total"], 7)
+        sids = {a["screeningId"] for a in me["attended"]}
+        self.assertNotIn(FUTURE, sids)
+        self.assertEqual(len([x for x in sids if x.startswith("2025-11-29_")]), 3)
         self.assertEqual(self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})[1]["result"], "ticket")
-        # re-upload is idempotent
+        # map the tote to ignore; re-upload is idempotent
+        self.assertEqual(self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": by["KCS Tote Bag"]["key"], "screeningId": "-"}]})[0], 200)
+        self.assertEqual(self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": "name:x", "screeningId": "bogus"}]})[0], 400)
+        self.assertEqual(self.call("PUT", "/admin/product-map", BOSS, {"items": [{"key": "name:x", "screeningId": "date:2025-01-01"}]})[0], 400)
         r = self.call("POST", "/admin/orders/import", BOSS, {"csv": ORDERS_CSV})[1]["result"]
-        self.assertEqual((r["credited"], r["held"], r["duplicates"]), (0, 0, 3))
-        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 2)
-        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 1)
-        # held credit lands when that email registers
+        self.assertEqual((r["credited"], r["held"], r["duplicates"], r["ignored"]), (0, 0, 9, 1))
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 7)
+        # held credits land when that email registers (Wonderful Life is still upcoming)
         newbie = {"sub": "sub-new", "email": "Newcomer@example.com", "token_use": "id"}
-        b = self.call("GET", "/me", newbie)[1]
-        self.assertEqual((b["credits"]["total"], b["credits"]["tier"]["en"]), (1, "Newcomer"))
+        self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 2)
         self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["pending"], 0)
+        # once the dates pass, the upcoming tickets count
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-24"):
+            self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 8)
+            self.assertEqual(self.call("GET", "/me", newbie)[1]["credits"]["total"], 3)
+
+    def test_product_map_seed(self):
+        import csv
+        with open(os.path.join(ROOT, "data", "product_map.csv"), encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(len(rows), 75)
+        seed = lf.seed_product_map()
+        self.assertEqual(len(seed), 75)  # every name resolves (no date without a screening)
+        self.assertEqual(sum(v == "-" for v in seed.values()), 2)
+        self.assertEqual(lf.map_targets(seed[orders.product_key("Lord of the Rings (extended) Marathon - Saturday, November 29th")]),
+                         screenings.on_date("2025-11-29"))
+        self.assertEqual(len(screenings.on_date("2025-11-29")), 3)
 
     def test_one_credit_per_screening(self):
         self.call("GET", "/me", MEMBER)

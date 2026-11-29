@@ -118,6 +118,7 @@
       "seen.filter": "Seen", "seen.yes": "Seen", "seen.no": "Not seen yet", "seen.notYet": "See what you haven't seen yet",
       "seen.hint": "“Seen elsewhere” counts toward this % only, never toward credits, badges or achievements.",
       "seen.err": "Couldn't save. Try again.",
+      "ord.allOnDate": "all {n} screenings that day",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -234,6 +235,7 @@
       "seen.filter": "Переглянуті", "seen.yes": "Переглянуті", "seen.no": "Ще не бачили", "seen.notYet": "Що ви ще не бачили",
       "seen.hint": "«Бачили деінде» рахується лише в цей відсоток, не в кредити, значки чи досягнення.",
       "seen.err": "Не вдалося зберегти. Спробуйте ще раз.",
+      "ord.allOnDate": "усі {n} покази цього дня",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -970,7 +972,11 @@
   const ADMIN = {
     async orders(box) {
       const c = await catalog();
-      const opts = c.screenings.slice().reverse().map((s) => `<option value="${esc(s.id)}">${esc(s.date + " · " + s.title)}</option>`).join("");
+      const perDate = {};
+      c.screenings.forEach((s) => { perDate[s.date] = (perDate[s.date] || 0) + 1; });
+      const multi = Object.keys(perDate).filter((d) => perDate[d] > 1).sort().reverse()
+        .map((d) => `<option value="date:${esc(d)}">${esc(d + " · " + t("ord.allOnDate", { n: perDate[d] }))}</option>`).join("");
+      const opts = multi + c.screenings.slice().reverse().map((s) => `<option value="${esc(s.id)}">${esc(s.date + " · " + s.title)}</option>`).join("");
       box.innerHTML = `<div class="card stack-card">
           <p>${esc(t("ord.how"))}</p>
           <label>${esc(t("ord.file"))}<input type="file" id="of" accept=".csv,text/csv"></label>

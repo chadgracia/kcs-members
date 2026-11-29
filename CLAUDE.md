@@ -61,6 +61,14 @@ This project never handles payments.
   Order ID + index within the order; `ORDERLINE#` marker makes re-uploads idempotent. Refunded/void/cancelled lines are
   skipped; unmapped lines are not marked, so they import after mapping. One credit per ticket (n = quantity).
   Unregistered emails -> `PENDING#<email>`, moved to the member on first `/me` (profile creation).
+- Real export quirks (`kcs/orders.py`): 2nd+ line items repeat the Order ID with EMPTY Email / Financial Status /
+  Cancelled at -> forward-filled from the order's first row (refunded or cancelled = skipped). Product key =
+  `name:<Lineitem name>` (whitespace collapsed, curly quotes straightened, lowercased), NEVER the SKU: Squarespace reused
+  SKUs across renamed products (SQ0440235 = Do the Right Thing AND High Noon).
+- Seed mapping `data/product_map.csv` (lineitem_name,screening_date | IGNORE; bundled as `product_map.csv`): a date with one
+  screening -> that sid; several (LOTR 2025-11-29) -> `date:<d>` = a credit for every screening that day. Mappings saved in
+  the admin tab (`PRODUCTMAP`) override the seed. Tickets for upcoming screenings are stored but count (credits, attended,
+  achievements) only once the date passes (`store.counts_now`).
 - Badge = highest tier with min <= total credits (`CONFIG/BADGES`, defaults 1/5/10/25/50, EN + UK names).
 - Admin tabs: Ticket import, Members (detail, manual +/- credits, delete a credit), Badges, Admins.
 - Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB + S3 (`pip install "moto[dynamodb,s3]" boto3`).

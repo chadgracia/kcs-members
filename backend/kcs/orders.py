@@ -1,10 +1,12 @@
 """Squarespace orders CSV export -> ticket line items.
 
 Columns used (header match is case-insensitive): Order ID, Email, Lineitem name,
-Lineitem quantity, Lineitem sku, Lineitem variant, Financial Status.
-Squarespace repeats one row per line item; when a continuation row leaves Email blank,
-the order's email from its earlier row is used. The line index (0, 1, ...) within an order
-plus the order ID identify a line item for dedupe on re-upload.
+Lineitem quantity, Financial Status, Cancelled at.
+Squarespace puts the 2nd+ line items of an order on extra rows with the same Order ID but
+EMPTY Email / Financial Status / Cancelled at: those are forward-filled from the order's first row.
+Products are keyed by the exact Lineitem name (whitespace and quotes normalised), NEVER by SKU:
+Squarespace reuses SKUs when a product is renamed (SQ0440235 = two different screenings).
+The line index (0, 1, ...) within an order plus the order ID identify a line item for dedupe.
 """
 import csv
 import io
@@ -14,22 +16,20 @@ SKIP_STATUS = re.compile(r"refund|void|cancel", re.I)
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-def product_key(name, sku, variant):
-    sku = (sku or "").strip()
-    if sku:
-        return "sku:" + sku.lower()
-    base = re.sub(r"\s+", " ", (name or "").strip())
-    v = re.sub(r"\s+", " ", (variant or "").strip())
-    return "name:" + (base + (" | " + v if v else "")).lower()
+QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', "\u00a0": " "})
 
 
-def product_label(name, sku, variant):
-    label = (name or "").strip()
-    if (variant or "").strip():
-        label += " — " + variant.strip()
-    if (sku or "").strip():
-        label += f" (SKU {sku.strip()})"
-    return label
+def norm_name(name):
+    """Exact product name, with whitespace collapsed and curly quotes straightened (case-insensitive)."""
+    return re.sub(r"\s+", " ", (name or "").translate(QUOTES).strip()).lower()
+
+
+def product_key(name, sku=None, variant=None):
+    return "name:" + norm_name(name)
+
+
+def product_label(name, sku=None, variant=None):
+    return re.sub(r"\s+", " ", (name or "").strip())
 
 
 def parse(text):
@@ -50,11 +50,12 @@ def parse(text):
     c_name, c_qty = col("lineitem name", "line item name", "product name"), col("lineitem quantity", "line item quantity", "quantity")
     c_sku, c_var = col("lineitem sku", "line item sku", "sku"), col("lineitem variant", "line item variant", "variant")
     c_status = col("financial status", "payment status")
+    c_cancel = col("cancelled at", "canceled at")
     missing = [n for n, c in (("Order ID", c_id), ("Email", c_email), ("Lineitem name", c_name)) if not c]
     if missing:
         return [], ["Missing column(s): " + ", ".join(missing) + ". Upload the Orders export from Squarespace (Commerce → Orders → Download CSV)."]
 
-    lines, problems, order_email, order_idx, order_status = [], [], {}, {}, {}
+    lines, problems, order_email, order_idx, order_status, order_cancel = [], [], {}, {}, {}, {}
     for i, row in enumerate(reader, start=2):
         oid = (row.get(c_id) or "").strip()
         name = (row.get(c_name) or "").strip()
@@ -66,6 +67,10 @@ def parse(text):
         if status:
             order_status[oid] = status
         status = status or order_status.get(oid, "")
+        cancelled = (row.get(c_cancel) or "").strip() if c_cancel else ""
+        if cancelled:
+            order_cancel[oid] = cancelled
+        cancelled = cancelled or order_cancel.get(oid, "")
         idx = order_idx.get(oid, 0)
         order_idx[oid] = idx + 1
         try:
@@ -74,7 +79,7 @@ def parse(text):
             qty = 1
         sku, var = (row.get(c_sku) or "") if c_sku else "", (row.get(c_var) or "") if c_var else ""
         skipped = ""
-        if SKIP_STATUS.search(status):
+        if SKIP_STATUS.search(status) or cancelled:
             skipped = "refunded"
         elif not EMAIL_RE.match(email):
             skipped = "no_email"

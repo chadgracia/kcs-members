@@ -4,3 +4,4 @@ web/config.json
 web/catalog.json
 backend/catalog.json
 backend/achievements.json
+backend/product_map.csv
