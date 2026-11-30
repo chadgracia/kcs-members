@@ -428,3 +428,9 @@ a.plain:hover { text-decoration: underline; }
 .tier-ladder li.mine { border-color: var(--accent); background: #D6E6F4; }
 #tiers.hl, .ach.hl { outline: 3px solid var(--accent); outline-offset: 3px; }
 .bg-grid .ach { scroll-margin-top: 90px; }
+.wanters { margin: 6px 0 16px; }
+.wanters h3 { margin: 0 0 8px; font: 600 15px/1.3 var(--mono); }
+.wanter-list { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.wanter { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; font-size: 14px; }
+a.wanter:hover span { text-decoration: underline; }
+.wanter .avatar-xs { width: 24px; height: 24px; }

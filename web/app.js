@@ -194,6 +194,7 @@
       "bg.min": "{n}+ screenings", "bg.holders": "{n} members", "bg.holders1": "1 member", "bg.you": "You", "bg.yourTotal": "You've attended {n} screenings.",
       "bg.achievements": "Achievements", "bg.earned": "Earned", "bg.link": "Badges →", "bg.descEn": "Description (EN)", "bg.descUk": "Description (UK)",
       "tip.tier": "{name}: {min}+ screenings.", "tip.next": "Next: {name} at {min}.", "tip.top": "Top tier.",
+      "wt.title": "Want to see", "wt.member": "A member", "wt.more": "+{n} more", "wt.less": "Show fewer", "wt.you": "you",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -386,6 +387,7 @@
       "bg.min": "від {n} показів", "bg.holders": "Учасників: {n}", "bg.holders1": "Учасників: 1", "bg.you": "Ви", "bg.yourTotal": "Ви відвідали показів: {n}.",
       "bg.achievements": "Досягнення", "bg.earned": "Отримано", "bg.link": "Значки →", "bg.descEn": "Опис (EN)", "bg.descUk": "Опис (UK)",
       "tip.tier": "{name}: від {min} показів.", "tip.next": "Далі: {name} — від {min}.", "tip.top": "Найвищий рівень.",
+      "wt.title": "Хочуть подивитися", "wt.member": "Учасник", "wt.more": "+ще {n}", "wt.less": "Згорнути", "wt.you": "ви",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -694,6 +696,26 @@
     if (closedPoll) return `<section class="poll-box"><h2>${esc(t("poll.lastResult"))}</h2><p class="hint">${esc(t("poll.closed", { d: fmtLong(closedPoll.closes) }))}</p>${res(closedPoll)}</section>`;
     return "";
   }
+  // Members whose heart counts for this film (signed-in only; hidden profiles = avatar + "A member", no link).
+  async function loadWanters(slug, open) {
+    const box = document.getElementById("wanters");
+    if (!box || box.dataset.slug !== slug) return;
+    let list = [];
+    try { list = (await api("GET", "/me/wanters?slug=" + encodeURIComponent(slug))).members; } catch (e) { box.innerHTML = ""; return; }
+    if (!list.length) { box.innerHTML = ""; return; }
+    const SHOW = 12;
+    const person = (x) => {
+      const label = x.name || t("wt.member");
+      const inner = `${avatarImg(x.avatar, "avatar-xs")}<span>${esc(label)}${x.me ? ` <span class="hint">(${esc(t("wt.you"))})</span>` : ""}</span>`;
+      return `<li>${x.pid ? `<a class="wanter" href="/member/${esc(x.pid)}" data-link>${inner}</a>` : `<span class="wanter">${inner}</span>`}</li>`;
+    };
+    const shown = open ? list : list.slice(0, SHOW);
+    box.innerHTML = `<h3>${esc(t("wt.title"))} <span class="hint">(${list.length})</span></h3><ul class="wanter-list">${shown.map(person).join("")}</ul>
+      ${list.length > SHOW ? `<button type="button" class="rate-clear" id="wt-toggle">${esc(open ? t("wt.less") : t("wt.more", { n: list.length - SHOW }))}</button>` : ""}`;
+    const tg = document.getElementById("wt-toggle");
+    if (tg) tg.onclick = () => loadWanters(slug, !open);
+  }
+
   function candidateFilm(c, f) {
     setTitle(f.title);
     const list = (k) => (f[k] || []).map(esc).join(", ");
@@ -706,6 +728,7 @@
           ${(f.dirs || []).length ? `<p class="film-by">${list("dirs")}</p>` : ""}
           <p class="rating"><a href="https://letterboxd.com/film/${encodeURIComponent(f.slug)}/" target="_blank" rel="noopener">${f.rating ? esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) })) : "Letterboxd"}</a></p>
           <p class="film-seen">${wantCtl(f.slug, true)} ${ME ? "" : `<a href="/signin" data-link class="hint">${esc(t("cand.signIn"))}</a>`}</p>
+          ${ME ? `<section class="wanters" id="wanters" data-slug="${esc(f.slug)}"></section>` : ""}
           ${f.pending ? `<p class="hint">${esc(t("fut.pending"))}</p>` : ""}
           ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
           ${f.synopsis ? `<p class="synopsis">${esc(f.synopsis)}</p>` : ""}
@@ -721,6 +744,7 @@
             <button type="button" class="btn btn-small btn-ghost" data-cand-set="removed" data-v="1" data-slug="${esc(f.slug)}">${esc(t("fut.adminRemove"))}</button></div>` : ""}
         </div>
       </article>`;
+    if (ME) loadWanters(f.slug);
   }
 
   // ---- one-line reviews (display name + avatar; never the star value) ----
@@ -2047,6 +2071,7 @@
       MYC.myWants = r.myWants;
       WANTS[b.dataset.slug] = r.count;
       document.querySelectorAll(`button.want-tog[data-slug="${CSS.escape(b.dataset.slug)}"]`).forEach((x) => { x.outerHTML = wantCtl(x.dataset.slug, x.classList.contains("heart-big")); });
+      if (document.getElementById("wanters")) loadWanters(b.dataset.slug);
       const tab = document.querySelector(".fut-tabs a:last-child");
       if (tab) tab.textContent = `${t("fut.mine")} (${myWants().size})`;
     } catch (err) { b.disabled = false; }

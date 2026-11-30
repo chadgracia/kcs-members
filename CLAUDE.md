@@ -212,6 +212,9 @@ This project never handles payments.
   `not_eligible {have, need}`; un-hearting always allowed. Want counts, Most wanted, admin ranking and poll results count
   only eligible members (`eligible_voters()`, one credit scan cached 60 s). `/me` credits.voting {have, need, eligible};
   ineligible members see disabled hearts / vote buttons with "Attend 3 screenings to vote (you have N)".
+- Candidate pages list who wants to see the film (`GET /me/wanters?slug=`, signed-in only): eligible hearts only, newest
+  first, avatar + display name linking to the profile; hidden profiles = avatar + "A member" with no name and no link
+  (the API never returns their name). First 12, then a "+N more" toggle; refreshed after your own heart.
 - "You asked for this" achievement (`asked_for_this`, type `asked`): hearted films that have a past screening. Recap
   `fromList` = hearted films screened that year.
 - Rating stars on past films a member isn't credited for are shown locked and explain why ("Mark I was there…").

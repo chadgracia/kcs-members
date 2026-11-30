@@ -718,6 +718,27 @@ def h_want(event, ctx):
     return resp(200, {"myWants": store.my_wants(c["sub"]), "count": counts.get(slug, 0)})
 
 
+def h_wanters(event, ctx):
+    """GET /me/wanters?slug=: members whose Want-to-see heart counts for a Future Films film (eligible hearts only), newest
+    first: display name + avatar + profile link; hidden profiles get no name and no link. Signed-in members only."""
+    slug = str((event.get("queryStringParameters") or {}).get("slug") or "")
+    if not cand(slug):
+        return resp(404, {"error": "not_candidate"})
+    elig = eligible_voters()
+    items = store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq("WANTS") & store.Key("GSI1SK").begins_with(f"{slug}#"))
+    items = [it for it in items if it["GSI1SK"][len(slug) + 1:] in elig]
+    items.sort(key=lambda it: it.get("at", ""), reverse=True)
+    profs = store.profiles([it["GSI1SK"][len(slug) + 1:] for it in items])
+    out = []
+    for it in items:
+        sub = it["GSI1SK"][len(slug) + 1:]
+        p = profs.get(sub) or {"sub": sub}
+        hidden = bool(p.get("profileHidden"))
+        out.append({"name": None if hidden else ((p.get("name") or "").strip() or None), "avatar": photos.avatar_view(p),
+                    "pid": None if hidden else public_id(sub), "hidden": hidden, "me": sub == ctx["claims"]["sub"]})
+    return resp(200, {"slug": slug, "members": out})
+
+
 def film_title(slug):
     f = cand(slug) or screenings.catalog_candidate(slug) or (screenings.catalog()["raw_films"].get(slug) or {})
     if not f:
@@ -1341,6 +1362,7 @@ ROUTES = {
     ("GET", "/me/member"): (h_member_profile, "member"),
     ("GET", "/me/twins"): (h_twins, "member"),
     ("GET", "/me/badges"): (h_badges, "member"),
+    ("GET", "/me/wanters"): (h_wanters, "member"),
     ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
     ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),

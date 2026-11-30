@@ -883,6 +883,28 @@ class ApiTests(unittest.TestCase):
         prof = self.call("GET", "/me/member", b, query={"id": self.call("GET", "/me", a)[1]["member"]["pid"]})[1]["profile"]
         self.assertTrue(all("desc_en" in x for x in prof["badges"]))
 
+    def test_wanters_list(self):
+        slug = "seven-samurai"
+        a, b, c = self._member(50, "Alla"), self._member(51, "Borys"), self._member(52, "Cora")
+        newbie = self._member(53, "Newbie", 1)
+        for m in (a, b, c):
+            self.call("POST", "/me/want", m, {"slug": slug})
+        store.set_want("sub-t53", slug, True)  # an ineligible member's stray heart never shows
+        self.call("PUT", "/me", c, {"profileHidden": True})
+        self.call("POST", "/admin/member/profile", BOSS, {"sub": "sub-t50", "internalName": "Secret Realname"})
+        lf._elig_cache["data"] = None
+        self.assertEqual(self.call("GET", "/me/wanters", None, query={"slug": slug})[0], 401)
+        self.assertEqual(self.call("GET", "/me/wanters", a, query={"slug": "paris-texas"})[0], 404)
+        r = self.call("GET", "/me/wanters", newbie, query={"slug": slug})[1]["members"]
+        self.assertEqual(len(r), 3)
+        self.assertEqual({x["name"] for x in r}, {"Alla", "Borys", None})
+        hid = next(x for x in r if x["hidden"])
+        self.assertEqual((hid["name"], hid["pid"]), (None, None))
+        self.assertTrue(all(x["pid"] for x in r if not x["hidden"]))
+        blob = json.dumps(r)
+        for leak in ("Cora", "Newbie", "Secret Realname", "@example.com", "sub-t"):
+            self.assertNotIn(leak, blob)
+
     def test_product_map_seed(self):
         import csv
         with open(os.path.join(ROOT, "data", "product_map.csv"), encoding="utf-8") as f:
