@@ -15,14 +15,22 @@ jobs:
           for f in index.html app.js catalog.json candidates.json; do curl -s -o "$f" "$SITE/$f"; done
           curl -s -o public-flags.json "$API/public/flags"
           echo "files: $(ls | tr '\n' ' ')"
-          PAT='chad|чед|чад|golden gate|золоті ворота|home cinema|home theat|домашн|private home'
+          # anywhere: home / address / area wording
+          PAT='golden gate|золоті ворота|home cinema|home theat|домашн|private home'
           if grep -Eino "$PAT" * ; then echo "::error::found the matches above"; exit 1; fi
-          echo "no host / home / address wording found"
+          echo "no home / address wording found"
           python3 - <<'PY'
-          import json
+          import json, re, sys
+          bad = re.compile(r"chad|чед|чад|hosted by|ведуч|golden gate|home", re.I)
           c = json.load(open("catalog.json"))
           rows = [s for s in c["screenings"] if s.get("invitation")]
+          leaks = [(s["id"], k, v) for s in rows for k, v in s.items() if isinstance(v, str) and bad.search(v)]
           print("private screenings in public catalog:", len(rows), "| venues:", sorted({s.get("venue", "") for s in rows}),
-                "| notes:", sorted({s.get("note", "") for s in rows}))
+                "| notes:", sorted({s.get("note", "") for s in rows}), "| leaks:", leaks)
+          js = open("app.js", encoding="utf-8").read()
+          strings = re.findall(r'"(?:film\.invitation|film\.private|rc\.inter)": "([^"]*)"', js)
+          print("site strings:", strings)
+          if leaks or any(bad.search(x) for x in strings):
+              sys.exit("::error::private-screening leak")
           PY
           grep -o '"film.invitation": "[^"]*"\|"rc.inter": "[^"]*"' app.js
