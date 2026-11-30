@@ -85,7 +85,7 @@ def public_view(profile, admin):
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
         "leaderboard": profile.get("leaderboard", True) is not False,
-        "profilePublic": bool(profile.get("profilePublic")),
+        "profileHidden": bool(profile.get("profileHidden")),
         "twinOptIn": bool(profile.get("twinOptIn")),
         "bio": profile.get("bio", ""),
         "favourites": list(profile.get("favourites") or []),
@@ -189,7 +189,7 @@ def h_me_put(event, ctx):
         fields["name"] = clean_text(body.get("name"), MAX_NAME)
         if not fields["name"]:
             return resp(400, {"error": "name_required"})  # display name is required (any name or nickname)
-    for flag in ("profilePublic", "twinOptIn"):
+    for flag in ("profileHidden", "twinOptIn"):
         if flag in body:
             fields[flag] = body.get(flag) is True  # both default OFF
             _board_cache.clear()
@@ -317,7 +317,7 @@ def leaderboard_rows(period):
         n = store.screenings_attended(items)
         if n:
             rows.append({"sub": sub, "n": n, "name": (p.get("name") or "").strip() or None, "avatar": photos.avatar_view(p),
-                         "pid": public_id(sub) if p.get("profilePublic") else None,
+                         "pid": None if p.get("profileHidden") else public_id(sub),
                          "tier": badges.status(store.credit_total(e["items"]), tiers)["tier"]})
     rows.sort(key=lambda r: (-r["n"], (r["name"] or "~").lower()))
     rank, prev = 0, None
@@ -370,23 +370,26 @@ def sub_for_pid(pid):
 
 
 def h_member_profile(event, ctx):
-    """GET /me/member?id=<pid>: a member's profile if they opted in (the owner can always preview their own). Name,
+    """GET /me/member?id=<pid>: a member's profile (visible to signed-in members unless they chose "Hide my profile"; the
+    owner can always see their own). Name,
     avatar, tier, screening count, earned badges, bio, favourite films, Future Films hearts. Never email, Telegram,
     internal name, ratings or attendance dates."""
     pid = str((event.get("queryStringParameters") or {}).get("id") or "")
     sub = sub_for_pid(pid) if re.match(r"^[0-9a-f]{12}$", pid) else None
     p = store.get_profile(sub) if sub else None
     own = bool(p) and sub == ctx["claims"]["sub"]
-    if not p or not (p.get("profilePublic") or own):
+    if not p or (p.get("profileHidden") and not own):
         return resp(404, {"error": "not_found"})
     summary, ach, _ = member_payload(sub)
     idx = cand_index()
     return resp(200, {"profile": {
-        "pid": pid, "own": own, "public": bool(p.get("profilePublic")), "name": (p.get("name") or "").strip() or None,
+        "pid": pid, "own": own, "public": not p.get("profileHidden"), "name": (p.get("name") or "").strip() or None,
         "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
         "badges": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in ach["items"] if a["earned"]],
         "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
         "hearts": [w for w in summary["myWants"] if w in idx],
+        # every credited (past) screening, newest first, one poster per film; slugs only (no dates, no venues)
+        "films": list(dict.fromkeys(a["slug"] for a in summary["attended"])),
     }})
 
 
@@ -439,7 +442,7 @@ def h_twins(event, ctx):
         tp = profs.get(sub) or {}
         worst = max(diffs, key=lambda d: (d[0], d[2]))
         rows.append({"score": score, "shared": len(shared), "name": (tp.get("name") or "").strip() or None, "avatar": photos.avatar_view(tp),
-                     "pid": public_id(sub) if tp.get("profilePublic") else None,
+                     "pid": None if tp.get("profileHidden") else public_id(sub),
                      "agree": [d[2] for d in diffs[:3]], "disagree": worst[2] if worst[0] > 0 else None})
     rows.sort(key=lambda r: (-r["score"], -r["shared"], (r["name"] or "~").lower()))
     out["twins"] = rows[:3]

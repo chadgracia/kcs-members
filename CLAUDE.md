@@ -100,7 +100,8 @@ This project never handles payments.
   shown as "Intermission – by invitation". `build_catalog.split_public` keeps UPCOMING Intermission screenings (and
   films only shown there) out of the public `web/catalog.json`; the full catalog goes only into the Lambda zip
   (`backend/catalog.json`, flagged `private`) and signed-in members fetch them from `GET /me/private-screenings`.
-  Deploy also runs daily (~00:07 Kyiv) so a past Intermission screening joins the public archive the next day.
+  Deploy also runs nightly (cron 22:07, 23:07, 00:07, 01:07, 03:07 UTC: GitHub delays scheduled runs by hours, so five
+  tries) so a past Intermission screening joins the public archive the next day.
   Attendance: "I was there" claims or admin screening credits (`POST /admin/credits {sub, screeningId}`, source
   `admin`); no Squarespace tickets. Counts for credits, films seen and the Intermission Insider badge.
 - Zubyria in Ukrainian: «Зубирія» («в театрі Зубирія в Літочках»). Achievements: Country Air (1 Zubyria screening),
@@ -154,11 +155,12 @@ This project never handles payments.
   cleared on opt-out/in.
 
 ## Member profiles, "me too" hearts, Cinema Twin
-- Profiles `/member/<pid>` (`GET /me/member?id=`; signed-in only, never public): opt-in `profilePublic` (default off; the
-  owner can preview). pid = sha256("kcs-member|"+sub)[:12] (never the Cognito sub). Shows display name, avatar, tier,
+- Profiles `/member/<pid>` (`GET /me/member?id=`; signed-in only, never public): VISIBLE BY DEFAULT since 2026-11-30;
+  Profile checkbox "Hide my profile" (`profileHidden`, default off; the owner can still preview). The old `profilePublic`
+  field is ignored, so every existing member became visible. Also a "Films seen at KCS" poster grid (`films`: every
+  credited past screening, one per film, newest first, slugs only: no dates, no venues; no separate hide option). pid = sha256("kcs-member|"+sub)[:12] (never the Cognito sub). Shows display name, avatar, tier,
   screening count, earned badges, bio (`bio` <= 160), up to 4 `favourites` (screened films or candidates), Future Films
-  hearts. Never email, Telegram, internal name, ratings or attendance dates. Leaderboard rows carry pid only for public
-  profiles.
+  hearts. Never email, Telegram, internal name, ratings or attendance dates. Leaderboard / twin rows carry pid unless hidden.
 - "Me too": hearts on a profile use the viewer's own `POST /me/want` (same 3-screening rule).
 - Cinema Twin (`GET /me/twins`; Home under the leaderboard): opt-in `twinOptIn` (default off) on BOTH sides; >= 5 films
   rated by both; score = round(100 * (1 - mean|a-b| / 4.5)); top 3 with % in sync, 3 most-agreed films, biggest

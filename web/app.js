@@ -182,10 +182,10 @@
       "dn.title": "Choose a display name", "dn.hint": "Shown to other members. A first name or nickname is fine.", "dn.save": "Save",
       "dn.later": "Not now", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
-      "mp.section": "Your public profile", "mp.public": "Let other members see my profile", "mp.publicHelp": "Signed-in members only, never public. Shows your display name, avatar, badge, screening count, badges, bio, favourite films and Future Films hearts.",
+      "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Tick to hide it.", "mp.films": "Films seen at KCS",
       "mp.bio": "Bio", "mp.bioHelp": "Up to 160 characters.", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
       "mp.view": "View my profile", "mp.twin": "Find my Cinema Twin", "mp.twinHelp": "Compares your ratings with other members who also opted in. Only the films are shown, never your star ratings.",
-      "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Only you can see this preview: your profile is hidden from other members (Profile).",
+      "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Your profile is hidden: only you can see this (Profile).",
       "mp.notFound": "This profile isn't available.", "mp.bioTooLong": "Bio: 160 characters at most.", "mp.badFavs": "Favourites: up to 4 different films.",
       "tw.title": "Cinema Twin", "tw.sync": "{p}% in sync", "tw.shared": "{n} films you both rated", "tw.agree": "You agree on", "tw.disagree": "Biggest disagreement",
       "tw.optIn": "Turn on “Find my Cinema Twin” in your Profile to see who rates films like you.", "tw.rateMore": "Rate at least 5 films to find your Cinema Twin (you've rated {n}).",
@@ -370,10 +370,10 @@
       "dn.title": "Оберіть ім’я для відображення", "dn.hint": "Видно іншим учасникам. Досить імені або нікнейму.", "dn.save": "Зберегти",
       "dn.later": "Не зараз", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
-      "mp.section": "Ваш профіль для учасників", "mp.public": "Дозволити іншим учасникам бачити мій профіль", "mp.publicHelp": "Лише для учасників, які увійшли; ніколи не публічно. Показує ваше ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми та серця в «Майбутніх фільмах».",
+      "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Позначте, щоб приховати.", "mp.films": "Фільми, переглянуті в KCS",
       "mp.bio": "Біо", "mp.bioHelp": "До 160 символів.", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
       "mp.view": "Переглянути мій профіль", "mp.twin": "Знайти мого Кіноблизнюка", "mp.twinHelp": "Порівнює ваші оцінки з іншими учасниками, які теж увімкнули цю опцію. Показуємо лише фільми, а не ваші зірки.",
-      "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Цей перегляд бачите лише ви: ваш профіль приховано від інших учасників (Профіль).",
+      "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Ваш профіль приховано: це бачите лише ви (Профіль).",
       "mp.notFound": "Цей профіль недоступний.", "mp.bioTooLong": "Біо: щонайбільше 160 символів.", "mp.badFavs": "Улюблені: до 4 різних фільмів.",
       "tw.title": "Кіноблизнюк", "tw.sync": "Збіг {p}%", "tw.shared": "Спільно оцінених фільмів: {n}", "tw.agree": "Ви погоджуєтеся щодо", "tw.disagree": "Найбільша розбіжність",
       "tw.optIn": "Увімкніть «Знайти мого Кіноблизнюка» в Профілі, щоб побачити, хто оцінює фільми як ви.", "tw.rateMore": "Оцініть щонайменше 5 фільмів, щоб знайти Кіноблизнюка (ви оцінили {n}).",
@@ -1287,6 +1287,8 @@
             <p class="hint">${p.tier ? `<span class="badge">${esc(tierName(p.tier))}</span> ` : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
           ${p.bio ? `<p class="lead member-bio">${esc(p.bio)}</p>` : ""}
           ${p.favourites.length ? `<h2>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h2><div class="film-grid">${p.favourites.map(filmCard).join("")}</div>` : ""}
+          ${p.films.length ? `<h2>${esc(t("mp.films"))} <span class="hint">(${p.films.length})</span></h2><div class="film-grid">${p.films.map((slug) => { const fl = c.films[slug] || { slug: slug, title: slug };
+            return `<a class="card-film" href="/film/${encodeURIComponent(slug)}" data-link>${poster(fl)}<span class="cf-title">${esc(fl.title)}</span></a>`; }).join("")}</div>` : ""}
           ${p.badges.length ? `<h2>${esc(t("mp.badges"))}</h2><ul class="recap-ach">${p.badges.map((a) => `<li><span aria-hidden="true">${esc(a.icon)}</span> ${esc(lang === "uk" ? a.uk : a.en)}</li>`).join("")}</ul>` : ""}
           ${p.hearts.length ? `<h2>${esc(t("mp.hearts"))}</h2><div class="film-grid">${p.hearts.map((slug) => F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : "").join("")}</div>` : ""}
         </article>`;
@@ -1396,7 +1398,7 @@
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
-              <label class="check"><input type="checkbox" name="profilePublic"${ME.profilePublic ? " checked" : ""}> ${esc(t("mp.public"))}</label>
+              <label class="check"><input type="checkbox" name="profileHidden"${ME.profileHidden ? " checked" : ""}> ${esc(t("mp.hide"))}</label>
               <p class="hint field-hint">${esc(t("mp.publicHelp"))}</p>
               <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="160" rows="2">${esc(ME.bio || "")}</textarea></label>
               <p class="hint field-hint"><span id="bio-n">${(ME.bio || "").length}</span>/160 · ${esc(t("mp.bioHelp"))}</p>
@@ -1462,7 +1464,7 @@
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
           ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, leaderboard: f.leaderboard.checked,
-            profilePublic: f.profilePublic.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
+            profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
