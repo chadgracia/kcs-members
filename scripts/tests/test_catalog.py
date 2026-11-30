@@ -68,7 +68,7 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(any("private" in s for s in public["screenings"]))  # no private flag in public data
         self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-11-29_a-matter-of-life-and-death"])
         rh = [s for s in public["screenings"] if s["slug"] == "roman-holiday"][0]
-        self.assertEqual((rh["invitation"], rh["reserveUrl"], rh["venue"]), (True, "", "Intermission – private home cinema"))
+        self.assertEqual((rh["invitation"], rh["reserveUrl"], rh["venue"]), (True, "", "Private screening"))
         public2, _ = bc.split_public(bc.build(self.rows, {}), "2026-11-30")  # the day after: public archive
         self.assertIn("2026-11-29_a-matter-of-life-and-death", [s["id"] for s in public2["screenings"]])
 

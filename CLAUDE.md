@@ -95,15 +95,17 @@ This project never handles payments.
   2025-09-06 Ghostbusters, 2025-09-13 The Russian Woodpecker (birthday screening), 2025-11-01 Casablanca,
   2025-12-25 It's a Wonderful Life, 2026-04-25 The Blues Brothers, 2026-07-18 Coco (Spicy Food & Film Festival – Mexico).
   Il Sorpasso 2026-07-15 was cancelled (removed). LOTR marathon 2025-11-29 venue = Budynok Kino.
-- INTERMISSION = Chad's private Sunday film night (CSV series=Intermission, event=intermission, venue
-  "Intermission – private home cinema"; NEVER an address). Seats by invitation (Google Form): no Reserve Seat link,
-  shown as "Intermission – by invitation". `build_catalog.split_public` keeps UPCOMING Intermission screenings (and
+- PRIVATE SCREENINGS (internal key: CSV series=Intermission, event=intermission; venue "Private screening"). Shown on the
+  site ONLY as "Private screening" / «Приватний показ» (film-page tag, calendar, recap, admin). PRIVACY RULE (2026-11-30):
+  never say who hosts them or where they happen (no names, residence, address or area) anywhere: site text, badges,
+  tooltips, data, config, docs, EN and UK; and no "hosted by" line on these rows. Seats by invitation: no
+  Reserve Seat link. `build_catalog.split_public` keeps UPCOMING Intermission screenings (and
   films only shown there) out of the public `web/catalog.json`; the full catalog goes only into the Lambda zip
   (`backend/catalog.json`, flagged `private`) and signed-in members fetch them from `GET /me/private-screenings`.
   Deploy also runs nightly (cron 22:07, 23:07, 00:07, 01:07, 03:07 UTC: GitHub delays scheduled runs by hours, so five
   tries) so a past Intermission screening joins the public archive the next day.
   Attendance: "I was there" claims or admin screening credits (`POST /admin/credits {sub, screeningId}`, source
-  `admin`); no Squarespace tickets. Counts for credits, films seen and the Intermission Insider badge.
+  `admin`); no Squarespace tickets. Counts for credits, films seen and the Intermission Insider badge ("Attended a private screening" / «Відвідав приватний показ»).
 - Zubyria in Ukrainian: «Зубирія» («в театрі Зубирія в Літочках»). Achievements: Country Air (1 Zubyria screening),
   Zubyria Regular (3).
 - `event = special` (e.g. 2026-02-02 Groundhog Day at a member's house): stays in the archive and can be claimed, but

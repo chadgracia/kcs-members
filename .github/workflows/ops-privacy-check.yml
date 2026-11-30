@@ -1,0 +1,28 @@
+name: Ops - privacy check (live site)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Grep the deployed site files and public API for private-screening leaks
+        run: |
+          SITE=https://members.kyivcinemasociety.org
+          API=$(curl -s "$SITE/config.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["apiUrl"])')
+          mkdir live && cd live
+          for f in index.html app.js catalog.json candidates.json; do curl -s -o "$f" "$SITE/$f"; done
+          curl -s -o public-flags.json "$API/public/flags"
+          echo "files: $(ls | tr '\n' ' ')"
+          PAT='chad|чед|чад|golden gate|золоті ворота|home cinema|home theat|домашн|private home'
+          if grep -Eino "$PAT" * ; then echo "::error::found the matches above"; exit 1; fi
+          echo "no host / home / address wording found"
+          python3 - <<'PY'
+          import json
+          c = json.load(open("catalog.json"))
+          rows = [s for s in c["screenings"] if s.get("invitation")]
+          print("private screenings in public catalog:", len(rows), "| venues:", sorted({s.get("venue", "") for s in rows}),
+                "| notes:", sorted({s.get("note", "") for s in rows}))
+          PY
+          grep -o '"film.invitation": "[^"]*"\|"rc.inter": "[^"]*"' app.js

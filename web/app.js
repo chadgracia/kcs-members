@@ -95,7 +95,7 @@
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
       "adm.saveErr": "Couldn't save: {e}",
       "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
-      "film.invitation": "Intermission – by invitation", "film.credited": "✓ Attended", "src.admin": "Added by admin",
+      "film.invitation": "Private screening", "film.private": "Private screening", "film.credited": "✓ Attended", "src.admin": "Added by admin",
       "mem.creditShow": "Credit a screening", "mem.pickShow": "Choose a screening", "mem.addShow": "Add attendance",
       "ach.title": "Achievements", "ach.earned": "{n} of {m} earned", "ach.locked": "Locked",
       "ach.progress": "{v} / {t}", "ach.seeAll": "See all achievements →",
@@ -141,7 +141,7 @@
       "em.link": "Link", "em.remove": "Unlink", "em.help": "Tickets bought with a linked email (and any held for it) count for this member.",
       "em.inUse": "That email belongs to another member.", "em.bad": "That doesn't look like an email address.",
       "rc.title": "Your {y} at KCS", "rc.titleOf": "{name}'s {y} at KCS", "rc.link": "Your {y} recap →", "rc.screenings": "screenings",
-      "rc.pct": "of the year's screenings", "rc.films": "Films", "rc.top": "Top pick", "rc.zub": "at Zubyria", "rc.inter": "Intermission nights",
+      "rc.pct": "of the year's screenings", "rc.films": "Films", "rc.top": "Top pick", "rc.zub": "at Zubyria", "rc.inter": "private screenings",
       "rc.badge": "Badge", "rc.badges": "Achievements earned", "rc.none": "No KCS screenings this year yet.",
       "rc.public": "Make this recap public", "rc.publicHelp": "Off by default. When on, anyone with the link can see this page (name, avatar and the films above).",
       "rc.shareLink": "Share link", "rc.copy": "Copy link", "rc.copied": "Copied.", "rc.image": "Download image (1080×1350)",
@@ -287,7 +287,7 @@
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
       "adm.saveErr": "Не вдалося зберегти: {e}",
       "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
-      "film.invitation": "Intermission – за запрошенням", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
+      "film.invitation": "Приватний показ", "film.private": "Приватний показ", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
       "mem.creditShow": "Зарахувати показ", "mem.pickShow": "Оберіть показ", "mem.addShow": "Додати відвідування",
       "ach.title": "Досягнення", "ach.earned": "Отримано {n} з {m}", "ach.locked": "Ще не отримано",
       "ach.progress": "{v} / {t}", "ach.seeAll": "Усі досягнення →",
@@ -333,7 +333,7 @@
       "em.link": "Пов’язати", "em.remove": "Відв’язати", "em.help": "Квитки, куплені з пов’язаної адреси (і відкладені для неї), зараховуються цьому учаснику.",
       "em.inUse": "Ця адреса належить іншому учаснику.", "em.bad": "Це не схоже на адресу email.",
       "rc.title": "Ваш {y} у KCS", "rc.titleOf": "{y} у KCS: {name}", "rc.link": "Ваші підсумки {y} →", "rc.screenings": "показів",
-      "rc.pct": "від усіх показів року", "rc.films": "Фільми", "rc.top": "Найкращий фільм", "rc.zub": "у Зубирії", "rc.inter": "вечорів Intermission",
+      "rc.pct": "від усіх показів року", "rc.films": "Фільми", "rc.top": "Найкращий фільм", "rc.zub": "у Зубирії", "rc.inter": "приватних показів",
       "rc.badge": "Значок", "rc.badges": "Нові досягнення", "rc.none": "Цього року показів KCS поки немає.",
       "rc.public": "Зробити підсумки публічними", "rc.publicHelp": "Типово вимкнено. Якщо увімкнути, сторінку побачить кожен, хто має посилання (ім’я, аватар і фільми вище).",
       "rc.shareLink": "Посилання", "rc.copy": "Копіювати", "rc.copied": "Скопійовано.", "rc.image": "Завантажити зображення (1080×1350)",
@@ -430,7 +430,7 @@
     if (!r.ok) throw new Error("catalog " + r.status);
     const c = await r.json();
     if (ME) {
-      // Upcoming Intermission screenings are members-only: never in the public catalog file.
+      // Upcoming private screenings are members-only: never in the public catalog file.
       try {
         const p = await api("GET", "/me/private-screenings");
         Object.assign(c.films, p.films || {});
@@ -1190,7 +1190,7 @@
         <article class="film">
           <div class="film-poster">${poster(f, "poster poster-lg")}</div>
           <div class="film-main">
-            <div class="badges">${[...new Set(shows.map((s) => s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}${flagChips(f)}</div>
+            <div class="badges">${[...new Set(shows.map((s) => s.invitation ? t("film.private") : s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}${flagChips(f)}</div>
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
@@ -1824,7 +1824,7 @@
             const x = rows.filter((sid) => has(sid, "ticket")).length;
             const y = rows.filter((sid) => !has(sid, "ticket") && has(sid, "honor")).length;
             const z = rows.filter((sid) => !has(sid, "ticket") && !has(sid, "honor") && has(sid, "admin")).length;
-            const where = (sc) => [sc.venue, sc.event === "countryside" && !/Zubyria/.test(sc.venue || "") ? "Zubyria" : "", sc.invitation ? "Intermission" : sc.series && sc.series !== "KCS" ? sc.series : ""].filter(Boolean).join(" · ");
+            const where = (sc) => [sc.venue, sc.event === "countryside" && !/Zubyria/.test(sc.venue || "") ? "Zubyria" : "", sc.invitation ? t("film.private") : sc.series && sc.series !== "KCS" ? sc.series : ""].filter(Boolean).join(" · ");
             const label = (sid) => [has(sid, "ticket") ? "att2.ticket" : "", has(sid, "honor") ? "att2.honor" : "", has(sid, "admin") ? "att2.admin" : ""].filter(Boolean)
               .map((k) => `<span class="badge ${k === "att2.ticket" ? "badge-ok" : k === "att2.admin" ? "badge-flag" : ""}">${esc(t(k))}</span>`).join(" ");
             const removeBtns = (sid) => has(sid, "ticket") ? "" : per[sid].filter((c) => c.source === "honor" || c.source === "admin")

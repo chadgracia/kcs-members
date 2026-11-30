@@ -59,7 +59,7 @@ def build(rows, films):
             "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": r["title"],
             "series": r.get("series") or "KCS", "note": r.get("note", ""), "event": r.get("event", ""),
             "venue": r.get("venue", ""), "special": r.get("event", "") == "special",
-            # Intermission = Chad's private Sunday film night: seats by invitation only, never a Reserve Seat link.
+            # Private screenings (series "Intermission"): seats by invitation only, never a Reserve Seat link.
             "invitation": (r.get("series") or "") == "Intermission",
             "reserveUrl": "" if (r.get("series") or "") == "Intermission" else (r.get("reserve_url") or DEFAULT_RESERVE),
         })
