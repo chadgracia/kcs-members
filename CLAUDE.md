@@ -167,6 +167,15 @@ This project never handles payments.
   disagreement. Films only, never star values. Messages: opt in / rate 5 (you've rated N) / not enough members (< 2
   qualified opted-in members). Ratings of opted-in members cached 60 s, cleared on rating or opt change.
 
+## Badges page + chips
+- `/badges` (`GET /me/badges`, signed-in): tier ladder (`#tiers`) and every achievement (`#<id>`) with icon, name, how to earn
+  it, holder counts (all members via the real achievement code, cached 5 min; counts only) and the viewer's progress; the
+  #target is highlighted. Names/descriptions come from config + admin overrides (Admin Achievements tab now also edits
+  descriptions EN/UK; blank = config text).
+- Every badge / tier chip (hub strip + tier, Profile grid, leaderboard tiers, member profiles, recap) is a link to
+  /badges#<id> or /badges#tiers with a CSS tooltip (`data-tip`, hover + keyboard focus; hidden on touch screens so a tap
+  navigates). Tier tip: "Regular: 5+ screenings. Next: Cinephile at 10." from TIERS (admin badge config).
+
 ## Member ratings
 - `POST /me/rating {slug, rating: 0.5..5 half steps | null}`: only for films with a counting KCS credit (ticket, honor,
   admin; past screening) -> 403 `not_attended`; "seen elsewhere" never qualifies. Stored `MEMBER#<sub>/RATING#<slug>`

@@ -190,6 +190,10 @@
       "tw.title": "Cinema Twin", "tw.sync": "{p}% in sync", "tw.shared": "{n} films you both rated", "tw.agree": "You agree on", "tw.disagree": "Biggest disagreement",
       "tw.optIn": "Turn on “Find my Cinema Twin” in your Profile to see who rates films like you.", "tw.rateMore": "Rate at least 5 films to find your Cinema Twin (you've rated {n}).",
       "tw.notEnough": "Not enough members yet, check back soon.", "tw.none": "No twin yet: nobody who opted in shares 5 rated films with you.",
+      "bg.title": "Badges", "bg.lead": "How to earn every badge, and how many members hold each one.", "bg.tiers": "Tiers", "bg.tiersLead": "Your tier goes up with the number of KCS screenings you've attended.",
+      "bg.min": "{n}+ screenings", "bg.holders": "{n} members", "bg.holders1": "1 member", "bg.you": "You", "bg.yourTotal": "You've attended {n} screenings.",
+      "bg.achievements": "Achievements", "bg.earned": "Earned", "bg.link": "Badges →", "bg.descEn": "Description (EN)", "bg.descUk": "Description (UK)",
+      "tip.tier": "{name}: {min}+ screenings.", "tip.next": "Next: {name} at {min}.", "tip.top": "Top tier.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -378,6 +382,10 @@
       "tw.title": "Кіноблизнюк", "tw.sync": "Збіг {p}%", "tw.shared": "Спільно оцінених фільмів: {n}", "tw.agree": "Ви погоджуєтеся щодо", "tw.disagree": "Найбільша розбіжність",
       "tw.optIn": "Увімкніть «Знайти мого Кіноблизнюка» в Профілі, щоб побачити, хто оцінює фільми як ви.", "tw.rateMore": "Оцініть щонайменше 5 фільмів, щоб знайти Кіноблизнюка (ви оцінили {n}).",
       "tw.notEnough": "Поки замало учасників, загляньте пізніше.", "tw.none": "Кіноблизнюка ще немає: ніхто з учасників, що увімкнули опцію, не має з вами 5 спільних оцінок.",
+      "bg.title": "Значки", "bg.lead": "Як отримати кожен значок і скільки учасників його мають.", "bg.tiers": "Рівні", "bg.tiersLead": "Рівень зростає з кількістю показів KCS, які ви відвідали.",
+      "bg.min": "від {n} показів", "bg.holders": "Учасників: {n}", "bg.holders1": "Учасників: 1", "bg.you": "Ви", "bg.yourTotal": "Ви відвідали показів: {n}.",
+      "bg.achievements": "Досягнення", "bg.earned": "Отримано", "bg.link": "Значки →", "bg.descEn": "Опис (EN)", "bg.descUk": "Опис (UK)",
+      "tip.tier": "{name}: від {min} показів.", "tip.next": "Далі: {name} — від {min}.", "tip.top": "Найвищий рівень.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -787,7 +795,7 @@
     try { r = await api("GET", "/me/leaderboard?period=" + period); } catch (e) { box.innerHTML = ""; return; }
     const row = (x) => `<li class="lb-row${x.me ? " lb-me" : ""}"><span class="lb-rank">#${x.rank}</span>${avatarImg(x.avatar, "avatar-sm")}
       <span class="lb-name">${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""}</span>
-      <span class="lb-tier hint">${esc(tierName(x.tier) || "")}</span><span class="lb-n"><strong>${x.n}</strong> <span class="hint">${esc(t("lb.screenings"))}</span></span></li>`;
+      <span class="lb-tier hint">${tierChip(x.tier, "plain")}</span><span class="lb-n"><strong>${x.n}</strong> <span class="hint">${esc(t("lb.screenings"))}</span></span></li>`;
     box.innerHTML = `<div class="lb-head"><h2>${esc(t("lb.title"))}</h2><div class="lang lb-toggle" role="group">
         <button type="button" data-lb="all" class="${period === "all" ? "on" : ""}" aria-pressed="${period === "all"}">${esc(t("lb.all"))}</button>
         <button type="button" data-lb="year" class="${period === "year" ? "on" : ""}" aria-pressed="${period === "year"}">${esc(t("lb.year"))}</button></div></div>
@@ -897,7 +905,7 @@
       <div class="badge-medal" aria-hidden="true">${esc(String(total))}</div>
       <div class="badge-info">
         <p class="eyebrow">${esc(t("hub.badge"))}</p>
-        <p class="badge-name">${esc(cur ? tierName(cur) : t("hub.noBadge"))}</p>
+        <p class="badge-name">${cur ? tierChip(cur, "plain") : esc(t("hub.noBadge"))}</p>
         <p class="hint">${esc(total === 1 ? t("hub.credits1") : t("hub.credits", { n: total }))}</p>
         ${nx ? `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
         <p class="hint">${esc(t(nx.min - total === 1 ? "hub.toNext1" : "hub.toNext", { n: nx.min - total, tier: tierName(nx) }))}</p>` : `<p class="hint">${esc(t("hub.topTier"))}</p>`}
@@ -909,6 +917,22 @@
   const avatarSrc = (av) => (av && av.kind === "upload" ? av.url : "/avatars/" + ((av && av.id) || "projectionist") + ".svg");
   const avatarImg = (av, cls, alt) => `<img class="avatar ${cls || ""}" src="${esc(avatarSrc(av))}" alt="${esc(alt || "")}" loading="lazy">`;
 
+  // Badge / tier chips: tooltip on hover or keyboard focus, link to /badges#<id> (on touch screens a tap just follows the link).
+  const achTip = (a) => `${achName(a)}: ${achDesc(a) || ""}`.replace(/: $/, "");
+  function achChip(a, withName) {
+    return `<a class="chip-tip ach-chip" href="/badges#${esc(a.id)}" data-link data-tip="${esc(achTip(a))}" aria-label="${esc(achTip(a))}">${esc(a.icon || "★")}${withName ? ` <span>${esc(achName(a))}</span>` : ""}</a>`;
+  }
+  function tierTip(tier) {
+    if (!tier) return "";
+    const i = TIERS.findIndex((x) => x.min === tier.min);
+    const cur = i >= 0 ? TIERS[i] : tier, nx = i >= 0 ? TIERS[i + 1] : null;
+    return t("tip.tier", { name: tierName(cur), min: cur.min }) + " " + (nx ? t("tip.next", { name: tierName(nx), min: nx.min }) : t("tip.top"));
+  }
+  function tierChip(tier, cls) {
+    if (!tier) return "";
+    const i = TIERS.findIndex((x) => x.min === tier.min);
+    return `<a class="chip-tip ${cls || "badge"}" href="/badges#tiers" data-link data-tip="${esc(tierTip(tier))}" aria-label="${esc(tierTip(tier))}">${esc(tierName(i >= 0 ? TIERS[i] : tier))}</a>`;
+  }
   function achName(a) { return lang === "uk" ? (a.uk || a.en) : a.en; }
   function achDesc(a) { return lang === "uk" ? (a.desc_uk || a.desc_en) : a.desc_en; }
   function achStats(ach) {
@@ -927,9 +951,9 @@
       <ul class="ach-grid">${items.map((a) => {
         const pct = Math.round(Math.min(1, a.value / a.target) * 100);
         return `<li class="ach ${a.earned ? "earned" : "locked"}">
-          <span class="ach-icon" aria-hidden="true">${esc(a.icon || "★")}</span>
+          <span class="ach-icon">${achChip(a)}</span>
           <span class="ach-body">
-            <strong>${esc(achName(a))}</strong>
+            <strong><a class="plain" href="/badges#${esc(a.id)}" data-link>${esc(achName(a))}</a></strong>
             <span class="hint">${esc(achDesc(a))}</span>
             ${a.earned ? "" : `<span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${Math.min(a.value, a.target)}" aria-label="${esc(achName(a))}"><span style="width:${pct}%"></span></span>
             <span class="hint">${esc(t("ach.locked"))} · ${esc(t("ach.progress", { v: Math.min(a.value, a.target), t: a.target }))}</span>`}
@@ -940,9 +964,9 @@
   function achStrip(ach) {
     const items = ((ach && ach.items) || []).filter((a) => a.earned);
     const all = ((ach && ach.items) || []).length;
-    return `<a class="ach-strip" href="/profile#achievements" data-link>
-      <span class="ach-strip-icons">${items.slice(0, 8).map((a) => `<span title="${esc(achName(a))}">${esc(a.icon || "★")}</span>`).join("") || "—"}</span>
-      <span class="hint">${esc(t("ach.earned", { n: items.length, m: all }))} · ${esc(t("ach.seeAll"))}</span></a>`;
+    return `<div class="ach-strip">
+      <span class="ach-strip-icons">${items.slice(0, 8).map((a) => achChip(a)).join("") || "—"}</span>
+      <a class="hint" href="/profile#achievements" data-link>${esc(t("ach.earned", { n: items.length, m: all }))} · ${esc(t("ach.seeAll"))}</a></div>`;
   }
 
   // Resize/crop in the browser before upload (the server re-checks type and size).
@@ -1272,6 +1296,28 @@
       apply();
     },
 
+    async badges() {
+      if (!ME) { go("/signin"); return; }
+      setTitle(t("bg.title"));
+      const r = await api("GET", "/me/badges");
+      const holders = (n) => n === 1 ? t("bg.holders1") : t("bg.holders", { n: n });
+      view.innerHTML = header("bg.title", "bg.lead") + `
+        <section id="tiers" class="bg-section"><h2>${esc(t("bg.tiers"))}</h2><p class="hint">${esc(t("bg.tiersLead"))} ${esc(t("bg.yourTotal", { n: r.myTotal }))}</p>
+          <ol class="tier-ladder">${r.tiers.map((x) => { const mine = r.myTier && r.myTier.min === x.min;
+            return `<li class="${mine ? "mine" : ""}"><strong>${esc(tierName(x))}</strong> <span class="hint">${esc(t("bg.min", { n: x.min }))}</span>
+              <span class="hint">${esc(holders(x.holders))}</span>${mine ? ` <span class="badge badge-ok">${esc(t("bg.you"))}</span>` : ""}</li>`; }).join("")}</ol></section>
+        <section class="bg-section"><h2>${esc(t("bg.achievements"))}</h2>
+          <ul class="ach-grid bg-grid">${r.achievements.map((a) => { const pct = Math.round(Math.min(1, a.value / a.target) * 100);
+            return `<li class="ach ${a.earned ? "earned" : "locked"}" id="${esc(a.id)}"><span class="ach-icon" aria-hidden="true">${esc(a.icon || "★")}</span>
+              <span class="ach-body"><strong>${esc(achName(a))}</strong><span class="hint">${esc(achDesc(a))}</span>
+              <span class="hint">${esc(holders(a.holders))}${a.earned ? " · ✓ " + esc(t("bg.earned")) : ""}</span>
+              ${a.earned ? "" : `<span class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${Math.min(a.value, a.target)}" aria-label="${esc(achName(a))}"><span style="width:${pct}%"></span></span>
+              <span class="hint">${esc(t("ach.progress", { v: Math.min(a.value, a.target), t: a.target }))}</span>`}</span></li>`; }).join("")}</ul></section>`;
+      const id = decodeURIComponent(location.hash.slice(1));
+      const el = id && document.getElementById(id);
+      if (el) { el.classList.add("hl"); el.scrollIntoView({ block: "center" }); }
+    },
+
     async member(pid) {
       if (!ME) { go("/signin"); return; }
       const c = await catalog(), F = await future();
@@ -1284,12 +1330,12 @@
       view.innerHTML = `${p.own && !p.public ? `<p class="msg vote-locked-msg">${esc(t("mp.preview"))}</p>` : ""}
         <article class="member-profile">
           <header class="recap-head">${avatarImg(p.avatar, "avatar-md")}<div><h1>${esc(p.name || t("lb.member"))}</h1>
-            <p class="hint">${p.tier ? `<span class="badge">${esc(tierName(p.tier))}</span> ` : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
+            <p class="hint">${p.tier ? tierChip(p.tier) + " " : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
           ${p.bio ? `<p class="lead member-bio">${esc(p.bio)}</p>` : ""}
           ${p.favourites.length ? `<h2>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h2><div class="film-grid">${p.favourites.map(filmCard).join("")}</div>` : ""}
           ${p.films.length ? `<h2>${esc(t("mp.films"))} <span class="hint">(${p.films.length})</span></h2><div class="film-grid">${p.films.map((slug) => { const fl = c.films[slug] || { slug: slug, title: slug };
             return `<a class="card-film" href="/film/${encodeURIComponent(slug)}" data-link>${poster(fl)}<span class="cf-title">${esc(fl.title)}</span></a>`; }).join("")}</div>` : ""}
-          ${p.badges.length ? `<h2>${esc(t("mp.badges"))}</h2><ul class="recap-ach">${p.badges.map((a) => `<li><span aria-hidden="true">${esc(a.icon)}</span> ${esc(lang === "uk" ? a.uk : a.en)}</li>`).join("")}</ul>` : ""}
+          ${p.badges.length ? `<h2>${esc(t("mp.badges"))}</h2><ul class="recap-ach">${p.badges.map((a) => `<li>${achChip(a, true)}</li>`).join("")}</ul>` : ""}
           ${p.hearts.length ? `<h2>${esc(t("mp.hearts"))}</h2><div class="film-grid">${p.hearts.map((slug) => F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : "").join("")}</div>` : ""}
         </article>`;
     },
@@ -1313,10 +1359,10 @@
           ${r.zubyria ? `<div><strong>${r.zubyria}</strong><span>${esc(t("rc.zub"))}</span></div>` : ""}
           ${r.intermission ? `<div><strong>${r.intermission}</strong><span>${esc(t("rc.inter"))}</span></div>` : ""}
           ${(r.fromList || []).length ? `<div><strong>${r.fromList.length}</strong><span>${esc(t("rc.fromList"))}</span></div>` : ""}
-          ${r.tier ? `<div><strong class="recap-tier">${esc(tierName(r.tier))}</strong><span>${esc(t("rc.badge"))}${r.tier && (!r.tierBefore || r.tierBefore.min !== r.tier.min) ? " · " + esc(t("rc.newBadge")) : ""}</span></div>` : ""}
+          ${r.tier ? `<div><strong class="recap-tier">${tierChip(r.tier, "plain")}</strong><span>${esc(t("rc.badge"))}${r.tier && (!r.tierBefore || r.tierBefore.min !== r.tier.min) ? " · " + esc(t("rc.newBadge")) : ""}</span></div>` : ""}
         </div>
         ${r.topPick ? `<h2>${esc(t("rc.top"))}</h2><div class="recap-top">${card(c, c.films[r.topPick.slug] || { slug: r.topPick.slug, title: r.topPick.title }, "★ " + r.topPick.rating.toFixed(1))}</div>` : ""}
-        ${r.achievements.length ? `<h2>${esc(t("rc.badges"))}</h2><ul class="recap-ach">${r.achievements.map((a) => `<li><span aria-hidden="true">${esc(a.icon)}</span> ${esc(lang === "uk" ? a.uk : a.en)}</li>`).join("")}</ul>` : ""}
+        ${r.achievements.length ? `<h2>${esc(t("rc.badges"))}</h2><ul class="recap-ach">${r.achievements.map((a) => `<li>${achChip(a, true)}</li>`).join("")}</ul>` : ""}
         <h2>${esc(t("rc.films"))}</h2>
         <div class="film-grid">${r.films.map((a) => card(c, c.films[a.slug] || { slug: a.slug, title: a.title }, fmtShort(a.date))).join("")}</div>`
         : `<p class="lead">${esc(t("rc.none"))}</p>`}
@@ -1420,7 +1466,7 @@
         ${filmsBox(MYC)}
         <p class="hint">${esc(t("seen.hint"))}</p>
         <p><a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>
-        <h2 id="achievements">${esc(t("ach.title"))}</h2>
+        <h2 id="achievements">${esc(t("ach.title"))} <a class="back h-link" href="/badges" data-link>${esc(t("bg.link"))}</a></h2>
         ${achStats(ACH)}
         ${achGrid(ACH)}
         <h2>${esc(t("prof.attended"))}</h2>
@@ -1914,22 +1960,24 @@
       const ruleText = (a) => [a.type, a.director || a.event || a.date || (a.from ? a.from + "–" + a.to : ""), "≥ " + a.min].filter(Boolean).join(" · ");
       function draw(note) {
         box.innerHTML = `<p class="hint">${esc(t("ach2.help"))}</p>
-          <div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("ach2.on"))}</th><th></th><th>${esc(t("bdg.en"))}</th><th>${esc(t("bdg.uk"))}</th><th>${esc(t("ach2.rule"))}</th></tr></thead>
+          <div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("ach2.on"))}</th><th></th><th>${esc(t("bdg.en"))}</th><th>${esc(t("bdg.uk"))}</th><th>${esc(t("bg.descEn"))}</th><th>${esc(t("bg.descUk"))}</th><th>${esc(t("ach2.rule"))}</th></tr></thead>
           <tbody>${items.map((a, i) => `<tr>
             <td><input type="checkbox" data-i="${i}" data-f="enabled" ${a.enabled ? "checked" : ""} aria-label="${esc(t("ach2.on"))}"></td>
             <td aria-hidden="true">${esc(a.icon || "")}</td>
             <td><input maxlength="40" data-i="${i}" data-f="en" value="${esc(a.en)}" aria-label="${esc(t("bdg.en"))}"></td>
             <td><input maxlength="40" data-i="${i}" data-f="uk" value="${esc(a.uk || "")}" aria-label="${esc(t("bdg.uk"))}"></td>
+            <td><textarea maxlength="160" rows="2" data-i="${i}" data-f="desc_en" aria-label="${esc(t("bg.descEn"))}">${esc(a.desc_en || "")}</textarea></td>
+            <td><textarea maxlength="160" rows="2" data-i="${i}" data-f="desc_uk" aria-label="${esc(t("bg.descUk"))}">${esc(a.desc_uk || "")}</textarea></td>
             <td class="hint">${esc(ruleText(a))}</td></tr>`).join("")}</tbody></table></div>
           <div class="row-actions"><button type="button" class="btn" id="asave">${esc(t("ach2.save"))}</button></div>
           <div id="asm" aria-live="polite">${note || ""}</div>`;
-        box.querySelectorAll("input[data-i]").forEach((inp) => inp.addEventListener("input", () => {
+        box.querySelectorAll("input[data-i], textarea[data-i]").forEach((inp) => inp.addEventListener("input", () => {
           items[inp.dataset.i][inp.dataset.f] = inp.type === "checkbox" ? inp.checked : inp.value;
         }));
         box.querySelectorAll("input[type=checkbox]").forEach((inp) => inp.addEventListener("change", () => { items[inp.dataset.i].enabled = inp.checked; }));
         document.getElementById("asave").onclick = async () => {
           try {
-            items = (await api("PUT", "/admin/achievements", { items: items.map((a) => ({ id: a.id, en: a.en, uk: a.uk, enabled: a.enabled })) })).achievements;
+            items = (await api("PUT", "/admin/achievements", { items: items.map((a) => ({ id: a.id, en: a.en, uk: a.uk, enabled: a.enabled, desc_en: a.desc_en, desc_uk: a.desc_uk })) })).achievements;
             await loadMe(); draw(okMsg("ach2.saved"));
           } catch (e) { document.getElementById("asm").innerHTML = errMsg(e); }
         };
@@ -2118,10 +2166,10 @@
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
-    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future"].includes(a)) return [a];
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges"].includes(a)) return [a];
     return ["home"];
   }
-  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home" };  // candidate film pages highlight archive too
+  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
   async function render() {
     const [name, ...args] = route();
     const navName = NAV_FOR[name] || name;

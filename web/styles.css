@@ -406,3 +406,25 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .twin { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; }
 .twin p { margin: 0 0 4px; }
 .member-bio { margin: 6px 0 18px; }
+
+/* ---------- badge / tier chips + tooltips, /badges page ---------- */
+.chip-tip { position: relative; text-decoration: none; color: inherit; }
+a.plain { color: inherit; text-decoration: none; }
+a.plain:hover { text-decoration: underline; }
+.chip-tip:hover::after, .chip-tip:focus-visible::after {
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%);
+  width: max-content; max-width: 260px; white-space: normal; background: #000; color: #fff; padding: 6px 9px;
+  font: 400 12px/1.4 var(--mono); letter-spacing: 0; text-transform: none; text-align: left; z-index: 30; pointer-events: none;
+}
+@media (hover: none) { .chip-tip:hover::after { display: none; } }
+.ach-chip { display: inline-flex; align-items: center; gap: 6px; }
+.recap-ach .ach-chip span { font-size: 14px; }
+.ach-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ach-strip-icons { display: flex; gap: 6px; font-size: 20px; }
+.h-link { font: 400 14px/1 var(--mono); margin-left: 10px; }
+.bg-section { margin-top: 18px; }
+.tier-ladder { list-style: none; padding: 0; display: grid; gap: 6px; margin: 10px 0; }
+.tier-ladder li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); padding: 8px 12px; }
+.tier-ladder li.mine { border-color: var(--accent); background: #D6E6F4; }
+#tiers.hl, .ach.hl { outline: 3px solid var(--accent); outline-offset: 3px; }
+.bg-grid .ach { scroll-margin-top: 90px; }

@@ -35,7 +35,7 @@ def with_overrides(overrides):
         o = (overrides or {}).get(r["id"]) or {}
         item = dict(r)
         item["enabled"] = o.get("enabled", True) is not False
-        for k in ("en", "uk"):
+        for k in ("en", "uk", "desc_en", "desc_uk"):
             if o.get(k):
                 item[k] = o[k]
         out.append(item)

@@ -385,7 +385,7 @@ def h_member_profile(event, ctx):
     return resp(200, {"profile": {
         "pid": pid, "own": own, "public": not p.get("profileHidden"), "name": (p.get("name") or "").strip() or None,
         "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
-        "badges": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in ach["items"] if a["earned"]],
+        "badges": [{k: a[k] for k in ("id", "icon", "en", "uk", "desc_en", "desc_uk")} for a in ach["items"] if a["earned"]],
         "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
         "hearts": [w for w in summary["myWants"] if w in idx],
         # every credited (past) screening, newest first, one poster per film; slugs only (no dates, no venues)
@@ -447,6 +447,44 @@ def h_twins(event, ctx):
     rows.sort(key=lambda r: (-r["score"], -r["shared"], (r["name"] or "~").lower()))
     out["twins"] = rows[:3]
     return resp(200, out)
+
+
+# ---------------- badges page ----------------
+
+_holders_cache = {"at": -1e9, "data": None}
+
+
+def badge_holders():
+    """How many members hold each achievement and each tier (all member profiles, the real achievement code). Cached 5 min."""
+    if _holders_cache["data"] is None or time.monotonic() - _holders_cache["at"] > 300:
+        tiers = store.get_tiers()
+        ach_n, tier_n, members = {}, [0] * len(tiers), 0
+        for sub in store.members_with_credits():
+            members += 1
+            summary, ach, _ = member_payload(sub)
+            for a in ach["items"]:
+                if a["earned"]:
+                    ach_n[a["id"]] = ach_n.get(a["id"], 0) + 1
+            if summary.get("tier"):
+                i = next((i for i, tr in enumerate(tiers) if tr["min"] == summary["tier"]["min"]), None)
+                if i is not None:
+                    tier_n[i] += 1
+        _holders_cache.update(at=time.monotonic(), data={"achievements": ach_n, "tiers": tier_n, "members": members})
+    return _holders_cache["data"]
+
+
+def h_badges(event, ctx):
+    """GET /me/badges: every badge (admin names/descriptions) with holder counts and the viewer's own progress, plus the
+    tier ladder. Counts only; never who holds what."""
+    sub = ctx["claims"]["sub"]
+    store.ensure_profile(sub, ctx["claims"]["email"])
+    summary, ach, tiers = member_payload(sub)
+    h = badge_holders()
+    return resp(200, {
+        "achievements": [dict(a, holders=h["achievements"].get(a["id"], 0)) for a in ach["items"]],
+        "tiers": [dict(tr, holders=h["tiers"][i] if i < len(h["tiers"]) else 0) for i, tr in enumerate(tiers)],
+        "myTier": summary.get("tier"), "myTotal": summary.get("total", 0), "members": h["members"],
+    })
 
 
 def h_admin_member_profile(event, ctx):
@@ -865,7 +903,7 @@ def recap_data(sub, year):
         "tier": t_end, "tierBefore": t_before,
         "fromList": sorted({w for w in store.wanted_slugs_all(sub) for sc in screenings.past_screenings_by_slug().get(w, [])
                             if ys <= sc["date"] <= ye}),
-        "achievements": [{"id": a["id"], "icon": a["icon"], "en": a["en"], "uk": a["uk"]} for a in earned],
+        "achievements": [{k: a[k] for k in ("id", "icon", "en", "uk", "desc_en", "desc_uk")} for a in earned],
     }
 
 
@@ -1010,7 +1048,9 @@ def h_admin_achievements_put(event, ctx):
         en, uk = clean_text(it.get("en"), 40), clean_text(it.get("uk"), 40)
         if not en:
             return resp(400, {"error": "name_required"})
-        overrides[it["id"]] = {"en": en, "uk": uk, "enabled": it.get("enabled", True) is not False}
+        overrides[it["id"]] = {"en": en, "uk": uk, "enabled": it.get("enabled", True) is not False,
+                               "desc_en": clean_text(it.get("desc_en"), 160), "desc_uk": clean_text(it.get("desc_uk"), 160)}
+    _holders_cache["data"] = None
     store.put_achievement_overrides(overrides, ctx["claims"]["email"])
     return resp(200, {"achievements": achievements.with_overrides(overrides)})
 
@@ -1300,6 +1340,7 @@ ROUTES = {
     ("GET", "/me/leaderboard"): (h_leaderboard, "member"),
     ("GET", "/me/member"): (h_member_profile, "member"),
     ("GET", "/me/twins"): (h_twins, "member"),
+    ("GET", "/me/badges"): (h_badges, "member"),
     ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
     ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),

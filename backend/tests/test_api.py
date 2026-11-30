@@ -102,6 +102,7 @@ class ApiTests(unittest.TestCase):
         lf._board_cache.clear()
         lf._twin_cache.clear()
         lf._pid_cache["data"] = None
+        lf._holders_cache["data"] = None
         lf._cand_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
@@ -859,6 +860,28 @@ class ApiTests(unittest.TestCase):
         self.assertIn("Viewer", [t["name"] for t in self.call("GET", "/me/twins", close)[1]["twins"]])
         self.call("PUT", "/me", v, {"twinOptIn": False})
         self.assertNotIn("Viewer", [t["name"] for t in self.call("GET", "/me/twins", close)[1]["twins"]])
+
+    def test_badges_page(self):
+        a, b = self._member(40, "Ann", 6), self._member(41, "Bo", 1)
+        self.assertEqual(self.call("GET", "/me/badges", None)[0], 401)
+        r = self.call("GET", "/me/badges", b)[1]
+        ach = {x["id"]: x for x in r["achievements"]}
+        self.assertEqual(ach["films_10"]["holders"], 0)
+        self.assertTrue(all("desc_en" in x and "desc_uk" in x and "value" in x and "target" in x for x in r["achievements"]))
+        self.assertEqual([t["min"] for t in r["tiers"]], [1, 5, 10, 25, 50])
+        self.assertEqual([t["holders"] for t in r["tiers"]][:2], [1, 1])  # Bo (1) Newcomer, Ann (6) Regular
+        self.assertEqual((r["myTier"]["en"], r["myTotal"], r["members"]), ("Newcomer", 1, 2))
+        self.assertNotIn("sub-t4", json.dumps(r))
+        # admin renames show up
+        cur = self.call("GET", "/admin/achievements", BOSS)[1]["achievements"]
+        items = [{"id": x["id"], "en": "Tenfold" if x["id"] == "films_10" else x["en"], "uk": x.get("uk", ""), "enabled": True,
+                  "desc_en": "Ten different films." if x["id"] == "films_10" else ""} for x in cur]
+        self.assertEqual(self.call("PUT", "/admin/achievements", BOSS, {"items": items})[0], 200)
+        got = {x["id"]: x for x in self.call("GET", "/me/badges", b)[1]["achievements"]}["films_10"]
+        self.assertEqual((got["en"], got["desc_en"]), ("Tenfold", "Ten different films."))
+        self.assertTrue({x["id"]: x for x in self.call("GET", "/me/badges", b)[1]["achievements"]}["countryside"]["desc_en"])  # blank = config text
+        prof = self.call("GET", "/me/member", b, query={"id": self.call("GET", "/me", a)[1]["member"]["pid"]})[1]["profile"]
+        self.assertTrue(all("desc_en" in x for x in prof["badges"]))
 
     def test_product_map_seed(self):
         import csv
