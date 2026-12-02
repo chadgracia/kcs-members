@@ -378,7 +378,8 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 991)
+        self.assertEqual(len(cands), 990)  # Sleuth left the list when it was scheduled
+        self.assertNotIn("sleuth", cands)
         self.assertNotIn("paris-texas", cands)  # screened -> hidden automatically
         self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "paris-texas"})[1]["error"], "not_candidate")
         other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
@@ -970,7 +971,7 @@ class ApiTests(unittest.TestCase):
     def test_intermission_members_only_and_admin_credit(self):
         self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
         b = self.call("GET", "/me/private-screenings", MEMBER)[1]
-        self.assertEqual([s["id"] for s in b["screenings"]], ["2026-11-29_a-matter-of-life-and-death"])
+        self.assertEqual([s["id"] for s in b["screenings"]], ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth"])
         self.assertIn("a-matter-of-life-and-death", b["films"])
         self.assertEqual(b["screenings"][0]["reserveUrl"], "")
         self.assertTrue(b["screenings"][0]["invitation"])
