@@ -212,6 +212,9 @@
       "ra.email": "Email the member about approvals / declines", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
       "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
       "ra.link": "Share link", "ra.past": "Past",
+      "am.back": "← Admin → Members", "am.notes": "Admin notes", "am.notesHelp": "Only admins see this. Saves automatically.",
+      "am.saving": "Saving…", "am.saved": "Saved.", "am.unsaved": "Unsaved changes…", "am.photos": "Photos", "am.public": "Public profile", "am.allAch": "All achievements and progress", "am.avatar": "Public avatar",
+      "am.ratings": "Ratings and reviews", "am.noRatings": "No ratings yet.", "am.hiddenReview": "hidden by admin", "am.history": "Credit history and manual adjustments",
       "ap.title": "Admin", "ap.only": "Only admins see this panel.", "ap.email": "Email", "ap.joined": "Joined", "ap.lastVisit": "Last visit",
       "ap.never": "not recorded yet", "ap.credits": "Credits", "ap.creditsLine": "{n} total · {s} screenings", "ap.manual": "manual {n}", "ap.pending": "pending {n}",
       "ap.linked": "Linked emails", "ap.rsvps": "RSVPs", "ap.noRsvps": "No RSVPs.", "ap.ratings": "Ratings / reviews", "ap.hidden": "Profile hidden",
@@ -434,6 +437,9 @@
       "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
       "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
       "ra.link": "Посилання", "ra.past": "Минулий",
+      "am.back": "← Адмін → Учасники", "am.notes": "Нотатки адміна", "am.notesHelp": "Бачать лише адміністратори. Зберігається автоматично.",
+      "am.saving": "Збереження…", "am.saved": "Збережено.", "am.unsaved": "Незбережені зміни…", "am.photos": "Фото", "am.public": "Публічний профіль", "am.allAch": "Усі досягнення та прогрес", "am.avatar": "Публічний аватар",
+      "am.ratings": "Оцінки та відгуки", "am.noRatings": "Оцінок ще немає.", "am.hiddenReview": "приховано адміном", "am.history": "Історія зарахувань і ручні зміни",
       "ap.title": "Адмін", "ap.only": "Цю панель бачать лише адміністратори.", "ap.email": "Email", "ap.joined": "З нами з", "ap.lastVisit": "Останній візит",
       "ap.never": "ще не записано", "ap.credits": "Зарахування", "ap.creditsLine": "Усього {n} · показів {s}", "ap.manual": "вручну {n}", "ap.pending": "очікують {n}",
       "ap.linked": "Привʼязані email", "ap.rsvps": "RSVP", "ap.noRsvps": "RSVP немає.", "ap.ratings": "Оцінки / відгуки", "ap.hidden": "Профіль приховано",
@@ -1298,44 +1304,201 @@
 
   // Admin panel on /member/<pid> (the API sends `admin` only to admins).
   const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString(locale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }); } catch (e) { return iso; } };
-  function adminPanel(a) {
-    const cr = a.credits;
-    const src = Object.entries(cr.bySource).map(([k, n]) => `${t(STR.en["src." + k] ? "src." + k : k)} ${n}`);
-    if (cr.manual) src.push(t("ap.manual", { n: cr.manual }));
-    if (cr.pending) src.push(t("ap.pending", { n: cr.pending }));
-    const row = (k, v) => `<dt>${esc(t(k))}</dt><dd>${v}</dd>`;
-    return `<section class="card admin-panel" aria-label="${esc(t("ap.title"))}"><h2>${esc(t("ap.title"))} <span class="hint">${esc(t("ap.only"))}</span></h2>
-      <dl class="kv">
-        ${row("ap.email", a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : "—")}
-        ${row("prof.telegram", a.telegram ? `<a href="https://t.me/${esc(a.telegram.slice(1))}" target="_blank" rel="noopener">${esc(a.telegram)}</a>` : "—")}
-        ${row("prof.whatsapp", a.whatsapp ? `<a href="https://wa.me/${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(fmtPhone(a.whatsapp))}</a>` : "—")}
-        ${row("in.internal", `<form class="ap-in"><input name="internalName" maxlength="80" value="${esc(a.internalName)}" aria-label="${esc(t("in.internal"))}">
-          <button class="btn btn-small" type="submit">${esc(t("ra.save"))}</button> <span class="ap-msg" aria-live="polite"></span></form>`)}
-        ${row("ap.joined", esc(a.createdAt ? fmtDate(a.createdAt) : "—"))}
-        ${row("ap.lastVisit", esc(a.lastSeenAt ? fmtWhen(a.lastSeenAt) : t("ap.never")))}
-        ${row("ap.credits", esc(t("ap.creditsLine", { n: cr.total, s: cr.screenings })) + (src.length ? `<br><span class="hint">${esc(src.join(" · "))}</span>` : ""))}
-        ${row("ap.linked", a.emails.length ? a.emails.map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join("<br>") : "—")}
-        ${row("ap.ratings", esc(a.ratings + " / " + a.reviews))}
-        ${row("ap.hidden", esc(t(a.profileHidden ? "ap.hiddenYes" : "ap.no")))}
-      </dl>
-      <h3>${esc(t("ap.rsvps"))}</h3>
-      ${a.rsvps.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("pc.screening"))}</th><th>${esc(t("ra.status"))}</th><th>${esc(t("rv.guestName"))}</th><th>${esc(t("ra.note"))}</th></tr></thead><tbody>
-        ${a.rsvps.map((r) => `<tr><td>${r.slug ? `<a href="/film/${esc(r.slug)}" data-link>${esc(r.title)}</a>` : esc(r.title)}<br><span class="hint">${esc(fmtShort(r.date))}</span></td>
-          <td><span class="badge ${RV_STATUS[r.status] || ""}">${esc(t("rv." + r.status))}</span>${r.noShow ? ` <span class="hint">${esc(t("ap.noShow"))}</span>` : ""}</td>
-          <td>${r.guest ? esc(r.guest) : r.guestDropped ? `<s>${esc(r.guestDropped)}</s>` : "—"}</td><td>${esc(r.note || "")}</td></tr>`).join("")}</tbody></table></div>`
-        : `<p class="hint">${esc(t("ap.noRsvps"))}</p>`}
-      <p><a class="btn btn-ghost btn-small" href="/admin?tab=members&sub=${encodeURIComponent(a.sub)}" data-link>${esc(t("ap.open"))}</a></p></section>`;
-  }
-  function bindAdminPanel(a) {
-    const f = view.querySelector("form.ap-in");
-    if (!f) return;
-    f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const m = f.querySelector(".ap-msg");
-      try { await api("POST", "/admin/member/profile", { sub: a.sub, internalName: f.internalName.value }); m.textContent = t("in.saved"); }
-      catch (err) { m.textContent = t("adm.saveErr", { e: err.code || err.message }); }
-    });
-  }
+  async function adminMember(pid, keepScroll) {
+        const y = window.scrollY;
+        const md = view;
+        const attAll = (await catalog()).screenings;
+        const attPast = attAll.filter((x) => x.date < todayKyiv()).slice().reverse();
+        let r;
+        try { r = await api("GET", "/admin/member?pid=" + encodeURIComponent(pid)); }
+        catch (e) { setTitle(t("mp.notFound")); view.innerHTML = empty("mp.notFound", ""); return; }
+        const m = r.member, sub = m.sub;
+        const detail = () => adminMember(pid, true);
+        const c = await catalog(), F = await future();
+        setTitle(m.name || m.email);
+        const filmCard = (slug) => c.films[slug] ? card(c, c.films[slug]) : F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : card(c, { slug: slug, title: slug });
+        const seen = [...new Set(r.summary.attended.map((a) => a.slug))];
+        const link = (href, text, ext) => `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${esc(text)}</a>`;
+        md.innerHTML = `<p><a href="/admin?tab=members" data-link class="back">${esc(t("am.back"))}</a></p>
+          <header class="recap-head am-head">${avatarImg(m.avatar, "avatar-md")}<div>
+            <h1>${esc(m.name || m.email)}</h1>
+            <p class="hint">${r.summary.tier ? tierChip(r.summary.tier) + " " : ""}${r.summary.voting.have} ${esc(t("mp.screenings"))}${m.profileHidden ? ` <span class="badge badge-special">${esc(t("ap.hidden"))}</span>` : ""}</p>
+            <p class="hint">${esc(t("ap.joined"))} ${esc(m.createdAt ? fmtDate(m.createdAt) : "—")} · ${esc(t("ap.lastVisit"))} ${esc(m.lastSeenAt ? fmtWhen(m.lastSeenAt) : t("ap.never"))}</p>
+            <p class="hint">${esc(t("ap.only"))}</p></div></header>
+          <div class="am-grid">
+          <section class="card am-contact"><h2>${esc(t("ra.contact"))}</h2>
+            <dl class="kv">
+              <dt>${esc(t("ap.email"))}</dt><dd class="am-one" title="${esc(m.email)}">${m.email ? link("mailto:" + m.email, m.email) : "—"}</dd>
+              <dt>${esc(t("prof.telegram"))}</dt><dd class="am-one">${m.telegram ? link("https://t.me/" + m.telegram.slice(1), m.telegram, true) : "—"}</dd>
+              <dt>WhatsApp</dt><dd class="am-one">${m.whatsapp ? link("https://wa.me/" + m.whatsapp.slice(1), fmtPhone(m.whatsapp), true) : "—"}</dd>
+            </dl>
+            <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
+              <button class="btn btn-small" type="submit">${esc(t("dn.save"))}</button></form><div id="mnm" aria-live="polite"></div>
+            <section class="emails"><h3>${esc(t("em.title"))}</h3>
+              ${r.emails.length ? `<ul class="email-list">${r.emails.map((x) => `<li><span class="am-one" title="${esc(x)}">${link("mailto:" + x, x)}</span> <button type="button" class="btn btn-small btn-ghost" data-unlink="${esc(x)}">${esc(t("em.remove"))}</button></li>`).join("")}</ul>` : `<p class="hint">${esc(t("em.none"))}</p>`}
+              <form class="inline-form" id="emf"><label class="grow">${esc(t("em.add"))}<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
+                <button class="btn btn-small" type="submit">${esc(t("em.link"))}</button></form>
+              <p class="hint">${esc(t("em.help"))}</p><div id="emm" aria-live="polite"></div>
+            </section></section>
+          <section class="card"><h2>${esc(t("am.notes"))}</h2>
+            <textarea id="amn" rows="7" maxlength="4000" aria-describedby="amn-st">${esc(m.adminNotes || "")}</textarea>
+            <p class="hint" id="amn-st" aria-live="polite">${esc(t("am.notesHelp"))}</p></section>
+          <section class="card private-photo"><h2>${esc(t("am.photos"))}</h2>
+            <div class="am-photos"><figure>${avatarImg(m.avatar, "avatar-md")}<figcaption class="hint">${esc(t("am.avatar"))}</figcaption></figure>
+            <figure>${r.privatePhoto ? `<img class="pp-img" src="${r.privatePhoto}" alt="${esc(t("pp.title"))}">` : `<p class="hint">${esc(t("pp.none"))}</p>`}<figcaption class="hint">${esc(t("pp.title"))}</figcaption></figure></div>
+            <p class="hint">${esc(t("pp.help"))}</p>
+            <div class="row-actions">
+              <label class="btn btn-small file-btn">${esc(t(r.privatePhoto ? "pp.replace" : "pp.upload"))}<input type="file" id="ppf" accept="image/jpeg,image/png,image/webp" hidden></label>
+              ${r.privatePhoto ? `<button type="button" class="btn btn-small btn-ghost" id="pprm">${esc(t("pp.remove"))}</button>` : ""}
+            </div>
+            <div id="ppm" aria-live="polite"></div></section>
+          </div>
+          <section class="card am-sec att" id="att">
+          <h2>${esc(t("att2.title"))}</h2>
+          ${(() => {
+            // One row per credited past screening. Tickets are already counted (no controls); admin / I-was-there can be removed.
+            const today = todayKyiv(), byId = {};
+            attAll.forEach((x) => { byId[x.id] = x; });
+            const per = {};
+            r.credits.forEach((x) => { if (x.screeningId && byId[x.screeningId]) (per[x.screeningId] = per[x.screeningId] || []).push(x); });
+            const pend = new Set(r.pendingClaims || []);
+            const rows = Object.keys(per).filter((sid) => byId[sid].date < today).sort().reverse();
+            const upcoming = Object.keys(per).filter((sid) => byId[sid].date >= today).length;
+            const has = (sid, src) => per[sid].some((x) => x.source === src);
+            const x = rows.filter((sid) => has(sid, "ticket")).length;
+            const y = rows.filter((sid) => !has(sid, "ticket") && has(sid, "honor")).length;
+            const z = rows.filter((sid) => !has(sid, "ticket") && !has(sid, "honor") && has(sid, "admin")).length;
+            const where = (sc) => [...new Set([sc.invitation ? t("film.private") : sc.venue, sc.event === "countryside" && !/Zubyria/.test(sc.venue || "") ? "Zubyria" : "", sc.invitation ? "" : sc.series && sc.series !== "KCS" ? sc.series : ""].filter(Boolean))].join(" · ");
+            const label = (sid) => [has(sid, "ticket") ? "att2.ticket" : "", has(sid, "honor") ? "att2.honor" : "", has(sid, "admin") ? "att2.admin" : ""].filter(Boolean)
+              .map((k) => `<span class="badge ${k === "att2.ticket" ? "badge-ok" : k === "att2.admin" ? "badge-flag" : ""}">${esc(t(k))}</span>`).join(" ");
+            const removeBtns = (sid) => has(sid, "ticket") ? "" : per[sid].filter((c) => c.source === "honor" || c.source === "admin")
+              .map((c) => `<button type="button" class="btn btn-small btn-ghost" data-att-rm="${esc(c.source)}" data-sid="${esc(sid)}" data-sk="${esc(c.sk)}">${esc(t("att2.remove"))}</button>`).join(" ");
+            const free = attPast.filter((sc) => !per[sc.id] && !pend.has(sc.id));
+            return `<p class="att-summary"><strong>${esc(t("att2.summary", { n: rows.length, x: x, y: y, z: z, p: pend.size }))}</strong></p>
+              ${upcoming ? `<p class="hint">${esc(t("att2.upcoming", { n: upcoming }))}</p>` : ""}
+              ${pend.size ? `<h4>${esc(t("att2.pending"))}</h4><div class="table-wrap"><table class="tbl"><tbody>${[...pend].sort().reverse().map((sid) => { const sc = byId[sid] || { date: sid.slice(0, 10), title: sid.slice(11) };
+                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td><span class="badge badge-pending">${esc(t("req.pending"))}</span></td>
+                <td class="nowrap"><button type="button" class="btn btn-small" data-pc="approve" data-sid="${esc(sid)}">${esc(t("pc.approve"))}</button>
+                <button type="button" class="btn btn-small btn-ghost" data-pc="reject" data-sid="${esc(sid)}">${esc(t("pc.reject"))}</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
+              <h4>${esc(t("att2.attended"))}</h4>
+              ${rows.length ? `<div class="table-wrap att-table"><table class="tbl"><tbody>${rows.map((sid) => { const sc = byId[sid];
+                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td>${label(sid)}</td><td class="nowrap">${removeBtns(sid)}</td></tr>`; }).join("")}</tbody></table></div>`
+                : `<p class="hint">${esc(t("att2.none"))}</p>`}
+              <details class="att-add"><summary>${esc(t("att2.add"))} (${free.length})</summary>
+                ${free.length ? `<p class="hint">${esc(t("att2.addHelp"))}</p><form id="attf"><div class="row-actions"><button type="button" class="btn btn-small btn-ghost" data-att="all">${esc(t("att.all"))}</button>
+                  <button type="button" class="btn btn-small btn-ghost" data-att="none">${esc(t("att.none"))}</button></div>
+                  <div class="att-list">${free.map((sc) => `<label class="check"><input type="checkbox" name="att" value="${esc(sc.id)}"> ${esc(sc.date + " · " + sc.title)}${where(sc) ? ` <span class="hint">· ${esc(where(sc))}</span>` : ""}</label>`).join("")}</div>
+                  <div class="row-actions"><button class="btn" type="submit">${esc(t("att2.save"))}</button></div></form>` : `<p class="hint">${esc(t("att2.allAttended"))}</p>`}
+              </details><div id="attm" aria-live="polite"></div>`;
+          })()}
+          </section>
+          <section class="card am-sec"><h2>${esc(t("ap.rsvps"))}</h2>
+            ${r.rsvps.length ? `<ul class="am-list">${r.rsvps.map((x) => `<li>${x.slug ? `<a href="/film/${esc(x.slug)}" data-link>${esc(x.title)}</a>` : esc(x.title)} <span class="hint">${esc(fmtShort(x.date))}</span>
+              <span class="badge ${RV_STATUS[x.status] || ""}">${esc(t("rv." + x.status))}</span>${x.noShow ? ` <span class="hint">${esc(t("ap.noShow"))}</span>` : ""}
+              ${x.guest ? `<br><strong>${esc(t("ra.guest", { g: x.guest }))}</strong>` : x.guestDropped ? `<br><s class="hint">${esc(t("ra.guest", { g: x.guestDropped }))}</s>` : ""}
+              ${x.note ? `<br><span class="hint">${esc(x.note)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("ap.noRsvps"))}</p>`}</section>
+          <section class="card am-sec"><h2>${esc(t("mp.films"))} <span class="hint">(${seen.length})</span></h2>
+            ${seen.length ? `<div class="film-grid">${seen.map((slug) => { const fl = c.films[slug] || { slug: slug, title: slug };
+              return `<a class="card-film" href="/film/${encodeURIComponent(slug)}" data-link>${poster(fl)}<span class="cf-title">${esc(fl.title)}</span></a>`; }).join("")}</div>` : `<p class="hint">${esc(t("att2.none"))}</p>`}</section>
+          <section class="card am-sec"><h2>${esc(t("ach.title"))}</h2>${badgeBox(r.summary)}${achStats(r.achievements)}
+            ${r.achievements.items.some((a) => a.earned) ? `<ul class="recap-ach">${r.achievements.items.filter((a) => a.earned).map((a) => `<li>${achChip(a, true)}</li>`).join("")}</ul>` : ""}
+            <details><summary>${esc(t("am.allAch"))}</summary>${achGrid(r.achievements)}</details></section>
+          <section class="card am-sec"><h2>${esc(t("am.ratings"))} <span class="hint">(${r.ratings.length} / ${r.ratings.filter((x) => x.review).length})</span></h2>
+            ${r.ratings.length ? `<ul class="am-list">${r.ratings.map((x) => { const fl = c.films[x.slug] || { title: x.slug };
+              return `<li><a href="/film/${esc(x.slug)}" data-link>${esc(fl.title)}</a> <strong>★ ${esc(Number(x.rating).toFixed(1))}</strong>${x.review ? `<br><span>“${esc(x.review)}”</span>${x.hidden ? ` <span class="hint">(${esc(t("am.hiddenReview"))})</span>` : ""}` : ""}</li>`; }).join("")}</ul>` : `<p class="hint">${esc(t("am.noRatings"))}</p>`}</section>
+          <section class="card am-sec"><h2>${esc(t("am.public"))}</h2>
+            <p>${esc(t("ap.hidden"))}: <strong>${esc(t(m.profileHidden ? "ap.hiddenYes" : "ap.no"))}</strong></p>
+            <h3>${esc(t("mp.bio"))}</h3>${m.bio ? `<p>${esc(m.bio)}</p>` : `<p class="hint">—</p>`}
+            <h3>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h3>${m.favourites.length ? `<div class="film-grid">${m.favourites.map(filmCard).join("")}</div>` : `<p class="hint">—</p>`}
+            ${m.hearts.length ? `<h3>${esc(t("mp.hearts"))}</h3><div class="film-grid">${m.hearts.map((slug) => F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : "").join("")}</div>` : ""}</section>
+          <details class="card am-sec"><summary><strong>${esc(t("am.history"))}</strong></summary>
+          
+          ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
+            <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
+              <td>${esc([x.note, x.orderId ? "#" + x.orderId : "", x.by].filter(Boolean).join(" · "))}</td>
+              <td><button type="button" class="btn btn-small btn-ghost" data-sk="${esc(x.sk)}">${esc(t("mem.delete"))}</button></td></tr>`).join("")}</tbody></table></div>`
+            : `<p class="hint">${esc(t("mem.none"))}</p>`}
+          <h3>${esc(t("mem.adjust"))}</h3>
+          <form class="inline-form" id="mf">
+            <label>${esc(t("mem.n"))}<input type="number" name="n" min="-100" max="100" step="1" required></label>
+            <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
+            <button class="btn" type="submit">${esc(t("mem.add"))}</button>
+          </form>
+          <div id="mm" aria-live="polite"></div></details>`;
+        if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+        // admin notes autosave
+        const notes = document.getElementById("amn"), nst = document.getElementById("amn-st");
+        let tmr = null, lastSaved = notes.value;
+        const saveNotes = async () => {
+          clearTimeout(tmr);
+          if (notes.value === lastSaved) return;
+          const v = notes.value; nst.textContent = t("am.saving");
+          try { await api("POST", "/admin/member/profile", { sub: sub, adminNotes: v }); lastSaved = v; nst.textContent = t("am.saved"); }
+          catch (err) { nst.textContent = t("adm.saveErr", { e: err.code || err.message }); }
+        };
+        notes.addEventListener("input", () => { clearTimeout(tmr); nst.textContent = t("am.unsaved"); tmr = setTimeout(saveNotes, 1000); });
+        notes.addEventListener("blur", saveNotes);
+        md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
+          md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
+        }));
+        document.getElementById("mnf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try { await api("POST", "/admin/member/profile", { sub: sub, internalName: e.target.internalName.value });
+            document.getElementById("mnm").innerHTML = okMsg("in.saved"); }
+          catch (err) { document.getElementById("mnm").innerHTML = errMsg(err); }
+        });
+        const attMsg = (h) => { document.getElementById("attm").innerHTML = h; };
+        const attf = document.getElementById("attf");
+        if (attf) attf.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const grant = [...e.target.querySelectorAll("input[name=att]:checked")].map((x) => x.value);
+          if (!grant.length) return;
+          try { const a = await api("POST", "/admin/attendance", { sub: sub, grant: grant }); await detail(); attMsg(okMsg("att2.saved", { n: a.granted })); }
+          catch (err) { attMsg(errMsg(err)); }
+        });
+        md.querySelectorAll("button[data-att-rm]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("att2.confirmRemove"))) return;
+          try {
+            if (b.dataset.attRm === "admin") await api("POST", "/admin/attendance", { sub: sub, revoke: [b.dataset.sid] });
+            else await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk });
+            await detail();
+          } catch (err) { attMsg(errMsg(err)); }
+        }));
+        md.querySelectorAll("button[data-pc]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("POST", "/admin/claims", { action: b.dataset.pc, items: [{ sub: sub, screeningId: b.dataset.sid }] }); await detail(); }
+          catch (err) { attMsg(errMsg(err)); }
+        }));
+        const emErr = (e) => { document.getElementById("emm").innerHTML = `<div class="msg err">${esc(e.code === "email_in_use" ? t("em.inUse") : e.code === "bad_email" ? t("em.bad") : t("adm.saveErr", { e: e.code || e.message }))}</div>`; };
+        document.getElementById("emf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try { await api("POST", "/admin/member/emails", { sub: sub, email: e.target.email.value }); await detail(); } catch (err) { emErr(err); }
+        });
+        md.querySelectorAll("button[data-unlink]").forEach((b) => b.addEventListener("click", async () => {
+          try { await api("POST", "/admin/member/emails", { sub: sub, email: b.dataset.unlink, action: "remove" }); await detail(); } catch (err) { emErr(err); }
+        }));
+        document.getElementById("ppf").addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try { await api("POST", "/admin/member/photo", { sub: sub, image: await prepareImage(file, { square: false, max: 1000 }) }); await detail(); }
+          catch (err) { document.getElementById("ppm").innerHTML = `<div class="msg err">${esc(t(err.code === "too_large" ? "av.tooBig" : err.code === "bad_type" ? "av.badType" : "av.err"))}</div>`; }
+        });
+        const pprm = document.getElementById("pprm");
+        if (pprm) pprm.onclick = async () => {
+          if (!confirm(t("pp.confirm"))) return;
+          try { await api("POST", "/admin/member/photo", { sub: sub, clear: true }); await detail(); } catch (err) { document.getElementById("ppm").innerHTML = errMsg(err); }
+        };
+        md.querySelectorAll("button[data-sk]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("mem.confirmDelete"))) return;
+          try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(); }
+          catch (e) { document.getElementById("mm").innerHTML = errMsg(e); }
+        }));
+        document.getElementById("mf").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const f = e.target;
+          try { await api("POST", "/admin/credits", { sub: sub, n: Number(f.n.value), note: f.note.value }); await detail(); }
+          catch (err) { document.getElementById("mm").innerHTML = errMsg(err); }
+        });
+      }
 
   // ---------------- views ----------------
   const VIEWS = {
@@ -1619,16 +1782,15 @@
 
     async member(pid) {
       if (!ME) { go("/signin"); return; }
+      if (ME.isAdmin) return adminMember(pid);  // admins: the one full admin view of this member
       const c = await catalog(), F = await future();
       let p;
       try { p = (await api("GET", "/me/member?id=" + encodeURIComponent(pid))).profile; }
       catch (e) { setTitle(t("mp.notFound")); view.innerHTML = empty("mp.notFound", ""); return; }
       setTitle(p.name || t("lb.member"));
-      if (p.admin) setTimeout(() => bindAdminPanel(p.admin), 0);
       const film = (slug) => c.films[slug] || F.bySlug[slug] || { slug: slug, title: slug };
       const filmCard = (slug) => c.films[slug] ? card(c, c.films[slug]) : F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : card(c, film(slug));
       view.innerHTML = `${p.own && !p.public ? `<p class="msg vote-locked-msg">${esc(t("mp.preview"))}</p>` : ""}
-        ${p.admin ? adminPanel(p.admin) : ""}
         <article class="member-profile">
           <header class="recap-head">${avatarImg(p.avatar, "avatar-md")}<div><h1>${esc(p.name || t("lb.member"))}</h1>
             <p class="hint">${p.tier ? tierChip(p.tier) + " " : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
@@ -2084,171 +2246,23 @@
         <label class="check"><input type="checkbox" id="mnotg"> ${esc(t("mem.noTelegram"))} (${ov.members.filter((m) => !m.telegram).length})</label></div>
         <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
-        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
+        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-pid="${esc(m.pid)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
           <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}${m.internalName ? `<br><span class="hint">${esc(m.internalName)}</span>` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
-        <div id="md"></div>`;
+        `;
       const memFilter = () => {
         const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked;
         box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (noTg && tr.dataset.tg === "1"); });
       };
       document.getElementById("ms").addEventListener("input", memFilter);
       document.getElementById("mnotg").addEventListener("change", memFilter);
-      const open = (tr) => detail(tr.dataset.sub);
+      const open = (tr) => go("/member/" + tr.dataset.pid);
       box.querySelectorAll("tbody tr").forEach((tr) => {
         tr.addEventListener("click", () => open(tr));
         tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(tr); });
       });
-      const wantSub = new URLSearchParams(location.search).get("sub");  // from a member profile's admin panel
-      if (wantSub && ov.members.some((m) => m.sub === wantSub)) setTimeout(() => { detail(wantSub); const md = document.getElementById("md"); if (md) md.scrollIntoView(); }, 0);
-      async function detail(sub) {
-        const md = document.getElementById("md");
-        const attAll = (await catalog()).screenings;
-        const attPast = attAll.filter((x) => x.date < todayKyiv()).slice().reverse();
-        const r = await api("GET", "/admin/member?sub=" + encodeURIComponent(sub));
-        const m = r.member;
-        md.innerHTML = `<div class="card member-detail">
-          <div class="hub-hello">${avatarImg(m.avatar, "avatar-md")}
-          <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2></div>
-          <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""}${m.whatsapp ? " · WhatsApp " + esc(m.whatsapp) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
-          ${badgeBox(r.summary)}
-          <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
-            <button class="btn" type="submit">${esc(t("dn.save"))}</button></form><p class="hint">${esc(t("in.internalHelp"))}</p><div id="mnm" aria-live="polite"></div>
-          <section class="emails"><h3>${esc(t("em.title"))}</h3>
-            <p class="hint">${esc(t("em.signin"))}: ${esc(m.email)}</p>
-            <p class="hint">${esc(t("em.help"))}</p>
-            ${r.emails.length ? `<ul class="email-list">${r.emails.map((x) => `<li>${esc(x)} <button type="button" class="btn btn-small btn-ghost" data-unlink="${esc(x)}">${esc(t("em.remove"))}</button></li>`).join("")}</ul>` : `<p class="hint">${esc(t("em.none"))}</p>`}
-            <form class="inline-form" id="emf"><label class="grow">${esc(t("em.add"))}<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
-              <button class="btn" type="submit">${esc(t("em.link"))}</button></form>
-            <div id="emm" aria-live="polite"></div>
-          </section>
-          <section class="private-photo">
-            <h3>${esc(t("pp.title"))}</h3>
-            <p class="hint">${esc(t("pp.help"))}</p>
-            ${r.privatePhoto ? `<img class="pp-img" src="${r.privatePhoto}" alt="${esc(t("pp.title"))}">` : `<p class="hint">${esc(t("pp.none"))}</p>`}
-            <div class="row-actions">
-              <label class="btn btn-small file-btn">${esc(t(r.privatePhoto ? "pp.replace" : "pp.upload"))}<input type="file" id="ppf" accept="image/jpeg,image/png,image/webp" hidden></label>
-              ${r.privatePhoto ? `<button type="button" class="btn btn-small btn-ghost" id="pprm">${esc(t("pp.remove"))}</button>` : ""}
-            </div>
-            <div id="ppm" aria-live="polite"></div>
-          </section>
-          <h3>${esc(t("ach.title"))}</h3>
-          ${achStats(r.achievements)}
-          ${achGrid(r.achievements)}
-          <section class="att" id="att">
-          <h3>${esc(t("att2.title"))}</h3>
-          ${(() => {
-            // One row per credited past screening. Tickets are already counted (no controls); admin / I-was-there can be removed.
-            const today = todayKyiv(), byId = {};
-            attAll.forEach((x) => { byId[x.id] = x; });
-            const per = {};
-            r.credits.forEach((x) => { if (x.screeningId && byId[x.screeningId]) (per[x.screeningId] = per[x.screeningId] || []).push(x); });
-            const pend = new Set(r.pendingClaims || []);
-            const rows = Object.keys(per).filter((sid) => byId[sid].date < today).sort().reverse();
-            const upcoming = Object.keys(per).filter((sid) => byId[sid].date >= today).length;
-            const has = (sid, src) => per[sid].some((x) => x.source === src);
-            const x = rows.filter((sid) => has(sid, "ticket")).length;
-            const y = rows.filter((sid) => !has(sid, "ticket") && has(sid, "honor")).length;
-            const z = rows.filter((sid) => !has(sid, "ticket") && !has(sid, "honor") && has(sid, "admin")).length;
-            const where = (sc) => [sc.venue, sc.event === "countryside" && !/Zubyria/.test(sc.venue || "") ? "Zubyria" : "", sc.invitation ? t("film.private") : sc.series && sc.series !== "KCS" ? sc.series : ""].filter(Boolean).join(" · ");
-            const label = (sid) => [has(sid, "ticket") ? "att2.ticket" : "", has(sid, "honor") ? "att2.honor" : "", has(sid, "admin") ? "att2.admin" : ""].filter(Boolean)
-              .map((k) => `<span class="badge ${k === "att2.ticket" ? "badge-ok" : k === "att2.admin" ? "badge-flag" : ""}">${esc(t(k))}</span>`).join(" ");
-            const removeBtns = (sid) => has(sid, "ticket") ? "" : per[sid].filter((c) => c.source === "honor" || c.source === "admin")
-              .map((c) => `<button type="button" class="btn btn-small btn-ghost" data-att-rm="${esc(c.source)}" data-sid="${esc(sid)}" data-sk="${esc(c.sk)}">${esc(t("att2.remove"))}</button>`).join(" ");
-            const free = attPast.filter((sc) => !per[sc.id] && !pend.has(sc.id));
-            return `<p class="att-summary"><strong>${esc(t("att2.summary", { n: rows.length, x: x, y: y, z: z, p: pend.size }))}</strong></p>
-              ${upcoming ? `<p class="hint">${esc(t("att2.upcoming", { n: upcoming }))}</p>` : ""}
-              ${pend.size ? `<h4>${esc(t("att2.pending"))}</h4><div class="table-wrap"><table class="tbl"><tbody>${[...pend].sort().reverse().map((sid) => { const sc = byId[sid] || { date: sid.slice(0, 10), title: sid.slice(11) };
-                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td><span class="badge badge-pending">${esc(t("req.pending"))}</span></td>
-                <td class="nowrap"><button type="button" class="btn btn-small" data-pc="approve" data-sid="${esc(sid)}">${esc(t("pc.approve"))}</button>
-                <button type="button" class="btn btn-small btn-ghost" data-pc="reject" data-sid="${esc(sid)}">${esc(t("pc.reject"))}</button></td></tr>`; }).join("")}</tbody></table></div>` : ""}
-              <h4>${esc(t("att2.attended"))}</h4>
-              ${rows.length ? `<div class="table-wrap att-table"><table class="tbl"><tbody>${rows.map((sid) => { const sc = byId[sid];
-                return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td>${label(sid)}</td><td class="nowrap">${removeBtns(sid)}</td></tr>`; }).join("")}</tbody></table></div>`
-                : `<p class="hint">${esc(t("att2.none"))}</p>`}
-              <details class="att-add"><summary>${esc(t("att2.add"))} (${free.length})</summary>
-                ${free.length ? `<p class="hint">${esc(t("att2.addHelp"))}</p><form id="attf"><div class="row-actions"><button type="button" class="btn btn-small btn-ghost" data-att="all">${esc(t("att.all"))}</button>
-                  <button type="button" class="btn btn-small btn-ghost" data-att="none">${esc(t("att.none"))}</button></div>
-                  <div class="att-list">${free.map((sc) => `<label class="check"><input type="checkbox" name="att" value="${esc(sc.id)}"> ${esc(sc.date + " · " + sc.title)}${where(sc) ? ` <span class="hint">· ${esc(where(sc))}</span>` : ""}</label>`).join("")}</div>
-                  <div class="row-actions"><button class="btn" type="submit">${esc(t("att2.save"))}</button></div></form>` : `<p class="hint">${esc(t("att2.allAttended"))}</p>`}
-              </details><div id="attm" aria-live="polite"></div>`;
-          })()}
-          </section>
-          <h3>${esc(t("mem.history"))}</h3>
-          ${r.credits.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("mem.date"))}</th><th>${esc(t("mem.source"))}</th><th>±</th><th>${esc(t("mem.details"))}</th><th></th></tr></thead>
-            <tbody>${r.credits.map((x) => `<tr><td>${x.date ? esc(x.date + " · " + x.title) : "—"}</td><td>${esc(srcLabel(x.source))}</td><td>${x.n > 0 ? "+" : ""}${x.n}</td>
-              <td>${esc([x.note, x.orderId ? "#" + x.orderId : "", x.by].filter(Boolean).join(" · "))}</td>
-              <td><button type="button" class="btn btn-small btn-ghost" data-sk="${esc(x.sk)}">${esc(t("mem.delete"))}</button></td></tr>`).join("")}</tbody></table></div>`
-            : `<p class="hint">${esc(t("mem.none"))}</p>`}
-          <h3>${esc(t("mem.adjust"))}</h3>
-          <form class="inline-form" id="mf">
-            <label>${esc(t("mem.n"))}<input type="number" name="n" min="-100" max="100" step="1" required></label>
-            <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
-            <button class="btn" type="submit">${esc(t("mem.add"))}</button>
-          </form>
-          <div id="mm" aria-live="polite"></div>
-        </div>`;
-        md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
-          md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
-        }));
-        document.getElementById("mnf").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          try { await api("POST", "/admin/member/profile", { sub: sub, internalName: e.target.internalName.value }); await detail(sub);
-            document.getElementById("mnm").innerHTML = okMsg("in.saved"); }
-          catch (err) { document.getElementById("mnm").innerHTML = errMsg(err); }
-        });
-        const attMsg = (h) => { document.getElementById("attm").innerHTML = h; };
-        const attf = document.getElementById("attf");
-        if (attf) attf.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const grant = [...e.target.querySelectorAll("input[name=att]:checked")].map((x) => x.value);
-          if (!grant.length) return;
-          try { const a = await api("POST", "/admin/attendance", { sub: sub, grant: grant }); await detail(sub); attMsg(okMsg("att2.saved", { n: a.granted })); }
-          catch (err) { attMsg(errMsg(err)); }
-        });
-        md.querySelectorAll("button[data-att-rm]").forEach((b) => b.addEventListener("click", async () => {
-          if (!confirm(t("att2.confirmRemove"))) return;
-          try {
-            if (b.dataset.attRm === "admin") await api("POST", "/admin/attendance", { sub: sub, revoke: [b.dataset.sid] });
-            else await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk });
-            await detail(sub);
-          } catch (err) { attMsg(errMsg(err)); }
-        }));
-        md.querySelectorAll("button[data-pc]").forEach((b) => b.addEventListener("click", async () => {
-          try { await api("POST", "/admin/claims", { action: b.dataset.pc, items: [{ sub: sub, screeningId: b.dataset.sid }] }); await detail(sub); }
-          catch (err) { attMsg(errMsg(err)); }
-        }));
-        const emErr = (e) => { document.getElementById("emm").innerHTML = `<div class="msg err">${esc(e.code === "email_in_use" ? t("em.inUse") : e.code === "bad_email" ? t("em.bad") : t("adm.saveErr", { e: e.code || e.message }))}</div>`; };
-        document.getElementById("emf").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          try { await api("POST", "/admin/member/emails", { sub: sub, email: e.target.email.value }); await detail(sub); } catch (err) { emErr(err); }
-        });
-        md.querySelectorAll("button[data-unlink]").forEach((b) => b.addEventListener("click", async () => {
-          try { await api("POST", "/admin/member/emails", { sub: sub, email: b.dataset.unlink, action: "remove" }); await detail(sub); } catch (err) { emErr(err); }
-        }));
-        document.getElementById("ppf").addEventListener("change", async (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          try { await api("POST", "/admin/member/photo", { sub: sub, image: await prepareImage(file, { square: false, max: 1000 }) }); await detail(sub); }
-          catch (err) { document.getElementById("ppm").innerHTML = `<div class="msg err">${esc(t(err.code === "too_large" ? "av.tooBig" : err.code === "bad_type" ? "av.badType" : "av.err"))}</div>`; }
-        });
-        const pprm = document.getElementById("pprm");
-        if (pprm) pprm.onclick = async () => {
-          if (!confirm(t("pp.confirm"))) return;
-          try { await api("POST", "/admin/member/photo", { sub: sub, clear: true }); await detail(sub); } catch (err) { document.getElementById("ppm").innerHTML = errMsg(err); }
-        };
-        md.querySelectorAll("button[data-sk]").forEach((b) => b.addEventListener("click", async () => {
-          if (!confirm(t("mem.confirmDelete"))) return;
-          try { await api("POST", "/admin/credits/delete", { sub: sub, sk: b.dataset.sk }); await detail(sub); }
-          catch (e) { document.getElementById("mm").innerHTML = errMsg(e); }
-        }));
-        document.getElementById("mf").addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const f = e.target;
-          try { await api("POST", "/admin/credits", { sub: sub, n: Number(f.n.value), note: f.note.value }); await detail(sub); }
-          catch (err) { document.getElementById("mm").innerHTML = errMsg(err); }
-        });
-        md.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+      const wantSub = new URLSearchParams(location.search).get("sub");  // old deep link: open the member page
+      const hit = wantSub && ov.members.find((m) => m.sub === wantSub);
+      if (hit) { go("/member/" + hit.pid, true); return; }
     },
 
     async badges(box) {

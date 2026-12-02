@@ -1244,32 +1244,49 @@ class RsvpGuestTests(RsvpTests):
 
 
 class MemberAdminPanelTests(RsvpTests):
-    """Admin panel on /member/<pid>: admin-only fields never reach other members."""
+    """One admin member page: everything admin-only comes from GET /admin/member (sub or pid), never /me/member."""
     test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
 
-    def test_admin_block_only_for_admins(self):
+    def test_admin_member_page_data_only_for_admins(self):
         g = self.member(1)
-        self.call("PUT", "/me", g, {"whatsapp": "+380671112233"})
+        self.call("PUT", "/me", g, {"whatsapp": "+380671112233", "bio": "Loves noir"})
         self.call("POST", "/admin/member/profile", BOSS, {"sub": g["sub"], "internalName": "Gee Internal"})
+        self.assertEqual(self.call("POST", "/admin/member/profile", MEMBER, {"sub": g["sub"], "adminNotes": "x"})[0], 403)
+        r = self.call("POST", "/admin/member/profile", BOSS, {"sub": g["sub"], "adminNotes": "Met at Zubyria.\nPrefers WhatsApp."})[1]
+        self.assertEqual(r["member"]["adminNotes"], "Met at Zubyria.\nPrefers WhatsApp.")
         self.call("POST", "/me/rsvp", g, {"screeningId": SLEUTH, "note": "late", "guest": True, "guestName": "Pal"})
         self.call("POST", "/admin/credits", BOSS, {"sub": g["sub"], "screeningId": PAST})
         self.call("POST", "/me/claims", g, {"screeningId": PAST2})
+        self.call("POST", "/me/rating", g, {"slug": "the-royal-tenenbaums", "rating": 4.5})
+        self.call("POST", "/me/review", g, {"slug": "the-royal-tenenbaums", "text": "Sad and funny"})
         pid = self.call("GET", "/me", g)[1]["member"]["pid"]
         self.assertTrue(store.get_profile(g["sub"]).get("lastSeenAt"))
+        # members: the normal profile, nothing admin-only, and no access to the admin endpoint
         self.call("GET", "/me", MEMBER)
-        b = self.call("GET", "/me/member", MEMBER, query={"id": pid})[1]
-        self.assertNotIn("admin", b["profile"])
-        dump = json.dumps(b)
-        for secret in ("r1@example.com", "380671112233", "Gee Internal", "guest_1x", "Pal", "late"):
-            self.assertNotIn(secret, dump)
-        a = self.call("GET", "/me/member", BOSS, query={"id": pid})[1]["profile"]["admin"]
-        self.assertEqual((a["email"], a["whatsapp"], a["telegram"], a["internalName"]), ("r1@example.com", "+380671112233", "@guest_1x", "Gee Internal"))
-        self.assertEqual(a["credits"]["bySource"], {"admin": 1, "honor": 1})
-        self.assertEqual(a["credits"]["total"], 2)
+        for who in (MEMBER, BOSS):
+            b = self.call("GET", "/me/member", who, query={"id": pid})[1]
+            self.assertNotIn("admin", b["profile"])
+            dump = json.dumps(b)
+            for secret in ("r1@example.com", "380671112233", "Gee Internal", "guest_1x", "Pal", "Zubyria"):
+                self.assertNotIn(secret, dump)
+        self.assertEqual(self.call("GET", "/admin/member", MEMBER, query={"pid": pid})[0], 403)
+        # admin: everything, by pid
+        s, a = self.call("GET", "/admin/member", BOSS, query={"pid": pid})
+        self.assertEqual(s, 200)
+        m = a["member"]
+        self.assertEqual((m["sub"], m["pid"], m["email"], m["whatsapp"], m["telegram"], m["internalName"], m["bio"]),
+                         (g["sub"], pid, "r1@example.com", "+380671112233", "@guest_1x", "Gee Internal", "Loves noir"))
+        self.assertIn("Prefers WhatsApp", m["adminNotes"])
+        self.assertTrue(m["lastSeenAt"])
         self.assertEqual([(r["screeningId"], r["status"], r["guest"], r["note"]) for r in a["rsvps"]], [(SLEUTH, "requested", "Pal", "late")])
-        self.assertTrue(a["lastSeenAt"])
-        # hidden profile: 404 for members, still visible to admins
+        self.assertEqual(a["ratings"], [{"slug": "the-royal-tenenbaums", "rating": 4.5, "review": "Sad and funny", "hidden": False}])
+        self.assertEqual(a["summary"]["total"], 2)
+        self.assertEqual(self.call("GET", "/admin/member", BOSS, query={"pid": "000000000000"})[0], 404)
+        self.assertIn(pid, [x["pid"] for x in self.call("GET", "/admin/overview", BOSS)[1]["members"]])
+        # hidden profile: members get 404; leaderboard links it for admins only
         self.call("PUT", "/me", g, {"profileHidden": True})
         self.assertEqual(self.call("GET", "/me/member", MEMBER, query={"id": pid})[0], 404)
-        a = self.call("GET", "/me/member", BOSS, query={"id": pid})[1]["profile"]["admin"]
-        self.assertTrue(a["profileHidden"])
+        self.assertTrue(self.call("GET", "/admin/member", BOSS, query={"pid": pid})[1]["member"]["profileHidden"])
+        lb = lambda who: {r["name"]: r["pid"] for r in self.call("GET", "/me/leaderboard", who)[1]["top"]}
+        self.assertIsNone(lb(MEMBER)["Guest 1"])
+        self.assertEqual(lb(BOSS)["Guest 1"], pid)
