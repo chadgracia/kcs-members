@@ -3,7 +3,9 @@
 Items (single table):
   RSVPCONF        <sid>          admin settings {seats, time "HH:MM", closes "YYYY-MM-DDTHH:MM" (Kyiv), details}
                                  details = address / arrival notes: ADMIN ONLY, used only in the approval email.
-  MEMBER#<sub>    RSVP#<sid>     {screeningId, status: requested|approved|declined, note, at, decidedAt, by, noShow}
+  MEMBER#<sub>    RSVP#<sid>     {screeningId, status: requested|approved|declined, note, guest (name or ""), at, decidedAt,
+                                  by, noShow, guestDropped (guest name when approved without the guest)}
+                                 A guest (+1, max one, no account, no credit) uses a second seat.
                                  GSI1: RSVP#<sid> / <at>#<sub>
 An approved RSVP also writes an admin attendance credit (CREDIT#<sid>#admin#-, note "RSVP"), which counts only once
 the screening date has passed (store.counts_now); "no-show" removes it again.
@@ -81,20 +83,38 @@ def for_screening(sid):
     return store._query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"RSVP#{sid}"))
 
 
+MAX_GUEST = 80
+
+
+def seats_needed(it):
+    return 2 if it.get("guest") else 1
+
+
 def approved_count(sid, items=None):
+    """Approved members (people without guests)."""
     items = for_screening(sid) if items is None else items
     return sum(1 for it in items if it.get("status") == "approved")
 
 
-def request(sub, sid, note):
+def seats_taken(sid, items=None):
+    """Seats used by approved requests: 1 per member + 1 per approved guest."""
+    items = for_screening(sid) if items is None else items
+    return sum(seats_needed(it) for it in items if it.get("status") == "approved")
+
+
+def request(sub, sid, note, guest=""):
     ts = store.now_iso()
     store.table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}", "screeningId": sid, "status": "requested",
-                                 "note": note, "at": ts, "GSI1PK": f"RSVP#{sid}", "GSI1SK": f"{ts}#{sub}"})
+                                 "note": note, "guest": guest, "at": ts, "GSI1PK": f"RSVP#{sid}", "GSI1SK": f"{ts}#{sub}"})
 
 
-def set_note(sub, sid, note):
-    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression="SET note = :n",
-                              ExpressionAttributeValues={":n": note})
+def set_note(sub, sid, note, guest=None):
+    expr, vals = "SET note = :n", {":n": note}
+    if guest is not None:
+        expr += ", guest = :g"
+        vals[":g"] = guest
+    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression=expr,
+                              ExpressionAttributeValues=vals)
 
 
 def cancel(sub, sid, had_credit):
@@ -103,11 +123,17 @@ def cancel(sub, sid, had_credit):
         store.remove_admin_screening_credit(sub, sid)
 
 
-def decide(sub, sid, status, by):
-    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
-                              UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b REMOVE noShow",
-                              ExpressionAttributeNames={"#s": "status", "#b": "by"},
-                              ExpressionAttributeValues={":s": status, ":t": store.now_iso(), ":b": by})
+def decide(sub, sid, status, by, drop_guest=False):
+    """drop_guest: approve the member without their +1 (the name is kept as guestDropped for the email / admin list)."""
+    expr = "SET #s = :s, decidedAt = :t, #b = :b"
+    vals = {":s": status, ":t": store.now_iso(), ":b": by}
+    if drop_guest:
+        it = get(sub, sid) or {}
+        if it.get("guest"):
+            expr += ", guest = :e, guestDropped = :g"
+            vals.update({":e": "", ":g": it["guest"]})
+    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression=expr + " REMOVE noShow",
+                              ExpressionAttributeNames={"#s": "status", "#b": "by"}, ExpressionAttributeValues=vals)
     if status == "approved":
         store.add_admin_screening_credit(sub, sid, "RSVP", by)
     else:
@@ -123,9 +149,10 @@ def set_no_show(sub, sid, no_show, by):
         store.add_admin_screening_credit(sub, sid, "RSVP", by)
 
 
-def member_status(it, conf, approved):
-    """What the member sees: requested / waitlist (requested while every seat is taken) / approved / declined."""
+def member_status(it, conf, taken):
+    """What the member sees: requested / waitlist (requested, and the seats it needs are no longer free) / approved /
+    declined. taken = seats_taken(sid)."""
     st = it.get("status", "requested")
-    if st == "requested" and conf.get("seats") is not None and approved >= conf["seats"]:
+    if st == "requested" and conf.get("seats") is not None and taken + seats_needed(it) > conf["seats"]:
         return "waitlist"
     return st

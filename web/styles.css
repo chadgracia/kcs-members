@@ -446,3 +446,7 @@ a.wanter:hover span { text-decoration: underline; }
 .rsvp-adm summary { cursor: pointer; font-weight: 500; }
 .ra-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 a.badge { text-decoration: none; }
+.rv-contact { border: 1px solid var(--line); padding: 12px 14px; margin: 0; display: grid; gap: 10px; }
+.rv-contact legend { font-weight: 500; padding: 0 6px; }
+.ra-contact { font-size: 13px; word-break: break-all; }
+a.heart-ro { text-decoration: none; color: inherit; }

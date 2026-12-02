@@ -227,12 +227,12 @@ def today_kyiv():
 def split_public(catalog, today):
     """Also moves `candidates` (Future Films, ~1,000 films) out of the public catalog: the site lazy-loads them from
     web/candidates.json. The Lambda's full catalog keeps them."""
-    """Upcoming invitation-only (Intermission) screenings are members-only: the public catalog (served as a static
-    file) leaves them out, and films that appear only in them. The full catalog goes into the Lambda package only,
-    flagged `private`, and signed-in members get those screenings from GET /me/private-screenings."""
+    """Since 2026-12-02 (RSVPs) Intermission screenings are public too: film, date and "Private screening" only (no
+    host, no address; the address lives only in the admin-only RSVP details). Seat requests need sign-in.
+    `private` stays in the schema (always False) so GET /me/private-screenings keeps working."""
     full = json.loads(json.dumps(catalog))
     for s in full["screenings"]:
-        s["private"] = bool(s.get("invitation")) and s["date"] >= today
+        s["private"] = False
     public = {k: v for k, v in full.items() if k not in ("screenings", "films", "candidates")}
     public["screenings"] = [dict(s, private=False) for s in full["screenings"] if not s["private"]]
     used = {s["slug"] for s in public["screenings"]}

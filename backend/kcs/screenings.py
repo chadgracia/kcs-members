@@ -45,7 +45,8 @@ def is_special(sid):
 
 
 def private_payload():
-    """Members-only screenings (upcoming Intermission) and their films, for GET /me/private-screenings."""
+    """Screenings flagged private (none since 2026-12-02: Intermission is in the public catalog) and their films,
+    for GET /me/private-screenings, which also carries the member's RSVP view."""
     c = catalog()
     shows = [s for s in c["screenings"].values() if s.get("private")]
     return {"screenings": shows, "films": {s["slug"]: c["raw_films"][s["slug"]] for s in shows if s["slug"] in c["raw_films"]}}

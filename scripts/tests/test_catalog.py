@@ -59,19 +59,16 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(f["crew"]["writer"][0]["s"], "sam-shepard")
         self.assertNotIn("posterUrl", f)
 
-    def test_intermission_hidden_from_public_until_past(self):
+    def test_intermission_public_without_host_or_address(self):
         public, full = bc.split_public(bc.build(self.rows, {}), "2026-11-28")
         ids = [s["id"] for s in public["screenings"]]
-        self.assertIn("2026-11-22_roman-holiday", ids)
-        self.assertNotIn("2026-11-29_a-matter-of-life-and-death", ids)
-        self.assertNotIn("a-matter-of-life-and-death", public["films"])
-        self.assertFalse(any("private" in s for s in public["screenings"]))  # no private flag in public data
-        self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth"])
-        self.assertNotIn("sleuth", public["films"])
-        rh = [s for s in public["screenings"] if s["slug"] == "roman-holiday"][0]
-        self.assertEqual((rh["invitation"], rh["reserveUrl"], rh["venue"]), (True, "", "Private screening"))
-        public2, _ = bc.split_public(bc.build(self.rows, {}), "2026-11-30")  # the day after: public archive
-        self.assertIn("2026-11-29_a-matter-of-life-and-death", [s["id"] for s in public2["screenings"]])
+        for sid in ("2026-11-22_roman-holiday", "2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth"):
+            self.assertIn(sid, ids)
+        self.assertIn("sleuth", public["films"])
+        self.assertFalse(any("private" in s for s in public["screenings"]))
+        self.assertFalse(any(s["private"] for s in full["screenings"]))
+        sl = [s for s in public["screenings"] if s["slug"] == "sleuth"][0]
+        self.assertEqual((sl["invitation"], sl["reserveUrl"], sl["venue"], sl["note"]), (True, "", "Private screening", ""))
 
     def test_silent_and_bw_flags(self):
         cat = bc.build(self.rows, {})

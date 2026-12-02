@@ -281,4 +281,18 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Approve writes an admin attendance credit (`CREDIT#<sid>#admin#-`, note "RSVP"), which counts only after the date
   (counts_now). After the date the admin block shows "Attended" checkboxes: untick = no-show (credit removed).
 - `/intermission` (SPA route) = next upcoming Intermission screening's film page `#rsvp`; signed out -> /signin with
-  sessionStorage `kcs.next`, and sign-in returns there. Members-only film pages do the same for signed-out visitors.
+  sessionStorage `kcs.next`, and sign-in returns there.
+- Since 2026-12-02 Intermission screenings (past AND upcoming) are in the PUBLIC catalog again (Chad: signed-out visitors
+  may see film, date, "Private screening"); `split_public` sets private=False for all, so /me/private-screenings returns
+  no screenings, only `rsvp`. Signed out, every action goes to sign-in and back (`kcs.next`): Request a seat, hearts,
+  stars, any /signin link (`/signin?next=` supported).
+- Contact rule: a seat request needs a display name AND Telegram or WhatsApp (400 `contact_required`). The form shows
+  them pre-filled; name / telegram / whatsapp sent with the request are validated (`contact_fields`, shared with PUT /me)
+  and saved to the profile.
+- WhatsApp: optional profile field (`normalize_whatsapp`: international, stored "+<8-15 digits>", "00" = "+"; else 400
+  `bad_whatsapp`). Admin-only like email: only in the member's own /me and admin views, never profiles / leaderboard.
+  Admin RSVP rows show display + internal name, Telegram (t.me link), WhatsApp (wa.me link), email.
+- +1 guest: `guest` = name (max one, no account, no credit) on the RSVP item, editable by the member only while
+  requested (409 `guest_locked` after). Seats: 1 per member + 1 per guest (`seats_taken`; admin shows "N of M seats");
+  waitlist when the seats a request needs aren't free. Admin "Approve" or "Approve without guest" (`approve_solo`: guest
+  moved to `guestDropped`); the approval email names the guest (or says it couldn't be fitted).

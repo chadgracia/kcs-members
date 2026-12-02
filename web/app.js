@@ -212,6 +212,14 @@
       "ra.email": "Email the member about approvals / declines", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
       "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
       "ra.link": "Share link", "ra.past": "Past",
+      "rv.contact": "So we can reach you about the screening", "rv.contactNeed": "Add your Telegram or WhatsApp (at least one).",
+      "rv.guest": "Bringing a guest (+1)", "rv.guestName": "Guest's name", "rv.guestShown": "Guest: {g}", "rv.guestDropped": "Your guest ({g}) couldn't be fitted in this time.",
+      "rv.guestHint": "One guest per member. Guests use a seat but don't need an account.", "rv.save": "Save changes",
+      "rv.signedOut": "Sign in to request a seat", "prof.whatsapp": "WhatsApp number", "prof.whatsappHint": "Optional, international format, e.g. +380 67 123 4567. Only admins see it.",
+      "prof.badWhatsapp": "Enter WhatsApp as an international number, e.g. +380 67 123 4567.", "ra.seatsOf": "{n} of {m} seats", "ra.seatsN": "{n} seats taken",
+      "ra.approveSolo": "Approve without guest", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Contact",
+      "rv.err_contact_required": "Please add your display name and Telegram or WhatsApp.", "rv.err_guest_name_required": "Please enter your guest's name.",
+      "rv.err_bad_telegram": "That Telegram handle doesn't look right (5-32 letters, digits or _).", "rv.err_guest_locked": "Your request is already approved: the guest can't be changed now.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -422,6 +430,14 @@
       "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
       "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
       "ra.link": "Посилання", "ra.past": "Минулий",
+      "rv.contact": "Щоб ми могли звʼязатися з вами щодо показу", "rv.contactNeed": "Додайте Telegram або WhatsApp (хоча б одне).",
+      "rv.guest": "Зі мною гість (+1)", "rv.guestName": "Імʼя гостя", "rv.guestShown": "Гість: {g}", "rv.guestDropped": "Цього разу не вдалося знайти місце для вашого гостя ({g}).",
+      "rv.guestHint": "Один гість на учасника. Гість займає місце, але акаунт йому не потрібен.", "rv.save": "Зберегти зміни",
+      "rv.signedOut": "Увійдіть, щоб запитати місце", "prof.whatsapp": "Номер WhatsApp", "prof.whatsappHint": "Необовʼязково, у міжнародному форматі, напр. +380 67 123 4567. Бачать лише адміністратори.",
+      "prof.badWhatsapp": "Введіть WhatsApp у міжнародному форматі, напр. +380 67 123 4567.", "ra.seatsOf": "Місць: {n} з {m}", "ra.seatsN": "Зайнято місць: {n}",
+      "ra.approveSolo": "Підтвердити без гостя", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Контакти",
+      "rv.err_contact_required": "Додайте імʼя для відображення і Telegram або WhatsApp.", "rv.err_guest_name_required": "Введіть імʼя гостя.",
+      "rv.err_bad_telegram": "Схоже, нік Telegram неправильний (5–32 літери, цифри або _).", "rv.err_guest_locked": "Запит уже підтверджено: гостя змінити не можна.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -693,7 +709,7 @@
   const voteLockedMsg = () => t("vote.locked", { need: voting().need, have: voting().have });
   function wantCtl(slug, big) {
     const n = WANTS[slug] || 0;
-    if (!ME) return n ? `<span class="heart heart-ro" title="${esc(wantsLabel(slug))}">♥ <span data-want-n="${esc(slug)}">${n}</span></span>` : "";
+    if (!ME) return `<a class="heart heart-ro" href="/signin" data-link title="${esc(t("nav.signin"))}">♡ <span data-want-n="${esc(slug)}">${n || ""}</span></a>`;
     const on = myWants().has(slug);
     if (!voting().eligible && !on) {
       return `<button type="button" class="heart heart-locked${big ? " heart-big" : ""}" disabled aria-disabled="true" title="${esc(voteLockedMsg())}"
@@ -1091,6 +1107,7 @@
         : rv.open ? `<a class="btn${small ? " btn-small" : ""}" href="/film/${encodeURIComponent(s.slug)}#rsvp" data-link>${esc(t("rv.request"))}</a>`
         : `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     }
+    if (s.invitation && !ME && s.date >= todayKyiv()) return `<a class="btn${small ? " btn-small" : ""}" href="/signin?next=${encodeURIComponent("/film/" + s.slug + "#rsvp")}" data-link>${esc(t("rv.request"))}</a>`;
     if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
   }
@@ -1120,37 +1137,73 @@
   // ---------------- RSVPs (private screenings) ----------------
   const fmtKyiv = (v) => { const [d, tm] = String(v || "").split("T"); return d ? fmtLong(d) + (tm ? ", " + tm : "") : ""; };
   function rsvpBox(c, s) {
+    const when = (rv) => fmtLong(s.date) + (rv && rv.time ? " · " + t("rv.time", { t: rv.time }) : "");
+    if (!ME) {
+      return `<section class="card rsvp" id="rsvp"><h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when())}</p><p class="hint">${esc(t("rv.help"))}</p>
+        <div><a class="btn" href="/signin" data-link>${esc(t("rv.signedOut"))}</a></div></section>`;
+    }
     const rv = c.rsvp[s.id] || {};
     const st = rv.status;
-    const when = fmtLong(s.date) + (rv.time ? " · " + t("rv.time", { t: rv.time }) : "");
+    const editable = !st || st === "requested" || st === "waitlist";
+    const needName = !(ME.name || "").trim(), needReach = !(ME.telegram || ME.whatsapp);
+    // Contact rule: display name + Telegram or WhatsApp. Pre-filled from the profile; saved to it with the request.
+    const contact = `<fieldset class="rv-contact"><legend>${esc(t("rv.contact"))}</legend>
+      <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" value="${esc(ME.name || "")}"></label>
+      <div class="ra-grid"><label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram || "")}"${needReach ? " required" : ""}></label>
+      <label>${esc(t("prof.whatsapp"))}<input name="whatsapp" type="tel" maxlength="40" placeholder="+380 67 123 4567" autocomplete="tel" value="${esc(ME.whatsapp || "")}"${needReach ? " required" : ""}></label></div>
+      ${needReach ? `<p class="hint">${esc(t("rv.contactNeed"))}</p>` : ""}</fieldset>`;
+    const guest = editable ? `<label class="check"><input type="checkbox" name="guest"${rv.guest ? " checked" : ""}> ${esc(t("rv.guest"))}</label>
+      <div class="rv-guest"${rv.guest ? "" : " hidden"}><label>${esc(t("rv.guestName"))}<input name="guestName" maxlength="80" value="${esc(rv.guest || "")}"${rv.guest ? " required" : ""}></label>
+      <p class="hint">${esc(t("rv.guestHint"))}</p></div>`
+      : (rv.guest ? `<p>${esc(t("rv.guestShown", { g: rv.guest }))}</p>` : rv.guestDropped ? `<p class="hint">${esc(t("rv.guestDropped", { g: rv.guestDropped }))}</p>` : "");
     const noteField = `<label>${esc(t("rv.note"))}<textarea name="note" maxlength="280" rows="2" aria-describedby="rv-nh">${esc(rv.note || "")}</textarea></label>
       <p class="hint" id="rv-nh">${esc(t("rv.noteHint"))}</p>`;
     let body;
     if (!st) {
-      body = rv.open ? `<p class="hint">${esc(t("rv.help"))}</p>${noteField}
+      body = rv.open ? `<p class="hint">${esc(t("rv.help"))}</p>${contact}${guest}${noteField}
         <div class="row-actions"><button class="btn" type="submit">${esc(t("rv.request"))}</button></div><p class="hint">${esc(t("rv.closes", { d: fmtKyiv(rv.closes) }))}</p>`
         : `<p class="hint">${esc(t("rv.closed"))}</p>`;
     } else {
       const help = { requested: "rv.helpRequested", waitlist: "rv.helpWaitlist", approved: "rv.helpApproved", declined: "rv.helpDeclined" }[st];
       body = `<p><span class="badge ${RV_STATUS[st] || ""}">${esc(t("rv." + st))}</span></p><p class="hint">${esc(t(help))}</p>
-        ${st === "declined" ? "" : `${noteField}<div class="row-actions"><button class="btn btn-ghost" type="submit">${esc(t("rv.saveNote"))}</button>
+        ${st === "declined" ? "" : `${guest}${noteField}<div class="row-actions"><button class="btn btn-ghost" type="submit">${esc(t(editable ? "rv.save" : "rv.saveNote"))}</button>
         <button class="btn btn-ghost rv-cancel" type="button">${esc(t("rv.cancel"))}</button></div>`}`;
     }
-    return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}"><h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when)}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
+    return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}" data-new="${st ? 0 : 1}" data-edit="${editable ? 1 : 0}" novalidate>
+      <h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when(rv))}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
   }
   function bindRsvp(c) {
     view.querySelectorAll("form.rsvp").forEach((f) => {
       const sid = f.dataset.sid;
+      const msg = (k) => { f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t(k))}</div>`; };
+      if (f.guest) f.guest.onchange = () => { const g = f.querySelector(".rv-guest"); g.hidden = !f.guest.checked; f.guestName.required = f.guest.checked; if (f.guest.checked) f.guestName.focus(); };
       const send = async (body) => {
         f.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-        try { const r = await api("POST", "/me/rsvp", Object.assign({ screeningId: sid }, body)); c.rsvp = r.rsvp || c.rsvp; render(); }
-        catch (e) {
+        try {
+          const r = await api("POST", "/me/rsvp", Object.assign({ screeningId: sid }, body));
+          c.rsvp = r.rsvp || c.rsvp;
+          if (body.name !== undefined) { try { ME = (await api("GET", "/me")).member; } catch (e2) { /* keep */ } }
+          render();
+        } catch (e) {
           if (e.code === "rsvp_closed" || e.code === "declined") { CAT = null; render(); return; }
-          f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t("rv.err"))}</div>`;
+          msg({ bad_whatsapp: "prof.badWhatsapp", name_required: "dn.required" }[e.code] || (STR.en["rv.err_" + e.code] ? "rv.err_" + e.code : "rv.err"));
           f.querySelectorAll("button").forEach((b) => { b.disabled = false; });
         }
       };
-      f.addEventListener("submit", (e) => { e.preventDefault(); send({ note: f.note ? f.note.value : "" }); });
+      f.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const body = { note: f.note ? f.note.value : "" };
+        if (f.dataset.new === "1") {
+          Object.assign(body, { name: f.name.value, telegram: f.telegram.value, whatsapp: f.whatsapp.value });
+          if (!body.name.trim()) { msg("dn.required"); f.name.focus(); return; }
+          if (!body.telegram.trim() && !body.whatsapp.trim()) { msg("rv.contactNeed"); f.telegram.focus(); return; }
+        }
+        if (f.dataset.edit === "1" && f.guest) {
+          body.guest = f.guest.checked; body.guestName = f.guestName.value;
+          if (body.guest && !body.guestName.trim()) { msg("rv.err_guest_name_required"); f.guestName.focus(); return; }
+        }
+        send(body);
+      });
       const cx = f.querySelector(".rv-cancel");
       if (cx) cx.onclick = () => { if (confirm(t("rv.confirmCancel"))) send({ cancel: true }); };
     });
@@ -1158,15 +1211,19 @@
   function rsvpAdmin(box, d) {
     const cf = d.conf;
     const key = (r) => r.sub;
-    const count = cf.seats != null ? t("ra.approvedOf", { n: d.approved, m: cf.seats }) : t("ra.approvedN", { n: d.approved });
+    const count = cf.seats != null ? t("ra.seatsOf", { n: d.seatsTaken, m: cf.seats }) : t("ra.seatsN", { n: d.seatsTaken });
+    const contact = (r) => [r.telegram ? `<a href="https://t.me/${esc(r.telegram.slice(1))}" target="_blank" rel="noopener">${esc(r.telegram)}</a>` : "",
+      r.whatsapp ? `<a href="https://wa.me/${esc(r.whatsapp.slice(1))}" target="_blank" rel="noopener">WA ${esc(r.whatsapp)}</a>` : "",
+      r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ""].filter(Boolean).join("<br>");
     const rows = d.requests.map((r) => `<tr>
       <td>${d.past ? "" : `<input type="checkbox" class="rax" value="${esc(key(r))}" aria-label="${esc(r.name || r.email)}">`}</td>
-      <td class="nowrap">${avatarImg(r.avatar, "avatar-xs")} ${r.pid ? `<a href="/member/${esc(r.pid)}" data-link>${esc(r.name || "—")}</a>` : esc(r.name || "—")}${r.internalName ? `<br><span class="hint">${esc(r.internalName)}</span>` : ""}</td>
-      <td>${r.credits}</td><td>${esc(r.telegram)}</td><td>${esc(r.note)}</td>
+      <td class="nowrap">${avatarImg(r.avatar, "avatar-xs")} ${r.pid ? `<a href="/member/${esc(r.pid)}" data-link>${esc(r.name || "—")}</a>` : esc(r.name || "—")}${r.internalName ? `<br><span class="hint">${esc(r.internalName)}</span>` : ""}${r.guest ? `<br><strong>${esc(t("ra.guest", { g: r.guest }))}</strong>` : r.guestDropped ? `<br><span class="hint"><s>${esc(t("ra.guest", { g: r.guestDropped }))}</s></span>` : ""}</td>
+      <td>${r.credits}</td><td class="ra-contact">${contact(r)}</td><td>${esc(r.note)}</td>
       <td><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span></td><td class="nowrap">${esc(fmtShort(r.at.slice(0, 10)))}</td>
       <td class="nowrap">${d.past
         ? (r.status === "approved" ? `<label class="check inline"><input type="checkbox" class="ra-att" data-k="${esc(key(r))}"${r.noShow ? "" : " checked"}> ${esc(t("ra.attended"))}</label>` : "")
         : `${r.status !== "approved" ? `<button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(r))}">${esc(t("ra.approve"))}</button>` : ""}
+           ${r.guest ? `<button type="button" class="btn btn-small btn-ghost" data-one="approve_solo" data-k="${esc(key(r))}">${esc(t("ra.approveSolo"))}</button>` : ""}
            ${r.status !== "declined" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""}`}</td></tr>`).join("");
     box.innerHTML = `<div class="card rsvp-adm">
       <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
@@ -1176,7 +1233,7 @@
         <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
         <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>`}
         <div class="table-wrap"><table class="tbl"><thead><tr><th>${d.past ? "" : `<input type="checkbox" class="ra-all" aria-label="all">`}</th><th>${esc(t("ra.member"))}</th><th>${esc(t("ra.credits"))}</th>
-        <th>${esc(t("ra.telegram"))}</th><th>${esc(t("ra.note"))}</th><th>${esc(t("ra.status"))}</th><th>${esc(t("ra.asked"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        <th>${esc(t("ra.contact"))}</th><th>${esc(t("ra.note"))}</th><th>${esc(t("ra.status"))}</th><th>${esc(t("ra.asked"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
       <div class="ra-msg" aria-live="polite"></div>
       <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
@@ -1363,7 +1420,7 @@
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
-            ${shows.filter((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]).map((s) => rsvpBox(c, s)).join("")}
+            ${shows.filter((s) => s.invitation && s.date >= today && (!ME || (c.rsvp || {})[s.id])).map((s) => rsvpBox(c, s)).join("")}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
             ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}`
               : shows.some((s) => s.date < today) ? `<p class="my-rating locked"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug, true)}</p>` : ""}
@@ -1617,6 +1674,8 @@
             <p class="hint field-hint" id="pn-hint">${esc(t("dn.hint"))}</p>
             <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram)}" aria-describedby="tg-hint"></label>
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
+            <label>${esc(t("prof.whatsapp"))}<input name="whatsapp" type="tel" maxlength="40" placeholder="+380 67 123 4567" autocomplete="tel" value="${esc(ME.whatsapp || "")}" aria-describedby="wa-hint"></label>
+            <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
@@ -1685,12 +1744,12 @@
         const msg = document.getElementById("pf-msg");
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, leaderboard: f.leaderboard.checked,
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: f.whatsapp.value, leaderboard: f.leaderboard.checked,
             profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
-          msg.innerHTML = `<div class="msg err">${esc(t({ bad_telegram: "prof.badTelegram", bio_too_long: "mp.bioTooLong", bad_favourites: "mp.badFavs", name_required: "dn.required" }[e.code] || "in.error"))}</div>`;
+          msg.innerHTML = `<div class="msg err">${esc(t({ bad_telegram: "prof.badTelegram", bad_whatsapp: "prof.badWhatsapp", bio_too_long: "mp.bioTooLong", bad_favourites: "mp.badFavs", name_required: "dn.required" }[e.code] || "in.error"))}</div>`;
         } finally { btn.disabled = false; }
       });
     },
@@ -1750,7 +1809,7 @@
           await loadMe();
           let next = "";
           try { next = sessionStorage.getItem("kcs.next") || ""; sessionStorage.removeItem("kcs.next"); } catch (e2) { /* ignore */ }
-          go(/^\/[a-z]/.test(next) ? next : "/profile");
+          go(/^\/[a-z]/.test(next) && !next.startsWith("/signin") ? next : "/profile");
         } catch (e) {
           document.getElementById("cf-msg").innerHTML = `<div class="msg err">${esc(t(errKey(e)))}</div>`;
           if (e.type === "NotAuthorizedException" || e.type === "ExpiredCodeException") { auth.reset(); }
@@ -1980,7 +2039,7 @@
         md.innerHTML = `<div class="card member-detail">
           <div class="hub-hello">${avatarImg(m.avatar, "avatar-md")}
           <h2>${esc(m.name || m.email)} <span class="badge">${esc(tierName(r.summary.tier) || "—")}</span></h2></div>
-          <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
+          <p class="hint">${esc(m.email)}${m.telegram ? " · " + esc(m.telegram) : ""}${m.whatsapp ? " · WhatsApp " + esc(m.whatsapp) : ""} · ${esc(t("mem.joined"))} ${esc(fmtDate(m.createdAt))}</p>
           ${badgeBox(r.summary)}
           <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
             <button class="btn" type="submit">${esc(t("dn.save"))}</button></form><p class="hint">${esc(t("in.internalHelp"))}</p><div id="mnm" aria-live="polite"></div>
@@ -2262,6 +2321,10 @@
   // Locked stars: say why instead of doing nothing
   document.addEventListener("click", (e) => {
     const b = e.target.closest("button.rate-locked, .stars-locked");
+    if (b && !ME) {
+      try { sessionStorage.setItem("kcs.next", location.pathname + location.search + location.hash); } catch (err) { /* ignore */ }
+      go("/signin"); return;
+    }
     if (!b) return;
     const p = b.closest(".my-rating");
     const btn = p.querySelector("button.rate-locked");
@@ -2410,6 +2473,12 @@
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;
     e.preventDefault();
+    if (url.pathname === "/signin" && !location.pathname.startsWith("/signin")) {
+      // come back to this page (or the link's own ?next=) after signing in
+      const next = url.searchParams.get("next") || location.pathname + location.search + location.hash;
+      try { sessionStorage.setItem("kcs.next", next); } catch (err) { /* ignore */ }
+      go("/signin"); return;
+    }
     if (url.pathname + url.search !== location.pathname + location.search) go(url.pathname + url.search + url.hash);
     else if (url.hash) { const el = document.getElementById(url.hash.slice(1)); if (el) el.scrollIntoView(); }
   });

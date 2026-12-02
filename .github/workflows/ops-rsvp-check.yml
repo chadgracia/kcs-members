@@ -28,7 +28,7 @@ jobs:
           SITE=https://members.kyivcinemasociety.org
           echo "/intermission: $(curl -s -o /tmp/i.html -w '%{http_code}' $SITE/intermission) $(grep -c 'app.js' /tmp/i.html) app.js ref"
           curl -s -o /tmp/app.js "$SITE/app.js"; echo "app.js has RSVP UI: $(grep -c '"rv.request"' /tmp/app.js)"
-          curl -s "$SITE/catalog.json" | python3 -c 'import json,sys; c=json.load(sys.stdin); print("sleuth in PUBLIC catalog:", "sleuth" in c["films"] or any(s["slug"]=="sleuth" for s in c["screenings"]))'
+          curl -s "$SITE/catalog.json" | python3 -c 'import json,sys; c=json.load(sys.stdin); print("sleuth in public catalog (expected True since 2026-12-02):", "sleuth" in c["films"] or any(s["slug"]=="sleuth" for s in c["screenings"]))'
       - name: End-to-end seat request (throwaway member)
         run: |
           pip install --quiet boto3
@@ -47,12 +47,17 @@ jobs:
               return r["statusCode"], json.loads(r["body"])
           t0 = int(time.time() * 1000)
           call("GET", "/me"); call("PUT", "/me", {"name": "RSVP test (automated, ignore)"})
+          s, b = call("POST", "/me/rsvp", {"screeningId": SID})
+          print("no Telegram/WhatsApp refused:", s, b.get("error"))
+          call("PUT", "/me", {"telegram": "kcs_ops_test"})
           s, b = call("GET", "/me/private-screenings")
           rv = b["rsvp"].get(SID)
           print("member view:", s, rv, "| keys:", sorted(b))
           assert rv and rv["open"] and "details" not in json.dumps(b) and "seats" not in json.dumps(rv)
-          s, b = call("POST", "/me/rsvp", {"screeningId": SID, "note": "Automated test request, please ignore"})
-          print("request:", s, b["rsvp"][SID].get("status"))
+          app = open("/tmp/app.js").read() if __import__("os").path.exists("/tmp/app.js") else ""
+          print("app.js has +1 and contact fields:", '"rv.guest"' in app, '"rv.contact"' in app)
+          s, b = call("POST", "/me/rsvp", {"screeningId": SID, "note": "Automated test request, please ignore", "guest": True, "guestName": "Test guest"})
+          print("request with +1:", s, b["rsvp"][SID].get("status"), "| guest:", b["rsvp"][SID].get("guest"))
           s, b = call("POST", "/me/rsvp", {"screeningId": SID, "cancel": True})
           print("cancel:", s, b["rsvp"][SID].get("status"))
           s, b = call("POST", "/me/rsvp", {"screeningId": "2026-11-29_a-matter-of-life-and-death"})

@@ -29,6 +29,37 @@ def normalize_telegram(v):
     return v if TELEGRAM_RE.match(v) else None
 
 
+def normalize_whatsapp(v):
+    """International phone number -> '+<digits>' (E.164: 8-15 digits after +, no leading 0). '00' prefix = '+'.
+    Spaces, dashes, dots and brackets are ignored. None if invalid."""
+    v = re.sub(r"[\s\-().]", "", clean_text(v, 40))
+    if v.startswith("00"):
+        v = "+" + v[2:]
+    return v if re.match(r"^\+[1-9]\d{7,14}$", v) else None
+
+
+def contact_fields(body):
+    """name / telegram / whatsapp from a request body (only the keys present). Returns (fields, error code or None)."""
+    fields = {}
+    if "name" in body:
+        fields["name"] = clean_text(body.get("name"), MAX_NAME)
+        if not fields["name"]:
+            return fields, "name_required"  # display name is required (any name or nickname)
+    if "telegram" in body:
+        raw = clean_text(body.get("telegram"), 200)
+        t = normalize_telegram(raw) if raw else ""
+        if t is None:
+            return fields, "bad_telegram"
+        fields["telegram"] = t  # canonical: lowercase, no @ (shown as @name)
+    if "whatsapp" in body:
+        raw = clean_text(body.get("whatsapp"), 40)
+        w = normalize_whatsapp(raw) if raw else ""
+        if w is None:
+            return fields, "bad_whatsapp"
+        fields["whatsapp"] = w  # admin-only, like email
+    return fields, None
+
+
 def show_telegram(v):
     """Stored canonical handle (legacy values may carry '@' / capitals) -> '@name' for display."""
     v = (v or "").strip().lstrip("@").lower()
@@ -81,6 +112,7 @@ def public_view(profile, admin):
         "email": profile.get("email", ""),
         "name": profile.get("name", ""),
         "telegram": show_telegram(profile.get("telegram")),
+        "whatsapp": profile.get("whatsapp", ""),  # the member's own /me only; admins see it in admin views
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
@@ -184,11 +216,9 @@ def h_me_get(event, ctx):
 def h_me_put(event, ctx):
     c = ctx["claims"]
     body = ctx["body"]
-    fields = {}
-    if "name" in body:
-        fields["name"] = clean_text(body.get("name"), MAX_NAME)
-        if not fields["name"]:
-            return resp(400, {"error": "name_required"})  # display name is required (any name or nickname)
+    fields, err = contact_fields(body)
+    if err:
+        return resp(400, {"error": err})
     for flag in ("profileHidden", "twinOptIn"):
         if flag in body:
             fields[flag] = body.get(flag) is True  # both default OFF
@@ -208,12 +238,6 @@ def h_me_put(event, ctx):
     if "leaderboard" in body:
         fields["leaderboard"] = body.get("leaderboard") is not False
         _board_cache.clear()  # opting out / in applies at once
-    if "telegram" in body:
-        raw = clean_text(body.get("telegram"), 200)
-        t = normalize_telegram(raw) if raw else ""
-        if t is None:
-            return resp(400, {"error": "bad_telegram"})
-        fields["telegram"] = t  # canonical: lowercase, no @ (shown as @name)
     if "avatarPreset" in body:
         preset = body.get("avatarPreset")
         if preset not in photos.PRESETS:
@@ -993,8 +1017,11 @@ def rsvp_member_view(sub):
         e = {"time": conf["time"], "closes": conf["closes"], "open": rsvp.is_open(conf)}
         it = mine.get(sid)
         if it:
-            e["status"] = rsvp.member_status(it, conf, rsvp.approved_count(sid))
+            e["status"] = rsvp.member_status(it, conf, rsvp.seats_taken(sid))
             e["note"] = it.get("note", "")
+            e["guest"] = it.get("guest", "")
+            if it.get("guestDropped"):
+                e["guestDropped"] = it["guestDropped"]
         out[sid] = e
     return out
 
@@ -1021,7 +1048,7 @@ def rsvp_film_line(sid):
     return f"{s.get('title') or f.get('title') or sid}" + (f" ({f['year']})" if f.get("year") else "")
 
 
-def mail_new_request(sub, sid, note, profile):
+def mail_new_request(sub, sid, note, profile, guest=""):
     to = settings().get("rsvpNotify", "")
     conf = rsvp.get_conf(sid, rsvp_defaults())
     items = rsvp.for_screening(sid)
@@ -1029,9 +1056,11 @@ def mail_new_request(sub, sid, note, profile):
     site = os.environ.get("SITE_URL", "")
     text = (f"New seat request for the private screening of {rsvp_film_line(sid)} on {show_label(sid, conf, 'en')}.\n\n"
             f"Member: {name}" + (f" ({profile['internalName']})" if profile.get("internalName") and profile.get("name") else "") + "\n"
-            + (f"Telegram: {show_telegram(profile.get('telegram'))}\n" if profile.get("telegram") else "")
+            + (f"Telegram: https://t.me/{show_telegram(profile.get('telegram'))[1:]}\n" if profile.get("telegram") else "")
+            + (f"WhatsApp: https://wa.me/{profile['whatsapp'][1:]}\n" if profile.get("whatsapp") else "")
+            + (f"Guest (+1): {guest}\n" if guest else "")
             + (f"Note: {note}\n" if note else "")
-            + f"\nRequests: {len(items)}, approved: {rsvp.approved_count(sid, items)}"
+            + f"\nRequests: {len(items)}, seats taken: {rsvp.seats_taken(sid, items)}"
             + (f" of {conf['seats']}" if conf["seats"] is not None else "") + "\n"
             + f"\nReview: {site}/admin?tab=rsvps\n")
     mailer.send(to, f"Seat request: {rsvp_film_line(sid)} - {name}", text, "rsvp-admin")
@@ -1044,13 +1073,19 @@ def mail_decision(sub, sid, status):
     film = rsvp_film_line(sid)
     hi_en = f"Hi {p['name']}," if p.get("name") else "Hello,"
     hi_uk = f"Вітаємо, {p['name']}!" if p.get("name") else "Вітаємо!"
+    it = rsvp.get(sub, sid) or {}
+    guest, dropped = it.get("guest", ""), it.get("guestDropped", "")
     if status == "approved":
         details = conf["details"].strip()
-        text = (f"{hi_en}\n\nYour seat is confirmed for the private screening of {film} on {show_label(sid, conf, 'en')}.\n"
+        g_en = (f"\nYour guest {guest} is confirmed too (2 seats).\n" if guest else
+                f"\nUnfortunately we couldn't fit your guest, {dropped}, this time: the seat is for you only.\n" if dropped else "")
+        g_uk = (f"\nВашого гостя ({guest}) теж підтверджено (2 місця).\n" if guest else
+                f"\nНа жаль, цього разу ми не змогли знайти місце для вашого гостя ({dropped}): місце лише для вас.\n" if dropped else "")
+        text = (f"{hi_en}\n\nYour seat is confirmed for the private screening of {film} on {show_label(sid, conf, 'en')}.\n" + g_en
                 + (f"\n{details}\n" if details else "\nWe'll send you the address and arrival details separately.\n")
                 + "\nPlease keep these details to yourself. If you can no longer come, cancel your request on the film page so someone"
                   " on the waitlist can take your seat.\n\nSee you there,\nKyiv Cinema Society\n\n---\n\n"
-                + f"{hi_uk}\n\nВаше місце на приватному показі фільму {film} підтверджено: {show_label(sid, conf, 'uk')}.\n"
+                + f"{hi_uk}\n\nВаше місце на приватному показі фільму {film} підтверджено: {show_label(sid, conf, 'uk')}.\n" + g_uk
                 + (f"\n{details}\n" if details else "\nАдресу та деталі прибуття надішлемо окремо.\n")
                 + "\nБудь ласка, не поширюйте ці деталі. Якщо не зможете прийти, скасуйте запит на сторінці фільму, щоб місце отримав"
                   " хтось зі списку очікування.\n\nДо зустрічі,\nKyiv Cinema Society\n")
@@ -1085,16 +1120,32 @@ def h_rsvp(event, ctx):
                             f"{name} cancelled their confirmed seat for {rsvp_film_line(sid)}.\n\n"
                             f"Review: {os.environ.get('SITE_URL', '')}/admin?tab=rsvps\n", "rsvp-cancel")
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+    # Contact rule: display name AND (Telegram or WhatsApp). Fields sent with the request are saved to the profile.
+    fields, err = contact_fields(b)
+    if err:
+        return resp(400, {"error": err})
+    if fields:
+        profile = store.update_profile(c["sub"], fields)
+        _board_cache.clear()
+    if not (profile.get("name") or "").strip() or not (profile.get("telegram") or profile.get("whatsapp")):
+        return resp(400, {"error": "contact_required"})
     note = clean_text(b.get("note"), rsvp.MAX_NOTE)
+    guest = None  # None = leave the guest as it is (older pages that don't send the field)
+    if "guest" in b:
+        guest = clean_text(b.get("guestName"), rsvp.MAX_GUEST) if b.get("guest") else ""
+        if b.get("guest") and not guest:
+            return resp(400, {"error": "guest_name_required"})
     if it:
         if it.get("status") == "declined":
             return resp(409, {"error": "declined"})
-        rsvp.set_note(c["sub"], sid, note)
+        if guest is not None and guest != it.get("guest", "") and it.get("status") != "requested":
+            return resp(409, {"error": "guest_locked"})  # +1 can change only until approval
+        rsvp.set_note(c["sub"], sid, note, guest if it.get("status") == "requested" else None)
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     if not rsvp.is_open(conf):
         return resp(400, {"error": "rsvp_closed"})
-    rsvp.request(c["sub"], sid, note)
-    mail_new_request(c["sub"], sid, note, profile)
+    rsvp.request(c["sub"], sid, note, guest or "")
+    mail_new_request(c["sub"], sid, note, profile, guest or "")
     return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
 
 
@@ -1104,18 +1155,19 @@ def rsvp_admin_screening(sid):
     items = rsvp.for_screening(sid)
     profs = store.profiles([it["PK"][7:] for it in items])
     approved = rsvp.approved_count(sid, items)
+    taken = rsvp.seats_taken(sid, items)
     past = s.get("date", "") < screenings.today_kyiv()
     rows = []
     for it in sorted(items, key=lambda x: x.get("at", "")):
         sub = it["PK"][7:]
         p = profs.get(sub) or {}
-        rows.append({"sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, approved),
-                     "note": it.get("note", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
+        rows.append({"sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, taken),
+                     "note": it.get("note", ""), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
                      "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
-                     "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "avatar": photos.avatar_view(p),
-                     "credits": store.credit_total(store.credits(sub)), "pid": public_id(sub)})
+                     "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "whatsapp": p.get("whatsapp", ""),
+                     "avatar": photos.avatar_view(p), "credits": store.credit_total(store.credits(sub)), "pid": public_id(sub)})
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
-            "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "requests": rows}
+            "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows}
 
 
 def h_admin_rsvps(event, ctx):
@@ -1133,10 +1185,11 @@ def h_admin_rsvps(event, ctx):
 
 
 def h_admin_rsvp_decide(event, ctx):
-    """POST /admin/rsvps {action: approve|decline|noshow|attended, items: [{sub, screeningId}], email?: bool}."""
+    """POST /admin/rsvps {action: approve|approve_solo|decline|noshow|attended, items: [{sub, screeningId}], email?: bool}.
+    approve_solo = approve the member without their +1 guest."""
     b = ctx["body"]
     action, items = b.get("action"), b.get("items")
-    if action not in ("approve", "decline", "noshow", "attended") or not isinstance(items, list) or not 1 <= len(items) <= 200:
+    if action not in ("approve", "approve_solo", "decline", "noshow", "attended") or not isinstance(items, list) or not 1 <= len(items) <= 200:
         return resp(400, {"error": "bad_request"})
     send = b.get("email", True) is not False
     done, mailed = 0, 0
@@ -1150,10 +1203,11 @@ def h_admin_rsvp_decide(event, ctx):
                 continue
             rsvp.set_no_show(sub, sid, action == "noshow", ctx["claims"]["email"])
         else:
-            status = "approved" if action == "approve" else "declined"
-            if it.get("status") == status:
+            status = "declined" if action == "decline" else "approved"
+            solo = action == "approve_solo" and bool(it.get("guest"))
+            if it.get("status") == status and not solo:
                 continue
-            rsvp.decide(sub, sid, status, ctx["claims"]["email"])
+            rsvp.decide(sub, sid, status, ctx["claims"]["email"], drop_guest=solo)
             if send and not screenings.is_past(sid) and mail_decision(sub, sid, status):
                 mailed += 1
         done += 1
@@ -1252,7 +1306,7 @@ def h_admin_member(event, ctx):
     summary, ach, _ = member_payload(sub, items)
     return resp(200, {"member": {"sub": sub, "name": p.get("name", ""), "internalName": p.get("internalName", ""),
                                  "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
-                                 "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
+                                 "whatsapp": p.get("whatsapp", ""), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
                       "emails": store.linked_emails(sub),
                       "pendingClaims": store.claim_requests(sub),
                       "privatePhoto": photos.get_private(sub),
