@@ -209,6 +209,14 @@ def h_me_get(event, ctx):
     summary, ach, tiers = member_payload(c["sub"])
     if created:
         _board_cache.clear()
+    # last visit (admin-only): at most one write per member per hour
+    now = store.now_iso()
+    if (profile.get("lastSeenAt") or "")[:13] != now[:13]:
+        try:
+            store.table().update_item(Key={"PK": f"MEMBER#{c['sub']}", "SK": "PROFILE"}, UpdateExpression="SET lastSeenAt = :t",
+                                      ExpressionAttributeValues={":t": now})
+        except Exception:  # noqa: BLE001 - never fail /me over this
+            pass
     return resp(200, {"member": public_view(profile, ctx["admin"]), "created": created,
                       "credits": summary, "achievements": ach, "tiers": tiers})
 
@@ -402,11 +410,11 @@ def h_member_profile(event, ctx):
     sub = sub_for_pid(pid) if re.match(r"^[0-9a-f]{12}$", pid) else None
     p = store.get_profile(sub) if sub else None
     own = bool(p) and sub == ctx["claims"]["sub"]
-    if not p or (p.get("profileHidden") and not own):
+    if not p or (p.get("profileHidden") and not own and not ctx["admin"]):
         return resp(404, {"error": "not_found"})
     summary, ach, _ = member_payload(sub)
     idx = cand_index()
-    return resp(200, {"profile": {
+    out = {"profile": {
         "pid": pid, "own": own, "public": not p.get("profileHidden"), "name": (p.get("name") or "").strip() or None,
         "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
         "badges": [{k: a[k] for k in ("id", "icon", "en", "uk", "desc_en", "desc_uk")} for a in ach["items"] if a["earned"]],
@@ -414,7 +422,29 @@ def h_member_profile(event, ctx):
         "hearts": [w for w in summary["myWants"] if w in idx],
         # every credited (past) screening, newest first, one poster per film; slugs only (no dates, no venues)
         "films": list(dict.fromkeys(a["slug"] for a in summary["attended"])),
-    }})
+    }}
+    if ctx["admin"]:  # admin-only block: never sent to anyone else
+        out["profile"]["admin"] = member_admin_block(sub, p, summary)
+    return resp(200, out)
+
+
+def member_admin_block(sub, p, summary):
+    by_src = {}
+    for a in summary["attended"]:
+        for src in a["sources"]:
+            by_src[src] = by_src.get(src, 0) + 1
+    rs = []
+    for sid, it in sorted(rsvp.mine(sub).items(), reverse=True):
+        sc = screenings.get(sid) or {}
+        rs.append({"screeningId": sid, "date": sc.get("date", sid[:10]), "slug": sc.get("slug", ""), "title": sc.get("title", ""),
+                   "status": it.get("status", "requested"), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""),
+                   "note": it.get("note", ""), "at": it.get("at", ""), "noShow": bool(it.get("noShow"))})
+    return {"sub": sub, "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "whatsapp": p.get("whatsapp", ""),
+            "internalName": p.get("internalName", ""), "createdAt": p.get("createdAt", ""), "lastSeenAt": p.get("lastSeenAt", ""),
+            "credits": {"total": summary.get("total", 0), "screenings": len(summary["attended"]), "bySource": by_src,
+                        "manual": sum(m["n"] for m in summary["manual"]), "pending": len(summary["pendingClaims"])},
+            "emails": store.linked_emails(sub), "rsvps": rs, "ratings": len(summary["myRatings"]), "reviews": len(summary["myReviews"]),
+            "profileHidden": bool(p.get("profileHidden"))}
 
 
 # ---------------- Cinema Twin (opt-in on both sides) ----------------

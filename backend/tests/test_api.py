@@ -1241,3 +1241,35 @@ class RsvpGuestTests(RsvpTests):
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
             self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
 
+
+
+class MemberAdminPanelTests(RsvpTests):
+    """Admin panel on /member/<pid>: admin-only fields never reach other members."""
+    test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
+
+    def test_admin_block_only_for_admins(self):
+        g = self.member(1)
+        self.call("PUT", "/me", g, {"whatsapp": "+380671112233"})
+        self.call("POST", "/admin/member/profile", BOSS, {"sub": g["sub"], "internalName": "Gee Internal"})
+        self.call("POST", "/me/rsvp", g, {"screeningId": SLEUTH, "note": "late", "guest": True, "guestName": "Pal"})
+        self.call("POST", "/admin/credits", BOSS, {"sub": g["sub"], "screeningId": PAST})
+        self.call("POST", "/me/claims", g, {"screeningId": PAST2})
+        pid = self.call("GET", "/me", g)[1]["member"]["pid"]
+        self.assertTrue(store.get_profile(g["sub"]).get("lastSeenAt"))
+        self.call("GET", "/me", MEMBER)
+        b = self.call("GET", "/me/member", MEMBER, query={"id": pid})[1]
+        self.assertNotIn("admin", b["profile"])
+        dump = json.dumps(b)
+        for secret in ("r1@example.com", "380671112233", "Gee Internal", "guest_1x", "Pal", "late"):
+            self.assertNotIn(secret, dump)
+        a = self.call("GET", "/me/member", BOSS, query={"id": pid})[1]["profile"]["admin"]
+        self.assertEqual((a["email"], a["whatsapp"], a["telegram"], a["internalName"]), ("r1@example.com", "+380671112233", "@guest_1x", "Gee Internal"))
+        self.assertEqual(a["credits"]["bySource"], {"admin": 1, "honor": 1})
+        self.assertEqual(a["credits"]["total"], 2)
+        self.assertEqual([(r["screeningId"], r["status"], r["guest"], r["note"]) for r in a["rsvps"]], [(SLEUTH, "requested", "Pal", "late")])
+        self.assertTrue(a["lastSeenAt"])
+        # hidden profile: 404 for members, still visible to admins
+        self.call("PUT", "/me", g, {"profileHidden": True})
+        self.assertEqual(self.call("GET", "/me/member", MEMBER, query={"id": pid})[0], 404)
+        a = self.call("GET", "/me/member", BOSS, query={"id": pid})[1]["profile"]["admin"]
+        self.assertTrue(a["profileHidden"])

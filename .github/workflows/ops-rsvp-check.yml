@@ -62,6 +62,12 @@ jobs:
           print("cancel:", s, b["rsvp"][SID].get("status"))
           s, b = call("POST", "/me/rsvp", {"screeningId": "2026-11-29_a-matter-of-life-and-death"})
           print("past screening refused:", s, b.get("error"))
+          me = call("GET", "/me")[1]["member"]
+          ev_q = {"rawPath": "/me/member", "queryStringParameters": {"id": me["pid"]}, "requestContext": {"http": {"method": "GET"}, "authorizer": {"jwt": {"claims": CL}}}}
+          open("/tmp/ev.json", "w").write(json.dumps(ev_q))
+          subprocess.run("aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out --payload file:///tmp/ev.json /tmp/out.json > /dev/null", shell=True, check=True)
+          prof = json.loads(json.load(open("/tmp/out.json"))["body"])["profile"]
+          print("non-admin profile view has admin block:", "admin" in prof)
           s, b = call("GET", "/admin/rsvps")
           print("admin endpoint as member:", s, b.get("error"))
           time.sleep(8)

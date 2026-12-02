@@ -450,3 +450,40 @@ a.badge { text-decoration: none; }
 .rv-contact legend { font-weight: 500; padding: 0 6px; }
 .ra-contact { font-size: 13px; word-break: break-all; }
 a.heart-ro { text-decoration: none; color: inherit; }
+.admin-panel { margin-bottom: 24px; border-left: 4px solid var(--accent); }
+.admin-panel h2 .hint { font-size: 13px; font-weight: 400; }
+.admin-panel .ap-in { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.admin-panel .ap-in input { max-width: 280px; }
+
+/* Admin RSVP request cards: one row per request on wide screens, stacked on phones; never sideways scroll */
+.ra-allrow { margin: 10px 0 6px; }
+.ra-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ra-req { display: grid; grid-template-columns: 22px minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 1fr) auto; grid-template-areas: "x who contact note st" ". act act act act";
+  gap: 6px 16px; align-items: start; background: var(--bg, #fff); border: 1px solid var(--line); padding: 12px 14px; }
+.ra-x { grid-area: x; padding-top: 6px; } .ra-x input { width: auto; margin: 0; }
+.ra-who { grid-area: who; display: flex; gap: 10px; min-width: 0; }
+.ra-who .avatar-sm { width: 36px; height: 36px; flex: none; }
+.ra-who-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.ra-name { font-weight: 500; overflow-wrap: anywhere; }
+.ra-guest { font-size: 14px; }
+.ra-contact { grid-area: contact; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.ra-c { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ra-cl { color: var(--text-secondary, #555); font-size: 12px; }
+.ra-note { grid-area: note; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
+.ra-st { grid-area: st; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.ra-act { grid-area: act; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ra-act:empty { display: none; }
+@media (max-width: 760px) {
+  .ra-req { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "x who st" ". contact contact" ". note note" ". act act"; }
+  .ra-act { justify-content: flex-start; }
+}
+
+/* Tier / badge chips are links (.chip-tip sets color: inherit for plain chips): keep white text on the blue fill */
+a.badge.chip-tip { color: #fff; }
+/* RSVP admin contact lines: the label may sit above a long value; the value itself never breaks mid-word */
+.ra-c { white-space: normal; overflow: visible; }
+.ra-cl { white-space: nowrap; }
+.ra-cv { display: inline-block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.ra-c { text-decoration: none; }
+.ra-c:hover .ra-cv, .ra-c:focus-visible .ra-cv { text-decoration: underline; }
+.ra-cl { display: inline-block; min-width: 68px; color: var(--text-secondary, #555); }

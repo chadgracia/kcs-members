@@ -296,3 +296,11 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   requested (409 `guest_locked` after). Seats: 1 per member + 1 per guest (`seats_taken`; admin shows "N of M seats");
   waitlist when the seats a request needs aren't free. Admin "Approve" or "Approve without guest" (`approve_solo`: guest
   moved to `guestDropped`); the approval email names the guest (or says it couldn't be fitted).
+- Admin panel on member profiles (2026-12-02): `GET /me/member` adds `profile.admin` ONLY for admins (email, Telegram,
+  WhatsApp, internal name, createdAt, lastSeenAt, credits by source, linked emails, RSVP history, ratings/reviews
+  counts, profileHidden); admins can also open hidden profiles. `lastSeenAt` is written by GET /me at most once per hour
+  (none recorded before 2026-12-02). Panel edits the internal name inline and links to `/admin?tab=members&sub=<sub>`,
+  which opens that member's detail. Admin RSVP names link to /member/<pid>.
+- Admin RSVP requests are compact cards (`.ra-req` grid, stacked under 760px), no table / no sideways scroll; contact
+  lines never break mid-word (long email = ellipsis + title). WhatsApp shown formatted by `fmtPhone` (+380 98 395 0448).
+- `a.badge.chip-tip { color: #fff }`: tier chips are links and `.chip-tip` inherits text colour (was black on blue).
