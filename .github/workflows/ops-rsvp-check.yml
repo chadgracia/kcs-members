@@ -41,8 +41,8 @@ jobs:
               if body is not None:
                   ev["body"] = json.dumps(body)
               open("/tmp/ev.json", "w").write(json.dumps(ev))
-              subprocess.run("aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out "
-                             "--payload file:///tmp/ev.json /tmp/out.json > /dev/null", shell=True, check=True)
+              cmd = "aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out --payload file:///tmp/ev.json /tmp/out.json > /dev/null"
+              subprocess.run(cmd, shell=True, check=True)
               r = json.load(open("/tmp/out.json"))
               return r["statusCode"], json.loads(r["body"])
           t0 = int(time.time() * 1000)
