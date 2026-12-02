@@ -8,3 +8,4 @@ backend/product_map.csv
 web/candidates.json
 data/candidate_overrides.json
 backend/settings.json
+backend/vendor/

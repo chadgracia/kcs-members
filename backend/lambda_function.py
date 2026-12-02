@@ -29,13 +29,42 @@ def normalize_telegram(v):
     return v if TELEGRAM_RE.match(v) else None
 
 
-def normalize_whatsapp(v):
-    """International phone number -> '+<digits>' (E.164: 8-15 digits after +, no leading 0). '00' prefix = '+'.
-    Spaces, dashes, dots and brackets are ignored. None if invalid."""
-    v = re.sub(r"[\s\-().]", "", clean_text(v, 40))
-    if v.startswith("00"):
-        v = "+" + v[2:]
-    return v if re.match(r"^\+[1-9]\d{7,14}$", v) else None
+def _parse_phone(v, region=None):
+    import phonenumbers  # libphonenumber (phonenumberslite), bundled into the Lambda zip by the deploy
+    v = clean_text(v, 40)
+    if re.sub(r"[\s\-().]", "", v).startswith("00"):
+        v = "+" + re.sub(r"[\s\-().]", "", v)[2:]
+    try:
+        return phonenumbers.parse(v, (region or "").upper() or None)
+    except phonenumbers.NumberParseException:
+        return None
+
+
+def normalize_whatsapp(v, region=None):
+    """Phone number (international '+...', '00...', or national digits with an ISO country code) -> E.164, only if
+    libphonenumber says the number is valid for its country. None if invalid."""
+    import phonenumbers
+    n = _parse_phone(v, region)
+    if n is None or not phonenumbers.is_valid_number(n):
+        return None
+    return phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.E164)
+
+
+def whatsapp_view(v):
+    """Stored value -> (display text, invalid flag). Valid numbers use the country's international format
+    (+1 703-411-9506, +380 98 395 0448); invalid ones are shown raw and flagged for the admin / the member."""
+    import phonenumbers
+    if not v:
+        return "", False
+    n = _parse_phone(v)
+    if n is None or not phonenumbers.is_valid_number(n):
+        return v, True
+    return phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.INTERNATIONAL), False
+
+
+def whatsapp_fields(p):
+    disp, bad = whatsapp_view(p.get("whatsapp", ""))
+    return {"whatsapp": p.get("whatsapp", ""), "whatsappDisplay": disp, "whatsappInvalid": bad}
 
 
 def contact_fields(body):
@@ -53,7 +82,7 @@ def contact_fields(body):
         fields["telegram"] = t  # canonical: lowercase, no @ (shown as @name)
     if "whatsapp" in body:
         raw = clean_text(body.get("whatsapp"), 40)
-        w = normalize_whatsapp(raw) if raw else ""
+        w = normalize_whatsapp(raw, body.get("whatsappCountry")) if raw else ""
         if w is None:
             return fields, "bad_whatsapp"
         fields["whatsapp"] = w  # admin-only, like email
@@ -112,7 +141,7 @@ def public_view(profile, admin):
         "email": profile.get("email", ""),
         "name": profile.get("name", ""),
         "telegram": show_telegram(profile.get("telegram")),
-        "whatsapp": profile.get("whatsapp", ""),  # the member's own /me only; admins see it in admin views
+        **whatsapp_fields(profile),  # the member's own /me only; admins see it in admin views
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
         "avatar": photos.avatar_view(profile),
@@ -1083,7 +1112,8 @@ def mail_new_request(sub, sid, note, profile, guest=""):
     text = (f"New seat request for the private screening of {rsvp_film_line(sid)} on {show_label(sid, conf, 'en')}.\n\n"
             f"Member: {name}" + (f" ({profile['internalName']})" if profile.get("internalName") and profile.get("name") else "") + "\n"
             + (f"Telegram: https://t.me/{show_telegram(profile.get('telegram'))[1:]}\n" if profile.get("telegram") else "")
-            + (f"WhatsApp: https://wa.me/{profile['whatsapp'][1:]}\n" if profile.get("whatsapp") else "")
+            + (f"WhatsApp: {whatsapp_view(profile['whatsapp'])[0]} https://wa.me/{profile['whatsapp'].lstrip('+')}"
+               + (" (CHECK NUMBER: not a valid phone number)" if whatsapp_view(profile["whatsapp"])[1] else "") + "\n" if profile.get("whatsapp") else "")
             + (f"Guest (+1): {guest}\n" if guest else "")
             + (f"Note: {note}\n" if note else "")
             + f"\nRequests: {len(items)}, seats taken: {rsvp.seats_taken(sid, items)}"
@@ -1153,7 +1183,8 @@ def h_rsvp(event, ctx):
     if fields:
         profile = store.update_profile(c["sub"], fields)
         _board_cache.clear()
-    if not (profile.get("name") or "").strip() or not (profile.get("telegram") or profile.get("whatsapp")):
+    has_wa = bool(profile.get("whatsapp")) and not whatsapp_view(profile["whatsapp"])[1]  # an invalid stored number doesn't count
+    if not (profile.get("name") or "").strip() or not (profile.get("telegram") or has_wa):
         return resp(400, {"error": "contact_required"})
     note = clean_text(b.get("note"), rsvp.MAX_NOTE)
     guest = None  # None = leave the guest as it is (older pages that don't send the field)
@@ -1190,7 +1221,7 @@ def rsvp_admin_screening(sid):
         rows.append({"sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, taken),
                      "note": it.get("note", ""), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
                      "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
-                     "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "whatsapp": p.get("whatsapp", ""),
+                     "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), **whatsapp_fields(p),
                      "avatar": photos.avatar_view(p), "credits": store.credit_total(store.credits(sub)), "pid": public_id(sub)})
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
             "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows}
@@ -1308,7 +1339,7 @@ def h_admin_overview(event, ctx):
     for sub, e in store.all_members_with_totals().items():
         p = e["profile"]
         st = badges.status(e["total"], tiers)
-        members.append({"sub": sub, "pid": public_id(sub), "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
+        members.append({"sub": sub, "pid": public_id(sub), "whatsappInvalid": whatsapp_view(p.get("whatsapp", ""))[1], "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
                         "telegram": show_telegram(p.get("telegram")),
                         "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"],
                         "avatar": photos.avatar_view(p)})
@@ -1340,7 +1371,7 @@ def h_admin_member(event, ctx):
                                  "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
                                  "profileHidden": bool(p.get("profileHidden")), "hearts": [w for w in summary["myWants"] if w in idx],
                                  "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
-                                 "whatsapp": p.get("whatsapp", ""), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
+                                 **whatsapp_fields(p), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
                       "emails": store.linked_emails(sub),
                       "pendingClaims": store.claim_requests(sub),
                       "privatePhoto": photos.get_private(sub),

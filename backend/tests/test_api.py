@@ -1290,3 +1290,39 @@ class MemberAdminPanelTests(RsvpTests):
         lb = lambda who: {r["name"]: r["pid"] for r in self.call("GET", "/me/leaderboard", who)[1]["top"]}
         self.assertIsNone(lb(MEMBER)["Guest 1"])
         self.assertEqual(lb(BOSS)["Guest 1"], pid)
+
+
+class WhatsAppTests(RsvpTests):
+    """WhatsApp numbers validated with libphonenumber; stored invalid numbers are flagged, never silently fixed."""
+    test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
+
+    def test_validation_and_format(self):
+        c = self.member(7)
+        put = lambda body: self.call("PUT", "/me", c, body)
+        self.assertEqual(put({"whatsapp": "+170341195061"})[1]["error"], "bad_whatsapp")   # US with an extra digit
+        self.assertEqual(put({"whatsapp": "+380 12 345"})[1]["error"], "bad_whatsapp")
+        m = put({"whatsapp": "+1 (703) 411-9506"})[1]["member"]
+        self.assertEqual((m["whatsapp"], m["whatsappDisplay"], m["whatsappInvalid"]), ("+17034119506", "+1 703-411-9506", False))
+        m = put({"whatsapp": "098 395 0448", "whatsappCountry": "UA"})[1]["member"]
+        self.assertEqual((m["whatsapp"], m["whatsappDisplay"]), ("+380983950448", "+380 98 395 0448"))
+        self.assertEqual(put({"whatsapp": "00380983950448"})[1]["member"]["whatsapp"], "+380983950448")
+        self.assertEqual(put({"whatsapp": ""})[1]["member"]["whatsapp"], "")
+
+    def test_stored_invalid_number_flagged(self):
+        c = self.member(8)
+        self.call("PUT", "/me", c, {"telegram": ""})
+        store.update_profile(c["sub"], {"whatsapp": "+170341195061"})  # saved before validation was strict
+        me = self.call("GET", "/me", c)[1]["member"]
+        self.assertEqual((me["whatsapp"], me["whatsappInvalid"]), ("+170341195061", True))
+        # an invalid number doesn't satisfy the contact rule
+        self.assertEqual(self.call("POST", "/me/rsvp", c, {"screeningId": SLEUTH})[1]["error"], "contact_required")
+        self.call("PUT", "/me", c, {"telegram": "guest_8x"})
+        self.call("POST", "/me/rsvp", c, {"screeningId": SLEUTH})
+        self.assertIn("CHECK NUMBER", self.sent[-1][2])
+        row = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["requests"][0]
+        self.assertEqual((row["whatsappDisplay"], row["whatsappInvalid"]), ("+170341195061", True))
+        self.assertTrue(self.call("GET", "/admin/member", BOSS, query={"sub": c["sub"]})[1]["member"]["whatsappInvalid"])
+        ov = {x["sub"]: x["whatsappInvalid"] for x in self.call("GET", "/admin/overview", BOSS)[1]["members"]}
+        self.assertTrue(ov[c["sub"]])
+        # fixing it clears the flag
+        self.assertFalse(self.call("PUT", "/me", c, {"whatsapp": "+17034119506"})[1]["member"]["whatsappInvalid"])

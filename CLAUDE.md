@@ -289,8 +289,18 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Contact rule: a seat request needs a display name AND Telegram or WhatsApp (400 `contact_required`). The form shows
   them pre-filled; name / telegram / whatsapp sent with the request are validated (`contact_fields`, shared with PUT /me)
   and saved to the profile.
-- WhatsApp: optional profile field (`normalize_whatsapp`: international, stored "+<8-15 digits>", "00" = "+"; else 400
-  `bad_whatsapp`). Admin-only like email: only in the member's own /me and admin views, never profiles / leaderboard.
+- WhatsApp (2026-12-02, libphonenumber): optional profile field. API `normalize_whatsapp(v, whatsappCountry)` uses
+  `phonenumbers` (phonenumberslite, pinned in backend/requirements.txt; the deploy pip-installs it into backend/vendor and
+  zips it at the Lambda root; tests install it too): only `is_valid_number` numbers are accepted (else 400 `bad_whatsapp`),
+  stored E.164. `whatsapp_fields` adds `whatsappDisplay` (country's international format, e.g. +1 703-411-9506,
+  +380 98 395 0448) and `whatsappInvalid` (computed on read, never stored) to /me and admin views. An invalid stored
+  number doesn't satisfy the contact rule. UI: `waField` / `bindWa` = searchable country-code picker (flag, localized
+  name, dial code; pinned UA, US/Canada, GB, PL, DE, FR; UA default) + number box, validated with the vendored
+  `web/vendor/libphonenumber-max-1.13.16.js` (libphonenumber-js, global `libphonenumber`); a hidden input carries E.164.
+  Invalid stored numbers: red "Check number" in Admin RSVPs, the admin member page and the Members filter
+  "WhatsApp to check"; the member's Profile shows a fix-it banner. `scripts/ops/whatsapp_check.py` (workflow
+  `ops-whatsapp-check.yml`) re-validates all stored numbers (counts in the log; the invalid list is emailed to rsvpNotify).
+  Admin-only like email: only in the member's own /me and admin views, never profiles / leaderboard.
   Admin RSVP rows show display + internal name, Telegram (t.me link), WhatsApp (wa.me link), email.
 - +1 guest: `guest` = name (max one, no account, no credit) on the RSVP item, editable by the member only while
   requested (409 `guest_locked` after). Seats: 1 per member + 1 per guest (`seats_taken`; admin shows "N of M seats");

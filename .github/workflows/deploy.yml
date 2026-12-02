@@ -26,7 +26,7 @@ jobs:
 
       - name: Tests
         run: |
-          pip install --quiet "moto[dynamodb,s3]==5.2.6" boto3 beautifulsoup4==4.12.3
+          pip install --quiet "moto[dynamodb,s3]==5.2.6" boto3 beautifulsoup4==4.12.3 -r backend/requirements.txt
           python3 -m unittest discover -s backend/tests -v
           python3 -m unittest discover -s scripts/tests -v
 
@@ -115,7 +115,10 @@ jobs:
           cp config/achievements.json backend/achievements.json
           cp data/product_map.csv backend/product_map.csv
           cp config/settings.json backend/settings.json
+          # third-party code (pinned in backend/requirements.txt: libphonenumber) goes into the zip root
+          pip install --quiet --no-deps -r backend/requirements.txt -t backend/vendor
           (cd backend && zip -qr ../function.zip lambda_function.py kcs catalog.json achievements.json product_map.csv settings.json -x '*/__pycache__/*')
+          (cd backend/vendor && zip -qr ../../function.zip phonenumbers -x '*/__pycache__/*')
           aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \
             --zip-file fileb://function.zip > /dev/null
           aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null

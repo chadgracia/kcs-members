@@ -523,3 +523,23 @@ details.am-sec summary { cursor: pointer; }
   #att tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
   #att td { border: 0; padding: 0; }
 }
+
+/* WhatsApp field: country-code picker + number */
+.wa-field { position: relative; display: grid; gap: 6px; }
+.wa-label { font-weight: 500; }
+.wa-row { display: flex; gap: 8px; }
+.wa-cc { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border: 1px solid var(--line); background: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+.wa-num { flex: 1; min-width: 0; }
+.wa-pop { position: absolute; z-index: 20; top: 100%; left: 0; width: min(340px, 100%); background: #fff; border: 1px solid #000; box-shadow: 0 6px 20px rgba(0,0,0,.15); padding: 8px; }
+.wa-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.wa-list li[data-cc] { padding: 7px 8px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.wa-list li[data-cc]:hover, .wa-list li.on { background: #D6E6F4; }
+.wa-list li[aria-selected="true"] span:first-of-type { font-weight: 600; }
+.wa-sep { font-size: 12px; color: var(--text-secondary, #555); padding: 6px 8px 2px; text-transform: uppercase; letter-spacing: .04em; }
+.wa-msg { margin: 0; font-size: 13px; min-height: 1em; }
+.wa-err { color: #B00020; }
+.badge-bad { background: #B00020; color: #fff; text-transform: none; letter-spacing: 0; }
+.ra-bad .ra-cv { color: #B00020; }
+/* Profile avatar card: let children shrink so the card fits a 390px phone (was 7px too wide) */
+.avatar-card > * { min-width: 0; }
+@media (max-width: 640px) { .avatar-card { grid-template-columns: minmax(0, 1fr); } }

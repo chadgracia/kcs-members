@@ -222,8 +222,11 @@
       "rv.contact": "So we can reach you about the screening", "rv.contactNeed": "Add your Telegram or WhatsApp (at least one).",
       "rv.guest": "Bringing a guest (+1)", "rv.guestName": "Guest's name", "rv.guestShown": "Guest: {g}", "rv.guestDropped": "Your guest ({g}) couldn't be fitted in this time.",
       "rv.guestHint": "One guest per member. Guests use a seat but don't need an account.", "rv.save": "Save changes",
-      "rv.signedOut": "Sign in to request a seat", "prof.whatsapp": "WhatsApp number", "prof.whatsappHint": "Optional, international format, e.g. +380 67 123 4567. Only admins see it.",
-      "prof.badWhatsapp": "Enter WhatsApp as an international number, e.g. +380 67 123 4567.", "ra.seatsOf": "{n} of {m} seats", "ra.seatsN": "{n} seats taken",
+      "rv.signedOut": "Sign in to request a seat", "prof.whatsapp": "WhatsApp number", "prof.whatsappHint": "Optional. Only admins see it.",
+      "wa.country": "Country code", "wa.search": "Search country or code", "wa.pinned": "Common", "wa.all": "All countries", "wa.none": "No matches",
+      "wa.bad": "That isn't a valid number for {c}. Check the country code and the number.", "wa.ok": "✓ {n}", "wa.usca": "United States / Canada",
+      "wa.fix": "Your saved WhatsApp number doesn't look right. Please choose the country and enter it again.", "wa.check": "Check number", "mem.badWa": "WhatsApp to check",
+      "prof.badWhatsapp": "Check your WhatsApp number: choose the country and enter a valid number.", "ra.seatsOf": "{n} of {m} seats", "ra.seatsN": "{n} seats taken",
       "ra.approveSolo": "Approve without guest", "ra.selectAll": "Select all", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Contact",
       "rv.err_contact_required": "Please add your display name and Telegram or WhatsApp.", "rv.err_guest_name_required": "Please enter your guest's name.",
       "rv.err_bad_telegram": "That Telegram handle doesn't look right (5-32 letters, digits or _).", "rv.err_guest_locked": "Your request is already approved: the guest can't be changed now.",
@@ -447,8 +450,11 @@
       "rv.contact": "Щоб ми могли звʼязатися з вами щодо показу", "rv.contactNeed": "Додайте Telegram або WhatsApp (хоча б одне).",
       "rv.guest": "Зі мною гість (+1)", "rv.guestName": "Імʼя гостя", "rv.guestShown": "Гість: {g}", "rv.guestDropped": "Цього разу не вдалося знайти місце для вашого гостя ({g}).",
       "rv.guestHint": "Один гість на учасника. Гість займає місце, але акаунт йому не потрібен.", "rv.save": "Зберегти зміни",
-      "rv.signedOut": "Увійдіть, щоб запитати місце", "prof.whatsapp": "Номер WhatsApp", "prof.whatsappHint": "Необовʼязково, у міжнародному форматі, напр. +380 67 123 4567. Бачать лише адміністратори.",
-      "prof.badWhatsapp": "Введіть WhatsApp у міжнародному форматі, напр. +380 67 123 4567.", "ra.seatsOf": "Місць: {n} з {m}", "ra.seatsN": "Зайнято місць: {n}",
+      "rv.signedOut": "Увійдіть, щоб запитати місце", "prof.whatsapp": "Номер WhatsApp", "prof.whatsappHint": "Необовʼязково. Бачать лише адміністратори.",
+      "wa.country": "Код країни", "wa.search": "Пошук країни або коду", "wa.pinned": "Популярні", "wa.all": "Усі країни", "wa.none": "Нічого не знайдено",
+      "wa.bad": "Це недійсний номер для країни {c}. Перевірте код країни та номер.", "wa.ok": "✓ {n}", "wa.usca": "США / Канада",
+      "wa.fix": "Збережений номер WhatsApp виглядає неправильно. Оберіть країну та введіть номер ще раз.", "wa.check": "Перевірити номер", "mem.badWa": "WhatsApp на перевірку",
+      "prof.badWhatsapp": "Перевірте номер WhatsApp: оберіть країну та введіть дійсний номер.", "ra.seatsOf": "Місць: {n} з {m}", "ra.seatsN": "Зайнято місць: {n}",
       "ra.approveSolo": "Підтвердити без гостя", "ra.selectAll": "Вибрати всіх", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Контакти",
       "rv.err_contact_required": "Додайте імʼя для відображення і Telegram або WhatsApp.", "rv.err_guest_name_required": "Введіть імʼя гостя.",
       "rv.err_bad_telegram": "Схоже, нік Telegram неправильний (5–32 літери, цифри або _).", "rv.err_guest_locked": "Запит уже підтверджено: гостя змінити не можна.",
@@ -1159,12 +1165,12 @@
     const rv = c.rsvp[s.id] || {};
     const st = rv.status;
     const editable = !st || st === "requested" || st === "waitlist";
-    const needName = !(ME.name || "").trim(), needReach = !(ME.telegram || ME.whatsapp);
+    const needName = !(ME.name || "").trim(), needReach = !(ME.telegram || (ME.whatsapp && !ME.whatsappInvalid));
     // Contact rule: display name + Telegram or WhatsApp. Pre-filled from the profile; saved to it with the request.
     const contact = `<fieldset class="rv-contact"><legend>${esc(t("rv.contact"))}</legend>
       <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" value="${esc(ME.name || "")}"></label>
       <div class="ra-grid"><label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram || "")}"${needReach ? " required" : ""}></label>
-      <label>${esc(t("prof.whatsapp"))}<input name="whatsapp" type="tel" maxlength="40" placeholder="+380 67 123 4567" autocomplete="tel" value="${esc(ME.whatsapp || "")}"${needReach ? " required" : ""}></label></div>
+      ${waField("rvwa", ME.whatsapp || "")}</div>
       ${needReach ? `<p class="hint">${esc(t("rv.contactNeed"))}</p>` : ""}</fieldset>`;
     const guest = editable ? `<label class="check"><input type="checkbox" name="guest"${rv.guest ? " checked" : ""}> ${esc(t("rv.guest"))}</label>
       <div class="rv-guest"${rv.guest ? "" : " hidden"}><label>${esc(t("rv.guestName"))}<input name="guestName" maxlength="80" value="${esc(rv.guest || "")}"${rv.guest ? " required" : ""}></label>
@@ -1187,6 +1193,7 @@
       <h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when(rv))}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
   }
   function bindRsvp(c) {
+    bindWa(view);
     view.querySelectorAll("form.rsvp").forEach((f) => {
       const sid = f.dataset.sid;
       const msg = (k) => { f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t(k))}</div>`; };
@@ -1208,7 +1215,9 @@
         e.preventDefault();
         const body = { note: f.note ? f.note.value : "" };
         if (f.dataset.new === "1") {
-          Object.assign(body, { name: f.name.value, telegram: f.telegram.value, whatsapp: f.whatsapp.value });
+          const wa = waCheck(f.querySelector("[data-wa]"));
+          if (!wa.ok) { f.querySelector(".wa-num").focus(); return; }
+          Object.assign(body, { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value });
           if (!body.name.trim()) { msg("dn.required"); f.name.focus(); return; }
           if (!body.telegram.trim() && !body.whatsapp.trim()) { msg("rv.contactNeed"); f.telegram.focus(); return; }
         }
@@ -1229,7 +1238,8 @@
     // Compact request cards (no table): fits the page width at any size, no sideways scroll.
     const line = (cls, href, label, text, ext) => `<a class="ra-c ${cls}" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""} title="${esc(text)}"><span class="ra-cl">${esc(label)}</span> <span class="ra-cv">${esc(text)}</span></a>`;
     const contact = (r) => [r.telegram ? line("ra-tg", "https://t.me/" + r.telegram.slice(1), "Telegram", r.telegram, true) : "",
-      r.whatsapp ? line("ra-wa", "https://wa.me/" + r.whatsapp.slice(1), "WhatsApp", fmtPhone(r.whatsapp), true) : "",
+      r.whatsapp ? line("ra-wa" + (r.whatsappInvalid ? " ra-bad" : ""), "https://wa.me/" + r.whatsapp.replace(/\D/g, ""), "WhatsApp", r.whatsappDisplay || r.whatsapp, true)
+        + (r.whatsappInvalid ? `<span class="badge badge-bad">${esc(t("wa.check"))}</span>` : "") : "",
       r.email ? line("ra-em", "mailto:" + r.email, "Email", r.email, false) : ""].join("");
     const actions = (r) => d.past
       ? (r.status === "approved" ? `<label class="check inline"><input type="checkbox" class="ra-att" data-k="${esc(key(r))}"${r.noShow ? "" : " checked"}> ${esc(t("ra.attended"))}</label>` : "")
@@ -1293,14 +1303,116 @@
     });
   }
 
-  // "+380983950448" -> "+380 98 395 0448"; other countries grouped for reading (display only; links use the raw number).
-  function fmtPhone(n) {
-    const d = String(n || "").replace(/\D/g, "");
-    if (d.startsWith("380") && d.length === 12) return `+380 ${d.slice(3, 5)} ${d.slice(5, 8)} ${d.slice(8)}`;
-    if (d.startsWith("1") && d.length === 11) return `+1 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
-    const cc = /^(44|49|33|48|39|34|31|46|47|45|41|43|32|30|90|97)/.test(d) ? 2 : 3;
-    return "+" + d.slice(0, cc) + " " + d.slice(cc).replace(/(\d{3})(?=\d{3,})/g, "$1 ");
+  // ---------------- phone numbers (libphonenumber-js, vendored in /vendor) ----------------
+  const LP = window.libphonenumber || null;
+  const WA_PIN = ["UA", "US", "GB", "PL", "DE", "FR"];
+  const flagOfCc = (cc) => String.fromCodePoint(...[...cc.toUpperCase()].map((ch) => 0x1F1E6 + ch.charCodeAt(0) - 65));
+  function ccName(cc) {
+    if (cc === "US") return t("wa.usca");
+    try { return new Intl.DisplayNames([locale()], { type: "region" }).of(cc) || cc; } catch (e) { return cc; }
   }
+  const dialOf = (cc) => { try { return LP.getCountryCallingCode(cc); } catch (e) { return ""; } };
+  function parsePhone(v, cc) {
+    // valid only if the full international number is valid (handles shared codes such as +44 GB/GG/JE)
+    if (!LP || !v) return null;
+    const x = LP.parsePhoneNumberFromString(String(v), cc || undefined);
+    if (!x) return null;
+    const y = LP.parsePhoneNumberFromString(x.number);
+    return y && y.isValid() ? y : null;
+  }
+  function mainCc(x) {
+    if (!x) return "UA";
+    const c = x.country;
+    if (["GG", "JE", "IM"].includes(c)) return "GB";
+    if (c) return c;
+    return x.countryCallingCode === "1" ? "US" : (LP.getCountries().find((k) => dialOf(k) === x.countryCallingCode) || "UA");
+  }
+  // Display: the API's whatsappDisplay when we have it (Python libphonenumber), else the JS library, else raw.
+  function fmtPhone(n) { const x = parsePhone(n); return x ? x.formatInternational() : String(n || ""); }
+
+  // WhatsApp field = searchable country-code picker + national number; a hidden input "whatsapp" carries E.164.
+  function waField(uid, value, opts) {
+    opts = opts || {};
+    const x = parsePhone(value);
+    // an invalid stored "+..." number still shows under its own country code, so the member sees what's wrong
+    const y = !x && LP && /^\+/.test(value || "") ? LP.parsePhoneNumberFromString(value) : null;
+    const cc = x ? mainCc(x) : y && y.countryCallingCode ? mainCc(y) : "UA";
+    const national = x ? x.formatNational() : y && y.nationalNumber ? y.nationalNumber : (value || "");
+    return `<div class="wa-field" data-wa data-cc="${cc}" id="${uid}"${value && !x ? ' data-bad="1"' : ""}>
+      <span class="wa-label" id="${uid}-l">${esc(t("prof.whatsapp"))}</span>
+      <div class="wa-row">
+        <button type="button" class="wa-cc" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(t("wa.country"))}"><span class="wa-ccv">${flagOfCc(cc)} +${esc(dialOf(cc))}</span> <span aria-hidden="true">▾</span></button>
+        <input class="wa-num" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" aria-labelledby="${uid}-l" value="${esc(national)}"${opts.describedby ? ` aria-describedby="${opts.describedby}"` : ""}>
+      </div>
+      <div class="wa-pop" hidden><input type="search" class="wa-q" placeholder="${esc(t("wa.search"))}" aria-label="${esc(t("wa.search"))}" autocomplete="off">
+        <ul class="wa-list" role="listbox" aria-label="${esc(t("wa.country"))}"></ul></div>
+      <input type="hidden" name="whatsapp" value="${esc(x ? x.number : value || "")}">
+      <p class="wa-msg" aria-live="polite">${value && !x ? `<span class="wa-err">${esc(t("wa.fix"))}</span>` : x ? esc(t("wa.ok", { n: x.formatInternational() })) : ""}</p>
+    </div>`;
+  }
+  // -> {ok, value}: value = E.164 or "" (empty field); ok false = invalid, message shown.
+  function waCheck(box, quiet) {
+    const num = box.querySelector(".wa-num"), hid = box.querySelector("input[name=whatsapp]"), msg = box.querySelector(".wa-msg");
+    const raw = num.value.trim();
+    if (!raw) { hid.value = ""; msg.innerHTML = ""; return { ok: true, value: "" }; }
+    let cc = box.dataset.cc;
+    if (raw.startsWith("+") || raw.startsWith("00")) {
+      const y = LP && LP.parsePhoneNumberFromString(raw.replace(/^00/, "+"));
+      if (y && y.countryCallingCode) { const c = mainCc(y); if (c !== cc) setCc(box, c); cc = c; }
+    }
+    const x = parsePhone(raw.replace(/^00/, "+"), cc);
+    if (!x) {
+      hid.value = raw;
+      if (!quiet) msg.innerHTML = `<span class="wa-err">${esc(t("wa.bad", { c: ccName(cc) + " +" + dialOf(cc) }))}</span>`;
+      return { ok: false, value: raw };
+    }
+    hid.value = x.number;
+    msg.textContent = t("wa.ok", { n: x.formatInternational() });
+    return { ok: true, value: x.number };
+  }
+  function setCc(box, cc) {
+    box.dataset.cc = cc;
+    box.querySelector(".wa-ccv").textContent = `${flagOfCc(cc)} +${dialOf(cc)}`;
+  }
+  function bindWa(root) {
+    if (!LP) return;
+    root.querySelectorAll("[data-wa]").forEach((box) => {
+      const btn = box.querySelector(".wa-cc"), pop = box.querySelector(".wa-pop"), q = box.querySelector(".wa-q"), list = box.querySelector(".wa-list"), num = box.querySelector(".wa-num");
+      const all = LP.getCountries().map((c) => ({ c: c, n: ccName(c), d: dialOf(c) })).sort((a, b) => a.n.localeCompare(b.n, locale()));
+      let active = 0, shown = [];
+      const item = (o, i) => `<li role="option" id="${box.id}-o${i}" data-cc="${o.c}" aria-selected="${o.c === box.dataset.cc}" class="${i === active ? "on" : ""}">${flagOfCc(o.c)} <span>${esc(o.n)}</span> <span class="hint">+${esc(o.d)}</span></li>`;
+      const draw = () => {
+        const term = q.value.trim().toLowerCase().replace(/^\+/, "");
+        const match = (o) => !term || o.n.toLowerCase().includes(term) || o.c.toLowerCase() === term || o.d.startsWith(term);
+        const pinned = term ? [] : WA_PIN.map((c) => all.find((o) => o.c === c)).filter(Boolean);
+        shown = pinned.concat(all.filter((o) => match(o) && (term || !WA_PIN.includes(o.c))));
+        active = Math.min(active, Math.max(0, shown.length - 1));
+        list.innerHTML = shown.length ? (pinned.length ? `<li class="wa-sep" role="presentation">${esc(t("wa.pinned"))}</li>` : "")
+          + shown.map((o, i) => (pinned.length && i === pinned.length ? `<li class="wa-sep" role="presentation">${esc(t("wa.all"))}</li>` : "") + item(o, i)).join("")
+          : `<li class="wa-sep" role="presentation">${esc(t("wa.none"))}</li>`;
+        const on = list.querySelector("li.on");
+        if (on) { on.scrollIntoView({ block: "nearest" }); q.setAttribute("aria-activedescendant", on.id); }
+      };
+      const open = (yes) => {
+        pop.hidden = !yes; btn.setAttribute("aria-expanded", String(yes));
+        if (yes) { q.value = ""; active = 0; draw(); q.focus(); }
+      };
+      const pick = (cc) => { setCc(box, cc); open(false); num.focus(); if (num.value.trim()) waCheck(box); };
+      btn.addEventListener("click", () => open(pop.hidden));
+      q.addEventListener("input", () => { active = 0; draw(); });
+      q.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown") { e.preventDefault(); active = Math.min(active + 1, shown.length - 1); draw(); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); draw(); }
+        else if (e.key === "Enter") { e.preventDefault(); if (shown[active]) pick(shown[active].c); }
+        else if (e.key === "Escape") { e.preventDefault(); open(false); btn.focus(); }
+      });
+      list.addEventListener("mousedown", (e) => { const li = e.target.closest("li[data-cc]"); if (li) { e.preventDefault(); pick(li.dataset.cc); } });
+      document.addEventListener("click", (e) => { if (!pop.hidden && !box.contains(e.target)) open(false); });
+      num.addEventListener("input", () => { box.querySelector(".wa-msg").innerHTML = ""; if (num.value.trim().startsWith("+")) waCheck(box, true); });
+      num.addEventListener("blur", () => { if (num.value.trim()) waCheck(box); });
+    });
+  }
+
 
   // Admin panel on /member/<pid> (the API sends `admin` only to admins).
   const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString(locale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }); } catch (e) { return iso; } };
@@ -1330,7 +1442,8 @@
             <dl class="kv">
               <dt>${esc(t("ap.email"))}</dt><dd class="am-one" title="${esc(m.email)}">${m.email ? link("mailto:" + m.email, m.email) : "—"}</dd>
               <dt>${esc(t("prof.telegram"))}</dt><dd class="am-one">${m.telegram ? link("https://t.me/" + m.telegram.slice(1), m.telegram, true) : "—"}</dd>
-              <dt>WhatsApp</dt><dd class="am-one">${m.whatsapp ? link("https://wa.me/" + m.whatsapp.slice(1), fmtPhone(m.whatsapp), true) : "—"}</dd>
+              <dt>WhatsApp</dt><dd class="am-one">${m.whatsapp ? link("https://wa.me/" + m.whatsapp.replace(/\D/g, ""), m.whatsappDisplay || m.whatsapp, true)
+                + (m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : "") : "—"}</dd>
             </dl>
             <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
               <button class="btn btn-small" type="submit">${esc(t("dn.save"))}</button></form><div id="mnm" aria-live="polite"></div>
@@ -1904,7 +2017,7 @@
             <p class="hint field-hint" id="pn-hint">${esc(t("dn.hint"))}</p>
             <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram)}" aria-describedby="tg-hint"></label>
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
-            <label>${esc(t("prof.whatsapp"))}<input name="whatsapp" type="tel" maxlength="40" placeholder="+380 67 123 4567" autocomplete="tel" value="${esc(ME.whatsapp || "")}" aria-describedby="wa-hint"></label>
+            ${waField("pfwa", ME.whatsapp || "", { describedby: "wa-hint" })}
             <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
@@ -1969,14 +2082,19 @@
       favIn.addEventListener("change", () => { const slug = favOpts.get(favIn.value); if (slug && !favSel.includes(slug) && favSel.length < 4) favSel.push(slug); favIn.value = ""; drawFavs(); });
       favIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); favIn.dispatchEvent(new Event("change")); } });
       f.bio.addEventListener("input", () => { document.getElementById("bio-n").textContent = f.bio.value.length; });
+      bindWa(f);
+      if (ME.whatsappInvalid) view.insertAdjacentHTML("afterbegin", `<div class="msg err wa-banner">${esc(t("wa.fix"))} <a href="#pfwa">${esc(t("wa.check"))}</a></div>`);
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const msg = document.getElementById("pf-msg");
+        const wa = waCheck(f.querySelector("[data-wa]"));
+        if (!wa.ok) { msg.innerHTML = `<div class="msg err">${esc(t("prof.badWhatsapp"))}</div>`; f.querySelector(".wa-num").focus(); return; }
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: f.whatsapp.value, leaderboard: f.leaderboard.checked,
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked,
             profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
+          const wb = view.querySelector(".wa-banner"); if (wb && !ME.whatsappInvalid) wb.remove();
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
         } catch (e) {
           msg.innerHTML = `<div class="msg err">${esc(t({ bad_telegram: "prof.badTelegram", bad_whatsapp: "prof.badWhatsapp", bio_too_long: "mp.bioTooLong", bad_favourites: "mp.badFavs", name_required: "dn.required" }[e.code] || "in.error"))}</div>`;
@@ -2243,18 +2361,20 @@
       const ov = await api("GET", "/admin/overview");
       box.innerHTML = `<p class="hint">${esc(t("mem.summary", { n: ov.members.length, p: ov.pending }))}</p>
         <div class="filters"><label class="filter filter-search">${esc(t("mem.search"))}<input type="search" id="ms" autocomplete="off"></label>
-        <label class="check"><input type="checkbox" id="mnotg"> ${esc(t("mem.noTelegram"))} (${ov.members.filter((m) => !m.telegram).length})</label></div>
+        <label class="check"><input type="checkbox" id="mnotg"> ${esc(t("mem.noTelegram"))} (${ov.members.filter((m) => !m.telegram).length})</label>
+        <label class="check"><input type="checkbox" id="mbadwa"> ${esc(t("mem.badWa"))} (${ov.members.filter((m) => m.whatsappInvalid).length})</label></div>
         <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
-        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-pid="${esc(m.pid)}" data-tg="${m.telegram ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
-          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}${m.internalName ? `<br><span class="hint">${esc(m.internalName)}</span>` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
+        <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-pid="${esc(m.pid)}" data-tg="${m.telegram ? 1 : 0}" data-badwa="${m.whatsappInvalid ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
+          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}${m.internalName ? `<br><span class="hint">${esc(m.internalName)}</span>` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}${m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : ""}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
         `;
       const memFilter = () => {
-        const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked;
-        box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (noTg && tr.dataset.tg === "1"); });
+        const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked, badWa = document.getElementById("mbadwa").checked;
+        box.querySelectorAll("tbody tr").forEach((tr) => { tr.hidden = (q && !tr.dataset.q.includes(q)) || (noTg && tr.dataset.tg === "1") || (badWa && tr.dataset.badwa !== "1"); });
       };
       document.getElementById("ms").addEventListener("input", memFilter);
       document.getElementById("mnotg").addEventListener("change", memFilter);
+      document.getElementById("mbadwa").addEventListener("change", memFilter);
       const open = (tr) => go("/member/" + tr.dataset.pid);
       box.querySelectorAll("tbody tr").forEach((tr) => {
         tr.addEventListener("click", () => open(tr));
