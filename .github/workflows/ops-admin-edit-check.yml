@@ -1,0 +1,60 @@
+name: Ops - admin member edit live check
+# End-to-end through the real Lambda: a throwaway Cognito user + a temporary extra admin (both removed afterwards).
+# Prints statuses only (no real member data).
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Edit a throwaway member as a temporary admin
+        run: |
+          pip install --quiet boto3
+          python3 - <<'PY'
+          import json, subprocess, time, boto3
+          from boto3.dynamodb.conditions import Key
+          cf = boto3.client("cloudformation").describe_stacks(StackName="kcs-members")["Stacks"][0]["Outputs"]
+          POOL = next(o["OutputValue"] for o in cf if o["OutputKey"] == "UserPoolId")
+          cg, t = boto3.client("cognito-idp"), boto3.resource("dynamodb").Table("kcs-members")
+          OLD, NEW, ADMIN = "ops-edit-test@kyivcinemasociety.org", "ops-edit-test-2@kyivcinemasociety.org", "ops-admin-check@kyivcinemasociety.org"
+          u = cg.admin_create_user(UserPoolId=POOL, Username=OLD, MessageAction="SUPPRESS",
+                                   UserAttributes=[{"Name": "email", "Value": OLD}, {"Name": "email_verified", "Value": "true"}])["User"]
+          SUB = next(a["Value"] for a in u["Attributes"] if a["Name"] == "sub")
+          t.put_item(Item={"PK": "ADMINS", "SK": ADMIN, "by": "ops-check", "at": "now"})
+          def call(claims, method, path, body=None, query=None):
+              ev = {"rawPath": path, "requestContext": {"http": {"method": method}, "authorizer": {"jwt": {"claims": claims}}}}
+              if body is not None: ev["body"] = json.dumps(body)
+              if query: ev["queryStringParameters"] = query
+              open("/tmp/ev.json", "w").write(json.dumps(ev))
+              cmd = "aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out --payload file:///tmp/ev.json /tmp/out.json > /dev/null"
+              subprocess.run(cmd, shell=True, check=True)
+              r = json.load(open("/tmp/out.json")); return r["statusCode"], json.loads(r["body"])
+          M = {"sub": SUB, "email": OLD, "token_use": "id", "iat": int(time.time()) - 60}
+          A = {"sub": "ops-admin-check", "email": ADMIN, "token_use": "id"}
+          try:
+              print("member /me:", call(M, "GET", "/me")[0])
+              print("member calling admin edit:", call(M, "POST", "/admin/member/edit", {"sub": SUB, "name": "x"}))
+              s, b = call(A, "POST", "/admin/member/edit", {"sub": SUB, "name": "Ops Check", "telegram": "ab"})
+              print("bad telegram refused:", s, b.get("error"))
+              s, b = call(A, "POST", "/admin/member/edit", {"sub": SUB, "name": "Ops Check", "whatsapp": "512 345 678", "whatsappCountry": "PL", "email": NEW})
+              print("admin edit:", s, b)
+              attrs = {a["Name"]: a["Value"] for a in cg.admin_get_user(UserPoolId=POOL, Username=SUB)["UserAttributes"]}
+              print("cognito email updated:", attrs.get("email") == NEW, "| verified:", attrs.get("email_verified"))
+              call(M, "GET", "/me")  # old token must not switch it back
+              s, b = call(A, "GET", "/admin/member", query={"sub": SUB})
+              print("profile email kept after old-token /me:", b["member"]["email"] == NEW, "| whatsapp:", b["member"]["whatsappDisplay"],
+                    "| edit log fields:", sorted({e["field"] for e in b["edits"]}))
+          finally:
+              cg.admin_delete_user(UserPoolId=POOL, Username=SUB)
+              items = t.query(KeyConditionExpression=Key("PK").eq(f"MEMBER#{SUB}"))["Items"]
+              for it in items: t.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+              t.delete_item(Key={"PK": "ADMINS", "SK": ADMIN})
+              print("cleaned up: cognito user, member items:", len(items), ", temporary admin")
+          PY

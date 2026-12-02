@@ -543,3 +543,10 @@ details.am-sec summary { cursor: pointer; }
 /* Profile avatar card: let children shrink so the card fits a 390px phone (was 7px too wide) */
 .avatar-card > * { min-width: 0; }
 @media (max-width: 640px) { .avatar-card { grid-template-columns: minmax(0, 1fr); } }
+
+/* Admin edit form on the admin member page */
+.am-edit summary { cursor: pointer; }
+.am-edit form { margin-top: 12px; }
+.am-edit-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.am-edit-grid > * { min-width: 0; }
+.am-av { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }

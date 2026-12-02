@@ -315,6 +315,16 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   full grid), Ratings and reviews, Public profile (hidden flag, bio, favourites, hearts), collapsed Credit history + manual
   adjustments. Admin -> Members rows, RSVP names and leaderboard names link there (leaderboard gives admins `pid` even for
   hidden profiles; `/admin?tab=members&sub=` redirects). `lastSeenAt` is written by GET /me at most once per hour.
+- Admin edits any member field (2026-12-02) in "Edit member details" on the admin member page: `POST /admin/member/edit
+  {sub, name, email, telegram, whatsapp (+whatsappCountry), bio, favourites, profileHidden, leaderboard, twinOptIn,
+  avatarPreset}` validates with `profile_fields` (the SAME function as the member's PUT /me) and logs every change to
+  `MEMBER#<sub>/EDIT#<ts>#<n>` {by, field, old, new} (booleans on/off), shown in "Edit history". `POST /admin/member/avatar
+  {sub, image | clear}` = upload (same checks) / reset. Sign-in email change: refused if another member or Cognito user has
+  it; Cognito updated first (`cognito_set_email`: ListUsers by sub, AdminUpdateUserAttributes email + email_verified=true;
+  env USER_POOL_ID + IAM on the pool in infra/template.yml), then the profile (`store.set_profile_email`, sets
+  `emailSetAt`); the old address becomes a linked email (ticket imports). `ensure_profile(sub, email, iat)` ignores the
+  token email when the token was issued before `emailSetAt`, so the member's old token can't switch it back.
+  Tests use moto cognito-idp (`moto[dynamodb,s3,cognitoidp]`).
 - Admin RSVP requests are compact cards (`.ra-req` grid, stacked under 760px), no table / no sideways scroll; contact
   lines never break mid-word (long email = ellipsis + title). WhatsApp shown formatted by `fmtPhone` (+380 98 395 0448).
 - `a.badge.chip-tip { color: #fff }`: tier chips are links and `.chip-tip` inherits text colour (was black on blue).

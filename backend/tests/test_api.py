@@ -1326,3 +1326,69 @@ class WhatsAppTests(RsvpTests):
         self.assertTrue(ov[c["sub"]])
         # fixing it clears the flag
         self.assertFalse(self.call("PUT", "/me", c, {"whatsapp": "+17034119506"})[1]["member"]["whatsappInvalid"])
+
+
+class AdminMemberEditTests(RsvpTests):
+    """Admins edit any member field on the admin member page: same validation as Profile, logged, Cognito kept in sync."""
+    test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
+
+    def cognito_member(self, email):
+        cg = boto3.client("cognito-idp")
+        pool = cg.create_user_pool(PoolName="kcs-test", UsernameAttributes=["email"])["UserPool"]["Id"]
+        os.environ["USER_POOL_ID"] = pool
+        self.addCleanup(os.environ.pop, "USER_POOL_ID", None)
+        u = cg.admin_create_user(UserPoolId=pool, Username=email, UserAttributes=[{"Name": "email", "Value": email}])["User"]
+        sub = next(a["Value"] for a in u["Attributes"] if a["Name"] == "sub")
+        return cg, pool, {"sub": sub, "email": email, "token_use": "id", "iat": 1000}
+
+    def edit(self, sub, **kw):
+        return self.call("POST", "/admin/member/edit", BOSS, dict(sub=sub, **kw))
+
+    def test_edit_fields_same_validation_and_log(self):
+        g = self.member(3)
+        self.assertEqual(self.call("POST", "/admin/member/edit", MEMBER, {"sub": g["sub"], "name": "x"})[0], 403)
+        for kw, code in (({"name": ""}, "name_required"), ({"telegram": "ab"}, "bad_telegram"), ({"whatsapp": "+170341195061"}, "bad_whatsapp"),
+                         ({"bio": "x" * 161}, "bio_too_long"), ({"favourites": ["not-a-film"]}, "bad_favourites"), ({"email": "nope"}, "bad_email"),
+                         ({"avatarPreset": "dragon"}, "bad_preset")):
+            self.assertEqual(self.edit(g["sub"], **kw)[1]["error"], code)
+        s, r = self.edit(g["sub"], name="Guest Three", telegram="https://t.me/Guest_Three", whatsapp="098 395 0448", whatsappCountry="UA",
+                         bio="Fixed by admin", favourites=["casablanca"], profileHidden=True, leaderboard=False, twinOptIn=True, avatarPreset="usher")
+        self.assertEqual(s, 200)
+        p = store.get_profile(g["sub"])
+        self.assertEqual((p["name"], p["telegram"], p["whatsapp"], p["bio"], p["favourites"], p["profileHidden"], p["leaderboard"], p["twinOptIn"], p["avatarPreset"]),
+                         ("Guest Three", "guest_three", "+380983950448", "Fixed by admin", ["casablanca"], True, False, True, "usher"))
+        a = self.call("GET", "/admin/member", BOSS, query={"sub": g["sub"]})[1]
+        log = {e["field"]: (e["old"], e["new"], e["by"]) for e in a["edits"]}
+        self.assertEqual(log["name"], ("Guest 1".replace("1", "3"), "Guest Three", "boss@example.com"))
+        self.assertEqual(log["telegram"], ("@guest_3x", "@guest_three", "boss@example.com"))
+        self.assertEqual(log["whatsapp"][1], "+380 98 395 0448")
+        self.assertEqual(a["settings"], {"leaderboard": False, "twinOptIn": True, "telegramRaw": "@guest_three"})
+        self.assertEqual((log["leaderboard"][:2], log["profileHidden"][:2]), (("on", "off"), ("off", "on")))
+        # unchanged values aren't logged; avatar reset is
+        n = len(a["edits"])
+        self.edit(g["sub"], name="Guest Three")
+        self.assertEqual(self.call("POST", "/admin/member/avatar", BOSS, {"sub": g["sub"], "clear": True})[0], 200)
+        a = self.call("GET", "/admin/member", BOSS, query={"sub": g["sub"]})[1]
+        self.assertEqual((len(a["edits"]), a["edits"][0]["field"]), (n + 1, "avatar"))
+        self.assertEqual(self.call("POST", "/admin/member/avatar", MEMBER, {"sub": g["sub"], "clear": True})[0], 403)
+
+    def test_email_change_syncs_cognito(self):
+        cg, pool, m = self.cognito_member("old.address@example.com")
+        self.call("GET", "/me", m)
+        other = self.member(4)
+        self.assertEqual(self.edit(m["sub"], email=other["email"])[1]["error"], "email_in_use")
+        s, r = self.edit(m["sub"], email="New.Address@Example.com")
+        self.assertEqual((s, r["changed"]), (200, ["email", "linkedEmail"]))
+        u = cg.list_users(UserPoolId=pool, Filter=f'sub = "{m["sub"]}"')["Users"][0]
+        attrs = {a["Name"]: a["Value"] for a in u["Attributes"]}
+        self.assertEqual((attrs["email"], attrs["email_verified"]), ("new.address@example.com", "true"))
+        self.assertEqual(store.get_profile(m["sub"])["email"], "new.address@example.com")
+        self.assertEqual(store.member_by_email("old.address@example.com")["sub"], m["sub"])  # old address kept as linked email
+        # the member's still-valid old token must not switch the profile back
+        self.call("GET", "/me", m)
+        self.assertEqual(store.get_profile(m["sub"])["email"], "new.address@example.com")
+        # a token issued after the change carries the new address
+        fresh = dict(m, email="new.address@example.com", iat=4102444800)
+        self.assertEqual(self.call("GET", "/me", fresh)[1]["member"]["email"], "new.address@example.com")
+        log = self.call("GET", "/admin/member", BOSS, query={"sub": m["sub"]})[1]["edits"]
+        self.assertIn(("email", "old.address@example.com", "new.address@example.com"), [(e["field"], e["old"], e["new"]) for e in log])

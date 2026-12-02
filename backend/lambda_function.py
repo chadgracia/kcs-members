@@ -234,7 +234,7 @@ def h_health(event, ctx):
 
 def h_me_get(event, ctx):
     c = ctx["claims"]
-    profile, created = store.ensure_profile(c["sub"], c["email"])
+    profile, created = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     summary, ach, tiers = member_payload(c["sub"])
     if created:
         _board_cache.clear()
@@ -250,12 +250,12 @@ def h_me_get(event, ctx):
                       "credits": summary, "achievements": ach, "tiers": tiers})
 
 
-def h_me_put(event, ctx):
-    c = ctx["claims"]
-    body = ctx["body"]
+def profile_fields(body):
+    """Validated profile fields from a request body (only keys present). Shared by the member's own PUT /me and the
+    admin edit, so both follow exactly the same rules. Returns (fields, error code or None)."""
     fields, err = contact_fields(body)
     if err:
-        return resp(400, {"error": err})
+        return fields, err
     for flag in ("profileHidden", "twinOptIn"):
         if flag in body:
             fields[flag] = body.get(flag) is True  # both default OFF
@@ -264,13 +264,13 @@ def h_me_put(event, ctx):
     if "bio" in body:
         bio = re.sub(r"\s+", " ", body.get("bio") if isinstance(body.get("bio"), str) else "")
         if len(bio.strip()) > MAX_BIO:
-            return resp(400, {"error": "bio_too_long"})
+            return fields, "bio_too_long"
         fields["bio"] = clean_text(bio, MAX_BIO)
     if "favourites" in body:
         favs = body.get("favourites")
         if not isinstance(favs, list) or len(favs) > 4 or len(set(favs)) != len(favs) \
                 or not all(isinstance(x, str) and (screenings.has_film(x) or cand(x) or screenings.catalog_candidate(x)) for x in favs):
-            return resp(400, {"error": "bad_favourites"})
+            return fields, "bad_favourites"
         fields["favourites"] = favs
     if "leaderboard" in body:
         fields["leaderboard"] = body.get("leaderboard") is not False
@@ -278,11 +278,20 @@ def h_me_put(event, ctx):
     if "avatarPreset" in body:
         preset = body.get("avatarPreset")
         if preset not in photos.PRESETS:
-            return resp(400, {"error": "bad_preset"})
+            return fields, "bad_preset"
         fields["avatarPreset"] = preset
+    return fields, None
+
+
+def h_me_put(event, ctx):
+    c = ctx["claims"]
+    body = ctx["body"]
+    fields, err = profile_fields(body)
+    if err:
+        return resp(400, {"error": err})
     if not fields:
         return resp(400, {"error": "nothing_to_update"})
-    old, _ = store.ensure_profile(c["sub"], c["email"])
+    old, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     if "avatarPreset" in fields and old.get("avatarKey"):
         profile = store.set_profile_fields(c["sub"], fields, ["avatarKey"])
         photos.delete_avatar(old["avatarKey"])
@@ -294,7 +303,7 @@ def h_me_put(event, ctx):
 def h_me_avatar(event, ctx):
     """POST /me/avatar {image: base64 (square, resized in the browser)} or {clear: true} -> default illustrated avatar."""
     c = ctx["claims"]
-    old, _ = store.ensure_profile(c["sub"], c["email"])
+    old, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     if ctx["body"].get("clear"):
         profile = store.set_profile_fields(c["sub"], {}, ["avatarKey", "avatarPreset"])
     else:
@@ -313,7 +322,7 @@ def h_seen(event, ctx):
     slug = ctx["body"].get("slug")
     if not isinstance(slug, str) or not screenings.has_film(slug):
         return resp(400, {"error": "bad_film"})
-    store.ensure_profile(c["sub"], c["email"])
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     store.set_seen_elsewhere(c["sub"], slug, ctx["body"].get("seen", True) is not False)
     summary, ach, _ = member_payload(c["sub"])
     return resp(200, {"credits": summary, "achievements": ach})
@@ -331,7 +340,7 @@ def h_rating(event, ctx):
         if isinstance(val, bool) or not isinstance(val, (int, float)) or not 0.5 <= val <= 5 or (val * 2) % 1:
             return resp(400, {"error": "bad_rating"})
         halves = int(val * 2)
-    store.ensure_profile(c["sub"], c["email"])
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     summary, _, _ = member_payload(c["sub"])
     if halves and slug not in {a["slug"] for a in summary["attended"]}:
         return resp(403, {"error": "not_attended"})
@@ -579,6 +588,125 @@ def h_admin_member_profile(event, ctx):
     return resp(200, {"member": {"sub": sub, "internalName": p.get("internalName", ""), "adminNotes": p.get("adminNotes", "")}})
 
 
+EDITABLE = ("name", "email", "telegram", "whatsapp", "bio", "favourites", "profileHidden", "leaderboard", "twinOptIn", "avatarPreset")
+
+
+def _cognito():
+    import boto3
+    return boto3.client("cognito-idp")
+
+
+def cognito_set_email(sub, old_email, new_email):
+    """Change the member's Cognito sign-in email (verified, so the one-time code goes to the new address).
+    Returns None or an error code. The pool uses email as the username attribute; the username is looked up by sub."""
+    pool = os.environ.get("USER_POOL_ID", "")
+    if not pool:
+        return "no_user_pool"
+    cg = _cognito()
+    taken = cg.list_users(UserPoolId=pool, Filter=f'email = "{new_email}"', Limit=2).get("Users", [])
+    if any(next((a["Value"] for a in u.get("Attributes", []) if a["Name"] == "sub"), "") != sub for u in taken):
+        return "email_in_use"
+    users = cg.list_users(UserPoolId=pool, Filter=f'sub = "{sub}"', Limit=1).get("Users", [])
+    if not users:
+        return "no_cognito_user"
+    cg.admin_update_user_attributes(UserPoolId=pool, Username=users[0]["Username"],
+                                    UserAttributes=[{"Name": "email", "Value": new_email}, {"Name": "email_verified", "Value": "true"}])
+    return None
+
+
+def _shown(field, v):
+    if isinstance(v, bool):
+        return "on" if v else "off"
+    if field == "whatsapp":
+        return whatsapp_view(v or "")[0]
+    if field == "telegram":
+        return show_telegram(v)
+    if isinstance(v, list):
+        return ", ".join(v)
+    return v
+
+
+def h_admin_member_edit(event, ctx):
+    """POST /admin/member/edit {sub, name?, email?, telegram?, whatsapp?, whatsappCountry?, bio?, favourites?,
+    profileHidden?, leaderboard?, twinOptIn?, avatarPreset?}: an admin fixes a member's profile. Same validation as the
+    member's own Profile (profile_fields); every change is logged (who, when, field, old -> new)."""
+    b = ctx["body"]
+    sub = str(b.get("sub") or "")
+    p = store.get_profile(sub)
+    if not p:
+        return resp(404, {"error": "no_member"})
+    body = {k: b[k] for k in EDITABLE if k in b and k != "email"}
+    if "whatsapp" in body and "whatsappCountry" in b:
+        body["whatsappCountry"] = b["whatsappCountry"]
+    fields, err = profile_fields(body)
+    if err:
+        return resp(400, {"error": err})
+    defaults = {"leaderboard": True, "profileHidden": False, "twinOptIn": False, "whatsapp": "", "telegram": "", "bio": "", "favourites": []}
+    cur = lambda k: p.get(k, defaults.get(k)) if p.get(k) is not None else defaults.get(k)
+    changes = [(k, cur(k), v) for k, v in fields.items() if cur(k) != v]
+    new_email = None
+    if "email" in b:
+        new_email = str(b.get("email") or "").strip().lower()
+        if not EMAIL_RE.match(new_email) or len(new_email) > 254:
+            return resp(400, {"error": "bad_email"})
+        if new_email == p.get("email"):
+            new_email = None
+        else:
+            owner = store.member_by_email(new_email)
+            if owner and owner["sub"] != sub:
+                return resp(409, {"error": "email_in_use"})
+            try:
+                cerr = cognito_set_email(sub, p.get("email", ""), new_email)
+            except Exception as e:  # noqa: BLE001
+                print("cognito email change failed:", type(e).__name__)
+                cerr = "cognito_failed"
+            if cerr:
+                return resp(409 if cerr == "email_in_use" else 502, {"error": cerr})
+    by = ctx["claims"]["email"]
+    if fields:
+        if "avatarPreset" in fields and p.get("avatarKey"):
+            store.set_profile_fields(sub, fields, ["avatarKey"])
+            photos.delete_avatar(p["avatarKey"])
+        else:
+            store.update_profile(sub, fields)
+    if new_email:
+        old_email = p.get("email", "")
+        store.set_profile_email(sub, new_email)
+        changes.append(("email", old_email, new_email))
+        # keep matching ticket imports from the old address
+        if old_email and store.link_email(sub, old_email, by) == "ok":
+            changes.append(("linkedEmail", "", old_email))
+    if changes:
+        store.add_edit_log(sub, by, [(f, _shown(f, o), _shown(f, n)) for f, o, n in changes])
+        _board_cache.clear()
+        _twin_cache.clear()
+        _pid_cache["data"] = None
+    return resp(200, {"changed": [c[0] for c in changes]})
+
+
+def h_admin_member_avatar(event, ctx):
+    """POST /admin/member/avatar {sub, image} (upload, same checks as the member's own) or {sub, clear: true} (default)."""
+    b = ctx["body"]
+    sub = str(b.get("sub") or "")
+    p = store.get_profile(sub)
+    if not p:
+        return resp(404, {"error": "no_member"})
+    if b.get("clear"):
+        store.set_profile_fields(sub, {}, ["avatarKey", "avatarPreset"])
+        what = "reset to default"
+    else:
+        try:
+            key = photos.put_avatar(sub, b.get("image"))
+        except photos.BadImage as e:
+            return resp(400, {"error": str(e)})
+        store.set_profile_fields(sub, {"avatarKey": key}, ["avatarPreset"])
+        what = "new upload"
+    photos.delete_avatar(p.get("avatarKey"))
+    store.add_edit_log(sub, ctx["claims"]["email"], [("avatar", "upload" if p.get("avatarKey") else p.get("avatarPreset") or "default", what)])
+    _board_cache.clear()
+    return resp(200, {"ok": True})
+
+
 def h_admin_member_emails(event, ctx):
     """POST /admin/member/emails {sub, email, action: add|remove}: link another address to a member (ticket history and
     held credits for it attach to that member)."""
@@ -784,7 +912,7 @@ def h_want(event, ctx):
     slug = ctx["body"].get("slug")
     if not isinstance(slug, str) or not cand(slug):
         return resp(400, {"error": "not_candidate"})
-    store.ensure_profile(c["sub"], c["email"])
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     want = ctx["body"].get("want", True) is not False
     if want:
         st = voting_status(c["sub"])
@@ -867,7 +995,7 @@ def h_vote(event, ctx):
         return resp(409, {"error": "poll_closed"})
     if b.get("slug") not in p["options"]:
         return resp(400, {"error": "bad_option"})
-    store.ensure_profile(c["sub"], c["email"])
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     st = voting_status(c["sub"])
     if not st["eligible"]:
         return not_eligible(st)
@@ -1163,7 +1291,7 @@ def h_rsvp(event, ctx):
         return resp(400, {"error": "bad_screening"})
     if not rsvp.upcoming(sid):
         return resp(400, {"error": "not_upcoming"})
-    profile, _ = store.ensure_profile(c["sub"], c["email"])
+    profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     conf = rsvp.get_conf(sid, rsvp_defaults())
     it = rsvp.get(c["sub"], sid)
     if b.get("cancel"):
@@ -1308,7 +1436,7 @@ def h_claim(event, ctx):
         return resp(400, {"error": "bad_screening"})
     if not screenings.is_past(sid):
         return resp(400, {"error": "not_past"})
-    store.ensure_profile(c["sub"], c["email"])
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     result = "removed"
     if ctx["body"].get("attended", True):
         # Members with an imported ticket purchase on record get the instant "I was there" credit. Everyone else gets a
@@ -1376,6 +1504,9 @@ def h_admin_member(event, ctx):
                       "pendingClaims": store.claim_requests(sub),
                       "privatePhoto": photos.get_private(sub),
                       "rsvps": member_rsvp_history(sub),
+                      "edits": store.edit_log(sub),
+                      "settings": {"leaderboard": p.get("leaderboard", True) is not False, "twinOptIn": bool(p.get("twinOptIn")),
+                                   "telegramRaw": show_telegram(p.get("telegram"))},
                       "ratings": [{"slug": k, "rating": v, "review": (reviews.get(k) or {}).get("text", ""), "hidden": (reviews.get(k) or {}).get("hidden", False)}
                                   for k, v in sorted(ratings.items())],
                       "credits": rows, "summary": summary, "achievements": ach})
@@ -1706,6 +1837,8 @@ ROUTES = {
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
     ("POST", "/admin/member/profile"): (h_admin_member_profile, "admin"),
+    ("POST", "/admin/member/edit"): (h_admin_member_edit, "admin"),
+    ("POST", "/admin/member/avatar"): (h_admin_member_avatar, "admin"),
     ("GET", "/me/leaderboard"): (h_leaderboard, "member"),
     ("GET", "/me/member"): (h_member_profile, "member"),
     ("GET", "/me/twins"): (h_twins, "member"),
@@ -1754,7 +1887,7 @@ def lambda_handler(event, context):
             c = claims_of(event)
             if not c.get("sub") or not c.get("email") or c.get("token_use") not in (None, "id"):
                 return resp(401, {"error": "unauthorized"})
-            c = {"sub": c["sub"], "email": c["email"].strip().lower()}
+            c = {"sub": c["sub"], "email": c["email"].strip().lower(), "iat": c.get("iat")}
             ctx["claims"] = c
             ctx["admin"] = is_admin(c["email"])
             if level == "admin" and not ctx["admin"]:

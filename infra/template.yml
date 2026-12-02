@@ -256,6 +256,9 @@ Resources:
                   StringLike:
                     ses:FromAddress: !Sub "*@${MailDomain}"
               - Effect: Allow
+                Action: [cognito-idp:ListUsers, cognito-idp:AdminUpdateUserAttributes]
+                Resource: !GetAtt UserPool.Arn
+              - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/*
               - Effect: Allow
@@ -289,6 +292,7 @@ Resources:
           ADMIN_EMAIL_HASHES: !Ref AdminEmailHashes
           MEDIA_BUCKET: !Ref SiteBucket
           PRIVATE_BUCKET: !Ref PrivateBucket
+          USER_POOL_ID: !Ref UserPool
       Code:
         ZipFile: |
           def lambda_handler(event, context):

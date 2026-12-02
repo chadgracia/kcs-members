@@ -24,6 +24,7 @@ Credits count ONCE per member per screening (credit_total), however many tickets
   MEMBER#<sub>   RATING#<film slug>                     member rating, h = half-stars 1..10   GSI1: RATINGS / <slug>#<sub>
                                                          (private: only averages are ever returned)
   MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
+  MEMBER#<sub>   EDIT#<ts>#<n>                          admin edit log {by, field, old, new, at} (admin member page)
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
@@ -78,11 +79,14 @@ def get_profile(sub):
     return table().get_item(Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"}).get("Item")
 
 
-def ensure_profile(sub, email):
-    """Create the profile on first sign-in (and collect held ticket credits); returns (item, created)."""
+def ensure_profile(sub, email, iat=None):
+    """Create the profile on first sign-in (and collect held ticket credits); returns (item, created).
+    The token's email is copied to the profile, except for tokens issued before an admin changed the sign-in email
+    (emailSetAt): those still carry the old address until the app refreshes them."""
     item = get_profile(sub)
     if item:
-        if item.get("email") != email:
+        stale = bool(item.get("emailSetAt")) and (not iat or int(iat) <= int(item["emailSetAt"]))
+        if item.get("email") != email and not stale:
             table().update_item(
                 Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"},
                 UpdateExpression="SET email = :e, GSI1PK = :g",
@@ -104,6 +108,29 @@ def ensure_profile(sub, email):
         raise
     claim_pending(sub, email)
     return item, True
+
+
+def set_profile_email(sub, email):
+    """Admin changed the sign-in email (Cognito already updated)."""
+    import time as _t
+    table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"},
+                        UpdateExpression="SET email = :e, GSI1PK = :g, emailSetAt = :t",
+                        ExpressionAttributeValues={":e": email, ":g": f"EMAIL#{email}", ":t": int(_t.time())})
+
+
+def add_edit_log(sub, by, changes):
+    """Admin edits: MEMBER#<sub> / EDIT#<ts>#<n> {by, field, old, new, at}."""
+    ts = now_iso()
+    with table().batch_writer() as w:
+        for i, (field, old, new) in enumerate(changes):
+            w.put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"EDIT#{ts}#{i:02d}", "by": by, "field": field,
+                             "old": "" if old is None else str(old)[:500], "new": "" if new is None else str(new)[:500], "at": ts})
+
+
+def edit_log(sub, limit=200):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("EDIT#"))
+    items.sort(key=lambda it: it["SK"], reverse=True)
+    return [{k: it.get(k, "") for k in ("at", "by", "field", "old", "new")} for it in items[:limit]]
 
 
 def update_profile(sub, fields):

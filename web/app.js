@@ -212,6 +212,12 @@
       "ra.email": "Email the member about approvals / declines", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
       "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
       "ra.link": "Share link", "ra.past": "Past",
+      "ame.title": "Edit member details", "ame.edit": "Edit details", "ame.email": "Sign-in email",
+      "ame.emailWarn": "Changing this changes how they sign in: their one-time codes go to the new address. The old address stays linked for ticket imports.",
+      "ame.confirmEmail": "Change the sign-in email from {old} to {new}? They will sign in with the new address from now on.",
+      "ame.save": "Save changes", "ame.saved": "Saved: {f}.", "ame.nothing": "No changes to save.", "ame.cognito": "Couldn't update the sign-in email ({e}). Nothing was changed.",
+      "ame.avatar": "Public avatar", "ame.upload": "Upload new avatar", "ame.reset": "Reset to default", "ame.lb": "Show on the leaderboard", "ame.hidden": "Hide profile from other members",
+      "ame.twin": "Cinema Twin (opted in)", "ame.history": "Edit history", "ame.noHistory": "No admin edits yet.", "ame.avSaved": "Avatar updated.",
       "am.back": "← Admin → Members", "am.notes": "Admin notes", "am.notesHelp": "Only admins see this. Saves automatically.",
       "am.saving": "Saving…", "am.saved": "Saved.", "am.unsaved": "Unsaved changes…", "am.photos": "Photos", "am.public": "Public profile", "am.allAch": "All achievements and progress", "am.avatar": "Public avatar",
       "am.ratings": "Ratings and reviews", "am.noRatings": "No ratings yet.", "am.hiddenReview": "hidden by admin", "am.history": "Credit history and manual adjustments",
@@ -440,6 +446,12 @@
       "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
       "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
       "ra.link": "Посилання", "ra.past": "Минулий",
+      "ame.title": "Редагувати дані учасника", "ame.edit": "Редагувати", "ame.email": "Email для входу",
+      "ame.emailWarn": "Це змінює спосіб входу: одноразові коди надходитимуть на нову адресу. Стара адреса залишиться привʼязаною для імпорту квитків.",
+      "ame.confirmEmail": "Змінити email для входу з {old} на {new}? Відтепер учасник входитиме з новою адресою.",
+      "ame.save": "Зберегти зміни", "ame.saved": "Збережено: {f}.", "ame.nothing": "Змін немає.", "ame.cognito": "Не вдалося змінити email для входу ({e}). Нічого не змінено.",
+      "ame.avatar": "Публічний аватар", "ame.upload": "Завантажити новий аватар", "ame.reset": "Скинути до стандартного", "ame.lb": "Показувати в рейтингу", "ame.hidden": "Приховати профіль від інших учасників",
+      "ame.twin": "Кіноблизнюк (увімкнено)", "ame.history": "Історія змін", "ame.noHistory": "Змін адміністратором ще не було.", "ame.avSaved": "Аватар оновлено.",
       "am.back": "← Адмін → Учасники", "am.notes": "Нотатки адміна", "am.notesHelp": "Бачать лише адміністратори. Зберігається автоматично.",
       "am.saving": "Збереження…", "am.saved": "Збережено.", "am.unsaved": "Незбережені зміни…", "am.photos": "Фото", "am.public": "Публічний профіль", "am.allAch": "Усі досягнення та прогрес", "am.avatar": "Публічний аватар",
       "am.ratings": "Оцінки та відгуки", "am.noRatings": "Оцінок ще немає.", "am.hiddenReview": "приховано адміном", "am.history": "Історія зарахувань і ручні зміни",
@@ -1385,7 +1397,8 @@
         const term = q.value.trim().toLowerCase().replace(/^\+/, "");
         const match = (o) => !term || o.n.toLowerCase().includes(term) || o.c.toLowerCase() === term || o.d.startsWith(term);
         const pinned = term ? [] : WA_PIN.map((c) => all.find((o) => o.c === c)).filter(Boolean);
-        shown = pinned.concat(all.filter((o) => match(o) && (term || !WA_PIN.includes(o.c))));
+        const starts = (o) => (term && (o.n.toLowerCase().startsWith(term) || o.c.toLowerCase() === term || o.d === term) ? 0 : 1);
+        shown = pinned.concat(all.filter((o) => match(o) && (term || !WA_PIN.includes(o.c))).sort((a, b) => starts(a) - starts(b)));
         active = Math.min(active, Math.max(0, shown.length - 1));
         list.innerHTML = shown.length ? (pinned.length ? `<li class="wa-sep" role="presentation">${esc(t("wa.pinned"))}</li>` : "")
           + shown.map((o, i) => (pinned.length && i === pinned.length ? `<li class="wa-sep" role="presentation">${esc(t("wa.all"))}</li>` : "") + item(o, i)).join("")
@@ -1416,6 +1429,7 @@
 
   // Admin panel on /member/<pid> (the API sends `admin` only to admins).
   const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString(locale(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }); } catch (e) { return iso; } };
+  let AM_FLASH = "";
   async function adminMember(pid, keepScroll) {
         const y = window.scrollY;
         const md = view;
@@ -1436,7 +1450,39 @@
             <h1>${esc(m.name || m.email)}</h1>
             <p class="hint">${r.summary.tier ? tierChip(r.summary.tier) + " " : ""}${r.summary.voting.have} ${esc(t("mp.screenings"))}${m.profileHidden ? ` <span class="badge badge-special">${esc(t("ap.hidden"))}</span>` : ""}</p>
             <p class="hint">${esc(t("ap.joined"))} ${esc(m.createdAt ? fmtDate(m.createdAt) : "—")} · ${esc(t("ap.lastVisit"))} ${esc(m.lastSeenAt ? fmtWhen(m.lastSeenAt) : t("ap.never"))}</p>
-            <p class="hint">${esc(t("ap.only"))}</p></div></header>
+            <p class="hint">${esc(t("ap.only"))}</p>
+            <p><button type="button" class="btn btn-small" id="amedit-open">${esc(t("ame.edit"))}</button></p></div></header>
+          <div id="amflash" aria-live="polite">${AM_FLASH ? okMsg("ame.saved", { f: AM_FLASH }) : ""}</div>
+          <details class="card am-sec am-edit" id="amedit"><summary><strong>${esc(t("ame.title"))}</strong></summary>
+            <form class="stack" id="amef" novalidate>
+              <div class="am-edit-grid">
+                <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required value="${esc(m.name || "")}"></label>
+                <label>${esc(t("ame.email"))}<input name="email" type="email" maxlength="254" required value="${esc(m.email || "")}" aria-describedby="ame-ew"></label>
+              </div>
+              <p class="hint" id="ame-ew">${esc(t("ame.emailWarn"))}</p>
+              <div class="am-edit-grid">
+                <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(r.settings.telegramRaw || "")}"></label>
+                ${waField("amwa", m.whatsapp || "")}
+              </div>
+              <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="160" rows="2">${esc(m.bio || "")}</textarea></label>
+              <p class="hint"><span id="ame-bio-n">${(m.bio || "").length}</span>/160</p>
+              <div class="fav-pick"><span class="fav-label">${esc(t("mp.favs"))}</span><ul class="fav-list" id="amfavs"></ul>
+                <label>${esc(t("mp.favAdd"))}<input id="amfav-add" list="amfav-options" autocomplete="off"></label><datalist id="amfav-options"></datalist></div>
+              <label class="check"><input type="checkbox" name="profileHidden"${m.profileHidden ? " checked" : ""}> ${esc(t("ame.hidden"))}</label>
+              <label class="check"><input type="checkbox" name="leaderboard"${r.settings.leaderboard ? " checked" : ""}> ${esc(t("ame.lb"))}</label>
+              <label class="check"><input type="checkbox" name="twinOptIn"${r.settings.twinOptIn ? " checked" : ""}> ${esc(t("ame.twin"))}</label>
+              <div class="row-actions"><button class="btn" type="submit">${esc(t("ame.save"))}</button></div>
+              <div id="amem" aria-live="polite"></div>
+            </form>
+            <h3>${esc(t("ame.avatar"))}</h3>
+            <div class="am-av">${avatarImg(m.avatar, "avatar-md")}
+              <div class="row-actions"><label class="btn btn-small file-btn">${esc(t("ame.upload"))}<input type="file" id="amavf" accept="image/jpeg,image/png,image/webp" hidden></label>
+              <button type="button" class="btn btn-small btn-ghost" id="amavreset">${esc(t("ame.reset"))}</button></div></div>
+            <div class="preset-grid" role="radiogroup" aria-label="${esc(t("av.pick"))}">${PRESETS.map((pr) => {
+              const on = m.avatar.kind === "preset" && m.avatar.id === pr && m.avatar.chosen;
+              return `<button type="button" class="preset${on ? " on" : ""}" role="radio" aria-checked="${on}" data-ampreset="${pr}" title="${esc(t("av." + pr))}"><img src="/avatars/${pr}.svg" alt="${esc(t("av." + pr))}"></button>`; }).join("")}</div>
+            <div id="amavm" aria-live="polite"></div>
+          </details>
           <div class="am-grid">
           <section class="card am-contact"><h2>${esc(t("ra.contact"))}</h2>
             <dl class="kv">
@@ -1537,7 +1583,11 @@
             <label class="grow">${esc(t("mem.note"))}<input name="note" maxlength="200"></label>
             <button class="btn" type="submit">${esc(t("mem.add"))}</button>
           </form>
-          <div id="mm" aria-live="polite"></div></details>`;
+          <div id="mm" aria-live="polite"></div></details>
+          <details class="card am-sec" id="amhist"${AM_FLASH ? " open" : ""}><summary><strong>${esc(t("ame.history"))}</strong> <span class="hint">(${r.edits.length})</span></summary>
+            ${r.edits.length ? `<ul class="am-list">${r.edits.map((e) => `<li><span class="hint">${esc(fmtWhen(e.at))} · ${esc(e.by)}</span><br>
+              <strong>${esc(e.field)}</strong>: ${esc(e.old || "—")} → ${esc(e.new || "—")}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("ame.noHistory"))}</p>`}</details>`;
+        AM_FLASH = "";
         if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
         // admin notes autosave
         const notes = document.getElementById("amn"), nst = document.getElementById("amn-st");
@@ -1551,6 +1601,63 @@
         };
         notes.addEventListener("input", () => { clearTimeout(tmr); nst.textContent = t("am.unsaved"); tmr = setTimeout(saveNotes, 1000); });
         notes.addEventListener("blur", saveNotes);
+        // ----- admin edit form (same rules as the member's Profile; API enforces them)
+        const ed = document.getElementById("amedit"), ef = document.getElementById("amef");
+        document.getElementById("amedit-open").onclick = () => { ed.open = true; ed.scrollIntoView({ behavior: "smooth", block: "start" }); };
+        bindWa(ef);
+        const favSel = [...(m.favourites || [])];
+        const favFilm = (slug) => c.films[slug] || F.bySlug[slug] || { slug: slug, title: slug };
+        const favLabel = (x) => x.title + (x.year ? " (" + x.year + ")" : "");
+        const favOpts = new Map([...Object.values(c.films), ...F.list].map((x) => [favLabel(x), x.slug]));
+        document.getElementById("amfav-options").innerHTML = [...favOpts.keys()].sort().map((l) => `<option value="${esc(l)}"></option>`).join("");
+        const drawFavs = () => {
+          document.getElementById("amfavs").innerHTML = favSel.map((slug) => `<li>${esc(favLabel(favFilm(slug)))} <button type="button" class="rate-clear" data-amfav-rm="${esc(slug)}">${esc(t("mp.favRemove"))}</button></li>`).join("");
+          document.getElementById("amfav-add").disabled = favSel.length >= 4;
+          ef.querySelectorAll("button[data-amfav-rm]").forEach((b) => { b.onclick = () => { favSel.splice(favSel.indexOf(b.dataset.amfavRm), 1); drawFavs(); }; });
+        };
+        drawFavs();
+        const favIn = document.getElementById("amfav-add");
+        favIn.addEventListener("change", () => { const slug = favOpts.get(favIn.value); if (slug && !favSel.includes(slug) && favSel.length < 4) favSel.push(slug); favIn.value = ""; drawFavs(); });
+        favIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); favIn.dispatchEvent(new Event("change")); } });
+        ef.bio.addEventListener("input", () => { document.getElementById("ame-bio-n").textContent = ef.bio.value.length; });
+        const emsg = (h) => { document.getElementById("amem").innerHTML = h; };
+        ef.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const wa = waCheck(ef.querySelector("[data-wa]"));
+          if (!wa.ok) { emsg(`<div class="msg err">${esc(t("prof.badWhatsapp"))}</div>`); ef.querySelector(".wa-num").focus(); return; }
+          const body = { sub: sub };
+          const set = (k, v, was) => { if (JSON.stringify(v) !== JSON.stringify(was)) body[k] = v; };
+          set("name", ef.name.value.trim(), m.name || "");
+          set("email", ef.email.value.trim().toLowerCase(), m.email || "");
+          set("telegram", ef.telegram.value.trim(), r.settings.telegramRaw || "");
+          set("whatsapp", wa.value, m.whatsapp || "");
+          set("bio", ef.bio.value, m.bio || "");
+          set("favourites", favSel, m.favourites || []);
+          set("profileHidden", ef.profileHidden.checked, !!m.profileHidden);
+          set("leaderboard", ef.leaderboard.checked, r.settings.leaderboard);
+          set("twinOptIn", ef.twinOptIn.checked, r.settings.twinOptIn);
+          if (Object.keys(body).length === 1) { emsg(`<div class="msg">${esc(t("ame.nothing"))}</div>`); return; }
+          if (body.email && !confirm(t("ame.confirmEmail", { old: m.email, new: body.email }))) return;
+          const btn = ef.querySelector("button[type=submit]"); btn.disabled = true;
+          try {
+            const res = await api("POST", "/admin/member/edit", body);
+            AM_FLASH = res.changed.join(", ") || t("ame.nothing");
+            await adminMember(pid, true);
+          } catch (err) {
+            btn.disabled = false;
+            const k = { name_required: "dn.required", bad_telegram: "prof.badTelegram", bad_whatsapp: "prof.badWhatsapp", bio_too_long: "mp.bioTooLong",
+              bad_favourites: "mp.badFavs", bad_email: "em.bad", email_in_use: "em.inUse" }[err.code];
+            emsg(`<div class="msg err">${esc(k ? t(k) : ["no_user_pool", "no_cognito_user", "cognito_failed"].includes(err.code) ? t("ame.cognito", { e: err.code }) : t("adm.saveErr", { e: err.code || err.message }))}</div>`);
+          }
+        });
+        const avMsg = (h) => { document.getElementById("amavm").innerHTML = h; };
+        const avDo = async (path, b) => {
+          try { await api("POST", path, Object.assign({ sub: sub }, b)); AM_FLASH = "avatar"; await adminMember(pid, true); document.getElementById("amedit").open = true; }
+          catch (err) { avMsg(`<div class="msg err">${esc(t(err.code === "too_large" ? "av.tooBig" : err.code === "bad_type" ? "av.badType" : "av.err"))}</div>`); }
+        };
+        document.getElementById("amavf").addEventListener("change", async (e) => { const file = e.target.files[0]; if (file) avDo("/admin/member/avatar", { image: await prepareImage(file, { square: true, max: 512 }) }); });
+        document.getElementById("amavreset").onclick = () => avDo("/admin/member/avatar", { clear: true });
+        ef.parentElement.querySelectorAll("button[data-ampreset]").forEach((b) => { b.onclick = () => avDo("/admin/member/edit", { avatarPreset: b.dataset.ampreset }); });
         md.querySelectorAll("button[data-att]").forEach((b) => b.addEventListener("click", () => {
           md.querySelectorAll("#attf input[name=att]").forEach((x) => { x.checked = b.dataset.att === "all"; });
         }));
