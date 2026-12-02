@@ -1,0 +1,75 @@
+name: Ops - RSVP live check
+# SES status, the live /intermission link, and one end-to-end seat request by a throwaway member through the real
+# Lambda (request -> admin notification email -> cancel), then the test member is deleted. Prints statuses and
+# counts only: no addresses, no private details.
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: SES account
+        run: |
+          aws sesv2 get-account --output json | python3 -c '
+          import json,sys; a=json.load(sys.stdin)
+          print("production access:", a.get("ProductionAccessEnabled"), "| sending enabled:", a.get("SendingEnabled"),
+                "| 24h quota:", a.get("SendQuota",{}).get("Max24HourSend"), "| sent 24h:", a.get("SendQuota",{}).get("SentLast24Hours"))'
+          aws sesv2 get-email-identity --email-identity kyivcinemasociety.org --output json | python3 -c '
+          import json,sys; a=json.load(sys.stdin); print("domain verified:", a.get("VerifiedForSendingStatus"), "| dkim:", (a.get("DkimAttributes") or {}).get("Status"))'
+      - name: Live site
+        run: |
+          SITE=https://members.kyivcinemasociety.org
+          echo "/intermission: $(curl -s -o /tmp/i.html -w '%{http_code}' $SITE/intermission) $(grep -c 'app.js' /tmp/i.html) app.js ref"
+          curl -s -o /tmp/app.js "$SITE/app.js"; echo "app.js has RSVP UI: $(grep -c '"rv.request"' /tmp/app.js)"
+          curl -s "$SITE/catalog.json" | python3 -c 'import json,sys; c=json.load(sys.stdin); print("sleuth in PUBLIC catalog:", "sleuth" in c["films"] or any(s["slug"]=="sleuth" for s in c["screenings"]))'
+      - name: End-to-end seat request (throwaway member)
+        run: |
+          pip install --quiet boto3
+          python3 - <<'PY'
+          import json, subprocess, time
+          SUB, SID = "ops-rsvp-test", "2026-12-06_sleuth"
+          CL = {"sub": SUB, "email": "ops-rsvp-test@kyivcinemasociety.org", "token_use": "id"}
+          def call(method, path, body=None):
+              ev = {"rawPath": path, "requestContext": {"http": {"method": method}, "authorizer": {"jwt": {"claims": CL}}}}
+              if body is not None:
+                  ev["body"] = json.dumps(body)
+              open("/tmp/ev.json", "w").write(json.dumps(ev))
+              subprocess.run("aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out "
+                             "--payload file:///tmp/ev.json /tmp/out.json > /dev/null", shell=True, check=True)
+              r = json.load(open("/tmp/out.json"))
+              return r["statusCode"], json.loads(r["body"])
+          t0 = int(time.time() * 1000)
+          call("GET", "/me"); call("PUT", "/me", {"name": "RSVP test (automated, ignore)"})
+          s, b = call("GET", "/me/private-screenings")
+          rv = b["rsvp"].get(SID)
+          print("member view:", s, rv, "| keys:", sorted(b))
+          assert rv and rv["open"] and "details" not in json.dumps(b) and "seats" not in json.dumps(rv)
+          s, b = call("POST", "/me/rsvp", {"screeningId": SID, "note": "Automated test request, please ignore"})
+          print("request:", s, b["rsvp"][SID].get("status"))
+          s, b = call("POST", "/me/rsvp", {"screeningId": SID, "cancel": True})
+          print("cancel:", s, b["rsvp"][SID].get("status"))
+          s, b = call("POST", "/me/rsvp", {"screeningId": "2026-11-29_a-matter-of-life-and-death"})
+          print("past screening refused:", s, b.get("error"))
+          s, b = call("GET", "/admin/rsvps")
+          print("admin endpoint as member:", s, b.get("error"))
+          time.sleep(8)
+          logs = subprocess.run(["aws", "logs", "filter-log-events", "--log-group-name", "/aws/lambda/kcs-members-api",
+                                 "--start-time", str(t0), "--filter-pattern", "\"mail:\"", "--output", "json"],
+                                capture_output=True, text=True).stdout
+          lines = [e["message"].strip() for e in json.loads(logs or "{}").get("events", [])]
+          print("mail log lines:", lines or "none (sent OK)")
+          # clean up the throwaway member
+          import boto3
+          t = boto3.resource("dynamodb").Table("kcs-members")
+          items = t.query(KeyConditionExpression=boto3.dynamodb.conditions.Key("PK").eq(f"MEMBER#{SUB}"))["Items"]
+          for it in items:
+              t.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+          print("deleted test items:", len(items))
+          PY
