@@ -434,3 +434,15 @@ a.plain:hover { text-decoration: underline; }
 .wanter { display: inline-flex; align-items: center; gap: 6px; color: inherit; text-decoration: none; font-size: 14px; }
 a.wanter:hover span { text-decoration: underline; }
 .wanter .avatar-xs { width: 24px; height: 24px; }
+
+/* RSVPs (private screenings) */
+.rsvp { margin: 20px 0; display: grid; gap: 10px; scroll-margin-top: 90px; }
+.rsvp h2 { margin: 0; }
+.rsvp-when { margin: 0; font-weight: 500; }
+.rsvp textarea, .rsvp-adm textarea { min-height: 56px; }
+.rsvp-admin { margin: 20px 0; }
+.rsvp-adm h2 { margin-top: 0; }
+.rsvp-adm details { margin-top: 14px; }
+.rsvp-adm summary { cursor: pointer; font-weight: 500; }
+.ra-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+a.badge { text-decoration: none; }

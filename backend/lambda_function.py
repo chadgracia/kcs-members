@@ -11,7 +11,7 @@ import re
 import time
 import traceback
 
-from kcs import achievements, badges, orders, photos, screenings, store
+from kcs import achievements, badges, mailer, orders, photos, rsvp, screenings, store
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -964,7 +964,229 @@ def h_public_recap(event, ctx):
 
 
 def h_private_screenings(event, ctx):
-    return resp(200, screenings.private_payload())
+    out = screenings.private_payload()
+    out["rsvp"] = rsvp_member_view(ctx["claims"]["sub"])
+    return resp(200, out)
+
+
+# ---------------- RSVPs (private / Intermission screenings) ----------------
+
+TIME_RE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+CLOSES_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
+def rsvp_defaults():
+    return settings().get("rsvpDefaults") or {}
+
+
+def rsvp_upcoming_sids():
+    today = screenings.today_kyiv()
+    return sorted(s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= today)
+
+
+def rsvp_member_view(sub):
+    """{sid: {time, closes, open, status?, note?}} for upcoming private screenings. Never the private details or counts."""
+    mine = rsvp.mine(sub)
+    out = {}
+    for sid in rsvp_upcoming_sids():
+        conf = rsvp.get_conf(sid, rsvp_defaults())
+        e = {"time": conf["time"], "closes": conf["closes"], "open": rsvp.is_open(conf)}
+        it = mine.get(sid)
+        if it:
+            e["status"] = rsvp.member_status(it, conf, rsvp.approved_count(sid))
+            e["note"] = it.get("note", "")
+        out[sid] = e
+    return out
+
+
+def show_label(sid, conf, lang):
+    s = screenings.get(sid) or {}
+    from datetime import date as _d
+    try:
+        d = _d.fromisoformat(s.get("date", sid[:10]))
+    except ValueError:
+        return sid[:10]
+    if lang == "uk":
+        months = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+        days = ["понеділок", "вівторок", "середа", "четвер", "пʼятниця", "субота", "неділя"]
+        txt = f"{days[d.weekday()]}, {d.day} {months[d.month - 1]} {d.year}"
+        return txt + (f", о {conf['time']}" if conf["time"] else "")
+    txt = d.strftime("%A %-d %B %Y")
+    return txt + (f", {conf['time']}" if conf["time"] else "")
+
+
+def rsvp_film_line(sid):
+    s = screenings.get(sid) or {}
+    f = screenings.film(s.get("slug", ""))
+    return f"{s.get('title') or f.get('title') or sid}" + (f" ({f['year']})" if f.get("year") else "")
+
+
+def mail_new_request(sub, sid, note, profile):
+    to = settings().get("rsvpNotify", "")
+    conf = rsvp.get_conf(sid, rsvp_defaults())
+    items = rsvp.for_screening(sid)
+    name = profile.get("name") or profile.get("internalName") or "A member"
+    site = os.environ.get("SITE_URL", "")
+    text = (f"New seat request for the private screening of {rsvp_film_line(sid)} on {show_label(sid, conf, 'en')}.\n\n"
+            f"Member: {name}" + (f" ({profile['internalName']})" if profile.get("internalName") and profile.get("name") else "") + "\n"
+            + (f"Telegram: {show_telegram(profile.get('telegram'))}\n" if profile.get("telegram") else "")
+            + (f"Note: {note}\n" if note else "")
+            + f"\nRequests: {len(items)}, approved: {rsvp.approved_count(sid, items)}"
+            + (f" of {conf['seats']}" if conf["seats"] is not None else "") + "\n"
+            + f"\nReview: {site}/admin?tab=rsvps\n")
+    mailer.send(to, f"Seat request: {rsvp_film_line(sid)} - {name}", text, "rsvp-admin")
+
+
+def mail_decision(sub, sid, status):
+    p = store.get_profile(sub) or {}
+    to = p.get("email", "")
+    conf = rsvp.get_conf(sid, rsvp_defaults())
+    film = rsvp_film_line(sid)
+    hi_en = f"Hi {p['name']}," if p.get("name") else "Hello,"
+    hi_uk = f"Вітаємо, {p['name']}!" if p.get("name") else "Вітаємо!"
+    if status == "approved":
+        details = conf["details"].strip()
+        text = (f"{hi_en}\n\nYour seat is confirmed for the private screening of {film} on {show_label(sid, conf, 'en')}.\n"
+                + (f"\n{details}\n" if details else "\nWe'll send you the address and arrival details separately.\n")
+                + "\nPlease keep these details to yourself. If you can no longer come, cancel your request on the film page so someone"
+                  " on the waitlist can take your seat.\n\nSee you there,\nKyiv Cinema Society\n\n---\n\n"
+                + f"{hi_uk}\n\nВаше місце на приватному показі фільму {film} підтверджено: {show_label(sid, conf, 'uk')}.\n"
+                + (f"\n{details}\n" if details else "\nАдресу та деталі прибуття надішлемо окремо.\n")
+                + "\nБудь ласка, не поширюйте ці деталі. Якщо не зможете прийти, скасуйте запит на сторінці фільму, щоб місце отримав"
+                  " хтось зі списку очікування.\n\nДо зустрічі,\nKyiv Cinema Society\n")
+        subject = f"Your seat is confirmed: {film} / Місце підтверджено"
+    else:
+        text = (f"{hi_en}\n\nThank you for asking to join the private screening of {film}. Unfortunately we can't offer you a seat"
+                " this time. We hope to see you at another screening soon.\n\nKyiv Cinema Society\n\n---\n\n"
+                f"{hi_uk}\n\nДякуємо за запит на приватний показ фільму {film}. На жаль, цього разу ми не можемо запропонувати"
+                " вам місце. Сподіваємося побачити вас на іншому показі.\n\nKyiv Cinema Society\n")
+        subject = f"Private screening: {film} / Приватний показ"
+    return mailer.send(to, subject, text, "rsvp-" + status)
+
+
+def h_rsvp(event, ctx):
+    """POST /me/rsvp {screeningId, note} = request a seat (or update the note); {screeningId, cancel: true} = cancel."""
+    c, b = ctx["claims"], ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    if not rsvp.upcoming(sid):
+        return resp(400, {"error": "not_upcoming"})
+    profile, _ = store.ensure_profile(c["sub"], c["email"])
+    conf = rsvp.get_conf(sid, rsvp_defaults())
+    it = rsvp.get(c["sub"], sid)
+    if b.get("cancel"):
+        if it:
+            rsvp.cancel(c["sub"], sid, it.get("status") == "approved")
+            _elig_cache["data"] = None
+            if it.get("status") == "approved":  # a confirmed seat just freed up: tell the admin
+                name = profile.get("name") or profile.get("internalName") or "A member"
+                mailer.send(settings().get("rsvpNotify", ""), f"Seat cancelled: {rsvp_film_line(sid)} - {name}",
+                            f"{name} cancelled their confirmed seat for {rsvp_film_line(sid)}.\n\n"
+                            f"Review: {os.environ.get('SITE_URL', '')}/admin?tab=rsvps\n", "rsvp-cancel")
+        return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+    note = clean_text(b.get("note"), rsvp.MAX_NOTE)
+    if it:
+        if it.get("status") == "declined":
+            return resp(409, {"error": "declined"})
+        rsvp.set_note(c["sub"], sid, note)
+        return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+    if not rsvp.is_open(conf):
+        return resp(400, {"error": "rsvp_closed"})
+    rsvp.request(c["sub"], sid, note)
+    mail_new_request(c["sub"], sid, note, profile)
+    return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+
+
+def rsvp_admin_screening(sid):
+    s = screenings.get(sid) or {}
+    conf = rsvp.get_conf(sid, rsvp_defaults())
+    items = rsvp.for_screening(sid)
+    profs = store.profiles([it["PK"][7:] for it in items])
+    approved = rsvp.approved_count(sid, items)
+    past = s.get("date", "") < screenings.today_kyiv()
+    rows = []
+    for it in sorted(items, key=lambda x: x.get("at", "")):
+        sub = it["PK"][7:]
+        p = profs.get(sub) or {}
+        rows.append({"sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, approved),
+                     "note": it.get("note", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
+                     "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
+                     "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "avatar": photos.avatar_view(p),
+                     "credits": store.credit_total(store.credits(sub)), "pid": public_id(sub)})
+    return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
+            "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "requests": rows}
+
+
+def h_admin_rsvps(event, ctx):
+    """GET /admin/rsvps[?sid=]: Intermission screenings (upcoming + last 60 days, or one) with settings and requests."""
+    sid = (event.get("queryStringParameters") or {}).get("sid", "")
+    if sid:
+        if not rsvp.is_rsvp_screening(sid):
+            return resp(400, {"error": "bad_screening"})
+        sids = [sid]
+    else:
+        from datetime import date as _d, timedelta as _td
+        since = (_d.fromisoformat(screenings.today_kyiv()) - _td(days=60)).isoformat()
+        sids = sorted((s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= since), reverse=True)
+    return resp(200, {"screenings": [rsvp_admin_screening(x) for x in sids], "now": rsvp.now_kyiv()})
+
+
+def h_admin_rsvp_decide(event, ctx):
+    """POST /admin/rsvps {action: approve|decline|noshow|attended, items: [{sub, screeningId}], email?: bool}."""
+    b = ctx["body"]
+    action, items = b.get("action"), b.get("items")
+    if action not in ("approve", "decline", "noshow", "attended") or not isinstance(items, list) or not 1 <= len(items) <= 200:
+        return resp(400, {"error": "bad_request"})
+    send = b.get("email", True) is not False
+    done, mailed = 0, 0
+    for x in items:
+        sub, sid = str((x or {}).get("sub") or ""), str((x or {}).get("screeningId") or "")
+        it = rsvp.get(sub, sid) if sub and sid else None
+        if not it:
+            continue
+        if action in ("noshow", "attended"):
+            if it.get("status") != "approved" or not screenings.is_past(sid):
+                continue
+            rsvp.set_no_show(sub, sid, action == "noshow", ctx["claims"]["email"])
+        else:
+            status = "approved" if action == "approve" else "declined"
+            if it.get("status") == status:
+                continue
+            rsvp.decide(sub, sid, status, ctx["claims"]["email"])
+            if send and not screenings.is_past(sid) and mail_decision(sub, sid, status):
+                mailed += 1
+        done += 1
+    _elig_cache["data"] = None
+    return resp(200, {"done": done, "mailed": mailed})
+
+
+def h_admin_rsvp_config(event, ctx):
+    """POST /admin/rsvp-config {screeningId, seats: int|null, time: "HH:MM"|"", closes: "YYYY-MM-DDTHH:MM"|"", details}."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    seats = b.get("seats")
+    if seats in ("", None):
+        seats = None
+    else:
+        try:
+            seats = int(seats)
+        except (TypeError, ValueError):
+            return resp(400, {"error": "bad_seats"})
+        if not 0 <= seats <= 500:
+            return resp(400, {"error": "bad_seats"})
+    time_ = str(b.get("time") or "").strip()
+    if time_ and not TIME_RE.match(time_):
+        return resp(400, {"error": "bad_time"})
+    closes = str(b.get("closes") or "").strip()[:16]
+    if closes and not CLOSES_RE.match(closes):
+        return resp(400, {"error": "bad_closes"})
+    details = str(b.get("details") or "").replace("\r\n", "\n")
+    details = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", details).strip()[:rsvp.MAX_DETAILS]
+    rsvp.put_conf(sid, seats, time_, closes, details, ctx["claims"]["email"])
+    return resp(200, rsvp_admin_screening(sid))
 
 
 def h_claim(event, ctx):
@@ -1343,6 +1565,10 @@ ROUTES = {
     ("GET", "/me"): (h_me_get, "member"),
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
+    ("POST", "/me/rsvp"): (h_rsvp, "member"),
+    ("GET", "/admin/rsvps"): (h_admin_rsvps, "admin"),
+    ("POST", "/admin/rsvps"): (h_admin_rsvp_decide, "admin"),
+    ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
     ("POST", "/me/seen"): (h_seen, "member"),
     ("POST", "/me/rating"): (h_rating, "member"),

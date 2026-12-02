@@ -1060,3 +1060,121 @@ class ApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+SLEUTH = "2026-12-06_sleuth"
+
+
+class RsvpTests(unittest.TestCase):
+    """Seat requests for private (Intermission) screenings. Reuses ApiTests' fixtures, not its tests."""
+    setUpClass = classmethod(ApiTests.setUpClass.__func__)
+    tearDownClass = classmethod(ApiTests.tearDownClass.__func__)
+    tearDown = ApiTests.tearDown
+    call = ApiTests.call
+
+    def setUp(self):
+        ApiTests.setUp(self)
+        from kcs import mailer, rsvp
+        self.rsvp = rsvp
+        self.sent = []
+        p = mock.patch.object(mailer, "send", side_effect=lambda to, subj, text, kind="mail": self.sent.append((to, subj, text, kind)) or True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.now = "2026-11-28T10:00"
+        p2 = mock.patch.object(rsvp, "now_kyiv", side_effect=lambda: self.now)
+        p2.start()
+        self.addCleanup(p2.stop)
+
+    def member(self, n):
+        c = {"sub": f"sub-r{n}", "email": f"r{n}@example.com", "token_use": "id"}
+        self.call("GET", "/me", c)
+        self.call("PUT", "/me", c, {"name": f"Guest {n}"})
+        return c
+
+    def test_request_flow_details_never_public(self):
+        # admin sets details: never in member responses or catalog
+        r = self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "time": "18:30",
+                                                          "closes": "", "details": "Secret Street 7, ring twice"})
+        self.assertEqual(r[0], 200)
+        self.assertEqual((r[1]["conf"]["seats"], r[1]["conf"]["closes"]), (10, "2026-12-06T12:00"))
+        self.assertEqual(self.call("POST", "/admin/rsvp-config", MEMBER, {"screeningId": SLEUTH})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "time": "7pm"})[1]["error"], "bad_time")
+        self.assertEqual(self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": FUTURE})[1]["error"], "bad_screening")
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "time": "18:30", "details": "Secret Street 7, ring twice"})
+        ps = self.call("GET", "/me/private-screenings", MEMBER)[1]
+        self.assertEqual(ps["rsvp"][SLEUTH], {"time": "18:30", "closes": "2026-12-06T12:00", "open": True})
+        self.assertNotIn("Secret", json.dumps(ps))
+        # request: admin emailed, member status requested
+        self.assertEqual(self.call("POST", "/me/rsvp", MEMBER, {"screeningId": FUTURE})[1]["error"], "bad_screening")
+        self.assertEqual(self.call("POST", "/me/rsvp", MEMBER, {"screeningId": "2026-11-22_roman-holiday"})[1]["error"], "not_upcoming")
+        r = self.call("POST", "/me/rsvp", MEMBER, {"screeningId": SLEUTH, "note": "Bringing nothing but snacks"})
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "requested")
+        self.assertNotIn("Secret", json.dumps(r[1]))
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent[0][0], "chad@graciafilms.com")
+        self.assertIn("Bringing nothing but snacks", self.sent[0][2])
+        self.assertNotIn("Secret", self.sent[0][2])
+        # repeat = note update, no second admin email
+        self.call("POST", "/me/rsvp", MEMBER, {"screeningId": SLEUTH, "note": "edited"})
+        self.assertEqual(len(self.sent), 1)
+        # admin list
+        a = self.call("GET", "/admin/rsvps", BOSS)[1]
+        sl = [s for s in a["screenings"] if s["screeningId"] == SLEUTH][0]
+        self.assertEqual((sl["approved"], sl["conf"]["details"], sl["requests"][0]["note"]), (0, "Secret Street 7, ring twice", "edited"))
+        self.assertEqual(self.call("GET", "/admin/rsvps", MEMBER)[0], 403)
+        # approve: email with details to the member, credit held until the date passes
+        r = self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": "sub-member", "screeningId": SLEUTH}]})[1]
+        self.assertEqual((r["done"], r["mailed"]), (1, 1))
+        to, subj, text, kind = self.sent[-1]
+        self.assertEqual((to, kind), ("member@example.com", "rsvp-approved"))
+        self.assertIn("Secret Street 7", text)
+        self.assertIn("Sunday 6 December 2026, 18:30", text)
+        self.assertIn("неділя, 6 грудня 2026, о 18:30", text)
+        me = self.call("GET", "/me", MEMBER)[1]
+        self.assertEqual(me["credits"]["total"], 0)  # not yet
+        self.assertEqual(self.call("GET", "/me/private-screenings", MEMBER)[1]["rsvp"][SLEUTH]["status"], "approved")
+        # after the date: counts as attendance; no-show removes it, attended restores it
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
+            me = self.call("GET", "/me", MEMBER)[1]
+            self.assertEqual(me["credits"]["total"], 1)
+            self.assertEqual(me["credits"]["attended"][0]["screeningId"], SLEUTH)
+            self.call("POST", "/admin/rsvps", BOSS, {"action": "noshow", "items": [{"sub": "sub-member", "screeningId": SLEUTH}]})
+            self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)
+            a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+            self.assertTrue(a["requests"][0]["noShow"])
+            self.call("POST", "/admin/rsvps", BOSS, {"action": "attended", "items": [{"sub": "sub-member", "screeningId": SLEUTH}]})
+            self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 1)
+            self.assertEqual(self.call("POST", "/me/rsvp", MEMBER, {"screeningId": SLEUTH, "cancel": True})[1]["error"], "not_upcoming")
+
+    def test_waitlist_decline_close_cancel(self):
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 2})
+        guests = [self.member(i) for i in range(4)]
+        for g in guests:
+            self.assertEqual(self.call("POST", "/me/rsvp", g, {"screeningId": SLEUTH})[0], 200)
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": g["sub"], "screeningId": SLEUTH} for g in guests[:2]]})
+        st = lambda g: self.call("GET", "/me/private-screenings", g)[1]["rsvp"][SLEUTH].get("status")
+        self.assertEqual([st(g) for g in guests], ["approved", "approved", "waitlist", "waitlist"])
+        a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+        self.assertEqual((a["approved"], a["conf"]["seats"]), (2, 2))
+        # an approved guest cancels: seat frees, admin told, waitlist goes back to requested
+        self.call("POST", "/me/rsvp", guests[0], {"screeningId": SLEUTH, "cancel": True})
+        self.assertEqual(self.sent[-1][3], "rsvp-cancel")
+        self.assertEqual([st(g) for g in guests], [None, "approved", "requested", "requested"])
+        # decline: polite email, no details; can't re-request
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 2, "details": "Hidden Lane 3"})
+        r = self.call("POST", "/admin/rsvps", BOSS, {"action": "decline", "items": [{"sub": guests[3]["sub"], "screeningId": SLEUTH}]})[1]
+        self.assertEqual(r["mailed"], 1)
+        self.assertEqual(self.sent[-1][3], "rsvp-declined")
+        self.assertNotIn("Hidden Lane", self.sent[-1][2])
+        self.assertEqual(st(guests[3]), "declined")
+        self.assertEqual(self.call("POST", "/me/rsvp", guests[3], {"screeningId": SLEUTH})[1]["error"], "declined")
+        # closing time: default screening day 12:00 Kyiv
+        self.now = "2026-12-06T12:00"
+        self.assertEqual(self.call("POST", "/me/rsvp", guests[0], {"screeningId": SLEUTH})[1]["error"], "rsvp_closed")
+        self.assertFalse(self.call("GET", "/me/private-screenings", guests[0])[1]["rsvp"][SLEUTH]["open"])
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 2, "closes": "2026-12-06T17:00"})
+        self.assertEqual(self.call("POST", "/me/rsvp", guests[0], {"screeningId": SLEUTH})[0], 200)
+
+    def test_sleuth_default_seats(self):
+        a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+        self.assertEqual((a["conf"]["seats"], a["conf"]["closes"], a["open"]), (10, "2026-12-06T12:00", True))

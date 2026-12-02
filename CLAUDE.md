@@ -261,3 +261,24 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 5. A new secret needs Chad to add it first (Lambda env var or Secrets Manager). Tell him the exact name. Code that reads it ships after that.
 6. Before finishing, run `python3 .github/scripts/secret_guard.py --tree` and report the result.
 7. NEVER build anything that asks for, collects, uploads, stores, emails or processes client identity data — tax IDs, SSNs, passports, driver's licenses, other government IDs, or dates of birth. If a task seems to need it, stop and ask Chad.
+
+## RSVPs for private (Intermission) screenings (2026-12-02; replaced Chad's Google Form)
+- `backend/kcs/rsvp.py` + handlers in lambda_function.py. Signed-in members see upcoming Intermission screenings (via
+  `GET /me/private-screenings`, which now carries `rsvp` = {sid: {time, closes, open, status?, note?}}; never details or
+  counts) with "Request a seat" / «Запитати місце» + optional note (<= 280). `POST /me/rsvp {screeningId, note}` /
+  `{screeningId, cancel: true}`: Intermission + upcoming only, new requests refused after the closing time (`rsvp_closed`),
+  declined can't re-request (409 `declined`); repeat = note update. Each new request emails `settings.json rsvpNotify`;
+  an approved member cancelling emails it too.
+- Statuses: requested / approved / declined; members see "waitlist" for a requested item while approved >= seats.
+- Admin: tab "RSVPs" (`GET /admin/rsvps`: Intermission screenings upcoming + last 60 days) and the same block on the film
+  page (`?sid=`). `POST /admin/rsvps {action: approve|decline|noshow|attended, items, email}`;
+  `POST /admin/rsvp-config {screeningId, seats, time HH:MM, closes YYYY-MM-DDTHH:MM (Kyiv), details}` -> `RSVPCONF/<sid>`.
+  Defaults: `settings.json rsvpDefaults` (Sleuth seats 10), closes = screening day 12:00 Kyiv.
+- PRIVATE DETAILS (address, arrival notes) live only in `RSVPCONF/<sid>.details`: returned only by admin endpoints and
+  put only in the approval email. Never in catalog files, member responses or the site.
+- Emails (`kcs/mailer.py`, SES from MAIL_FROM no-reply@kyivcinemasociety.org, plain text EN + UK in one mail, best effort):
+  approve = film/date/time + details; decline = polite, no details. Not sent for past screenings.
+- Approve writes an admin attendance credit (`CREDIT#<sid>#admin#-`, note "RSVP"), which counts only after the date
+  (counts_now). After the date the admin block shows "Attended" checkboxes: untick = no-show (credit removed).
+- `/intermission` (SPA route) = next upcoming Intermission screening's film page `#rsvp`; signed out -> /signin with
+  sessionStorage `kcs.next`, and sign-in returns there. Members-only film pages do the same for signed-out visitors.

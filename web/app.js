@@ -195,6 +195,23 @@
       "bg.achievements": "Achievements", "bg.earned": "Earned", "bg.link": "Badges →", "bg.descEn": "Description (EN)", "bg.descUk": "Description (UK)",
       "tip.tier": "{name}: {min}+ screenings.", "tip.next": "Next: {name} at {min}.", "tip.top": "Top tier.",
       "wt.title": "Want to see", "wt.member": "A member", "wt.more": "+{n} more", "wt.less": "Show fewer", "wt.you": "you",
+      "rv.title": "Private screening", "rv.request": "Request a seat", "rv.note": "Note for the host (optional)", "rv.noteHint": "Up to 280 characters, e.g. dietary needs or arriving late.",
+      "rv.cancel": "Cancel request", "rv.saveNote": "Update note", "rv.requested": "Requested", "rv.waitlist": "Waitlist", "rv.approved": "Approved", "rv.declined": "Declined",
+      "rv.help": "Seats are limited and every request is confirmed by email. The address is sent only to approved guests.",
+      "rv.helpRequested": "We'll email you once your seat is confirmed.", "rv.helpWaitlist": "Every seat is taken for now. You're on the waitlist and we'll email you if one frees up.",
+      "rv.helpApproved": "Your seat is confirmed. The address and arrival details are in your confirmation email.",
+      "rv.helpDeclined": "Sorry, we couldn't offer you a seat this time.", "rv.closed": "Requests for this screening are closed.",
+      "rv.closes": "Requests close {d}.", "rv.signIn": "Sign in to request a seat", "rv.confirmCancel": "Cancel your seat request?",
+      "rv.err": "Couldn't save your request. Please try again.", "rv.none": "No upcoming private screenings right now.", "rv.time": "at {t}",
+      "adm.tab.rsvps": "RSVPs", "ra.none": "No private screenings in the last 60 days or coming up.", "ra.approvedOf": "{n} of {m} approved", "ra.approvedN": "{n} approved",
+      "ra.requests": "{n} requests", "ra.open": "Open for requests", "ra.closed": "Closed for requests", "ra.settings": "Screening settings",
+      "ra.seats": "Seats (blank = no limit)", "ra.time": "Start time (Kyiv)", "ra.closes": "Requests close (Kyiv; blank = screening day 12:00)",
+      "ra.details": "Private details (admin only)", "ra.detailsHelp": "Address and arrival notes. Never shown on the site; sent only in approval emails.",
+      "ra.save": "Save settings", "ra.saved": "Settings saved.", "ra.member": "Member", "ra.credits": "Credits", "ra.telegram": "Telegram", "ra.note": "Note",
+      "ra.status": "Status", "ra.asked": "Requested", "ra.approve": "Approve", "ra.decline": "Decline", "ra.approveSel": "Approve selected", "ra.declineSel": "Decline selected",
+      "ra.email": "Email the member about approvals / declines", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
+      "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
+      "ra.link": "Share link", "ra.past": "Past",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
     },
     uk: {
@@ -388,6 +405,23 @@
       "bg.achievements": "Досягнення", "bg.earned": "Отримано", "bg.link": "Значки →", "bg.descEn": "Опис (EN)", "bg.descUk": "Опис (UK)",
       "tip.tier": "{name}: від {min} показів.", "tip.next": "Далі: {name} — від {min}.", "tip.top": "Найвищий рівень.",
       "wt.title": "Хочуть подивитися", "wt.member": "Учасник", "wt.more": "+ще {n}", "wt.less": "Згорнути", "wt.you": "ви",
+      "rv.title": "Приватний показ", "rv.request": "Запитати місце", "rv.note": "Нотатка для організатора (необовʼязково)", "rv.noteHint": "До 280 символів, напр. харчові обмеження чи запізнення.",
+      "rv.cancel": "Скасувати запит", "rv.saveNote": "Оновити нотатку", "rv.requested": "Запит надіслано", "rv.waitlist": "Список очікування", "rv.approved": "Підтверджено", "rv.declined": "Відхилено",
+      "rv.help": "Кількість місць обмежена, кожен запит підтверджуємо електронним листом. Адресу надсилаємо лише підтвердженим гостям.",
+      "rv.helpRequested": "Ми напишемо вам, щойно місце буде підтверджено.", "rv.helpWaitlist": "Наразі всі місця зайняті. Ви в списку очікування, і ми напишемо, якщо місце звільниться.",
+      "rv.helpApproved": "Ваше місце підтверджено. Адреса й деталі прибуття — у листі-підтвердженні.",
+      "rv.helpDeclined": "На жаль, цього разу ми не змогли запропонувати вам місце.", "rv.closed": "Запити на цей показ закрито.",
+      "rv.closes": "Запити приймаємо до {d}.", "rv.signIn": "Увійдіть, щоб запитати місце", "rv.confirmCancel": "Скасувати запит на місце?",
+      "rv.err": "Не вдалося зберегти запит. Спробуйте ще раз.", "rv.none": "Найближчим часом приватних показів немає.", "rv.time": "о {t}",
+      "adm.tab.rsvps": "RSVP", "ra.none": "Приватних показів за останні 60 днів і найближчим часом немає.", "ra.approvedOf": "Підтверджено {n} з {m}", "ra.approvedN": "Підтверджено: {n}",
+      "ra.requests": "Запитів: {n}", "ra.open": "Запити відкрито", "ra.closed": "Запити закрито", "ra.settings": "Налаштування показу",
+      "ra.seats": "Місць (порожньо = без обмеження)", "ra.time": "Початок (Київ)", "ra.closes": "Запити до (Київ; порожньо = день показу 12:00)",
+      "ra.details": "Приватні деталі (лише адмін)", "ra.detailsHelp": "Адреса та деталі прибуття. Ніколи не показуються на сайті; лише в листах-підтвердженнях.",
+      "ra.save": "Зберегти", "ra.saved": "Збережено.", "ra.member": "Учасник", "ra.credits": "Зарахування", "ra.telegram": "Telegram", "ra.note": "Нотатка",
+      "ra.status": "Статус", "ra.asked": "Запит", "ra.approve": "Підтвердити", "ra.decline": "Відхилити", "ra.approveSel": "Підтвердити вибрані", "ra.declineSel": "Відхилити вибрані",
+      "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
+      "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
+      "ra.link": "Посилання", "ra.past": "Минулий",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
     },
   };
@@ -436,6 +470,7 @@
       try {
         const p = await api("GET", "/me/private-screenings");
         Object.assign(c.films, p.films || {});
+        c.rsvp = p.rsvp || {};
         const have = new Set(c.screenings.map((x) => x.id));
         (p.screenings || []).forEach((x) => { if (!have.has(x.id)) c.screenings.push(x); });
         c.screenings.sort((a, b) => a.date.localeCompare(b.date));
@@ -1037,7 +1072,7 @@
           <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
-          ${s.venue ? `<p class="hint">${esc(s.venue)}</p>` : ""}
+          ${s.venue ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
           <div class="cal-actions">
             ${reserveCtl(c, s)}
             <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
@@ -1047,7 +1082,15 @@
     }).join("")}</div>`;
   }
 
+  const rsvpTime = (c, s) => { const r = (c.rsvp || {})[s.id]; return r && r.time ? t("rv.time", { t: r.time }) : ""; };
+  const RV_STATUS = { requested: "badge-pending", waitlist: "badge-pending", approved: "badge-ok", declined: "badge-special" };
   function reserveCtl(c, s, small) {
+    const rv = (c.rsvp || {})[s.id];
+    if (s.invitation && rv && s.date >= todayKyiv()) {
+      return rv.status ? `<a class="badge ${RV_STATUS[rv.status] || ""}" href="/film/${encodeURIComponent(s.slug)}#rsvp" data-link>${esc(t("rv." + rv.status))}</a>`
+        : rv.open ? `<a class="btn${small ? " btn-small" : ""}" href="/film/${encodeURIComponent(s.slug)}#rsvp" data-link>${esc(t("rv.request"))}</a>`
+        : `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
+    }
     if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
   }
@@ -1073,6 +1116,103 @@
     c.screenings.filter((s) => s.date < today).slice().reverse().forEach((s) => { if (!out.includes(s.slug)) out.push(s.slug); });
     return out;
   };
+
+  // ---------------- RSVPs (private screenings) ----------------
+  const fmtKyiv = (v) => { const [d, tm] = String(v || "").split("T"); return d ? fmtLong(d) + (tm ? ", " + tm : "") : ""; };
+  function rsvpBox(c, s) {
+    const rv = c.rsvp[s.id] || {};
+    const st = rv.status;
+    const when = fmtLong(s.date) + (rv.time ? " · " + t("rv.time", { t: rv.time }) : "");
+    const noteField = `<label>${esc(t("rv.note"))}<textarea name="note" maxlength="280" rows="2" aria-describedby="rv-nh">${esc(rv.note || "")}</textarea></label>
+      <p class="hint" id="rv-nh">${esc(t("rv.noteHint"))}</p>`;
+    let body;
+    if (!st) {
+      body = rv.open ? `<p class="hint">${esc(t("rv.help"))}</p>${noteField}
+        <div class="row-actions"><button class="btn" type="submit">${esc(t("rv.request"))}</button></div><p class="hint">${esc(t("rv.closes", { d: fmtKyiv(rv.closes) }))}</p>`
+        : `<p class="hint">${esc(t("rv.closed"))}</p>`;
+    } else {
+      const help = { requested: "rv.helpRequested", waitlist: "rv.helpWaitlist", approved: "rv.helpApproved", declined: "rv.helpDeclined" }[st];
+      body = `<p><span class="badge ${RV_STATUS[st] || ""}">${esc(t("rv." + st))}</span></p><p class="hint">${esc(t(help))}</p>
+        ${st === "declined" ? "" : `${noteField}<div class="row-actions"><button class="btn btn-ghost" type="submit">${esc(t("rv.saveNote"))}</button>
+        <button class="btn btn-ghost rv-cancel" type="button">${esc(t("rv.cancel"))}</button></div>`}`;
+    }
+    return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}"><h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when)}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
+  }
+  function bindRsvp(c) {
+    view.querySelectorAll("form.rsvp").forEach((f) => {
+      const sid = f.dataset.sid;
+      const send = async (body) => {
+        f.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+        try { const r = await api("POST", "/me/rsvp", Object.assign({ screeningId: sid }, body)); c.rsvp = r.rsvp || c.rsvp; render(); }
+        catch (e) {
+          if (e.code === "rsvp_closed" || e.code === "declined") { CAT = null; render(); return; }
+          f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t("rv.err"))}</div>`;
+          f.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+        }
+      };
+      f.addEventListener("submit", (e) => { e.preventDefault(); send({ note: f.note ? f.note.value : "" }); });
+      const cx = f.querySelector(".rv-cancel");
+      if (cx) cx.onclick = () => { if (confirm(t("rv.confirmCancel"))) send({ cancel: true }); };
+    });
+  }
+  function rsvpAdmin(box, d) {
+    const cf = d.conf;
+    const key = (r) => r.sub;
+    const count = cf.seats != null ? t("ra.approvedOf", { n: d.approved, m: cf.seats }) : t("ra.approvedN", { n: d.approved });
+    const rows = d.requests.map((r) => `<tr>
+      <td>${d.past ? "" : `<input type="checkbox" class="rax" value="${esc(key(r))}" aria-label="${esc(r.name || r.email)}">`}</td>
+      <td class="nowrap">${avatarImg(r.avatar, "avatar-xs")} ${r.pid ? `<a href="/member/${esc(r.pid)}" data-link>${esc(r.name || "—")}</a>` : esc(r.name || "—")}${r.internalName ? `<br><span class="hint">${esc(r.internalName)}</span>` : ""}</td>
+      <td>${r.credits}</td><td>${esc(r.telegram)}</td><td>${esc(r.note)}</td>
+      <td><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span></td><td class="nowrap">${esc(fmtShort(r.at.slice(0, 10)))}</td>
+      <td class="nowrap">${d.past
+        ? (r.status === "approved" ? `<label class="check inline"><input type="checkbox" class="ra-att" data-k="${esc(key(r))}"${r.noShow ? "" : " checked"}> ${esc(t("ra.attended"))}</label>` : "")
+        : `${r.status !== "approved" ? `<button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(r))}">${esc(t("ra.approve"))}</button>` : ""}
+           ${r.status !== "declined" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""}`}</td></tr>`).join("");
+    box.innerHTML = `<div class="card rsvp-adm">
+      <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
+      <p><strong>${esc(count)}</strong> · ${esc(t("ra.requests", { n: d.requests.length }))} · ${esc(t(d.past ? "ra.past" : d.open ? "ra.open" : "ra.closed"))}</p>
+      ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : ""}
+      ${d.requests.length ? `${d.past ? "" : `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("ra.approveSel"))}</button>
+        <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
+        <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>`}
+        <div class="table-wrap"><table class="tbl"><thead><tr><th>${d.past ? "" : `<input type="checkbox" class="ra-all" aria-label="all">`}</th><th>${esc(t("ra.member"))}</th><th>${esc(t("ra.credits"))}</th>
+        <th>${esc(t("ra.telegram"))}</th><th>${esc(t("ra.note"))}</th><th>${esc(t("ra.status"))}</th><th>${esc(t("ra.asked"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+        : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
+      <div class="ra-msg" aria-live="polite"></div>
+      <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
+        <form class="stack ra-conf">
+          <div class="ra-grid"><label>${esc(t("ra.seats"))}<input name="seats" type="number" min="0" max="500" value="${cf.seats == null ? "" : cf.seats}"></label>
+          <label>${esc(t("ra.time"))}<input name="time" type="time" value="${esc(cf.time)}"></label>
+          <label>${esc(t("ra.closes"))}<input name="closes" type="datetime-local" value="${esc(cf.closesSet ? cf.closes : "")}" placeholder="${esc(cf.closes)}"></label></div>
+          <label>${esc(t("ra.details"))}<textarea name="details" rows="4" maxlength="1500" aria-describedby="ra-dh-${esc(d.screeningId)}">${esc(cf.details)}</textarea></label>
+          <p class="hint" id="ra-dh-${esc(d.screeningId)}">${esc(t("ra.detailsHelp"))}${cf.details ? "" : " " + esc(t("ra.noDetails"))}</p>
+          <p class="hint">${esc(t("ra.link"))}: ${esc(location.origin)}/intermission</p>
+          <div><button class="btn" type="submit">${esc(t("ra.save"))}</button></div>
+        </form></details></div>`;
+    const msg = box.querySelector(".ra-msg");
+    const reload = async (note) => { const r = await api("GET", "/admin/rsvps?sid=" + encodeURIComponent(d.screeningId)); rsvpAdmin(box, r.screenings[0]); if (note) box.querySelector(".ra-msg").innerHTML = note; };
+    const decide = async (action, subs) => {
+      if (!subs.length) return;
+      const mail = box.querySelector(".ra-mail");
+      try {
+        const r = await api("POST", "/admin/rsvps", { action: action, email: !mail || mail.checked, items: subs.map((sub) => ({ sub: sub, screeningId: d.screeningId })) });
+        await reload(okMsg("ra.done", { n: r.done, e: r.mailed }));
+      } catch (e) { msg.innerHTML = errMsg(e); }
+    };
+    const all = box.querySelector(".ra-all");
+    if (all) all.onchange = () => box.querySelectorAll(".rax").forEach((x) => { x.checked = all.checked; });
+    box.querySelectorAll("button[data-bulk]").forEach((b) => { b.onclick = () => decide(b.dataset.bulk, [...box.querySelectorAll(".rax:checked")].map((x) => x.value)); });
+    box.querySelectorAll("button[data-one]").forEach((b) => { b.onclick = () => decide(b.dataset.one, [b.dataset.k]); });
+    box.querySelectorAll(".ra-att").forEach((x) => { x.onchange = () => decide(x.checked ? "attended" : "noshow", [x.dataset.k]); });
+    const f = box.querySelector(".ra-conf");
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const r = await api("POST", "/admin/rsvp-config", { screeningId: d.screeningId, seats: f.seats.value, time: f.time.value, closes: f.closes.value, details: f.details.value });
+        rsvpAdmin(box, r); box.querySelector(".ra-msg").innerHTML = okMsg("ra.saved");
+      } catch (err) { msg.innerHTML = errMsg(err); }
+    });
+  }
 
   // ---------------- views ----------------
   const VIEWS = {
@@ -1203,6 +1343,11 @@
       const c = await catalog();
       const f = c.films[slug];
       if (!f) { const F = await future(); if (F.bySlug[slug]) return candidateFilm(c, F.bySlug[slug]); }
+      if (!f && !ME) {
+        // Upcoming private screenings are members-only: sign in, then come back here.
+        try { sessionStorage.setItem("kcs.next", location.pathname); } catch (e) { /* ignore */ }
+        setTitle(t("film.notFound")); view.innerHTML = `<p><a href="/archive" data-link>${esc(t("film.back"))}</a></p>` + empty("film.notFound", "") + `<p><a class="btn" href="/signin" data-link>${esc(t("rv.signIn"))}</a></p>`; return;
+      }
       if (!f) { setTitle(t("film.notFound")); view.innerHTML = `<p><a href="/archive" data-link>${esc(t("film.back"))}</a></p>` + empty("film.notFound", ""); return; }
       setTitle(f.title);
       const today = todayKyiv();
@@ -1218,6 +1363,7 @@
             <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
+            ${shows.filter((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]).map((s) => rsvpBox(c, s)).join("")}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
             ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}`
               : shows.some((s) => s.date < today) ? `<p class="my-rating locked"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug, true)}</p>` : ""}
@@ -1235,7 +1381,7 @@
             <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}</span>
               ${s.note && s.note !== "Upcoming" ? `<span class="hint"> — ${esc(s.note)}</span>` : ""}
-              ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}
+              ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
               ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> ${reserveCtl(c, s, true)}` : ""}
@@ -1243,10 +1389,16 @@
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
             ${(f.cast || []).length ? `<h2>${esc(t("film.cast"))}</h2><ul class="cast">${f.cast.slice(0, 8).map((p) => `<li>${tagLink("actor", p)}${p.c ? ` <span class="hint">${esc(p.c)}</span>` : ""}</li>`).join("")}</ul>` : ""}
             ${flagAdmin(f)}
+            ${ME && ME.isAdmin ? shows.filter((s) => s.event === "intermission").map((s) => `<section class="rsvp-admin" data-sid="${esc(s.id)}"></section>`).join("") : ""}
             ${ME ? `<section id="reviews"></section>` : ""}
           </div>
         </article>`;
       if (ME) loadReviews(slug);
+      bindRsvp(c);
+      if (ME && ME.isAdmin) view.querySelectorAll(".rsvp-admin").forEach(async (box) => {
+        try { const r = await api("GET", "/admin/rsvps?sid=" + encodeURIComponent(box.dataset.sid)); rsvpAdmin(box, r.screenings[0]); } catch (e) { box.innerHTML = errMsg(e); }
+      });
+      if (location.hash === "#rsvp") { const el = document.getElementById("rsvp"); if (el) el.scrollIntoView(); }
     },
 
     async future() {
@@ -1546,7 +1698,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "claims", "candidates", "badges", "achievements", "admins"];
+      const tabs = ["orders", "members", "rsvps", "claims", "candidates", "badges", "achievements", "admins"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -1596,13 +1748,26 @@
         try {
           await auth.verify(f.code.value.replace(/\D/g, ""));
           await loadMe();
-          go("/profile");
+          let next = "";
+          try { next = sessionStorage.getItem("kcs.next") || ""; sessionStorage.removeItem("kcs.next"); } catch (e2) { /* ignore */ }
+          go(/^\/[a-z]/.test(next) ? next : "/profile");
         } catch (e) {
           document.getElementById("cf-msg").innerHTML = `<div class="msg err">${esc(t(errKey(e)))}</div>`;
           if (e.type === "NotAuthorizedException" || e.type === "ExpiredCodeException") { auth.reset(); }
           btn.disabled = false;
         }
       });
+    },
+
+    async intermission() {
+      // Short link for Telegram / WhatsApp: the next upcoming private screening, through sign-in if needed.
+      if (!ME) { try { sessionStorage.setItem("kcs.next", "/intermission"); } catch (e) { /* ignore */ } go("/signin", true); return; }
+      const c = await catalog();
+      const today = todayKyiv();
+      const next = c.screenings.find((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]);
+      if (next) { history.replaceState(null, "", "/film/" + encodeURIComponent(next.slug) + "#rsvp"); return VIEWS.film(next.slug); }
+      setTitle(t("rv.title"));
+      view.innerHTML = `<h1>${esc(t("rv.title"))}</h1>` + empty("rv.none", "");
     },
 
     async signout() { await auth.signOut(); ME = null; CAT = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
@@ -1626,6 +1791,13 @@
   const srcLabel = (s) => t("src." + s);
 
   const ADMIN = {
+    async rsvps(box) {
+      const r = await api("GET", "/admin/rsvps");
+      if (!r.screenings.length) { box.innerHTML = `<p class="hint">${esc(t("ra.none"))}</p>`; return; }
+      box.innerHTML = r.screenings.map((x) => `<section class="rsvp-admin" data-sid="${esc(x.screeningId)}"></section>`).join("");
+      r.screenings.forEach((x, i) => rsvpAdmin(box.children[i], x));
+    },
+
     async claims(box) {
       const r = await api("GET", "/admin/claims");
       const key = (c) => c.sub + "|" + c.screeningId;
@@ -2191,10 +2363,10 @@
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
-    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges"].includes(a)) return [a];
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission"].includes(a)) return [a];
     return ["home"];
   }
-  const NAV_FOR = { film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
+  const NAV_FOR = { intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
   async function render() {
     const [name, ...args] = route();
     const navName = NAV_FOR[name] || name;
