@@ -147,7 +147,58 @@ def check_match(pool, owner_hash):
     print("deployed trigger: TABLE_NAME set:", "TABLE_NAME" in (cfg.get("Environment") or {}).get("Variables", {}), "| code size", cfg["CodeSize"])
 
 
+def repair(pool):
+    """REPAIR=1: (1) Google IdP mapping -> custom attributes only (never the user's own email); (2) every user with a linked
+    Google identity whose Cognito email differs from their member profile email gets the profile email back (verified).
+    Prints hashes only."""
+    import sys
+    sys.path.insert(0, "backend")
+    from boto3.dynamodb.conditions import Key  # noqa: F401
+    idp = boto3.client("cognito-idp")
+    for name in ("google_email", "google_verified"):
+        try:
+            idp.add_custom_attributes(UserPoolId=pool, CustomAttributes=[{"Name": name, "AttributeDataType": "String", "Mutable": True,
+                                                                          "StringAttributeConstraints": {"MinLength": "0", "MaxLength": "256"}}])
+            print("repair: added custom attribute", name)
+        except Exception as e:  # noqa: BLE001
+            print("repair: custom attribute", name, "->", type(e).__name__)
+    idp.update_identity_provider(UserPoolId=pool, ProviderName="Google",
+                                 AttributeMapping={"custom:google_email": "email", "custom:google_verified": "email_verified"})
+    print("repair: Google mapping now", idp.describe_identity_provider(UserPoolId=pool, ProviderName="Google")["IdentityProvider"]["AttributeMapping"])
+    t = boto3.resource("dynamodb").Table("kcs-members")
+    tok = None
+    while True:
+        r = idp.list_users(UserPoolId=pool, **({"PaginationToken": tok} if tok else {}))
+        for u in r["Users"]:
+            a = {x["Name"]: x["Value"] for x in u["Attributes"]}
+            if not a.get("identities"):
+                continue
+            prof = t.get_item(Key={"PK": f"MEMBER#{a['sub']}", "SK": "PROFILE"}).get("Item") or {}
+            pe = (prof.get("email") or "").strip().lower()
+            print("repair: linked user", h(a.get("email")), "profile email", h(pe) if pe else None)
+            if pe and pe != (a.get("email") or "").lower():
+                idp.admin_update_user_attributes(UserPoolId=pool, Username=u["Username"],
+                                                 UserAttributes=[{"Name": "email", "Value": pe}, {"Name": "email_verified", "Value": "true"}])
+                print("repair: restored sign-in email", h(a.get("email")), "->", h(pe))
+        tok = r.get("PaginationToken")
+        if not tok:
+            break
+
+
+def audience():
+    api = boto3.client("apigatewayv2")
+    auth = boto3.resource("dynamodb").Table("kcs-members").get_item(Key={"PK": "CONFIG", "SK": "AUTH"}).get("Item") or {}
+    gid = auth.get("googleClientId", "")
+    for a in api.get_apis()["Items"]:
+        for z in api.get_authorizers(ApiId=a["ApiId"]).get("Items", []):
+            aud = (z.get("JwtConfiguration") or {}).get("Audience", [])
+            print("authorizer", a["Name"], z["Name"], "audiences", len(aud), "| includes the Google client:", bool(gid) and gid in aud)
+
+
 if __name__ == "__main__":
+    audience()
+    if os.environ.get("REPAIR") == "1":
+        repair(os.environ["POOL"])
     if os.environ.get("OWNER_HASH"):
         check_match(os.environ["POOL"], os.environ["OWNER_HASH"])
     if os.environ.get("DELETE_HASH"):

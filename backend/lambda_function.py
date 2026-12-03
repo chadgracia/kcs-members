@@ -1498,6 +1498,22 @@ def google_setup_info():
             "redirectUri": f"https://{dom}/oauth2/idpresponse" if dom else "", "origin": site_url(), "authDomain": dom}
 
 
+# Google's email goes into CUSTOM attributes, never onto the user's own `email`: Cognito re-applies the mapping on every
+# federated sign-in, and mapping onto `email` overwrote a linked member's sign-in email with their Gmail (2026-12-03).
+# The pre-sign-up trigger reads these to find the member's account.
+GOOGLE_ATTR_MAPPING = {"custom:google_email": "email", "custom:google_verified": "email_verified"}
+
+
+def ensure_google_attrs(cg, pool):
+    for name in ("google_email", "google_verified"):
+        try:
+            cg.add_custom_attributes(UserPoolId=pool, CustomAttributes=[{"Name": name, "AttributeDataType": "String", "Mutable": True,
+                                                                         "StringAttributeConstraints": {"MinLength": "0", "MaxLength": "256"}}])
+        except Exception as e:  # noqa: BLE001
+            if "already" not in str(e).lower() and "exist" not in str(e).lower():
+                raise
+
+
 def h_admin_google(event, ctx):
     return resp(200, {"google": google_setup_info()})
 
@@ -1523,7 +1539,8 @@ def h_admin_google_save(event, ctx):
     pool = os.environ.get("USER_POOL_ID", "")
     cg = _cognito()
     details = {"client_id": cid, "client_secret": sec, "authorize_scopes": "openid email profile"}
-    mapping = {"email": "email", "email_verified": "email_verified", "name": "name"}
+    mapping = GOOGLE_ATTR_MAPPING
+    ensure_google_attrs(cg, pool)
     try:
         cg.describe_identity_provider(UserPoolId=pool, ProviderName="Google")
         cg.update_identity_provider(UserPoolId=pool, ProviderName="Google", ProviderDetails=details, AttributeMapping=mapping)

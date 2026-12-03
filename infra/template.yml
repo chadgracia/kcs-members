@@ -21,10 +21,15 @@ Parameters:
     Type: String
     Default: ""
     Description: Comma-separated sha256 hex of bootstrap admin emails (lowercase).
+  GoogleClientId:
+    Type: String
+    Default: ""
+    Description: The "Continue with Google" app client (created by the API Lambda, CONFIG/AUTH googleClientId). Its tokens must pass the API's JWT authorizer.
 
 Conditions:
   HasCert: !Not [!Equals [!Ref CertificateArn, ""]]
   SesOn: !Equals [!Ref SesReady, "true"]
+  HasGoogle: !Not [!Equals [!Ref GoogleClientId, ""]]
 
 Resources:
   # ---------------- Static site ----------------
@@ -398,7 +403,8 @@ Resources:
       IdentitySource: ["$request.header.Authorization"]
       JwtConfiguration:
         Issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}
-        Audience: [!Ref UserPoolClient]
+        # 2026-12-03: the Google app client's tokens were rejected (401) because only the email client was listed -> sign-in loop
+        Audience: !If [HasGoogle, [!Ref UserPoolClient, !Ref GoogleClientId], [!Ref UserPoolClient]]
 
   ApiIntegration:
     Type: AWS::ApiGatewayV2::Integration

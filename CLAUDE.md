@@ -65,6 +65,14 @@ This project never handles payments.
   records first (sign-in or admin-linked email, GSI1 `EMAIL#`; trigger has dynamodb:Query + env TABLE_NAME), then Cognito
   emails; both Gmail-normalised (`email_key`: case, dots, +suffix ignored; also used by `store.member_by_email`). A user
   the trigger created is deleted if the link fails. Workflow `ops-google-diag.yml` = masked trigger/API logs + user summary.
+- Sign-in LOOP fix (2026-12-03, 2nd try): (1) the API's JWT authorizer listed only the email app client, so every Google
+  token got 401 -> loop. Template parameter `GoogleClientId` (deploy reads CONFIG/AUTH googleClientId) adds it to the
+  Audience; a NEW Google client (first save in Admin -> Sign-in) needs one deploy before it works. (2) Google's mapping onto
+  `email` overwrote the linked member's sign-in email with their Gmail on every Google sign-in: mapping is now
+  `custom:google_email` / `custom:google_verified` only (`GOOGLE_ATTR_MAPPING`, `ensure_google_attrs`); the trigger reads
+  those (falls back to `email`). ops-google-diag `repair=1` re-applies the mapping and restores linked users' Cognito email
+  from their member profile. (3) Callback loop guard: max 2 automatic restarts in 5 min (`kcs.gauto`), and a Google
+  sign-in the site refuses shows an error instead of bouncing to /signin.
 - `scripts/ops/diagnose_auth.py` (workflow `diagnose.yml`, manual): pool/client settings, user statuses (no addresses),
   API errors, and an end-to-end + real-browser check with a throwaway user that is deleted afterwards.
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH

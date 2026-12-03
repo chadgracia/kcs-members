@@ -89,7 +89,8 @@ jobs:
             --parameter-overrides \
               "CertificateArn=${{ steps.cert.outputs.arn }}" \
               "SesReady=${{ steps.ses.outputs.ready }}" \
-              "AdminEmailHashes=$(cat config/admin_email_hashes.txt | tr -d '[:space:]')"
+              "AdminEmailHashes=$(cat config/admin_email_hashes.txt | tr -d '[:space:]')" \
+              "GoogleClientId=$(aws dynamodb get-item --table-name kcs-members --key '{"PK":{"S":"CONFIG"},"SK":{"S":"AUTH"}}' --query 'Item.googleClientId.S' --output text 2>/dev/null | grep -v '^None$' || true)"
           aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs" --output json > outputs.json
 

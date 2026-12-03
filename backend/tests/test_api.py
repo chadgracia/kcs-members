@@ -1643,6 +1643,8 @@ class GoogleSignInTests(AdminMemberEditTests):
         self.assertEqual(stored["client_id"], fake_id)
         idp = cg.describe_identity_provider(UserPoolId=pool, ProviderName="Google")["IdentityProvider"]
         self.assertEqual((idp["ProviderType"], idp["ProviderDetails"]["client_id"]), ("Google", fake_id))
+        # Google's email never maps onto the user's own email (Cognito re-applies mappings on every sign-in)
+        self.assertEqual(idp["AttributeMapping"], {"custom:google_email": "email", "custom:google_verified": "email_verified"})
         pub = self.call("GET", "/public/auth")[1]
         self.assertTrue(pub["google"])
         c = cg.describe_user_pool_client(UserPoolId=pool, ClientId=pub["clientId"])["UserPoolClient"]
@@ -1687,7 +1689,7 @@ class GoogleSignInTests(AdminMemberEditTests):
         self.assertEqual(self.call("POST", "/admin/member/emails", BOSS, {"sub": m["sub"], "email": "ownername@gmail.com"})[0], 200)
         auth_trigger._idp = None
         ev = {"triggerSource": "PreSignUp_ExternalProvider", "userPoolId": pool, "userName": "google_998877",
-              "request": {"userAttributes": {"email": "Owner.Name+kcs@gmail.com", "email_verified": "true"}}}
+              "request": {"userAttributes": {"custom:google_email": "Owner.Name+kcs@gmail.com", "custom:google_verified": "true"}}}
         links = []
         with mock.patch.object(auth_trigger.idp(), "admin_link_provider_for_user", side_effect=lambda **kw: links.append(kw)):
             with self.assertRaises(auth_trigger.Linked):
@@ -1699,14 +1701,14 @@ class GoogleSignInTests(AdminMemberEditTests):
         self.assertEqual(lf.store.member_by_email("owner.name@gmail.com")["sub"], m["sub"])
         # Gmail-normalised match on a Cognito sign-in email (no linked email involved)
         cg.admin_create_user(UserPoolId=pool, Username="jane.doe@gmail.com", UserAttributes=[{"Name": "email", "Value": "jane.doe@gmail.com"}])
-        ev["request"]["userAttributes"]["email"] = "JaneDoe@gmail.com"
+        ev["request"]["userAttributes"]["custom:google_email"] = "JaneDoe@gmail.com"
         with mock.patch.object(auth_trigger.idp(), "admin_link_provider_for_user", side_effect=lambda **kw: links.append(kw)):
             with self.assertRaises(auth_trigger.Linked):
                 auth_trigger.handler(ev)
         self.assertEqual(links[-1]["DestinationUser"]["ProviderAttributeValue"],
                          cg.list_users(UserPoolId=pool, Filter='email = "jane.doe@gmail.com"')["Users"][0]["Username"])
         # a failed link never leaves a newly created account behind
-        ev["request"]["userAttributes"]["email"] = "brand.new@example.com"
+        ev["request"]["userAttributes"]["custom:google_email"] = "brand.new@example.com"
         with mock.patch.object(auth_trigger.idp(), "admin_link_provider_for_user", side_effect=RuntimeError("boom")):
             with self.assertRaises(RuntimeError):
                 auth_trigger.handler(ev)

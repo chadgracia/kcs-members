@@ -43,7 +43,7 @@
       "adm.denied": "This page is for KCS admins.",
       "adm.soon": "Admin tools arrive in the next update.",
       "in.title": "Sign in", "in.lead": "No password. We'll email you a one-time code.",
-      "in.google": "Continue with Google", "in.or": "or use your email", "in.googleErr": "Google sign-in didn't work. Please try again, or use your email.",
+      "in.google": "Continue with Google", "in.or": "or use your email", "in.googleErr": "Google sign-in didn't work. Please try again, or use your email.", "in.googleLinked": "Google is now linked to your account. Signing you in…",
       "in.googleUnverified": "Google hasn't confirmed this email address. Please use your email instead.", "in.signingIn": "Signing you in…",
       "in.email": "Email", "in.send": "Email me a code", "in.code": "Code from the email",
       "in.codeSent": "We sent a code to {email}. It's valid for a few minutes.",
@@ -305,7 +305,7 @@
       "adm.denied": "Ця сторінка для адміністраторів KCS.",
       "adm.soon": "Інструменти адміністратора з’являться в наступному оновленні.",
       "in.title": "Вхід", "in.lead": "Без пароля. Ми надішлемо одноразовий код на вашу пошту.",
-      "in.google": "Продовжити з Google", "in.or": "або через email", "in.googleErr": "Вхід через Google не вдався. Спробуйте ще раз або увійдіть через email.",
+      "in.google": "Продовжити з Google", "in.or": "або через email", "in.googleErr": "Вхід через Google не вдався. Спробуйте ще раз або увійдіть через email.", "in.googleLinked": "Google привʼязано до вашого акаунта. Входимо…",
       "in.googleUnverified": "Google не підтвердив цю адресу. Будь ласка, увійдіть через email.", "in.signingIn": "Вхід…",
       "in.email": "Email", "in.send": "Надіслати код", "in.code": "Код із листа",
       "in.codeSent": "Ми надіслали код на {email}. Він дійсний кілька хвилин.",
@@ -2648,8 +2648,19 @@
       history.replaceState(null, "", "/auth/callback");  // the one-time code never stays in the address bar / history
       try {
         const r = await auth.googleCallback(params);
-        if (r.retry) { auth.google(r.next); return; }
+        if (r.retry) {
+          // hard loop guard: at most 2 automatic Google restarts within 5 minutes, then a clear error (never an endless bounce)
+          let g = {}; try { g = JSON.parse(sessionStorage.getItem("kcs.gauto") || "{}"); } catch (x) { /* ignore */ }
+          const now = Date.now(), n = g.at && now - g.at < 300000 ? (g.n || 0) + 1 : 1;
+          if (n > 2) throw Object.assign(new Error("loop"), { type: "GoogleFailed" });
+          try { sessionStorage.setItem("kcs.gauto", JSON.stringify({ n: n, at: now })); } catch (x) { /* ignore */ }
+          view.innerHTML = `<p class="hint">${esc(t("in.googleLinked"))}</p>`;
+          auth.google(r.next); return;
+        }
+        try { sessionStorage.removeItem("kcs.gauto"); } catch (x) { /* ignore */ }
         await loadMe();
+        // signed in with Google but the site refused the session: say so here instead of bouncing to /signin (and back)
+        if (!ME) throw Object.assign(new Error("session"), { type: ME_ERR ? "Network" : "GoogleFailed" });
         const next = /^\/[a-z]/.test(r.next || "") && !r.next.startsWith("/signin") && !r.next.startsWith("/auth") ? r.next : "/profile";
         go(next, true);
       } catch (e) {

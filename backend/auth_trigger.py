@@ -113,8 +113,10 @@ def handler(event, context=None):
         return event  # email sign-up: unchanged
     pool = event["userPoolId"]
     attrs = event["request"].get("userAttributes") or {}
-    email = (attrs.get("email") or "").strip().lower()
-    verified = str(attrs.get("email_verified", "")).lower() == "true"
+    # Google's address arrives in custom attributes (the IdP mapping never touches the user's own email); `email` is the
+    # older mapping, still accepted.
+    email = (attrs.get("custom:google_email") or attrs.get("email") or "").strip().lower()
+    verified = str(attrs.get("custom:google_verified") or attrs.get("email_verified") or "").lower() == "true"
     provider, _, provider_id = event["userName"].partition("_")  # "google_1234567890" (Cognito lowercases it)
     provider = PROVIDERS.get(provider.lower(), provider)
     if not email or not verified or not provider_id:

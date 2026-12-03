@@ -12,6 +12,9 @@ on:
       owner_hash:
         description: "match check: email hash prefix of a member whose linked Gmail spellings are tested"
         default: ""
+      repair:
+        description: "1 = fix the Google attribute mapping and restore linked users' sign-in email from their member profile"
+        default: ""
 permissions:
   id-token: write
   contents: read
@@ -29,6 +32,7 @@ jobs:
           SINCE: ${{ github.event.inputs.since }}
           DELETE_HASH: ${{ github.event.inputs.delete_hash }}
           OWNER_HASH: ${{ github.event.inputs.owner_hash }}
+          REPAIR: ${{ github.event.inputs.repair }}
         run: |
           pip install --quiet boto3
           export POOL=$(aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)
