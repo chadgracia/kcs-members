@@ -328,3 +328,29 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Admin RSVP requests are compact cards (`.ra-req` grid, stacked under 760px), no table / no sideways scroll; contact
   lines never break mid-word (long email = ellipsis + title). WhatsApp shown formatted by `fmtPhone` (+380 98 395 0448).
 - `a.badge.chip-tip { color: #fff }`: tier chips are links and `.chip-tip` inherits text colour (was black on blue).
+
+## Ticket sales via Stripe (2026-12-03; TEST mode until Chad says live)
+- `backend/kcs/stripe_api.py` (standard library only: form-encoded REST calls, webhook signature check HMAC-SHA256 over
+  "<t>.<raw body>", 5 min tolerance) and `backend/kcs/tickets.py` (TKCONF / SEATS / HOLD# / TORDER# / TPI items; see docstrings).
+- Keys ONLY in AWS Secrets Manager `kcs-members/stripe` {secret_key, webhook_secret, webhook_id}. Admin -> Tickets has a
+  write-only key form (`POST /admin/stripe/key`, checked against Stripe, never returned; only type/mode/last 4 shown) and
+  "Create webhook endpoint" (`POST /admin/stripe/webhook`: creates the endpoint at https://<API host>/public/stripe/webhook
+  for checkout.session.completed / async_payment_succeeded / async_payment_failed / expired and charge.refunded, stores its
+  secret). Lambda IAM: Create/Put/DescribeSecret on kcs-members/stripe*. `settings.json ticketsLive` = false: live keys
+  refused, live webhook events ignored. Switching live = Chad's decision: set it true, save the live key, create the live webhook.
+- Admin per public screening (`POST /admin/tickets/config`): on/off, price (major units -> minor), currency (ISO), capacity,
+  start time, venue, sales open/close (Kyiv; close defaults to the start time, else 23:59). Default price/currency = the
+  newest paid screening ticket in a Squarespace orders import (`remember_ticket_price`, CONFIG/LASTTICKETPRICE; re-uploading
+  an already imported CSV sets it, lines stay duplicates). The Squarespace import is otherwise unchanged (history).
+- Buy (`POST /me/tickets/checkout {screeningId, qty 1-4, guests}`, signed in): atomic seat counter (SEATS.taken never above
+  capacity) + a 15-min hold; hosted Stripe Checkout (locale auto; cards + Apple Pay / Google Pay per the Dashboard's payment
+  methods), session expires_at 31 min (Stripe minimum 30), our sweep (`sweep_holds`, on every checkout / admin load) expires
+  the session at 15 min and frees the seats; a session Stripe already completed keeps them ('completing'). Back via cancel
+  URL -> `POST /me/tickets/release`. Webhook (`POST /public/stripe/webhook`, separate unauthenticated API route, signature
+  required) fulfils idempotently: order + code KCS-XXXX-XXXX + attendance credit CREDIT#<sid>#ticket#stripe-<session>
+  (counts after the date, once per member) + SES ticket email EN/UK. Paid after the hold was released and sold out ->
+  automatic refund + apology. Refund (admin button or a full refund in the Stripe Dashboard via charge.refunded) -> order
+  refunded, seats back, credit removed unless another paid order covers it, refund email.
+- Member: "Buy ticket" on film page + calendar (signed out -> sign in and back), Profile "My tickets" (`GET /me/tickets`).
+  Admin tab "Tickets": Stripe status, settings, sales (buyer -> admin member page, qty, amount, code, Stripe link), totals,
+  seats left / held, Refund, Close sales, CSV export (`GET /admin/tickets/csv`). Workflow `ops-ticket-check.yml` = live smoke test.

@@ -261,6 +261,10 @@ Resources:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/*
+              # Stripe keys are saved from Admin -> Tickets (write-only form) into kcs-members/stripe only
+              - Effect: Allow
+                Action: [secretsmanager:CreateSecret, secretsmanager:PutSecretValue, secretsmanager:DescribeSecret]
+                Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/stripe*
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub ${SiteBucket.Arn}/media/*
@@ -343,6 +347,13 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: GET /public/{proxy+}
+      Target: !Sub integrations/${ApiIntegration}
+  # Stripe webhook: no sign-in (Stripe can't send one); the Lambda verifies the Stripe-Signature header.
+  RouteStripeWebhook:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /public/stripe/webhook
       Target: !Sub integrations/${ApiIntegration}
   # Everything else needs a signed-in member (id token). One route per real method, NEVER "ANY": an ANY route with
   # an authorizer also catches the browser's CORS preflight (OPTIONS, which carries no token) and answers 401, so

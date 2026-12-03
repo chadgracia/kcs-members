@@ -1,0 +1,18 @@
+name: Ops - ticket sales smoke check
+# Public endpoints only: ticket availability and that the Stripe webhook route refuses unsigned calls. No keys involved.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Public ticket endpoints
+        run: |
+          SITE=https://members.kyivcinemasociety.org
+          API=$(curl -s "$SITE/config.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["apiUrl"])')
+          echo "webhook URL: $API/public/stripe/webhook"
+          echo "GET /public/tickets: $(curl -s -o /tmp/t.json -w '%{http_code}' "$API/public/tickets") $(python3 -c 'import json;print(len(json.load(open("/tmp/t.json"))["tickets"]), "screenings on sale")')"
+          echo "unsigned webhook POST: $(curl -s -o /tmp/w.json -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"type":"checkout.session.completed"}' "$API/public/stripe/webhook") $(cat /tmp/w.json)"
+          echo "app.js has ticket UI: $(curl -s "$SITE/app.js" | grep -c '"tk.buy"')"

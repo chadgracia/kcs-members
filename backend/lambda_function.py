@@ -11,7 +11,7 @@ import re
 import time
 import traceback
 
-from kcs import achievements, badges, mailer, orders, photos, rsvp, screenings, store
+from kcs import achievements, badges, mailer, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -1455,6 +1455,432 @@ def h_claim(event, ctx):
     return resp(200, {"result": result, "credits": summary, "achievements": ach})
 
 
+# ---------------- ticket sales (Stripe Checkout, test mode until settings.json ticketsLive) ----------------
+
+CURRENCY_RE = re.compile(r"^[a-z]{3}$")
+KEY_RE = re.compile(r"^(sk|rk)_(test|live)_[A-Za-z0-9]{10,}$")
+WEBHOOK_EVENTS = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
+                  "checkout.session.expired", "charge.refunded"]
+
+
+def live_allowed():
+    return bool(settings().get("ticketsLive"))
+
+
+def ticket_conf(sid):
+    lp = tickets.last_import_price()
+    return tickets.get_conf(sid, int(lp["price"]) if lp.get("price") is not None else None, lp.get("currency") or settings().get("ticketCurrency", ""))
+
+
+def stripe_ready():
+    st = stripe_api.status()
+    if not st["configured"] or not st["webhook"]:
+        return "stripe_not_configured"
+    if st["mode"] == "live" and not live_allowed():
+        return "live_not_allowed"
+    return None
+
+
+def money(minor, currency):
+    v = stripe_api.to_major(int(minor), currency)
+    return (f"{v:,.2f}" if isinstance(v, float) else f"{v:,}") + " " + currency.upper()
+
+
+def sweep_holds(sid):
+    """Holds older than 15 min: expire their Checkout Session, then give the seats back. A session Stripe already
+    completed keeps its seats ('completing') until the webhook arrives."""
+    for h in tickets.expired_holds(sid):
+        sess = h.get("sessionId")
+        if sess:
+            try:
+                stripe_api.request("POST", f"/checkout/sessions/{sess}/expire")
+            except stripe_api.StripeError:
+                try:
+                    st = stripe_api.request("GET", f"/checkout/sessions/{sess}").get("status")
+                except stripe_api.StripeError:
+                    continue  # Stripe unreachable: try again on the next sweep
+                if st == "complete":
+                    tickets.set_hold(sid, h["SK"], status="completing")
+                    continue
+                if st == "open":
+                    continue
+        tickets.release(sid, h["SK"], from_status=("held",))
+
+
+def ticket_public_view(sid, conf):
+    left = tickets.seats_left(sid, conf)
+    return {"price": conf["price"], "currency": conf["currency"], "time": conf.get("time", ""), "venue": conf.get("venue", ""),
+            "open": tickets.is_open(conf, sid), "left": left, "soldOut": left == 0, "closes": conf["closes"]}
+
+
+def h_public_tickets(event, ctx):
+    """GET /public/tickets: screenings selling tickets now (price, seats left, open). Buying needs sign-in."""
+    out = {}
+    today = screenings.today_kyiv()
+    lp = tickets.last_import_price()
+    for sid, it in tickets.all_confs().items():
+        s = screenings.get(sid)
+        if not it.get("on") or not s or s["date"] < today or not tickets.sellable(sid):
+            continue
+        out[sid] = ticket_public_view(sid, ticket_conf(sid))
+    return resp(200, {"tickets": out})
+
+
+def h_ticket_checkout(event, ctx):
+    """POST /me/tickets/checkout {screeningId, qty 1-4, guests: [name, ...]} -> {url} (Stripe Checkout, hosted).
+    Seats are held for 15 minutes; the webhook turns a paid session into tickets."""
+    c, b = ctx["claims"], ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    conf = ticket_conf(sid)
+    if not tickets.is_open(conf, sid):
+        return resp(400, {"error": "sales_closed"})
+    try:
+        qty = int(b.get("qty", 1))
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_qty"})
+    if not 1 <= qty <= tickets.MAX_QTY:
+        return resp(400, {"error": "bad_qty"})
+    guests = b.get("guests") or []
+    if not isinstance(guests, list) or len(guests) > qty - 1:
+        return resp(400, {"error": "bad_guests"})
+    guests = [g for g in (clean_text(x, 80) for x in guests) if g]
+    err = stripe_ready()
+    if err:
+        return resp(503, {"error": err})
+    profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    sweep_holds(sid)
+    hold = tickets.reserve(sid, c["sub"], qty, conf["capacity"])
+    if not hold:
+        return resp(409, {"error": "sold_out", "left": tickets.seats_left(sid, conf)})
+    s = screenings.get(sid)
+    site = os.environ.get("SITE_URL", "")
+    when = rsvp_label_date(sid, conf.get("time", ""), "en")
+    meta = {"sid": sid, "sub": c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
+    try:
+        sess = stripe_api.request("POST", "/checkout/sessions", {
+            "mode": "payment", "locale": "auto", "customer_email": profile.get("email") or c["email"],
+            "client_reference_id": hold, "metadata": meta, "payment_intent_data": {"metadata": {"sid": sid, "hold": hold}},
+            "line_items": [{"quantity": qty, "price_data": {"currency": conf["currency"], "unit_amount": conf["price"],
+                                                            "product_data": {"name": f"{s['title']} - {when}"[:250]}}}],
+            "success_url": f"{site}/film/{s['slug']}?ticket=paid&session={{CHECKOUT_SESSION_ID}}#tickets",
+            "cancel_url": f"{site}/film/{s['slug']}?ticket=cancelled&hold={hold}#tickets",
+            "expires_at": int(time.time()) + 31 * 60,  # Stripe's minimum is 30 min; our hold sweep expires it at 15
+        }, idempotency_key=f"checkout-{hold}")
+    except stripe_api.StripeError as e:
+        tickets.release(sid, hold)
+        print("stripe checkout failed:", e.status, e.code)
+        return resp(502, {"error": "stripe_error"})
+    tickets.set_hold(sid, hold, sessionId=sess["id"])
+    return resp(200, {"url": sess["url"]})
+
+
+def h_ticket_release(event, ctx):
+    """POST /me/tickets/release {screeningId, hold}: back from Checkout without paying -> seats go back at once."""
+    c, b = ctx["claims"], ctx["body"]
+    sid, hold = str(b.get("screeningId") or ""), str(b.get("hold") or "")
+    h = tickets.get_hold(sid, hold) if valid_sid(sid) and re.match(r"^[0-9a-f]{16}$", hold) else None
+    if not h or h.get("sub") != c["sub"]:
+        return resp(404, {"error": "not_found"})
+    if h.get("status") == "held":
+        if h.get("sessionId"):
+            try:
+                stripe_api.request("POST", f"/checkout/sessions/{h['sessionId']}/expire")
+            except stripe_api.StripeError:
+                return resp(200, {"released": False})  # already paid or Stripe unreachable: the webhook / sweep decide
+        tickets.release(sid, hold, from_status=("held",))
+        return resp(200, {"released": True})
+    return resp(200, {"released": False})
+
+
+def ticket_order_view(o, admin=False):
+    s = screenings.get(o["screeningId"]) or {}
+    out = {"screeningId": o["screeningId"], "orderId": o["SK"], "title": s.get("title", ""), "slug": s.get("slug", ""),
+           "date": s.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "guests": list(o.get("guests") or []),
+           "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""), "code": o.get("code", ""),
+           "status": o.get("status", "paid"), "at": o.get("at", ""), "time": o.get("time", ""), "venue": o.get("venue", "")}
+    if admin:
+        pi = o.get("paymentIntent", "")
+        out.update({"sub": o.get("sub", ""), "email": o.get("email", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
+                    "refundedBy": o.get("refundedBy", ""), "mode": o.get("mode", ""),
+                    "stripeUrl": f"https://dashboard.stripe.com/{'test/' if o.get('mode') != 'live' else ''}payments/{pi}" if pi else ""})
+    return out
+
+
+def h_my_tickets(event, ctx):
+    items = sorted(tickets.my_orders(ctx["claims"]["sub"]), key=lambda o: o.get("at", ""), reverse=True)
+    return resp(200, {"tickets": [ticket_order_view(o) for o in items]})
+
+
+def rsvp_label_date(sid, time_, lang):
+    return show_label(sid, {"time": time_}, lang)
+
+
+def mail_ticket(order, sid, conf):
+    s = screenings.get(sid) or {}
+    film = rsvp_film_line(sid)
+    venue = conf.get("venue") or s.get("venue") or ""
+    qty, code = int(order["qty"]), order["code"]
+    g = order.get("guests") or []
+    paid = money(order["amount"], order["currency"])
+    text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
+            f"Date: {rsvp_label_date(sid, conf.get('time', ''), 'en')}\n" + (f"Venue: {venue}\n" if venue else "")
+            + f"Tickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\nTicket code: {code}\n"
+            "Show this code (or this email) at the door. Your attendance credit appears in your profile after the screening.\n\n"
+            f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n\nKyiv Cinema Society\n\n---\n\n"
+            f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
+            f"Дата: {rsvp_label_date(sid, conf.get('time', ''), 'uk')}\n" + (f"Місце: {venue}\n" if venue else "")
+            + f"Квитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\nКод квитка: {code}\n"
+            "Покажіть цей код (або цей лист) на вході. Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
+    return mailer.send(order["email"], f"Your ticket: {film} / Ваш квиток ({code})", text, "ticket")
+
+
+def fulfil_session(sess):
+    """Paid Checkout Session -> order, attendance credit (counts after the date), ticket email. Idempotent."""
+    meta = sess.get("metadata") or {}
+    sid, sub, hold = meta.get("sid", ""), meta.get("sub", ""), meta.get("hold", "")
+    if not valid_sid(sid) or not sub:
+        print("stripe webhook: session without our metadata")
+        return
+    if tickets.get_order(sid, sess["id"]):
+        return
+    conf = ticket_conf(sid)
+    qty = int(meta.get("qty") or 1)
+    state = tickets.mark_paid(sid, hold) if hold else "missing"
+    oversold = False
+    if state != "paid":
+        # the hold had already been released (paid after the 15 min): take the seats again, or refund
+        oversold = not tickets._add_taken(sid, qty, conf["capacity"])
+    try:
+        guests = json.loads(meta.get("guests") or "[]")
+    except ValueError:
+        guests = []
+    p = store.get_profile(sub) or {}
+    order = {"sub": sub, "email": (sess.get("customer_details") or {}).get("email") or p.get("email", ""), "qty": qty, "guests": guests,
+             "amount": int(sess.get("amount_total") or 0), "currency": sess.get("currency", ""), "paymentIntent": sess.get("payment_intent") or "",
+             "code": tickets.new_code(), "time": conf.get("time", ""), "venue": conf.get("venue", ""),
+             "mode": "live" if sess.get("livemode") else "test"}
+    if not tickets.create_order(sid, sess["id"], order):
+        return
+    store.table().put_item(Item={"PK": "TPI", "SK": order["paymentIntent"] or sess["id"], "sid": sid, "session": sess["id"]})
+    if oversold:
+        print("tickets: paid after the hold expired and the screening is full -> refunding")
+        try:
+            stripe_api.request("POST", "/refunds", {"payment_intent": order["paymentIntent"]}, idempotency_key=f"refund-{sess['id']}")
+        except stripe_api.StripeError as e:
+            print("tickets: oversold refund failed:", e.code)
+        tickets.mark_refunded(sid, sess["id"], "system: sold out")
+        mailer.send(order["email"], f"Sorry, sold out: {rsvp_film_line(sid)} / Квитки розпродано",
+                    "Sorry: the screening sold out while your payment was being completed, so we've refunded you in full.\n\n"
+                    "Вибачте: поки ви оплачували, квитки на цей показ закінчилися, тому ми повністю повернули кошти.\n\nKyiv Cinema Society\n", "ticket-soldout")
+        return
+    tickets.add_credit(sub, sid, sess["id"], qty, order["amount"], order["currency"])
+    _elig_cache["data"] = None
+    mail_ticket(order, sid, conf)
+
+
+def refund_bookkeeping(sid, session_id, by):
+    """After Stripe refunded: order -> refunded, seats back, credit removed (unless another paid order covers it)."""
+    o = tickets.mark_refunded(sid, session_id, by)
+    if not o:
+        return None
+    tickets._add_taken(sid, -int(o.get("qty", 0)))
+    if not any(x["SK"] != session_id and x.get("sub") == o["sub"] and x.get("status") == "paid" for x in tickets.orders(sid)):
+        tickets.remove_credit(o["sub"], sid, session_id)
+    _elig_cache["data"] = None
+    mailer.send(o.get("email", ""), f"Refund: {rsvp_film_line(sid)} / Повернення коштів",
+                f"Your ticket ({o.get('code', '')}) for {rsvp_film_line(sid)} has been refunded: {money(o['amount'], o['currency'])}. "
+                "It can take a few days to reach your card.\n\n"
+                f"Ваш квиток ({o.get('code', '')}) на {rsvp_film_line(sid)} скасовано, кошти повернуто: {money(o['amount'], o['currency'])}. "
+                "Вони надійдуть на картку протягом кількох днів.\n\nKyiv Cinema Society\n", "ticket-refund")
+    return o
+
+
+def h_stripe_webhook(event, ctx):
+    """POST /public/stripe/webhook (no sign-in; Stripe-Signature verified with the endpoint secret)."""
+    hdrs = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    ev = stripe_api.verify_webhook(ctx.get("raw", ""), hdrs.get("stripe-signature", ""), stripe_api.keys().get("webhook_secret", ""))
+    if not ev:
+        return resp(400, {"error": "bad_signature"})
+    if ev.get("livemode") and not live_allowed():
+        print("stripe webhook: live event ignored (ticketsLive is off)")
+        return resp(200, {"ignored": True})
+    typ, obj = ev.get("type", ""), (ev.get("data") or {}).get("object") or {}
+    if typ in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+        if obj.get("payment_status") == "paid":
+            fulfil_session(obj)
+        else:
+            m = obj.get("metadata") or {}
+            if valid_sid(m.get("sid", "")) and m.get("hold"):
+                tickets.set_hold(m["sid"], m["hold"], status="completing")  # async method: wait for the result
+    elif typ in ("checkout.session.expired", "checkout.session.async_payment_failed"):
+        m = obj.get("metadata") or {}
+        if valid_sid(m.get("sid", "")) and m.get("hold"):
+            tickets.release(m["sid"], m["hold"])
+    elif typ == "charge.refunded":
+        if obj.get("refunded") and obj.get("payment_intent"):  # full refunds only (e.g. made in the Stripe Dashboard)
+            ptr = store.table().get_item(Key={"PK": "TPI", "SK": obj["payment_intent"]}).get("Item")
+            if ptr:
+                refund_bookkeeping(ptr["sid"], ptr["session"], "stripe")
+    return resp(200, {"received": True})
+
+
+# ---------------- ticket admin ----------------
+
+def h_admin_tickets(event, ctx):
+    """GET /admin/tickets[?sid=]: Stripe status, defaults, and per screening: settings, seats, sales, totals."""
+    q = event.get("queryStringParameters") or {}
+    today = screenings.today_kyiv()
+    from datetime import date as _d, timedelta as _td
+    since = (_d.fromisoformat(today) - _td(days=60)).isoformat()
+    confs = tickets.all_confs()
+    if q.get("sid"):
+        if not tickets.sellable(q["sid"]):
+            return resp(400, {"error": "bad_screening"})
+        sids = [q["sid"]]
+    else:
+        sids = sorted({s["id"] for s in screenings.all_screenings() if tickets.sellable(s["id"]) and s["date"] >= today}
+                      | {sid for sid in confs if screenings.get(sid) and screenings.get(sid)["date"] >= since})
+    out = []
+    for sid in sids:
+        s = screenings.get(sid)
+        conf = ticket_conf(sid)
+        if confs.get(sid):
+            sweep_holds(sid)
+        orders_ = sorted(tickets.orders(sid), key=lambda o: o.get("at", ""), reverse=True)
+        profs = store.profiles([o["sub"] for o in orders_])
+        rows = []
+        for o in orders_:
+            r = ticket_order_view(o, admin=True)
+            p = profs.get(o["sub"]) or {}
+            r.update({"name": p.get("name", ""), "internalName": p.get("internalName", ""), "pid": public_id(o["sub"])})
+            rows.append(r)
+        paid = [r for r in rows if r["status"] == "paid"]
+        out.append({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
+                    "past": s["date"] < today, "conf": conf, "open": tickets.is_open(conf, sid), "taken": tickets.taken(sid),
+                    "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
+                    "orders": rows, "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
+                                               "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
+    host = (event.get("requestContext") or {}).get("domainName", "")
+    return resp(200, {"stripe": dict(stripe_api.status(), liveAllowed=live_allowed(),
+                                     webhookUrl=f"https://{host}/public/stripe/webhook" if host else ""),
+                      "defaults": {k: (int(v) if k == "price" else v) for k, v in tickets.last_import_price().items()
+                                   if k in ("price", "currency", "paidAt", "product")},
+                      "screenings": out})
+
+
+def h_admin_ticket_config(event, ctx):
+    """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue}."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    cur = str(b.get("currency") or "").strip().lower()
+    if not CURRENCY_RE.match(cur):
+        return resp(400, {"error": "bad_currency"})
+    try:
+        price = stripe_api.to_minor(str(b.get("price")).strip().replace(",", "."), cur)
+    except Exception:  # noqa: BLE001
+        return resp(400, {"error": "bad_price"})
+    if price <= 0 or price > 100_000_000:
+        return resp(400, {"error": "bad_price"})
+    try:
+        cap = int(b.get("capacity"))
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_capacity"})
+    if not 1 <= cap <= 5000:
+        return resp(400, {"error": "bad_capacity"})
+    if cap < tickets.taken(sid):
+        return resp(400, {"error": "capacity_below_sold", "taken": tickets.taken(sid)})
+    time_, opens, closes = str(b.get("time") or "").strip(), str(b.get("opens") or "").strip()[:16], str(b.get("closes") or "").strip()[:16]
+    if time_ and not TIME_RE.match(time_):
+        return resp(400, {"error": "bad_time"})
+    for v in (opens, closes):
+        if v and not CLOSES_RE.match(v):
+            return resp(400, {"error": "bad_window"})
+    tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
+                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120)}, ctx["claims"]["email"])
+    return resp(200, {"conf": ticket_conf(sid)})
+
+
+def h_admin_ticket_refund(event, ctx):
+    """POST /admin/tickets/refund {screeningId, orderId}: full Stripe refund, seats back, credit removed, email."""
+    b = ctx["body"]
+    sid, oid = str(b.get("screeningId") or ""), str(b.get("orderId") or "")
+    o = tickets.get_order(sid, oid) if valid_sid(sid) else None
+    if not o:
+        return resp(404, {"error": "not_found"})
+    if o.get("status") != "paid":
+        return resp(409, {"error": "not_paid"})
+    try:
+        stripe_api.request("POST", "/refunds", {"payment_intent": o["paymentIntent"]}, idempotency_key=f"refund-{oid}")
+    except stripe_api.StripeError as e:
+        if e.code != "charge_already_refunded":
+            return resp(502, {"error": "stripe_error", "code": e.code})
+    refund_bookkeeping(sid, oid, ctx["claims"]["email"])
+    return resp(200, {"ok": True})
+
+
+def h_admin_ticket_csv(event, ctx):
+    sid = (event.get("queryStringParameters") or {}).get("sid", "")
+    if not valid_sid(sid):
+        return resp(400, {"error": "bad_screening"})
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Order", "Code", "Status", "Buyer", "Internal name", "Email", "Tickets", "Guests", "Amount", "Currency", "Paid at", "Refunded at", "Stripe payment"])
+    profs = store.profiles([o["sub"] for o in tickets.orders(sid)])
+    for o in sorted(tickets.orders(sid), key=lambda o: o.get("at", "")):
+        p = profs.get(o["sub"]) or {}
+        w.writerow([o["SK"], o.get("code", ""), o.get("status", ""), p.get("name", ""), p.get("internalName", ""), o.get("email", ""),
+                    o.get("qty", 1), "; ".join(o.get("guests") or []), stripe_api.to_major(int(o.get("amount", 0)), o.get("currency", "")),
+                    o.get("currency", "").upper(), o.get("at", ""), o.get("refundedAt", ""), o.get("paymentIntent", "")])
+    return resp(200, {"csv": buf.getvalue(), "filename": f"tickets-{sid}.csv"})
+
+
+def h_admin_stripe_key(event, ctx):
+    """POST /admin/stripe/key {secretKey}: checked against Stripe, then saved to Secrets Manager only (never returned)."""
+    key = str(ctx["body"].get("secretKey") or "").strip()
+    if not KEY_RE.match(key):
+        return resp(400, {"error": "bad_key"})
+    mode = stripe_api.key_mode(key)
+    if mode == "live" and not live_allowed():
+        return resp(400, {"error": "live_not_allowed"})
+    try:
+        stripe_api.request("GET", "/checkout/sessions", {"limit": 1}, key=key)
+    except stripe_api.StripeError as e:
+        return resp(400, {"error": "key_rejected", "code": e.code})
+    old = stripe_api.keys(fresh=True)
+    upd = {"secret_key": key}
+    if stripe_api.key_mode(old.get("secret_key", "")) != mode:
+        upd.update(webhook_secret="", webhook_id="")  # test and live have separate webhook endpoints
+    stripe_api.save_keys(upd)
+    return resp(200, {"stripe": stripe_api.status()})
+
+
+def h_admin_stripe_webhook(event, ctx):
+    """POST /admin/stripe/webhook: (re)create the Stripe webhook endpoint for this API and store its signing secret."""
+    host = (event.get("requestContext") or {}).get("domainName", "")
+    if not host:
+        return resp(400, {"error": "no_host"})
+    k = stripe_api.keys(fresh=True)
+    if not k.get("secret_key"):
+        return resp(400, {"error": "stripe_not_configured"})
+    if k.get("webhook_id"):
+        try:
+            stripe_api.request("DELETE", f"/webhook_endpoints/{k['webhook_id']}")
+        except stripe_api.StripeError:
+            pass
+    try:
+        we = stripe_api.request("POST", "/webhook_endpoints", {"url": f"https://{host}/public/stripe/webhook", "enabled_events": WEBHOOK_EVENTS,
+                                                               "description": "KCS Members ticket sales"})
+    except stripe_api.StripeError as e:
+        return resp(502, {"error": "stripe_error", "code": e.code})
+    stripe_api.save_keys({"webhook_secret": we["secret"], "webhook_id": we["id"]})
+    return resp(200, {"stripe": stripe_api.status()})
+
+
 # ---------------- admin handlers ----------------
 
 def h_admin_ping(event, ctx):
@@ -1750,6 +2176,24 @@ def h_admin_orders_preview(event, ctx):
                       "problems": problems[:50]})
 
 
+def remember_ticket_price(lines, pmap):
+    """Most recent paid screening ticket in the Squarespace export (price + currency) = default for Stripe ticket sales.
+    Re-uploading an already imported export updates it (its lines are still skipped as duplicates)."""
+    best = None
+    for ln in lines:
+        target = pmap.get(ln["key"], "")
+        if ln["skipped"] or not target or target == "-" or not ln.get("price") or not CURRENCY_RE.match(ln.get("currency") or ""):
+            continue
+        if best is None or ln.get("paidAt", "") > best.get("paidAt", ""):
+            best = ln
+    if best:
+        try:
+            tickets.save_import_price(stripe_api.to_minor(best["price"].replace(",", ""), best["currency"]), best["currency"],
+                                      best.get("paidAt", ""), best.get("label", ""))
+        except Exception as e:  # noqa: BLE001 - never block an import over this
+            print("ticket price default not saved:", type(e).__name__)
+
+
 def h_admin_orders_import(event, ctx):
     """POST {csv, start}: imports parsed lines from index `start` in blocks until the time budget is used, then returns
     `next` (index to continue from, or null when finished). The browser calls again with start=next until done.
@@ -1760,6 +2204,8 @@ def h_admin_orders_import(event, ctx):
     if not isinstance(start, int) or start < 0:
         return resp(400, {"error": "bad_start"})
     pmap = product_map()
+    if start == 0:
+        remember_ticket_price(lines, pmap)
     r = {"credited": 0, "held": 0, "tickets": 0, "duplicates": 0, "unmapped": 0, "ignored": 0, "refunded": 0, "no_email": 0,
          "members": 0}
     touched, unmapped, members = set(), {}, {}
@@ -1819,6 +2265,17 @@ ROUTES = {
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
     ("POST", "/me/rsvp"): (h_rsvp, "member"),
+    ("GET", "/public/tickets"): (h_public_tickets, "public"),
+    ("POST", "/public/stripe/webhook"): (h_stripe_webhook, "public"),
+    ("POST", "/me/tickets/checkout"): (h_ticket_checkout, "member"),
+    ("POST", "/me/tickets/release"): (h_ticket_release, "member"),
+    ("GET", "/me/tickets"): (h_my_tickets, "member"),
+    ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
+    ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
+    ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),
+    ("GET", "/admin/tickets/csv"): (h_admin_ticket_csv, "admin"),
+    ("POST", "/admin/stripe/key"): (h_admin_stripe_key, "admin"),
+    ("POST", "/admin/stripe/webhook"): (h_admin_stripe_webhook, "admin"),
     ("GET", "/admin/rsvps"): (h_admin_rsvps, "admin"),
     ("POST", "/admin/rsvps"): (h_admin_rsvp_decide, "admin"),
     ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
@@ -1897,6 +2354,7 @@ def lambda_handler(event, context):
             if event.get("isBase64Encoded"):
                 import base64
                 raw = base64.b64decode(raw).decode("utf-8", "replace")
+            ctx["raw"] = raw
             try:
                 ctx["body"] = json.loads(raw) if raw else {}
             except ValueError:

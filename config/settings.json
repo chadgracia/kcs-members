@@ -7,5 +7,8 @@
     "2026-12-06_sleuth": {
       "seats": 10
     }
-  }
+  },
+  "_tickets": "ticketsLive = false keeps Stripe in TEST mode: live keys are refused and live webhook events ignored until Chad switches it on. ticketCurrency = fallback when no Squarespace import price is known.",
+  "ticketsLive": false,
+  "ticketCurrency": ""
 }

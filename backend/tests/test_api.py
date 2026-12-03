@@ -1392,3 +1392,164 @@ class AdminMemberEditTests(RsvpTests):
         self.assertEqual(self.call("GET", "/me", fresh)[1]["member"]["email"], "new.address@example.com")
         log = self.call("GET", "/admin/member", BOSS, query={"sub": m["sub"]})[1]["edits"]
         self.assertIn(("email", "old.address@example.com", "new.address@example.com"), [(e["field"], e["old"], e["new"]) for e in log])
+
+
+FAKE_WH = "whsec_" + "fake-value-for-tests"  # obviously fake webhook signing value
+
+
+class TicketSalesTests(RsvpTests):
+    """Stripe ticket sales (test mode): settings, holds, checkout, signed webhook, refunds, CSV, keys in Secrets Manager."""
+    test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
+    SID = FUTURE  # 2026-12-09 In the Mood for Love (public)
+
+    def setUp(self):
+        super().setUp()
+        from kcs import stripe_api, tickets
+        self.sa, self.tk = stripe_api, tickets
+        stripe_api._cache.update(at=-1e9, data=None)
+        self.calls, self.n = [], 0
+
+        def fake(method, path, params=None, idempotency_key=None, key=None):
+            self.calls.append((method, path, params))
+            if path == "/checkout/sessions" and method == "POST":
+                self.n += 1
+                return {"id": f"cs_test_{self.n}", "url": f"https://checkout.stripe.com/c/pay/cs_test_{self.n}"}
+            if path == "/webhook_endpoints" and method == "POST":
+                return {"id": "we_test_1", "secret": FAKE_WH}
+            return {"id": "x", "status": "expired"}
+        p = mock.patch.object(stripe_api, "request", side_effect=fake)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def raw(self, method, path, claims=None, body=None, headers=None, query=None, host="api.example.com"):
+        e = {"rawPath": path, "requestContext": {"http": {"method": method}, "domainName": host}, "headers": headers or {}}
+        if claims is not None:
+            e["requestContext"]["authorizer"] = {"jwt": {"claims": claims}}
+        if body is not None:
+            e["body"] = body if isinstance(body, str) else json.dumps(body)
+        if query:
+            e["queryStringParameters"] = query
+        r = lf.lambda_handler(e, None)
+        return r["statusCode"], json.loads(r["body"])
+
+    def webhook(self, event_obj, secret=FAKE_WH):
+        import hashlib, hmac, time as _t
+        body = json.dumps(event_obj)
+        ts = int(_t.time())
+        sig = hmac.new(secret.encode(), f"{ts}.{body}".encode(), hashlib.sha256).hexdigest()
+        return self.raw("POST", "/public/stripe/webhook", body=body, headers={"Stripe-Signature": f"t={ts},v1={sig}"})
+
+    def paid_event(self, n, amount=60000, livemode=False):
+        create = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][n - 1][2]
+        return {"type": "checkout.session.completed", "livemode": livemode, "data": {"object": {
+            "id": f"cs_test_{n}", "payment_status": "paid", "amount_total": amount, "currency": "uah", "livemode": livemode,
+            "payment_intent": f"pi_test_{n}", "metadata": create["metadata"], "customer_details": {"email": "member@example.com"}}}}
+
+    def setup_sales(self, capacity=3):
+        self.assertEqual(self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "nope"})[1]["error"], "bad_key")
+        self.assertEqual(self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "a" * 24})[1]["error"], "live_not_allowed")
+        self.assertEqual(self.call("POST", "/admin/stripe/key", MEMBER, {"secretKey": "sk_test_" + "a" * 24})[0], 403)
+        st = self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_test_" + "a" * 24})[1]["stripe"]
+        self.assertEqual((st["configured"], st["mode"], st["keyEnd"], st["webhook"]), (True, "test", "aaaa", False))
+        self.assertNotIn("sk_test_", json.dumps(self.raw("GET", "/admin/tickets", BOSS)[1]))  # key never returned
+        r = self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH",
+                                                             "capacity": capacity, "time": "19:30", "venue": "Kyiv Cinema"})
+        self.assertEqual(r[0], 200)
+        self.assertEqual((r[1]["conf"]["price"], r[1]["conf"]["currency"], r[1]["conf"]["closes"]), (30000, "uah", "2026-12-09T19:30"))
+
+    def test_sale_webhook_credit_refund(self):
+        self.setup_sales()
+        self.call("GET", "/me", MEMBER)
+        pub = self.call("GET", "/public/tickets")[1]["tickets"][self.SID]
+        self.assertEqual((pub["open"], pub["left"], pub["price"]), (True, 3, 30000))
+        # no webhook endpoint yet -> refuse to sell
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1})[1]["error"], "stripe_not_configured")
+        s, b = self.raw("POST", "/admin/stripe/webhook", BOSS)
+        self.assertEqual((s, b["stripe"]["webhook"]), (200, True))
+        we = [c for c in self.calls if c[1] == "/webhook_endpoints"][0][2]
+        self.assertEqual(we["url"], "https://api.example.com/public/stripe/webhook")
+        # validation
+        for body, code in (({"screeningId": self.SID, "qty": 5}, "bad_qty"), ({"screeningId": self.SID, "qty": 2, "guests": ["a", "b"]}, "bad_guests"),
+                           ({"screeningId": "2026-12-06_sleuth", "qty": 1}, "bad_screening"), ({"screeningId": PAST, "qty": 1}, "sales_closed")):
+            self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, body)[1]["error"], code)
+        s, b = self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 2, "guests": ["Anna"]})
+        self.assertEqual((s, b["url"]), (200, "https://checkout.stripe.com/c/pay/cs_test_1"))
+        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][0][2]
+        self.assertEqual((sess["line_items"][0]["quantity"], sess["line_items"][0]["price_data"]["unit_amount"], sess["locale"]), (2, 30000, "auto"))
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 1)  # held
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 2})[1]["error"], "sold_out")
+        # bad signature is refused, good one creates the order
+        self.assertEqual(self.webhook(self.paid_event(1), secret=FAKE_WH + "-wrong")[0], 400)
+        self.assertEqual(self.webhook(self.paid_event(1))[0], 200)
+        self.assertEqual(self.webhook(self.paid_event(1))[0], 200)  # retried by Stripe: idempotent
+        mails = [m for m in self.sent if m[3] == "ticket"]
+        self.assertEqual(len(mails), 1)
+        self.assertIn("Tickets: 2 (guests: Anna)", mails[0][2])
+        self.assertIn("Venue: Kyiv Cinema", mails[0][2])
+        self.assertIn("19:30", mails[0][2])
+        mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
+        self.assertEqual((len(mine), mine[0]["qty"], mine[0]["status"]), (1, 2, "paid"))
+        self.assertRegex(mine[0]["code"], r"^KCS-[A-Z2-9]{4}-[A-Z2-9]{4}$")
+        self.assertIn(mine[0]["code"], mails[0][2])
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)  # credit only after the date
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            me = self.call("GET", "/me", MEMBER)[1]["credits"]
+            self.assertEqual((me["total"], me["attended"][0]["sources"]), (1, ["ticket"]))
+        # admin list + CSV
+        a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
+        self.assertEqual((a["totals"]["tickets"], a["totals"]["amount"], a["left"]), (2, 60000, 1))
+        self.assertEqual(a["orders"][0]["stripeUrl"], "https://dashboard.stripe.com/test/payments/pi_test_1")
+        csv_ = self.call("GET", "/admin/tickets/csv", BOSS, query={"sid": self.SID})[1]["csv"]
+        self.assertIn(mine[0]["code"], csv_)
+        # refund: Stripe refund, seats back, credit gone, email
+        self.assertEqual(self.call("POST", "/admin/tickets/refund", MEMBER, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)
+        self.assertIn(("POST", "/refunds", {"payment_intent": "pi_test_1"}), self.calls)
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 3)
+        self.assertEqual(self.call("GET", "/me/tickets", MEMBER)[1]["tickets"][0]["status"], "refunded")
+        self.assertEqual(self.sent[-1][3], "ticket-refund")
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)
+        self.assertEqual(self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})[1]["error"], "not_paid")
+
+    def test_holds_expire_release_and_oversell(self):
+        self.setup_sales(capacity=2)
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+        g = [self.member(i) for i in range(3)]
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[0], {"screeningId": self.SID, "qty": 2})[0], 200)
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[1], {"screeningId": self.SID, "qty": 1})[1]["error"], "sold_out")
+        # back from Checkout without paying: seats return at once
+        hold = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][0][2]["metadata"]["hold"]
+        self.assertEqual(self.call("POST", "/me/tickets/release", g[1], {"screeningId": self.SID, "hold": hold})[0], 404)  # not theirs
+        self.assertTrue(self.call("POST", "/me/tickets/release", g[0], {"screeningId": self.SID, "hold": hold})[1]["released"])
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 2)
+        # a hold older than 15 min is swept (Stripe session expired) on the next checkout
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[1], {"screeningId": self.SID, "qty": 2})[0], 200)
+        import time as _t
+        with mock.patch.object(self.tk.time, "time", return_value=_t.time() + 16 * 60):
+            self.assertEqual(self.call("POST", "/me/tickets/checkout", g[2], {"screeningId": self.SID, "qty": 2})[0], 200)
+        self.assertIn(("POST", "/checkout/sessions/cs_test_2/expire", None), self.calls)
+        # g1 pays anyway after their hold was released and the seats were resold -> automatic refund + apology
+        self.assertEqual(self.webhook(self.paid_event(2))[0], 200)
+        self.assertIn(("POST", "/refunds", {"payment_intent": "pi_test_2"}), self.calls)
+        self.assertEqual(self.sent[-1][3], "ticket-soldout")
+        self.assertEqual(self.call("GET", "/me/tickets", g[1])[1]["tickets"][0]["status"], "refunded")
+        # g2 pays in time: fine, nothing oversold
+        self.webhook(self.paid_event(3))
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 0)
+        # a refund made in the Stripe Dashboard (charge.refunded) is mirrored
+        self.webhook({"type": "charge.refunded", "livemode": False, "data": {"object": {"refunded": True, "payment_intent": "pi_test_3"}}})
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 2)
+        # live events are ignored while ticketsLive is off
+        self.assertEqual(self.webhook(self.paid_event(3, livemode=True))[1], {"ignored": True})
+
+    def test_import_remembers_last_ticket_price(self):
+        csv_ = ("Order ID,Email,Financial Status,Paid at,Currency,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem variant\n"
+                "3001,member@example.com,PAID,2026-11-01 10:00:00 +0200,UAH,1,\"Thanksgiving Eve! Royal Tenenbaums - Wednesday, November 25th\",250.00,SQ1,\n"
+                "3002,member@example.com,PAID,2026-11-20 10:00:00 +0200,UAH,1,\"The Fisher King - Wednesday, November 11th\",300.00,SQ2,\n"
+                "3003,member@example.com,PAID,2026-11-22 10:00:00 +0200,UAH,1,KCS Tote Bag,900.00,TOTE,\n")
+        self.call("GET", "/me", MEMBER)
+        self.call("POST", "/admin/orders/import", BOSS, {"csv": csv_, "start": 0})
+        d = self.raw("GET", "/admin/tickets", BOSS)[1]["defaults"]
+        self.assertEqual((d["price"], d["currency"]), (30000, "uah"))  # newest screening ticket, not the tote bag
+        self.assertEqual(lf.ticket_conf(self.SID)["price"], 30000)

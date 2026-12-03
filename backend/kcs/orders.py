@@ -51,11 +51,13 @@ def parse(text):
     c_sku, c_var = col("lineitem sku", "line item sku", "sku"), col("lineitem variant", "line item variant", "variant")
     c_status = col("financial status", "payment status")
     c_cancel = col("cancelled at", "canceled at")
+    c_price, c_cur, c_paid = col("lineitem price", "line item price"), col("currency"), col("paid at", "created at")
     missing = [n for n, c in (("Order ID", c_id), ("Email", c_email), ("Lineitem name", c_name)) if not c]
     if missing:
         return [], ["Missing column(s): " + ", ".join(missing) + ". Upload the Orders export from Squarespace (Commerce → Orders → Download CSV)."]
 
     lines, problems, order_email, order_idx, order_status, order_cancel = [], [], {}, {}, {}, {}
+    order_cur, order_paid = {}, {}
     for i, row in enumerate(reader, start=2):
         oid = (row.get(c_id) or "").strip()
         name = (row.get(c_name) or "").strip()
@@ -78,6 +80,11 @@ def parse(text):
         except ValueError:
             qty = 1
         sku, var = (row.get(c_sku) or "") if c_sku else "", (row.get(c_var) or "") if c_var else ""
+        cur = ((row.get(c_cur) or "").strip().lower() if c_cur else "") or order_cur.get(oid, "")
+        order_cur.setdefault(oid, cur)
+        paid = ((row.get(c_paid) or "").strip() if c_paid else "") or order_paid.get(oid, "")
+        order_paid.setdefault(oid, paid)
+        price = (row.get(c_price) or "").strip() if c_price else ""
         skipped = ""
         if SKIP_STATUS.search(status) or cancelled:
             skipped = "refunded"
@@ -87,5 +94,6 @@ def parse(text):
         elif qty < 1:
             skipped = "zero_qty"
         lines.append({"orderId": oid, "line": idx, "email": email, "qty": max(qty, 0),
-                      "key": product_key(name, sku, var), "label": product_label(name, sku, var), "skipped": skipped})
+                      "key": product_key(name, sku, var), "label": product_label(name, sku, var), "skipped": skipped,
+                      "price": price, "currency": cur, "paidAt": paid})
     return lines, problems
