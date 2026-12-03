@@ -145,6 +145,24 @@
 "poll.endsIn": "Closes in {t}", "poll.hiddenRes": "Results are revealed when voting closes.", "poll.target": "The winner screens on {d}.", "poll.chose": "Members chose: {f}", "poll.tie": "Members' vote tied: {f}", "poll.noVotes": "No votes were cast.", "cd.d": "{n}d", "cd.h": "{n}h", "cd.m": "{n}m", "cd.soon": "less than a minute",
       "admc.closesAt": "Voting closes (Kyiv time)", "admc.target": "Target screening date for the winner", "admc.createScreening": "Create screening: {f} on {d}", "admc.screeningAdded": "Screening added ({s}). It appears on the site after the next deploy (nightly, or run Deploy).", "admc.mailSent": "Results emailed {d}", "admc.winner": "Winner: {f}", "admc.tiePick": "Tie: create the screening for", "admc.date": "Date", "admc.err_bad_closes": "Pick a closing time in the future.", "admc.err_bad_target": "The target date must be on or after the closing date.",
       "ta.announce": "Public announcement (Kyiv; Cinephiles get a heads-up email 24 hours before)", "ta.hsSent": "Cinephile heads-up sent {d} to {n} member(s).", "ta.hsSkipped": "No Cinephile heads-up: the announcement was less than 24 hours away when saved.", "ta.hsPending": "Cinephile heads-up goes out {d} (if sales are open then).", "ta.hsSending": "Cinephile heads-up is sending…", "ta.warn_headsup_too_late": "Saved. The announcement is less than 24 hours away, so no Cinephile heads-up will be sent.", "ta.cinephiles": "Export Cinephiles CSV (Mailchimp)",
+      "nl.label": "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.",
+      "nl.kept": "This address unsubscribed from the newsletter earlier, so we can't re-add it from here.",
+      "adm.tab.newsletter": "Newsletter", "nla.title": "Mailchimp", "nla.on": "Connected", "nla.off": "Not set up", "nla.bad": "Key not working",
+      "nla.key": "API key", "nla.keyNone": "Not set", "nla.saveKey": "Save key", "nla.keySaved": "Key saved: {a}.",
+      "nla.keyHelp": "In Mailchimp: profile icon → Profile → Extras → API keys → Create A Key, then paste it here. It is stored in AWS Secrets Manager only and never shown again.",
+      "nla.account": "Account", "nla.audience": "Audience", "nla.pick": "Choose an audience", "nla.saveList": "Save audience", "nla.listSaved": "Sign-ups now go to {n}.",
+      "nla.noList": "No audience chosen yet: sign-ups are recorded and wait until you pick one.",
+      "nla.members": "{n} contacts", "nla.doi": "This audience has double opt-in on. Contacts the site adds skip it: no confirmation email is sent.",
+      "nla.autos": "Active automations on this audience (these WILL email new contacts):", "nla.autosNone": "No classic automations are running on this audience.",
+      "nla.journeys": "Customer Journeys can't be read through the API: in Mailchimp, check Automations → Customer Journeys for an active journey that starts with \"Signs up\" (it would email every contact the site adds).",
+      "nla.autosErr": "Couldn't read this audience's automations.", "nla.last": "Last sync", "nla.never": "None yet",
+      "nla.rules": "The site adds people who tick the newsletter box (sign-up, Profile, or next to Buy), tagged members-site, as subscribed with no confirmation email. Contacts who unsubscribed or were cleaned in Mailchimp are never re-added. Unticking on Profile unsubscribes them. The site never sends the newsletter.",
+      "nla.bfTitle": "Add existing opted-in members to Mailchimp", "nla.bfHelp": "People who ticked the box but aren't in Mailchimp yet (for example, before the key or audience was set). Nothing is sent until you confirm.",
+      "nla.bfShow": "Show who would be added", "nla.bfNone": "Nobody is waiting to be added.", "nla.bfCount": "{n} waiting to be added:",
+      "nla.bfRun": "Add {n} to Mailchimp", "nla.bfConfirm": "Add {n} people to the Mailchimp audience now?", "nla.bfProgress": "Added {d}, {r} left…",
+      "nla.bfDone": "Done: {res}", "nla.member": "Member", "nla.buyer": "Ticket buyer (no account)",
+      "amn.title": "Newsletter", "amn.choice": "Choice", "amn.yes": "Opted in", "amn.no": "Opted out", "amn.unset": "Never chose",
+      "amn.site": "Last sync", "amn.live": "Mailchimp now", "amn.notIn": "Not in the audience", "amn.liveOff": "Mailchimp not connected",
       "tk.cinephile": "Cinephiles ({n}+ screenings) hear about new screenings 24 hours early.", "prof.news": "Email me KCS news (Cinephile heads-ups, my yearly recap)",
       "rcc.title": "Your {y} at KCS", "rcc.count": "{n} screenings this year", "rcc.count1": "1 screening this year", "rcc.none": "Your year in film, badges and favourites.", "rcc.btn": "See your year →", "rcc.profile": "Your {y} recap", "rcc.profileTitle": "Your year at KCS",
       "rc.share": "Share", "rc.stories": "Download for Stories (1080×1920)", "rc.shareText": "My {y} at Kyiv Cinema Society", "rc.hiddenNote": "Your profile is hidden, so this link only works for you. Turn off “Hide my profile” in Profile to share it.", "rc.twin": "Cinema Twin", "rc.films2": "films seen", "rc.topBadge": "Top badge",
@@ -414,6 +432,24 @@
 "poll.endsIn": "Закриється через {t}", "poll.hiddenRes": "Результати покажемо, коли голосування закриється.", "poll.target": "Переможець буде показаний {d}.", "poll.chose": "Учасники обрали: {f}", "poll.tie": "Нічия: {f}", "poll.noVotes": "Ніхто не проголосував.", "cd.d": "{n} д", "cd.h": "{n} год", "cd.m": "{n} хв", "cd.soon": "менше хвилини",
       "admc.closesAt": "Голосування закривається (за Києвом)", "admc.target": "Дата показу переможця", "admc.createScreening": "Створити показ: {f}, {d}", "admc.screeningAdded": "Показ додано ({s}). Він зʼявиться на сайті після наступного деплою (вночі або запустіть Deploy).", "admc.mailSent": "Результати надіслано {d}", "admc.winner": "Переможець: {f}", "admc.tiePick": "Нічия: створити показ для", "admc.date": "Дата", "admc.err_bad_closes": "Оберіть час закриття в майбутньому.", "admc.err_bad_target": "Дата показу має бути не раніше дати закриття.",
       "ta.announce": "Публічний анонс (Київ; Кінофіли отримають лист за 24 години до нього)", "ta.hsSent": "Лист для Кінофілів надіслано {d}, отримувачів: {n}.", "ta.hsSkipped": "Листа для Кінофілів не буде: на момент збереження до анонсу було менше 24 годин.", "ta.hsPending": "Лист для Кінофілів піде {d} (якщо продаж буде відкритий).", "ta.hsSending": "Лист для Кінофілів надсилається…", "ta.warn_headsup_too_late": "Збережено. До анонсу менше 24 годин, тож листа для Кінофілів не буде.", "ta.cinephiles": "Експорт Кінофілів CSV (Mailchimp)",
+      "nl.label": "Надсилайте мені щотижневу розсилку KCS (покази та події). Відписатися можна будь-коли.",
+      "nl.kept": "Ця адреса раніше відписалася від розсилки, тому ми не можемо знову додати її звідси.",
+      "adm.tab.newsletter": "Розсилка", "nla.title": "Mailchimp", "nla.on": "Підключено", "nla.off": "Не налаштовано", "nla.bad": "Ключ не працює",
+      "nla.key": "API-ключ", "nla.keyNone": "Не задано", "nla.saveKey": "Зберегти ключ", "nla.keySaved": "Ключ збережено: {a}.",
+      "nla.keyHelp": "У Mailchimp: значок профілю → Profile → Extras → API keys → Create A Key, потім вставте його сюди. Він зберігається лише в AWS Secrets Manager і більше ніколи не показується.",
+      "nla.account": "Акаунт", "nla.audience": "Аудиторія", "nla.pick": "Оберіть аудиторію", "nla.saveList": "Зберегти аудиторію", "nla.listSaved": "Підписки тепер ідуть до {n}.",
+      "nla.noList": "Аудиторію ще не обрано: підписки записуються й чекають, доки ви її оберете.",
+      "nla.members": "{n} контактів", "nla.doi": "У цій аудиторії ввімкнено подвійне підтвердження. Контакти, які додає сайт, його оминають: лист-підтвердження не надсилається.",
+      "nla.autos": "Активні автоматизації цієї аудиторії (вони НАДСИЛАТИМУТЬ листи новим контактам):", "nla.autosNone": "У цій аудиторії не працює жодна класична автоматизація.",
+      "nla.journeys": "Customer Journeys неможливо прочитати через API: у Mailchimp перевірте Automations → Customer Journeys, чи немає активного сценарію, що починається з «Signs up» (він надсилав би лист кожному контакту, якого додає сайт).",
+      "nla.autosErr": "Не вдалося прочитати автоматизації цієї аудиторії.", "nla.last": "Остання синхронізація", "nla.never": "Ще не було",
+      "nla.rules": "Сайт додає тих, хто поставив позначку розсилки (реєстрація, Профіль або поруч із «Купити»), з тегом members-site, як підписаних без листа-підтвердження. Контакти, які відписалися або були очищені в Mailchimp, ніколи не додаються знову. Зняття позначки в Профілі відписує. Сайт ніколи не надсилає саму розсилку.",
+      "nla.bfTitle": "Додати до Mailchimp учасників, які вже погодилися", "nla.bfHelp": "Ті, хто поставив позначку, але ще не в Mailchimp (наприклад, до того як було задано ключ чи аудиторію). Нічого не надсилається, доки ви не підтвердите.",
+      "nla.bfShow": "Показати, кого буде додано", "nla.bfNone": "Ніхто не чекає на додавання.", "nla.bfCount": "Чекають на додавання: {n}",
+      "nla.bfRun": "Додати {n} до Mailchimp", "nla.bfConfirm": "Додати {n} осіб до аудиторії Mailchimp зараз?", "nla.bfProgress": "Додано {d}, лишилося {r}…",
+      "nla.bfDone": "Готово: {res}", "nla.member": "Учасник", "nla.buyer": "Покупець квитка (без акаунта)",
+      "amn.title": "Розсилка", "amn.choice": "Вибір", "amn.yes": "Погодився", "amn.no": "Відмовився", "amn.unset": "Ще не обирав",
+      "amn.site": "Остання синхронізація", "amn.live": "Mailchimp зараз", "amn.notIn": "Немає в аудиторії", "amn.liveOff": "Mailchimp не підключено",
       "tk.cinephile": "Кінофіли ({n}+ показів) дізнаються про нові покази на 24 години раніше.", "prof.news": "Надсилати мені новини KCS (раннє сповіщення для Кінофілів, мої річні підсумки)",
       "rcc.title": "Ваш {y} у KCS", "rcc.count": "Показів цього року: {n}", "rcc.count1": "1 показ цього року", "rcc.none": "Ваш рік у кіно, значки й улюблені фільми.", "rcc.btn": "Переглянути свій рік →", "rcc.profile": "Ваші підсумки {y}", "rcc.profileTitle": "Ваш рік у KCS",
       "rc.share": "Поділитися", "rc.stories": "Завантажити для Stories (1080×1920)", "rc.shareText": "Мій {y} у Kyiv Cinema Society", "rc.hiddenNote": "Ваш профіль приховано, тож це посилання працює лише для вас. Щоб поділитися, вимкніть «Приховати мій профіль» у Профілі.", "rc.twin": "Кінодвійник", "rc.films2": "фільмів переглянуто", "rc.topBadge": "Найвищий значок",
@@ -1547,6 +1583,7 @@
       const max = Math.max(1, Math.min(4, tk.left == null ? 4 : tk.left));
       body = `<div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} ${qtySel(max)}</label>
         <div class="tk-guests"></div>
+        ${ME && ME.newsletter ? "" : `<label class="check tk-nl"><input type="checkbox" name="newsletter" checked> ${esc(t("nl.label"))}</label>`}
         <div class="row-actions"><button class="btn" type="submit">${esc(t("tk.buy"))}</button></div>
         <p class="hint">${esc(t("tk.pay"))}</p>
         ${ME ? "" : `<p class="hint">${esc(t("tk.guestHint"))} <a href="/signin?next=${encodeURIComponent(next)}" data-link>${esc(t("tk.signInShort"))}</a></p>`}</div>`;
@@ -1639,6 +1676,8 @@
       try {
         const body = { screeningId: f.dataset.sid, qty: Number(sel.value), guests: [...f.querySelectorAll("input[name=guest]")].map((x) => x.value) };
         if (offer) body.offer = true;
+        const nl = f.querySelector("input[name=newsletter]");
+        if (nl) body.newsletter = nl.checked;  // the buyer's choice travels with the order; acted on once paid
         const r = await api("POST", ME ? "/me/tickets/checkout" : "/public/tickets/checkout", body);
         location.href = r.url;  // Stripe Checkout (hosted)
       } catch (err) {
@@ -2005,6 +2044,11 @@
               <dt>WhatsApp</dt><dd class="am-one">${m.whatsapp ? link("https://wa.me/" + m.whatsapp.replace(/\D/g, ""), m.whatsappDisplay || m.whatsapp, true)
                 + (m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : "") : "—"}</dd>
             </dl>
+            ${(() => { const n = r.newsletter || {}; const st = (v) => v === "not_in_audience" ? t("amn.notIn") : (v || "—");
+              return `<h3>${esc(t("amn.title"))}</h3><dl class="kv am-nl">
+              <dt>${esc(t("amn.choice"))}</dt><dd>${esc(t(n.optIn === true ? "amn.yes" : n.optIn === false ? "amn.no" : "amn.unset"))}</dd>
+              <dt>${esc(t("amn.site"))}</dt><dd>${esc(n.status || "—")}${n.at ? ` <span class="hint">${esc(fmtWhen(n.at))}</span>` : ""}${n.error ? ` <span class="badge badge-bad">${esc(n.error)}</span>` : ""}</dd>
+              <dt>${esc(t("amn.live"))}</dt><dd>${n.live ? esc(st(n.live)) : n.liveError ? `<span class="badge badge-bad">${esc(n.liveError)}</span>` : esc(t("amn.liveOff"))}</dd></dl>`; })()}
             <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
               <button class="btn btn-small" type="submit">${esc(t("dn.save"))}</button></form><div id="mnm" aria-live="polite"></div>
             <section class="emails"><h3>${esc(t("em.title"))}</h3>
@@ -2769,6 +2813,8 @@
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
             ${waField("pfwa", ME.whatsapp || "", { describedby: "wa-hint" })}
             <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
+            <label class="check"><input type="checkbox" name="newsletter"${ME.newsletter ? " checked" : ""}> ${esc(t("nl.label"))}</label>
+            ${["unsubscribed", "cleaned"].includes(ME.newsletterStatus) ? `<p class="hint field-hint nl-kept">${esc(t("nl.kept"))}</p>` : ""}
             <label class="check"><input type="checkbox" name="newsEmails"${ME.newsEmails === false ? "" : " checked"}> ${esc(t("prof.news"))}</label>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
@@ -2845,7 +2891,7 @@
         if (!wa.ok) { msg.innerHTML = `<div class="msg err">${esc(t("prof.badWhatsapp"))}</div>`; f.querySelector(".wa-num").focus(); return; }
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked, newsEmails: f.newsEmails.checked,
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked, newsEmails: f.newsEmails.checked, newsletter: f.newsletter.checked,
             profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           const wb = view.querySelector(".wa-banner"); if (wb && !ME.whatsappInvalid) wb.remove();
@@ -2859,7 +2905,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "candidates", "badges", "achievements", "admins", "signin"];
+      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -2998,6 +3044,76 @@
   const srcLabel = (s) => t("src." + s);
 
   const ADMIN = {
+    async newsletter(box) {
+      const r = await api("GET", "/admin/newsletter");
+      const badge = !r.configured ? `<span class="badge badge-special">${esc(t("nla.off"))}</span>`
+        : r.connected ? `<span class="badge badge-ok">${esc(t("nla.on"))}</span>` : `<span class="badge badge-bad">${esc(t("nla.bad"))}</span>`;
+      const lists = r.lists || [];
+      let autos = "";
+      if (r.connected && r.listId) {
+        autos = r.automations == null ? `<p class="hint">${esc(t("nla.autosErr"))}</p>`
+          : r.automations.length ? `<div class="msg err">${esc(t("nla.autos"))}<ul>${r.automations.map((a) => `<li>${esc(a.title || a.type)}</li>`).join("")}</ul></div>`
+          : `<p class="hint">${esc(t("nla.autosNone"))}</p>`;
+        autos += `<p class="hint">${esc(t("nla.journeys"))}</p>` + (r.doubleOptin ? `<p class="hint">${esc(t("nla.doi"))}</p>` : "");
+      }
+      const last = r.lastSync ? `${esc(fmtWhen(r.lastSync.at))} · ${r.lastSync.ok ? "" : `<span class="badge badge-bad">!</span> `}${esc(r.lastSync.msg)}` : esc(t("nla.never"));
+      box.innerHTML = `<section class="card am-sec"><h2>${esc(t("nla.title"))} ${badge}</h2>
+          <dl class="kv"><dt>${esc(t("nla.key"))}</dt><dd>${r.configured ? "…" + esc(r.keyEnd) : esc(t("nla.keyNone"))}</dd>
+            ${r.account ? `<dt>${esc(t("nla.account"))}</dt><dd>${esc(r.account)}</dd>` : ""}
+            ${r.error ? `<dt></dt><dd class="hint">${esc(r.error)}</dd>` : ""}
+            <dt>${esc(t("nla.audience"))}</dt><dd>${r.listName ? esc(r.listName) : esc(t("nla.noList"))}</dd>
+            <dt>${esc(t("nla.last"))}</dt><dd>${last}</dd></dl>
+          <form class="inline-form" id="nlk"><label class="grow">${esc(t("nla.key"))}<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="…-us21"></label>
+            <button class="btn btn-small" type="submit">${esc(t("nla.saveKey"))}</button></form><p class="hint">${esc(t("nla.keyHelp"))}</p>
+          ${r.connected ? `<form class="inline-form" id="nll"><label class="grow">${esc(t("nla.audience"))}<select name="list"><option value="">${esc(t("nla.pick"))}</option>
+            ${lists.map((x) => `<option value="${esc(x.id)}"${x.id === r.listId ? " selected" : ""}>${esc(x.name)} (${esc(t("nla.members", { n: fmtNum(x.members) }))})</option>`).join("")}</select></label>
+            <button class="btn btn-small" type="submit">${esc(t("nla.saveList"))}</button></form>` : ""}
+          ${autos}
+          <p class="hint">${esc(t("nla.rules"))}</p>
+          <div id="nlm" aria-live="polite"></div></section>
+        <section class="card am-sec"><h2>${esc(t("nla.bfTitle"))}</h2><p class="hint">${esc(t("nla.bfHelp"))}</p>
+          <p><button type="button" class="btn btn-small btn-ghost" id="nlbf">${esc(t("nla.bfShow"))}</button></p><div id="nlbl"></div><div id="nlbm" aria-live="polite"></div></section>`;
+      const msg = (h) => { document.getElementById("nlm").innerHTML = h; };
+      document.getElementById("nlk").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try { const x = await api("POST", "/admin/newsletter/key", { apiKey: e.target.key.value }); e.target.key.value = ""; await ADMIN.newsletter(box); document.getElementById("nlm").innerHTML = okMsg("nla.keySaved", { a: x.account }); }
+        catch (err) { msg(errMsg(err)); }
+      });
+      const lf = document.getElementById("nll");
+      if (lf) lf.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try { const x = await api("POST", "/admin/newsletter/list", { listId: e.target.list.value }); await ADMIN.newsletter(box); document.getElementById("nlm").innerHTML = okMsg("nla.listSaved", { n: x.listName }); }
+        catch (err) { msg(errMsg(err)); }
+      });
+      document.getElementById("nlbf").onclick = async () => {
+        const out = document.getElementById("nlbl"), bm = document.getElementById("nlbm");
+        bm.innerHTML = "";
+        try {
+          const p = await api("POST", "/admin/newsletter/backfill", { mode: "preview" });
+          if (!p.count) { out.innerHTML = `<p class="hint">${esc(t("nla.bfNone"))}</p>`; return; }
+          out.innerHTML = `<p><strong>${esc(t("nla.bfCount", { n: p.count }))}</strong></p>
+            <ul class="nl-list">${p.items.map((x) => `<li><span class="am-one" title="${esc(x.email)}">${esc(x.email)}</span>${x.name ? " · " + esc(x.name) : ""} <span class="hint">${esc(t(x.kind === "member" ? "nla.member" : "nla.buyer"))}</span></li>`).join("")}</ul>
+            ${r.connected && r.listId ? `<p><button type="button" class="btn btn-small" id="nlrun">${esc(t("nla.bfRun", { n: p.count }))}</button></p>` : `<p class="hint">${esc(t("nla.noList"))}</p>`}`;
+          const run = document.getElementById("nlrun");
+          if (run) run.onclick = async () => {
+            if (!confirm(t("nla.bfConfirm", { n: p.count }))) return;
+            run.disabled = true;
+            const id = new Date().toISOString(), res = {};
+            let done = 0;
+            try {
+              for (let i = 0; i < 100; i++) {
+                const x = await api("POST", "/admin/newsletter/backfill", { mode: "run", confirm: true, run: id });
+                done += x.done; Object.entries(x.results || {}).forEach(([k, v]) => { res[k] = (res[k] || 0) + v; });
+                bm.innerHTML = `<p class="hint">${esc(t("nla.bfProgress", { d: done, r: x.remaining }))}</p>`;
+                if (!x.remaining || !x.done) break;
+              }
+              bm.innerHTML = okMsg("nla.bfDone", { res: Object.entries(res).map(([k, v]) => `${k} ${v}`).join(", ") || "0" });
+            } catch (err) { bm.innerHTML = errMsg(err); run.disabled = false; }
+          };
+        } catch (err) { bm.innerHTML = errMsg(err); }
+      };
+    },
+
     async signin(box) {
       const g = (await api("GET", "/admin/google")).google;
       const copy = (v) => `<code class="am-one" title="${esc(v)}">${esc(v)}</code>`;
@@ -3608,6 +3724,7 @@
     view.insertAdjacentHTML("afterbegin", `<form class="card name-prompt" id="dnf"><h2>${esc(t("dn.title"))}</h2>
       <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" aria-describedby="dn-hint"></label>
       <p class="hint" id="dn-hint">${esc(t("dn.hint"))}</p>
+      ${ME.newsletter ? "" : `<label class="check"><input type="checkbox" name="newsletter" checked> ${esc(t("nl.label"))}</label>`}
       <div class="row-actions"><button class="btn" type="submit">${esc(t("dn.save"))}</button>
       ${NEW_MEMBER ? "" : `<button class="btn btn-ghost" type="button" id="dnl">${esc(t("dn.later"))}</button>`}</div><div id="dnm" aria-live="polite"></div></form>`);
     const f = document.getElementById("dnf");
@@ -3615,7 +3732,9 @@
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!f.name.value.trim()) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t("dn.required"))}</div>`; return; }
-      try { ME = (await api("PUT", "/me", { name: f.name.value })).member; NEW_MEMBER = false; render(); }
+      const body = { name: f.name.value };
+      if (f.newsletter) body.newsletter = f.newsletter.checked;
+      try { ME = (await api("PUT", "/me", body)).member; NEW_MEMBER = false; render(); }
       catch (err) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t(err.code === "name_required" ? "dn.required" : "in.error"))}</div>`; }
     });
     const later = document.getElementById("dnl");

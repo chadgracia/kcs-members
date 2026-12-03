@@ -44,5 +44,15 @@ class RecapEntryPointTests(unittest.TestCase):
         self.assertEqual(string("rcc.btn"), "See your year →")
 
 
+class NewsletterCheckboxTests(unittest.TestCase):
+    def test_three_places_ticked_by_default(self):
+        self.assertEqual(string("nl.label"), "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.")
+        self.assertTrue(string("nl.label", 1) and string("nl.label", 1) != string("nl.label"))  # UK
+        self.assertEqual(SRC.count('<input type="checkbox" name="newsletter" checked>'), 2)  # sign-up prompt + ticket box
+        self.assertIn('name="newsletter"${ME.newsletter ? " checked" : ""}', SRC)  # Profile shows the saved choice
+        self.assertIn("body.newsletter = nl.checked", SRC)  # passed to checkout (member and guest)
+        self.assertIn('"newsletter"]', SRC)  # Admin -> Newsletter tab
+
+
 if __name__ == "__main__":
     unittest.main()

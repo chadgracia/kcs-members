@@ -34,6 +34,7 @@ SECRET_PATTERNS = [
     ("Anthropic API key", re.compile(r"sk-ant-[A-Za-z0-9_\-]{20,}")),
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}")),
     ("Private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+    ("Mailchimp API key", re.compile(r"\b[0-9a-f]{32}-us\d{1,3}\b")),
     ("Key in URL", re.compile(r"(?i)[?&](api_key|app_key|apikey|key|token|secret|sso|stoken)=[A-Za-z0-9_\-%\*]{16,}")),
     ("Hardcoded secret", re.compile(
         r"(?i)\b[A-Za-z0-9_]*(api_?key|app_?key|secret|token|passw(or)?d|admin_?key|hmac)[A-Za-z0-9_]*"

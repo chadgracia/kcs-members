@@ -12,7 +12,7 @@ import time
 import traceback
 from datetime import datetime
 
-from kcs import achievements, badges, mailer, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, badges, mailchimp, mailer, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -150,6 +150,8 @@ def public_view(profile, admin):
         "profileHidden": bool(profile.get("profileHidden")),
         "twinOptIn": bool(profile.get("twinOptIn")),
         "newsEmails": not profile.get("newsOff"),
+        "newsletter": profile.get("newsletter") is True,  # weekly Mailchimp newsletter (explicit opt-in only)
+        "newsletterStatus": profile.get("mcStatus", ""),
         "bio": profile.get("bio", ""),
         "favourites": list(profile.get("favourites") or []),
         "pid": public_id(profile.get("sub", "")),
@@ -275,6 +277,8 @@ def profile_fields(body):
                 or not all(isinstance(x, str) and (screenings.has_film(x) or cand(x) or screenings.catalog_candidate(x)) for x in favs):
             return fields, "bad_favourites"
         fields["favourites"] = favs
+    if "newsletter" in body:  # weekly KCS newsletter on Mailchimp (synced in h_me_put)
+        fields["newsletter"] = body.get("newsletter") is True
     if "newsEmails" in body:  # screening heads-ups + recap emails (default ON); ticket / RSVP emails are always sent
         fields["newsOff"] = body.get("newsEmails") is False
     if "leaderboard" in body:
@@ -302,6 +306,8 @@ def h_me_put(event, ctx):
         photos.delete_avatar(old["avatarKey"])
     else:
         profile = store.update_profile(c["sub"], fields)
+    if "newsletter" in fields:
+        profile = newsletter_member_change(c["sub"], old, profile)
     return resp(200, {"member": public_view(profile, ctx["admin"])})
 
 
@@ -2344,6 +2350,8 @@ def h_ticket_checkout(event, ctx):
     meta = {"sid": sid, "sub": "" if guest else c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
     if guest:
         meta["guest"] = "1"
+    if "newsletter" in b:  # the buyer's newsletter choice next to Buy; acted on only once they've paid
+        meta["newsletter"] = "1" if b.get("newsletter") is True else "0"
     if offer:
         meta["offer"] = "1"
     try:
@@ -2526,6 +2534,8 @@ def fulfil_session(sess):
              "amount": int(sess.get("amount_total") or 0), "currency": sess.get("currency", ""), "paymentIntent": sess.get("payment_intent") or "",
              "code": tickets.new_code(), "time": conf.get("time", ""), "venue": conf.get("venue", ""),
              "mode": "live" if sess.get("livemode") else "test"}
+    if meta.get("newsletter") in ("0", "1"):
+        order["newsletter"] = meta["newsletter"] == "1"
     if guest:
         order["guest"] = True
         if not sub:  # no account yet: "My tickets" finds it by email once they sign in
@@ -2533,6 +2543,8 @@ def fulfil_session(sess):
     if not tickets.create_order(sid, sess["id"], order):
         return
     store.table().put_item(Item={"PK": "TPI", "SK": order["paymentIntent"] or sess["id"], "sid": sid, "session": sess["id"]})
+    if order.get("newsletter"):
+        newsletter_from_order(sid, sess["id"], sub, order["email"])
     if oversold:
         print("tickets: paid after the hold expired and the screening is full -> refunding")
         try:
@@ -2860,6 +2872,7 @@ def h_admin_member(event, ctx):
                       "privatePhoto": photos.get_private(sub),
                       "rsvps": member_rsvp_history(sub),
                       "edits": store.edit_log(sub),
+                      "newsletter": admin_newsletter_view(p),
                       "settings": {"leaderboard": p.get("leaderboard", True) is not False, "twinOptIn": bool(p.get("twinOptIn")),
                                    "telegramRaw": show_telegram(p.get("telegram"))},
                       "ratings": [{"slug": k, "rating": v, "review": (reviews.get(k) or {}).get("text", ""), "hidden": (reviews.get(k) or {}).get("hidden", False)}
@@ -3188,6 +3201,212 @@ def h_admin_orders_import(event, ctx):
                       "unmapped": [{"label": k, "lines": v} for k, v in sorted(unmapped.items())], "problems": problems[:50]})
 
 
+# ---------------- weekly newsletter (Mailchimp) ----------------
+# The site only feeds sign-ups into Chad's Mailchimp audience; it never sends the newsletter. Opt-in is explicit
+# (profile `newsletter` true: sign-up prompt, Profile toggle, or ticked next to Buy and then paid). Unset = never chose:
+# never added, never unsubscribed. Mailchimp result per member: mcStatus (subscribed / unsubscribed / cleaned /
+# pending = waiting for the key or audience / error), mcAt, mcErr. See kcs/mailchimp.py for the add / remove rules.
+MC_DONE = ("subscribed", "unsubscribed", "cleaned")
+
+
+def mc_conf():
+    return store.table().get_item(Key={"PK": "CONFIG", "SK": "MAILCHIMP"}).get("Item") or {}
+
+
+def mc_update_conf(**fields):
+    names = {f"#k{i}": k for i, k in enumerate(fields)}
+    values = {f":v{i}": v for i, v in enumerate(fields.values())}
+    store.table().update_item(Key={"PK": "CONFIG", "SK": "MAILCHIMP"}, UpdateExpression="SET " + ", ".join(f"#k{i} = :v{i}" for i in range(len(fields))),
+                              ExpressionAttributeNames=names, ExpressionAttributeValues=values)
+
+
+def mc_first_name(name):
+    return (name or "").strip().split(" ")[0][:50] if name else ""
+
+
+def newsletter_sync(email, name, want, source="member"):
+    """Add (want=True) or unsubscribe (want=False) one address. Returns (status, error). Best effort: never raises.
+    Records the audience's last sync result (no addresses) for Admin -> Newsletter."""
+    lid = mc_conf().get("listId", "")
+    if not email:
+        return "", "no_email"
+    if not mailchimp.configured() or not lid:
+        return ("pending" if want else ""), ""
+    try:
+        st = mailchimp.subscribe(lid, email, mc_first_name(name)) if want else mailchimp.unsubscribe(lid, email)
+        err = ""
+    except mailchimp.MailchimpError as e:
+        st, err = "error", (e.title or str(e.status))[:120]
+        print("newsletter: mailchimp", "add" if want else "remove", "failed:", e.status, e.title)
+    action = "add" if want else "remove"
+    msg = (f"{source} {action}: {st or 'not in audience'}" + (f" ({err})" if err else ""))[:200]
+    try:
+        mc_update_conf(lastSync={"at": store.now_iso(), "ok": not err, "msg": msg})
+    except Exception:  # noqa: BLE001
+        pass
+    return st, err
+
+
+def newsletter_member(sub, want, profile=None):
+    """Sync one member's choice to Mailchimp and store the result on the profile."""
+    p = profile or store.get_profile(sub) or {}
+    st, err = newsletter_sync(p.get("email", ""), p.get("name", ""), want)
+    fields = {"mcStatus": st, "mcAt": store.now_iso(), "mcErr": err}
+    try:
+        return store.update_profile(sub, fields)
+    except Exception:  # noqa: BLE001
+        return dict(p, **fields)
+
+
+def newsletter_member_change(sub, old, profile):
+    """After PUT /me: ticked -> add (unless Mailchimp already has them subscribed / kept them out); unticked after
+    being ticked -> unsubscribe. Unset -> unticked never touches Mailchimp."""
+    want, was = profile.get("newsletter") is True, old.get("newsletter") is True
+    if want and (not was or profile.get("mcStatus") not in MC_DONE):
+        return newsletter_member(sub, True, profile)
+    if not want and was:
+        return newsletter_member(sub, False, profile)
+    return profile
+
+
+def newsletter_from_order(sid, session_id, sub, email):
+    """A paid order whose buyer ticked the newsletter box: a member opts in on their profile; a guest's address is
+    added directly. The result is kept on the order."""
+    try:
+        if sub:
+            p = store.get_profile(sub) or {}
+            if p.get("newsletter") is True and p.get("mcStatus") in MC_DONE:
+                st = p.get("mcStatus")
+            else:
+                p = store.update_profile(sub, {"newsletter": True})
+                st = newsletter_member(sub, True, p).get("mcStatus", "")
+        else:
+            st, _ = newsletter_sync(email, "", True, source="ticket buyer")
+        store.table().update_item(Key={"PK": f"TORDER#{sid}", "SK": session_id}, UpdateExpression="SET mcStatus = :s, mcAt = :t",
+                                  ExpressionAttributeValues={":s": st, ":t": store.now_iso()})
+    except Exception as e:  # noqa: BLE001 - never fail a fulfilment over the newsletter
+        print("newsletter: order sync failed:", type(e).__name__)
+
+
+def h_admin_newsletter(event, ctx):
+    """GET /admin/newsletter: connection status, audiences, saved audience, welcome-automation warning, last sync."""
+    conf = mc_conf()
+    out = {"configured": mailchimp.configured(), "keyEnd": mailchimp.key_end(), "listId": conf.get("listId", ""),
+           "listName": conf.get("listName", ""), "lastSync": conf.get("lastSync"), "keySavedAt": conf.get("keySavedAt", ""),
+           "pending": len(newsletter_backlog())}
+    if out["configured"]:
+        try:
+            out["account"] = mailchimp.account()["name"]
+            out["lists"] = mailchimp.lists()
+            out["connected"] = True
+        except mailchimp.MailchimpError as e:
+            out.update(connected=False, error=e.title or str(e.status))
+        if out.get("connected") and out["listId"]:
+            out["automations"] = mailchimp.active_automations(out["listId"])
+            out["doubleOptin"] = next((x["doubleOptin"] for x in out.get("lists", []) if x["id"] == out["listId"]), None)
+    return resp(200, out)
+
+
+def h_admin_newsletter_key(event, ctx):
+    """POST /admin/newsletter/key {apiKey}: checked against Mailchimp, then saved to Secrets Manager only (never returned)."""
+    key = str(ctx["body"].get("apiKey") or "").strip()
+    if not mailchimp.KEY_RE.match(key):
+        return resp(400, {"error": "bad_key"})
+    try:
+        acct = mailchimp.account(key=key)
+    except mailchimp.MailchimpError as e:
+        return resp(400, {"error": "key_rejected", "code": e.title or str(e.status)})
+    mailchimp.save_key(key)
+    mc_update_conf(keySavedAt=store.now_iso(), keyBy=ctx["claims"]["email"])
+    return resp(200, {"ok": True, "account": acct["name"], "keyEnd": key[-4:]})
+
+
+def h_admin_newsletter_list(event, ctx):
+    """POST /admin/newsletter/list {listId}: the audience sign-ups go to."""
+    lid = str(ctx["body"].get("listId") or "")
+    try:
+        found = next((x for x in mailchimp.lists() if x["id"] == lid), None)
+    except mailchimp.MailchimpError as e:
+        return resp(502, {"error": "mailchimp_error", "code": e.title or str(e.status)})
+    if not found:
+        return resp(400, {"error": "bad_list"})
+    mc_update_conf(listId=lid, listName=found["name"], listBy=ctx["claims"]["email"], listAt=store.now_iso())
+    return resp(200, {"ok": True, "listId": lid, "listName": found["name"]})
+
+
+def newsletter_backlog(run=""):
+    """Opted in but not yet in Mailchimp: members with newsletter on and no final Mailchimp status, plus guest ticket
+    buyers who ticked the box. `run` skips entries already tried in this backfill run."""
+    out, seen = [], set()
+    for sub, e in store.members_with_credits().items():
+        p = e["profile"]
+        if p.get("newsletter") is True and p.get("mcStatus") not in MC_DONE and p.get("email") and (not run or p.get("mcTry") != run):
+            out.append({"kind": "member", "sub": sub, "email": p["email"], "name": p.get("name", "") or p.get("internalName", "")})
+            seen.add(store.email_key(p["email"]))
+    start = None
+    while True:
+        kw = {"FilterExpression": store.Attr("PK").begins_with("TORDER#") & store.Attr("newsletter").eq(True)}
+        if start:
+            kw["ExclusiveStartKey"] = start
+        r = store.table().scan(**kw)
+        for o in r.get("Items", []):
+            k = store.email_key(o.get("email", ""))
+            if o.get("sub") or not o.get("email") or k in seen or o.get("mcStatus") in MC_DONE or (run and o.get("mcTry") == run):
+                continue
+            seen.add(k)
+            out.append({"kind": "buyer", "sid": o["screeningId"], "session": o["SK"], "email": o["email"], "name": ""})
+        start = r.get("LastEvaluatedKey")
+        if not start:
+            break
+    return out
+
+
+def h_admin_newsletter_backfill(event, ctx):
+    """POST /admin/newsletter/backfill {mode: preview} -> count + list; {mode: run, confirm: true, run: <id>} adds them
+    (12 s per call; the browser repeats while `remaining` > 0). Never runs without the confirm click."""
+    b = ctx["body"]
+    if b.get("mode") == "preview":
+        items = newsletter_backlog()
+        return resp(200, {"count": len(items), "items": [{k: it[k] for k in ("kind", "email", "name")} for it in items]})
+    if b.get("mode") != "run" or b.get("confirm") is not True:
+        return resp(400, {"error": "confirm_required"})
+    if not mailchimp.configured() or not mc_conf().get("listId"):
+        return resp(400, {"error": "not_configured"})
+    run = re.sub(r"[^0-9A-Za-z:._-]", "", str(b.get("run") or ""))[:40] or store.now_iso()
+    t0, done, results = time.monotonic(), 0, {}
+    items = newsletter_backlog(run)
+    for it in items:
+        if time.monotonic() - t0 > 12:
+            break
+        if it["kind"] == "member":
+            p = store.update_profile(it["sub"], {"mcTry": run})
+            st = newsletter_member(it["sub"], True, p).get("mcStatus", "")
+        else:
+            st, _ = newsletter_sync(it["email"], "", True, source="ticket buyer")
+            store.table().update_item(Key={"PK": f"TORDER#{it['sid']}", "SK": it["session"]},
+                                      UpdateExpression="SET mcStatus = :s, mcAt = :t, mcTry = :r",
+                                      ExpressionAttributeValues={":s": st, ":t": store.now_iso(), ":r": run})
+        results[st or "none"] = results.get(st or "none", 0) + 1
+        done += 1
+    remaining = len(items) - done
+    print(f"newsletter backfill: run={run} done={done} remaining={remaining} {json.dumps(results)}")
+    return resp(200, {"run": run, "done": done, "remaining": remaining, "results": results})
+
+
+def admin_newsletter_view(p):
+    """Admin member page: the member's choice, what the site last recorded, and Mailchimp's live status."""
+    out = {"optIn": p.get("newsletter") if isinstance(p.get("newsletter"), bool) else None, "status": p.get("mcStatus", ""),
+           "at": p.get("mcAt", ""), "error": p.get("mcErr", ""), "live": None}
+    lid = mc_conf().get("listId", "")
+    if mailchimp.configured() and lid and p.get("email"):
+        try:
+            m = mailchimp.get_member(lid, p["email"])
+            out["live"] = m["status"] if m else "not_in_audience"
+        except mailchimp.MailchimpError as e:
+            out["liveError"] = e.title or str(e.status)
+    return out
+
+
 ROUTES = {
     ("GET", "/public/health"): (h_health, "public"),
     ("GET", "/me"): (h_me_get, "member"),
@@ -3211,6 +3430,10 @@ ROUTES = {
     ("GET", "/admin/cinephiles/csv"): (h_admin_cinephiles_csv, "admin"),
     ("POST", "/admin/recap-mail"): (h_admin_recap_mail, "admin"),
     ("POST", "/me/recap/image"): (h_recap_image, "member"),
+    ("GET", "/admin/newsletter"): (h_admin_newsletter, "admin"),
+    ("POST", "/admin/newsletter/key"): (h_admin_newsletter_key, "admin"),
+    ("POST", "/admin/newsletter/list"): (h_admin_newsletter_list, "admin"),
+    ("POST", "/admin/newsletter/backfill"): (h_admin_newsletter_backfill, "admin"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
     ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
     ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),

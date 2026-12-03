@@ -6,6 +6,8 @@ MODE=setup    apply ticket settings to SIDS (comma list) as a temporary extra ad
 MODE=host     set "Hosted by" on SID to HOST, keeping the other settings.
 MODE=address  save the venue address (EN / UK / map link; the venue's default when blank) on every Kino42 screening
               from 2027-01-01 to 2027-02-28, keeping the other settings.
+MODE=newsletter  Admin -> Newsletter status through the real Lambda (connected, audience, warnings, backfill count;
+              counts only, no addresses). Read-only: never adds anyone to Mailchimp.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -193,6 +195,22 @@ def purchase():
         reconcile(sid)
 
 
+def newsletter():
+    def run():
+        s, b = call(CL, "GET", "/admin/newsletter")
+        print("GET /admin/newsletter:", s, {k: b.get(k) for k in ("configured", "connected", "listName", "doubleOptin", "pending", "error")})
+        print("automations running on the audience:", None if b.get("automations") is None else len(b["automations"]))
+        print("last sync:", (b.get("lastSync") or {}).get("msg", "none"))
+        s, p = call(CL, "POST", "/admin/newsletter/backfill", {"mode": "preview"})
+        print("backfill preview:", s, "count", p.get("count"))
+        s, r = call(CL, "POST", "/admin/newsletter/backfill", {"mode": "run"})
+        print("run without confirm refused:", s, r.get("error"))
+        s, m = call(CL, "GET", "/me")
+        print("/me newsletter fields present:", s, "newsletter" in m.get("member", {}), "newsletterStatus" in m.get("member", {}))
+    with_admin(run)
+    T.delete_item(Key={"PK": f"MEMBER#{BUYER_SUB}", "SK": "PROFILE"})
+
+
 def reconcile(sid):
     """SEATS.taken = paid orders + open holds (fixes the counter if a test left seats taken)."""
     paid = sum(int(o.get("qty", 0)) for o in T.query(KeyConditionExpression=Key("PK").eq(f"TORDER#{sid}"))["Items"] if o.get("status") == "paid")
@@ -206,5 +224,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter}[os.environ.get("MODE", "read")]()
     sys.exit(0)

@@ -312,6 +312,28 @@ This project never handles payments.
 - KCS news opt-out: profile checkbox "Email me KCS news" (`newsEmails`, stored as `newsOff`), respected by the Cinephile
   heads-up and the recap email. There was no opt-out before 2026-12-03.
 
+## Weekly newsletter sign-ups -> Mailchimp (2026-12-03)
+- KCS's weekly newsletter stays on Mailchimp; the site only feeds sign-ups into Chad's audience and never sends it.
+  `backend/kcs/mailchimp.py` (standard library). API key ONLY in Secrets Manager `kcs-members/mailchimp` {api_key}
+  (Admin -> Newsletter write-only form, checked with GET / first; only the last 4 chars shown). Audience = CONFIG/MAILCHIMP
+  {listId, listName, lastSync {at, ok, msg (no addresses)}}. Lambda IAM: Create/Put/DescribeSecret on kcs-members/mailchimp*.
+  secret_guard has a Mailchimp key pattern.
+- Checkbox "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime." (`nl.label`, EN/UK), TICKED by
+  default on the first-profile name prompt and next to Buy (member + guest checkout: `newsletter` in the checkout body ->
+  Stripe metadata newsletter=1/0 -> order.newsletter; acted on only once paid); Profile toggle shows the saved choice.
+- Profile `newsletter` (true / false / unset = never chose) + `mcStatus` (subscribed / unsubscribed / cleaned / pending = no
+  key or audience yet / error), `mcAt`, `mcErr`. Ticked -> PUT /lists/{id}/members/{md5} with status_if_new "subscribed"
+  (no double opt-in email), FNAME = first word of the display name (only when the contact has none), tag "members-site".
+  An existing unsubscribed / cleaned contact is never touched (no resubscribe; Profile shows `nl.kept`). Unticked after
+  being ticked -> PATCH unsubscribed. Unset -> unticked never touches Mailchimp. Mailchimp failures never fail a request.
+- Separate from "Email me KCS news" (`newsOff`, site emails: Cinephile heads-up, recap): different consent, different sender.
+- Backfill (Admin -> Newsletter "Add existing opted-in members to Mailchimp"): `POST /admin/newsletter/backfill`
+  {mode: preview} = count + list (members with newsletter true and no final status, guest orders with newsletter true);
+  {mode: run, confirm: true, run} only after the confirm click, chunked 12 s. Nobody who never ticked the box is ever added.
+- Admin -> Newsletter also lists running classic automations on the audience (they WOULD email new contacts) and the
+  double opt-in flag; Customer Journeys can't be read through the API (Chad checks those in Mailchimp). Admin member page
+  shows choice, last sync and Mailchimp's live status. Live check: ops-ticket-setup MODE=newsletter (counts only).
+
 ## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
 - NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This
   covers Claude, workflows, tests and scripts. "[Preview]" emails to chad@graciafilms.com (settings.json rsvpNotify) are fine.

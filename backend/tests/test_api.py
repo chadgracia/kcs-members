@@ -2128,6 +2128,172 @@ class GoogleSignInTests(AdminMemberEditTests):
         self.assertEqual(cg.list_users(UserPoolId=pool, Filter='email = "brand.new@example.com"')["Users"], [])
 
 
+class NewsletterTests(GuestCheckoutTests):
+    """Weekly newsletter sign-ups synced to Mailchimp (fake audience; the key lives only in Secrets Manager)."""
+    test_test_mode_refuses_guests = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
+    KEY = "0" * 32 + "-us21"  # obviously fake
+
+    def setUp(self):
+        super().setUp()
+        import hashlib
+        import re as _re
+        from kcs import mailchimp
+        self.mcmod = mailchimp
+        mailchimp._cache.update(at=-1e9, data=None)
+        self.aud, self.mc = {}, []
+        self.h = lambda e: hashlib.md5(e.strip().lower().encode()).hexdigest()
+
+        def fake(method, path, body=None, key=None, params=None, timeout=8):
+            self.mc.append((method, path, body))
+            if (key or mailchimp.api_key()) != self.KEY:
+                raise mailchimp.MailchimpError(401, "API Key Invalid")
+            if path == "/":
+                return {"account_name": "Kyiv Cinema Society"}
+            if path == "/lists":
+                return {"lists": [{"id": "L1", "name": "KCS Weekly", "stats": {"member_count": 900}, "double_optin": True}]}
+            if path == "/automations":
+                return {"automations": [{"status": "sending", "settings": {"title": "Welcome series"}, "recipients": {"list_id": "L1"},
+                                         "trigger_settings": {"workflow_type": "welcomeSeries"}},
+                                        {"status": "paused", "settings": {"title": "Old"}, "recipients": {"list_id": "L1"}}]}
+            m = _re.match(r"^/lists/L1/members/([0-9a-f]{32})(/tags)?$", path)
+            h = m.group(1)
+            if m.group(2):
+                self.aud[h]["tags"] += [t["name"] for t in body["tags"]]
+                return {}
+            if method == "GET":
+                if h not in self.aud:
+                    raise mailchimp.MailchimpError(404, "Resource Not Found")
+                return {"status": self.aud[h]["status"], "merge_fields": {"FNAME": self.aud[h]["fname"]}}
+            if method == "PUT":
+                self.assertNotIn("status", body)  # only status_if_new: never changes an existing contact's status
+                self.assertEqual(body["status_if_new"], "subscribed")
+                if h not in self.aud:
+                    self.aud[h] = {"status": "subscribed", "fname": (body.get("merge_fields") or {}).get("FNAME", ""), "tags": []}
+                return {"status": self.aud[h]["status"]}
+            if method == "PATCH":
+                self.aud[h]["status"] = body["status"]
+                return {"status": body["status"]}
+            raise AssertionError(path)
+        p = mock.patch.object(mailchimp, "request", side_effect=fake)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def connect(self):
+        self.assertEqual(self.call("POST", "/admin/newsletter/key", BOSS, {"apiKey": self.KEY})[0], 200)
+        self.assertEqual(self.call("POST", "/admin/newsletter/list", BOSS, {"listId": "L1"})[1]["listName"], "KCS Weekly")
+
+    def test_admin_key_audience_and_warnings(self):
+        self.assertEqual(self.call("GET", "/admin/newsletter", MEMBER)[0], 403)
+        self.assertEqual(self.call("POST", "/admin/newsletter/key", MEMBER, {"apiKey": self.KEY})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/newsletter/key", BOSS, {"apiKey": "abc"})[1]["error"], "bad_key")
+        self.assertEqual(self.call("POST", "/admin/newsletter/key", BOSS, {"apiKey": "1" * 32 + "-us21"})[1]["error"], "key_rejected")
+        self.assertFalse(self.call("GET", "/admin/newsletter", BOSS)[1]["configured"])
+        r = self.call("POST", "/admin/newsletter/key", BOSS, {"apiKey": self.KEY})
+        self.assertEqual((r[0], r[1]["account"], r[1]["keyEnd"]), (200, "Kyiv Cinema Society", "us21"))
+        self.assertEqual(self.call("POST", "/admin/newsletter/list", BOSS, {"listId": "nope"})[1]["error"], "bad_list")
+        self.call("POST", "/admin/newsletter/list", BOSS, {"listId": "L1"})
+        g = self.call("GET", "/admin/newsletter", BOSS)[1]
+        self.assertNotIn(self.KEY, json.dumps(g))  # write-only
+        self.assertEqual((g["connected"], g["listName"], g["doubleOptin"], g["account"]), (True, "KCS Weekly", True, "Kyiv Cinema Society"))
+        self.assertEqual(g["automations"], [{"title": "Welcome series", "type": "welcomeSeries"}])  # running ones only
+        from kcs import mailchimp
+        self.assertEqual(json.loads(lf.mailchimp._sm().get_secret_value(SecretId=mailchimp.MC_SM_NAME)["SecretString"])["api_key"], self.KEY)
+
+    def test_profile_opt_in_out_and_never_resubscribe(self):
+        self.connect()
+        self.call("GET", "/me", MEMBER)
+        # unset -> unticked: Mailchimp untouched
+        n = len(self.mc)
+        me = self.call("PUT", "/me", MEMBER, {"name": "Olena Petrenko", "newsletter": False})[1]["member"]
+        self.assertEqual((me["newsletter"], len(self.mc)), (False, n))
+        me = self.call("PUT", "/me", MEMBER, {"newsletter": True})[1]["member"]
+        h = self.h("member@example.com")
+        self.assertEqual(self.aud[h], {"status": "subscribed", "fname": "Olena", "tags": ["members-site"]})
+        self.assertEqual((me["newsletter"], me["newsletterStatus"]), (True, "subscribed"))
+        # saving the profile again doesn't re-add
+        n = len(self.mc)
+        self.call("PUT", "/me", MEMBER, {"newsletter": True, "telegram": ""})
+        self.assertEqual(len(self.mc), n)
+        # unticking unsubscribes
+        me = self.call("PUT", "/me", MEMBER, {"newsletter": False})[1]["member"]
+        self.assertEqual((self.aud[h]["status"], me["newsletterStatus"]), ("unsubscribed", "unsubscribed"))
+        # ticking again never resubscribes an unsubscribed contact
+        me = self.call("PUT", "/me", MEMBER, {"newsletter": True})[1]["member"]
+        self.assertEqual((self.aud[h]["status"], me["newsletterStatus"]), ("unsubscribed", "unsubscribed"))
+        self.assertFalse([c for c in self.mc if c[0] == "PUT" and c[1].endswith(h)][1:])  # only the first add ever PUT
+        # admin member page: choice, last sync, live status
+        nl = self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["newsletter"]
+        self.assertEqual((nl["optIn"], nl["status"], nl["live"]), (True, "unsubscribed", "unsubscribed"))
+
+    def test_cleaned_contact_kept_and_existing_name_kept(self):
+        self.connect()
+        self.aud[self.h("member@example.com")] = {"status": "cleaned", "fname": "", "tags": []}
+        self.aud[self.h("r5@example.com")] = {"status": "subscribed", "fname": "Ivan", "tags": []}
+        self.call("GET", "/me", MEMBER)
+        self.assertEqual(self.call("PUT", "/me", MEMBER, {"newsletter": True})[1]["member"]["newsletterStatus"], "cleaned")
+        self.assertFalse([c for c in self.mc if c[0] in ("PUT", "PATCH")])
+        c5 = self.member(5)
+        self.call("PUT", "/me", c5, {"newsletter": True})
+        put = [c for c in self.mc if c[0] == "PUT"][-1][2]
+        self.assertNotIn("merge_fields", put)  # an existing first name is never overwritten
+        self.assertEqual(self.aud[self.h("r5@example.com")]["tags"], ["members-site"])
+
+    def test_no_key_then_backfill_with_confirm(self):
+        self.call("GET", "/me", MEMBER)
+        me = self.call("PUT", "/me", MEMBER, {"name": "Olena", "newsletter": True})[1]["member"]
+        self.assertEqual(me["newsletterStatus"], "pending")
+        self.call("GET", "/me", BOSS)
+        self.call("PUT", "/me", BOSS, {"name": "Chad"})  # never chose: not in the backfill
+        # guest ticket buyer who ticked the box, before Mailchimp was connected
+        self.go_live()
+        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "9.9.9.9"}, "domainName": "x"},
+             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": 1, "newsletter": True})}
+        self.assertEqual(lf.lambda_handler(e, None)["statusCode"], 200)
+        self.assertEqual(self.paid_guest(1, "Buyer@Example.org")[0], 200)
+        pv = self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "preview"})[1]
+        self.assertEqual((pv["count"], sorted(x["email"] for x in pv["items"])), (2, ["buyer@example.org", "member@example.com"]))
+        self.assertEqual(self.call("POST", "/admin/newsletter/backfill", MEMBER, {"mode": "preview"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "run"})[1]["error"], "confirm_required")
+        self.assertEqual(self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "run", "confirm": True})[1]["error"], "not_configured")
+        self.assertFalse([c for c in self.mc if c[0] in ("PUT", "PATCH")])
+        self.connect()
+        r = self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "run", "confirm": True, "run": "r1"})[1]
+        self.assertEqual((r["done"], r["remaining"], r["results"]), (2, 0, {"subscribed": 2}))
+        self.assertEqual(set(self.aud), {self.h("member@example.com"), self.h("buyer@example.org")})
+        self.assertEqual(self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "preview"})[1]["count"], 0)
+        self.assertIn("subscribed", self.call("GET", "/admin/newsletter", BOSS)[1]["lastSync"]["msg"])
+
+    def test_checkout_choice_travels_with_the_order(self):
+        self.connect()
+        self.go_live()
+        self.call("GET", "/me", MEMBER)
+        self.call("PUT", "/me", MEMBER, {"name": "Olena Petrenko"})
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1, "newsletter": True})[0], 200)
+        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
+        self.assertEqual(sess["metadata"]["newsletter"], "1")
+        self.assertFalse(self.aud)  # nothing until paid
+        self.assertEqual(self.webhook(self.paid_event(1, amount=30000))[0], 200)
+        self.assertEqual(self.aud[self.h("member@example.com")]["status"], "subscribed")
+        self.assertTrue(self.call("GET", "/me", MEMBER)[1]["member"]["newsletter"])
+        o = self.tk.get_order(self.SID, "cs_test_1")
+        self.assertEqual((o["newsletter"], o["mcStatus"]), (True, "subscribed"))
+        # unticked at checkout: recorded on the order, Mailchimp untouched
+        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "8.8.8.8"}, "domainName": "x"},
+             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": 1, "newsletter": False})}
+        lf.lambda_handler(e, None)
+        n = len(self.aud)
+        self.paid_guest(2, "nope@example.org")
+        self.assertEqual((len(self.aud), self.tk.get_order(self.SID, "cs_test_2")["newsletter"]), (n, False))
+        self.assertFalse([m for m in self.sent if "newsletter" in m[3]])  # the site never emails about the newsletter
+
+    def test_mailchimp_down_never_fails_the_request(self):
+        self.connect()
+        self.call("GET", "/me", MEMBER)
+        with mock.patch.object(self.mcmod, "request", side_effect=self.mcmod.MailchimpError(0, "network")):
+            r = self.call("PUT", "/me", MEMBER, {"name": "Olena", "newsletter": True})
+        self.assertEqual((r[0], r[1]["member"]["newsletterStatus"]), (200, "error"))
+        self.assertEqual(self.call("POST", "/admin/newsletter/backfill", BOSS, {"mode": "preview"})[1]["count"], 1)  # retried by the backfill
+
 class EngagementTests(TicketSalesTests):
     """(A) Cinephile heads-up before a public announcement, (B) recap sharing + recap email, (C) members' vote."""
     locals().update({n: None for n in dir(TicketSalesTests) if n.startswith("test_")})

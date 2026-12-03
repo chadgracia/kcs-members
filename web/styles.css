@@ -586,3 +586,8 @@ h2 .g-mark { width: 22px; height: 22px; }
 .recap-card-n { margin: 0; font-size: 1.05rem; }
 .recap-links { margin-bottom: 16px; }
 .recap-links h2 { margin-top: 0; }
+
+/* Newsletter (Mailchimp) */
+.tk-nl { margin: 8px 0; }
+.nl-list { max-height: 320px; overflow-y: auto; padding-left: 18px; }
+.nl-list li { margin: 2px 0; }
