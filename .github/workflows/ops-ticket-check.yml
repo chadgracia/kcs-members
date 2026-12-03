@@ -16,3 +16,4 @@ jobs:
           echo "GET /public/tickets: $(curl -s -o /tmp/t.json -w '%{http_code}' "$API/public/tickets") $(python3 -c 'import json;print(len(json.load(open("/tmp/t.json"))["tickets"]), "screenings on sale")')"
           echo "unsigned webhook POST: $(curl -s -o /tmp/w.json -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"type":"checkout.session.completed"}' "$API/public/stripe/webhook") $(cat /tmp/w.json)"
           echo "app.js has ticket UI: $(curl -s "$SITE/app.js" | grep -c '"tk.buy"')"
+          echo "member ticket list shows codes (want 0): $(curl -s "$SITE/app.js" | grep -c 'class="tk-code"')"
