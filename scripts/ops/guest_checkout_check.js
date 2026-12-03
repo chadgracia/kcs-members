@@ -20,9 +20,8 @@ const { chromium } = require('playwright');
   const btn = await p.$('#tickets button[type=submit]');
   if (!btn) { console.log('no Buy button'); await b.close(); return; }
   await Promise.all([p.waitForURL(/checkout\.stripe\.com/, { timeout: 30000 }).catch(() => null), btn.click()]);
-  await p.waitForTimeout(3000);
   console.log('after Buy: host =', new URL(p.url()).host);
-  const email = await p.$('input[type=email], input#email');
+  const email = await p.waitForSelector('input[type=email], input#email, input[name=email]', { timeout: 20000 }).catch(() => null);
   console.log('Stripe asks for email:', !!email);
   console.log('seats left after (1 held):', await left());
   await b.close();
