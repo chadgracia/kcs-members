@@ -1450,7 +1450,8 @@ class TicketSalesTests(RsvpTests):
 
     def setup_sales(self, capacity=3):
         self.assertEqual(self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "nope"})[1]["error"], "bad_key")
-        self.assertEqual(self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "a" * 24})[1]["error"], "live_not_allowed")
+        with mock.patch.object(lf, "live_allowed", return_value=False):  # the switch that kept live keys out until go-live
+            self.assertEqual(self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "a" * 24})[1]["error"], "live_not_allowed")
         self.assertEqual(self.call("POST", "/admin/stripe/key", MEMBER, {"secretKey": "sk_test_" + "a" * 24})[0], 403)
         st = self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_test_" + "a" * 24})[1]["stripe"]
         self.assertEqual((st["configured"], st["mode"], st["keyEnd"], st["webhook"]), (True, "test", "aaaa", False))
@@ -1550,7 +1551,8 @@ class TicketSalesTests(RsvpTests):
         self.webhook({"type": "charge.refunded", "livemode": False, "data": {"object": {"refunded": True, "payment_intent": "pi_test_3"}}})
         self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 2)
         # live events are ignored while ticketsLive is off
-        self.assertEqual(self.webhook(self.paid_event(3, livemode=True))[1], {"ignored": True})
+        with mock.patch.object(lf, "live_allowed", return_value=False):
+            self.assertEqual(self.webhook(self.paid_event(3, livemode=True))[1], {"ignored": True})
 
     def test_import_remembers_last_ticket_price(self):
         csv_ = ("Order ID,Email,Financial Status,Paid at,Currency,Lineitem quantity,Lineitem name,Lineitem price,Lineitem sku,Lineitem variant\n"
@@ -1562,3 +1564,36 @@ class TicketSalesTests(RsvpTests):
         d = self.raw("GET", "/admin/tickets", BOSS)[1]["defaults"]
         self.assertEqual((d["price"], d["currency"]), (30000, "uah"))  # newest screening ticket, not the tote bag
         self.assertEqual(lf.ticket_conf(self.SID)["price"], 30000)
+
+
+class TicketsLiveTests(TicketSalesTests):
+    """Go-live (2026-12-03): live key = everyone can buy; settings.json ticketDefaults for public screenings from 2027."""
+    test_sale_webhook_credit_refund = test_holds_expire_release_and_oversell = test_import_remembers_last_ticket_price = None
+    KOYA = "2027-02-17_koyaanisqatsi"
+
+    def test_live_key_opens_sales_to_members_and_defaults(self):
+        pub = self.call("GET", "/public/tickets")[1]
+        # defaults apply from 2027 only: December screenings keep their Squarespace link
+        self.assertNotIn(FUTURE, pub["tickets"])
+        self.assertNotIn("2026-12-23_its-a-wonderful-life", pub["tickets"])
+        k = pub["tickets"][self.KOYA]
+        self.assertEqual((k["price"], k["currency"], k["left"], k["venue"], k["time"], k["open"]), (500, "usd", 45, "Kino42", "19:30", True))
+        self.assertEqual(pub["tickets"]["2027-01-20_metropolis"]["closes"], "2027-01-20T19:30")  # until saved with 19:00
+        # admin override for Metropolis
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": "2027-01-20_metropolis", "on": True, "price": "5", "currency": "usd",
+                                                         "capacity": 45, "time": "19:00", "venue": "Kino42"})
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"]["2027-01-20_metropolis"]["time"], "19:00")
+        # live key saved (ticketsLive is on) -> not test mode, members can buy
+        st = self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "b" * 24})[1]["stripe"]
+        self.assertEqual(st["mode"], "live")
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+        self.assertFalse(self.call("GET", "/public/tickets")[1]["testMode"])
+        self.call("GET", "/me", MEMBER)
+        s, b = self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.KOYA, "qty": 1})
+        self.assertEqual(s, 200)
+        self.assertEqual(self.webhook(self.paid_event(1, amount=500, livemode=True))[0], 200)
+        mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
+        self.assertEqual((mine[0]["status"], mine[0]["venue"], mine[0]["time"]), ("paid", "Kino42", "19:30"))
+        a = self.raw("GET", "/admin/tickets", BOSS, query={"sid": self.KOYA})[1]["screenings"][0]
+        self.assertEqual((a["left"], a["orders"][0]["stripeUrl"]), (44, "https://dashboard.stripe.com/payments/pi_test_1"))
+        self.assertTrue(a["conf"]["fromDefaults"])

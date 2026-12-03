@@ -39,14 +39,20 @@ def sellable(sid):
 
 # ---------------- settings ----------------
 
-def get_conf(sid, default_price=None, default_currency=None):
+def get_conf(sid, default_price=None, default_currency=None, defaults=None):
+    """Saved settings, else `defaults` (settings.json ticketDefaults, already converted: price in minor units) for public
+    screenings dated on/after defaults['from'], else unsaved and off."""
     it = store.table().get_item(Key={"PK": "TKCONF", "SK": sid}).get("Item") or {}
     s = screenings.get(sid) or {}
+    if not it and defaults and sellable(sid) and s.get("date", "") >= defaults.get("from", "9999"):
+        it = {k: defaults[k] for k in ("on", "price", "currency", "capacity", "venue", "time") if k in defaults}
+        it["fromDefaults"] = True
     return {"on": bool(it.get("on")), "price": int(it["price"]) if it.get("price") is not None else default_price,
             "currency": it.get("currency") or default_currency or "", "capacity": int(it["capacity"]) if it.get("capacity") is not None else None,
             "time": it.get("time", ""), "venue": it.get("venue", "") or s.get("venue", ""), "opens": it.get("opens", ""),
             "closes": it.get("closes") or f"{s.get('date', sid[:10])}T{it.get('time') or '23:59'}",
-            "closesSet": bool(it.get("closes")), "saved": bool(it)}
+            "closesSet": bool(it.get("closes")), "saved": bool(it) and not it.get("fromDefaults"),
+            "fromDefaults": bool(it.get("fromDefaults"))}
 
 
 def put_conf(sid, conf, by):

@@ -557,3 +557,6 @@ details.am-sec summary { cursor: pointer; }
 .tickets .tk-guests { display: grid; gap: 8px; }
 .tk-code { font-family: var(--mono); letter-spacing: .04em; }
 .ta-order .ra-contact { font-size: 14px; }
+/* "Buy more tickets": a small text link under the buyer's own tickets */
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--link, #0F64A0); text-decoration: underline; cursor: pointer; }
+.tk-have { margin: 0 0 6px; font-size: 18px; }

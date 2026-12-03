@@ -1467,9 +1467,19 @@ def live_allowed():
     return bool(settings().get("ticketsLive"))
 
 
+def ticket_defaults():
+    d = dict(settings().get("ticketDefaults") or {})
+    if d.get("price") is not None and d.get("currency"):
+        d["price"] = stripe_api.to_minor(str(d["price"]), d["currency"])
+        d["currency"] = d["currency"].lower()
+        return d
+    return None
+
+
 def ticket_conf(sid):
     lp = tickets.last_import_price()
-    return tickets.get_conf(sid, int(lp["price"]) if lp.get("price") is not None else None, lp.get("currency") or settings().get("ticketCurrency", ""))
+    return tickets.get_conf(sid, defaults=ticket_defaults(), default_price=int(lp["price"]) if lp.get("price") is not None else None,
+                            default_currency=lp.get("currency") or settings().get("ticketCurrency", ""))
 
 
 def stripe_ready():
@@ -1518,11 +1528,16 @@ def h_public_tickets(event, ctx):
     out = {}
     today = screenings.today_kyiv()
     lp = tickets.last_import_price()
-    for sid, it in tickets.all_confs().items():
+    confs = tickets.all_confs()
+    dflt = ticket_defaults()
+    cands = set(confs) | ({x["id"] for x in screenings.all_screenings() if x["date"] >= dflt.get("from", "9999")} if dflt else set())
+    for sid in cands:
         s = screenings.get(sid)
-        if not it.get("on") or not s or s["date"] < today or not tickets.sellable(sid):
+        if not s or s["date"] < today or not tickets.sellable(sid):
             continue
-        out[sid] = ticket_public_view(sid, ticket_conf(sid))
+        conf = ticket_conf(sid)
+        if conf["on"]:
+            out[sid] = ticket_public_view(sid, conf)
     # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
     return resp(200, {"tickets": out, "testMode": stripe_api.status()["mode"] != "live"})
 
@@ -1749,7 +1764,7 @@ def h_admin_tickets(event, ctx):
     for sid in sids:
         s = screenings.get(sid)
         conf = ticket_conf(sid)
-        if confs.get(sid):
+        if confs.get(sid) or conf.get("fromDefaults"):
             sweep_holds(sid)
         orders_ = sorted(tickets.orders(sid), key=lambda o: o.get("at", ""), reverse=True)
         profs = store.profiles([o["sub"] for o in orders_])

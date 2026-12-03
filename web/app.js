@@ -221,7 +221,7 @@
       "tk.err_sold_out": "Not enough seats left for that many tickets.", "tk.err_sales_closed": "Ticket sales for this screening are closed.",
       "tk.err_stripe_not_configured": "Online ticket sales aren't available yet.", "tk.yours": "Your tickets", "tk.code": "Code",
       "tk.mine": "My tickets", "tk.none": "No tickets yet.", "tk.refunded": "Refunded", "tk.paidBadge": "Paid", "tk.guests": "Guests: {g}",
-      "tk.qtyN": "{n} tickets", "tk.testOnly": "Test mode: admins only", "tk.err_test_mode_admin_only": "Ticket sales are being tested and aren't open to members yet.", "tk.qty1": "1 ticket",
+      "tk.qtyN": "{n} tickets", "tk.testOnly": "Test mode: admins only", "tk.have1": "You have 1 ticket", "tk.haveN": "You have {n} tickets", "tk.more": "Buy more tickets", "ta.testOrder": "test", "tk.err_test_mode_admin_only": "Ticket sales are being tested and aren't open to members yet.", "tk.qty1": "1 ticket",
       "adm.tab.tickets": "Tickets", "ta.stripe": "Stripe", "ta.mode": "Mode", "ta.test": "TEST", "ta.live": "LIVE", "ta.notSet": "Not connected",
       "ta.key": "Secret or restricted key", "ta.keyHelp": "Saved only in AWS Secrets Manager, never shown again. Test keys start with sk_test_ or rk_test_.",
       "ta.saveKey": "Save key", "ta.keySaved": "Key saved ({m} mode).", "ta.webhook": "Webhook", "ta.webhookOn": "Connected", "ta.webhookOff": "Not set up",
@@ -476,7 +476,7 @@
       "tk.err_sold_out": "Недостатньо вільних місць для такої кількості квитків.", "tk.err_sales_closed": "Продаж квитків на цей показ закрито.",
       "tk.err_stripe_not_configured": "Онлайн-продаж квитків ще недоступний.", "tk.yours": "Ваші квитки", "tk.code": "Код",
       "tk.mine": "Мої квитки", "tk.none": "Квитків ще немає.", "tk.refunded": "Повернено", "tk.paidBadge": "Оплачено", "tk.guests": "Гості: {g}",
-      "tk.qtyN": "Квитків: {n}", "tk.testOnly": "Тестовий режим: лише адміни", "tk.err_test_mode_admin_only": "Продаж квитків тестується й поки недоступний учасникам.", "tk.qty1": "1 квиток",
+      "tk.qtyN": "Квитків: {n}", "tk.testOnly": "Тестовий режим: лише адміни", "tk.have1": "У вас 1 квиток", "tk.haveN": "У вас квитків: {n}", "tk.more": "Купити ще квитки", "ta.testOrder": "тест", "tk.err_test_mode_admin_only": "Продаж квитків тестується й поки недоступний учасникам.", "tk.qty1": "1 квиток",
       "adm.tab.tickets": "Квитки", "ta.stripe": "Stripe", "ta.mode": "Режим", "ta.test": "ТЕСТ", "ta.live": "LIVE", "ta.notSet": "Не підключено",
       "ta.key": "Секретний або обмежений ключ", "ta.keyHelp": "Зберігається лише в AWS Secrets Manager і більше не показується. Тестові ключі починаються з sk_test_ або rk_test_.",
       "ta.saveKey": "Зберегти ключ", "ta.keySaved": "Ключ збережено (режим {m}).", "ta.webhook": "Вебхук", "ta.webhookOn": "Підключено", "ta.webhookOff": "Не налаштовано",
@@ -1195,6 +1195,7 @@
       const href = "/film/" + encodeURIComponent(s.slug) + "#tickets";
       return `<a class="btn${small ? " btn-small" : ""}" href="${ME ? href : "/signin?next=" + encodeURIComponent(href)}" data-link>${esc(t("tk.buy"))}</a>`;
     }
+    if (TICKETS[s.id] && !s.invitation && s.date >= todayKyiv()) return "";  // sells via Stripe (test mode): never the Squarespace link
     if (s.invitation && !ME && s.date >= todayKyiv()) return `<a class="btn${small ? " btn-small" : ""}" href="/signin?next=${encodeURIComponent("/film/" + s.slug + "#rsvp")}" data-link>${esc(t("rv.request"))}</a>`;
     if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
@@ -1239,12 +1240,12 @@
     else if (!ME) body = `<div><a class="btn" href="/signin" data-link>${esc(t("tk.signIn"))}</a></div>`;
     else {
       const max = Math.max(1, Math.min(4, tk.left == null ? 4 : tk.left));
-      body = `<label class="tk-qty">${esc(t("tk.qty"))} <select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select></label>
+      body = `<div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} <select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select></label>
         <div class="tk-guests"></div>
         <div class="row-actions"><button class="btn" type="submit">${esc(t("tk.buy"))}</button></div>
-        <p class="hint">${esc(t("tk.pay"))}</p>`;
+        <p class="hint">${esc(t("tk.pay"))}</p></div>`;
     }
-    return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" novalidate>${head}${body}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div></form>`;
+    return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" novalidate>${head}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div>${body}</form>`;
   }
   async function bindTickets(slug) {
     const f = view.querySelector("form.tickets");
@@ -1260,11 +1261,20 @@
     }
     if (!f) return;
     if (ME) {
-      let mine = [];
-      try { mine = (await api("GET", "/me/tickets")).tickets.filter((x) => x.screeningId === f.dataset.sid); } catch (e) { /* ignore */ }
-      const box = f.querySelector(".tk-mine");
-      if (mine.length) box.innerHTML = `<h3>${esc(t("tk.yours"))}</h3>${myTicketList(mine)}`;
-      if (q.get("ticket") === "paid") f.querySelector(".tk-msg").innerHTML = `<div class="msg ok">${esc(t(mine.some((x) => x.status === "paid") ? "tk.paid" : "tk.paidWait"))}</div>`;
+      const load = async () => { try { return (await api("GET", "/me/tickets")).tickets.filter((x) => x.screeningId === f.dataset.sid); } catch (e) { return []; } };
+      let mine = await load();
+      // just back from Stripe: the ticket appears when the webhook lands (usually within seconds)
+      for (let i = 0; q.get("ticket") === "paid" && i < 8 && !mine.some((x) => x.status === "paid"); i++) { await new Promise((r) => setTimeout(r, 1500)); mine = await load(); }
+      const paid = mine.filter((x) => x.status === "paid");
+      const n = paid.reduce((a, x) => a + x.qty, 0);
+      const box = f.querySelector(".tk-mine"), buy = f.querySelector(".tk-buy");
+      if (paid.length) {
+        // the buyer's tickets come first; buying more is a small link that opens the form
+        box.innerHTML = `<p class="tk-have"><strong>${esc(n === 1 ? t("tk.have1") : t("tk.haveN", { n: n }))}</strong></p>${myTicketList(paid)}
+          ${buy ? `<p><button type="button" class="linkish tk-more">${esc(t("tk.more"))}</button></p>` : ""}`;
+        if (buy) { buy.hidden = true; box.querySelector(".tk-more").onclick = (e) => { buy.hidden = false; e.target.parentElement.remove(); }; }
+      }
+      if (q.get("ticket") === "paid") f.querySelector(".tk-msg").innerHTML = `<div class="msg ok">${esc(t(paid.length ? "tk.paid" : "tk.paidWait"))}</div>`;
       if (q.get("ticket")) f.scrollIntoView();
     }
     const sel = f.querySelector("select[name=qty]");
@@ -2493,7 +2503,7 @@
               <div class="ra-contact"><span>${esc(o.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: o.qty }))} · <strong>${esc(fmtMoney(o.amount, o.currency))}</strong></span>
                 <span class="hint">${esc(t("tk.code"))}: ${esc(o.code)}</span>${o.guests.length ? `<span class="hint">${esc(t("tk.guests", { g: o.guests.join(", ") }))}</span>` : ""}</div>
               <div class="ra-note">${o.stripeUrl ? `<a href="${esc(o.stripeUrl)}" target="_blank" rel="noopener">${esc(t("ta.stripeLink"))} ↗</a>` : ""}</div>
-              <div class="ra-st"><span class="badge ${o.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(o.status === "paid" ? "tk.paidBadge" : "ta.refunded"))}</span><span class="hint">${esc(fmtWhen(o.at))}</span></div>
+              <div class="ra-st"><span class="badge ${o.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(o.status === "paid" ? "tk.paidBadge" : "ta.refunded"))}</span>${o.mode !== "live" ? `<span class="badge badge-pending">${esc(t("ta.testOrder"))}</span>` : ""}<span class="hint">${esc(fmtWhen(o.at))}</span></div>
               <div class="ra-act">${o.status === "paid" ? `<button type="button" class="btn btn-small btn-ghost" data-refund="${esc(o.orderId)}" data-a="${esc(fmtMoney(o.amount, o.currency))}" data-b="${esc(o.name || o.email)}" data-n="${o.qty}">${esc(t("ta.refund"))}</button>` : ""}</div></li>`).join("")}</ul>`
             : `<p class="hint">${esc(t("ta.noSales"))}</p>`}
           <div class="ta-msg" aria-live="polite"></div>`;

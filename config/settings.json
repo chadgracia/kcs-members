@@ -8,7 +8,16 @@
       "seats": 10
     }
   },
-  "_tickets": "ticketsLive = false keeps Stripe in TEST mode: live keys are refused and live webhook events ignored until Chad switches it on. ticketCurrency = fallback when no Squarespace import price is known.",
-  "ticketsLive": false,
-  "ticketCurrency": ""
+  "_tickets": "ticketsLive = true accepts live Stripe keys and live webhook events (Chad, 2026-12-03). The SAVED key decides the mode: a test key = ticket sales visible to admins only; a live key = every signed-in member can buy. ticketDefaults = settings for public screenings dated on/after 'from' that have no saved ticket settings (earlier ones keep their Squarespace Reserve link). ticketCurrency = fallback currency.",
+  "ticketsLive": true,
+  "ticketCurrency": "",
+  "ticketDefaults": {
+    "from": "2027-01-01",
+    "on": true,
+    "price": "5",
+    "currency": "usd",
+    "capacity": 45,
+    "venue": "Kino42",
+    "time": "19:30"
+  }
 }

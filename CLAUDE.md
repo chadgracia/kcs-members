@@ -329,7 +329,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   lines never break mid-word (long email = ellipsis + title). WhatsApp shown formatted by `fmtPhone` (+380 98 395 0448).
 - `a.badge.chip-tip { color: #fff }`: tier chips are links and `.chip-tip` inherits text colour (was black on blue).
 
-## Ticket sales via Stripe (2026-12-03; TEST mode until Chad says live)
+## Ticket sales via Stripe (2026-12-03; LIVE switch on since 2026-12-03 evening: the saved key decides test vs live)
 - `backend/kcs/stripe_api.py` (standard library only: form-encoded REST calls, webhook signature check HMAC-SHA256 over
   "<t>.<raw body>", 5 min tolerance) and `backend/kcs/tickets.py` (TKCONF / SEATS / HOLD# / TORDER# / TPI items; see docstrings).
 - Keys ONLY in AWS Secrets Manager `kcs-members/stripe` {secret_key, webhook_secret, webhook_id}. Admin -> Tickets has a
@@ -354,6 +354,13 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Member: "Buy ticket" on film page + calendar (signed out -> sign in and back), Profile "My tickets" (`GET /me/tickets`).
   Admin tab "Tickets": Stripe status, settings, sales (buyer -> admin member page, qty, amount, code, Stripe link), totals,
   seats left / held, Refund, Close sales, CSV export (`GET /admin/tickets/csv`). Workflow `ops-ticket-check.yml` = live smoke test.
+- GO-LIVE (2026-12-03): settings.json `ticketsLive` = true (live keys + live webhook events accepted). Saved key decides:
+  test key -> admin-only sales (below); live key -> every signed-in member sees Buy (signed out -> sign in and back).
+  `ticketDefaults` {from 2027-01-01, on, 5 USD, capacity 45, venue Kino42, time 19:30} = settings for public screenings
+  dated on/after `from` with no saved TKCONF (`get_conf(defaults=...)`, `fromDefaults`); earlier screenings (Dec 2026)
+  keep the Squarespace Reserve link. Metropolis saved with 19:00. Where Stripe sells, the Squarespace Reserve link is
+  never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + codes
+  first and a small "Buy more tickets" link (form hidden until clicked). Admin sales list labels test-mode orders.
 - TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,
   the site shows ticket boxes / Buy only to admins (`tkFor`), and `POST /me/tickets/checkout` refuses non-admins (403
   `test_mode_admin_only`). Members see the screening and the old Squarespace Reserve link as before.
