@@ -9,24 +9,32 @@ const fs = require('fs');
   const p = await (await b.newContext({ locale: 'en-US', viewport: { width: 1280, height: 1000 } })).newPage();
   try {
     await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    await p.waitForSelector('input[name="cardNumber"], [data-testid="card-tab-button"], button:has-text("Card")', { timeout: 60000 });
-    console.log('checkout page:', (await p.title()).slice(0, 60));
-    // some layouts show payment-method tabs first
-    const cardTab = p.locator('[data-testid="card-tab-button"], button:has-text("Card")').first();
-    if (await cardTab.count()) { try { await cardTab.click({ timeout: 3000 }); } catch (e) { /* already on card */ } }
-    await p.fill('input[name="cardNumber"]', '4242424242424242');
-    await p.fill('input[name="cardExpiry"]', '12 / 34');
-    await p.fill('input[name="cardCvc"]', '123');
-    const name = p.locator('input[name="billingName"]');
-    if (await name.count()) await name.fill('Ops Test Buyer');
-    const country = p.locator('select[name="billingCountry"]');
-    if (await country.count()) await country.selectOption('US');
-    const zip = p.locator('input[name="billingPostalCode"]');
-    if (await zip.count() && await zip.isVisible()) await zip.fill('10001');
-    // opt out of Stripe Link if offered
-    const link = p.locator('input[name="enableStripePass"], #enableStripePass');
-    if (await link.count()) { try { await link.uncheck({ timeout: 2000 }); } catch (e) { /* not shown */ } }
-    await p.click('button[type="submit"], .SubmitButton');
+    // The current Checkout renders the payment form inside Stripe iframes: find the frame that holds the card number.
+    const NUM = 'input[name="cardNumber"], input[name="number"], input[autocomplete="cc-number"]';
+    let f = null;
+    for (let i = 0; i < 60 && !f; i++) {
+      for (const fr of p.frames()) {
+        // accordion layouts: open the Card option first
+        const card = fr.locator('button:has-text("Card"), [data-testid="card-accordion-item-button"], input[value="card"]').first();
+        if (await card.count()) { try { await card.click({ timeout: 1000 }); } catch (e) { /* not clickable */ } }
+        if (await fr.locator(NUM).count()) { f = fr; break; }
+      }
+      if (!f) await p.waitForTimeout(1000);
+    }
+    if (!f) throw new Error('card number field not found in any frame');
+    console.log('card form found in a', f === p.mainFrame() ? 'main page' : 'Stripe iframe');
+    const fill = async (sel, v) => { for (const fr of p.frames()) { const l = fr.locator(sel).first(); if (await l.count()) { await l.fill(v); return true; } } return false; };
+    await fill(NUM, '4242424242424242');
+    await fill('input[name="cardExpiry"], input[name="expiry"], input[autocomplete="cc-exp"]', '12 / 34');
+    await fill('input[name="cardCvc"], input[name="cvc"], input[autocomplete="cc-csc"]', '123');
+    await fill('input[name="billingName"], input[autocomplete="cc-name"], input[name="name"]', 'Ops Test Buyer');
+    await fill('input[name="billingPostalCode"], input[name="postalCode"], input[autocomplete="postal-code"]', '10001');
+    let clicked = false;
+    for (const fr of p.frames()) {
+      const btn = fr.locator('button[type="submit"], button:has-text("Pay"), .SubmitButton').first();
+      if (await btn.count()) { try { await btn.click({ timeout: 5000 }); clicked = true; break; } catch (e) { /* try next frame */ } }
+    }
+    if (!clicked) throw new Error('pay button not found');
     await p.waitForURL((u) => !u.toString().startsWith('https://checkout.stripe.com/'), { timeout: 90000 });
     const back = new URL(p.url());
     console.log('redirected back to the site:', back.hostname, back.searchParams.get('ticket'));
