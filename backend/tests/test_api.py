@@ -469,16 +469,25 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["tier"]["en"], "Regular")
         self.assertIsNone(r["tierBefore"])
         self.assertIn("countryside", [a["id"] for a in r["achievements"]])
-        self.assertEqual(b["share"], {"public": False, "token": None, "image": False, "hidden": False})
-        # private by default; public only when switched on, via an unguessable token
-        tok = self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})[1]["share"]["token"]
-        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
-        self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": True})
+        # public by default (profiles are public by default): an unguessable token exists from the first view
+        sh = b["share"]
+        self.assertEqual((sh["public"], sh["hidden"], sh["image"]), (True, False, False))
+        tok = sh["token"]
+        self.assertTrue(tok and len(tok) >= 12)
+        self.assertEqual(self.call("GET", "/me/recap", MEMBER, query={"year": "2025"})[1]["share"]["token"], tok)  # stable
         pub = self.call("GET", "/public/recap", None, query={"token": tok})[1]["recap"]
         self.assertEqual((pub["name"], pub["screenings"]), ("Olena Test", 5))
         self.assertNotIn("email", json.dumps(pub))
+        # the old per-recap switch (cached pages) no longer hides it: only "Hide my profile" does
         self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 200)
+        self.call("PUT", "/me", MEMBER, {"profileHidden": True})
         self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
+        sh = self.call("GET", "/me/recap", MEMBER, query={"year": "2025"})[1]["share"]
+        self.assertEqual((sh["public"], sh["hidden"], sh["token"]), (False, True, tok))
+        self.call("PUT", "/me", MEMBER, {"profileHidden": False})
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 200)
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": "x" * 16})[0], 404)
 
     def test_linked_email_credits_show_in_recap(self):
         """Regression (Chad, 2026-11-29): tickets bought with a second address only count once that address is linked;
@@ -2232,7 +2241,7 @@ class EngagementTests(TicketSalesTests):
         y25 = [x for x in screenings.all_screenings() if x["date"].startswith("2025") and not x.get("event")][:3]
         for x in y25:
             self.call("POST", "/me/claims", MEMBER, {"screeningId": x["id"]})
-        return self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": True})[1]["share"]["token"]
+        return self.call("GET", "/me/recap", MEMBER, query={"year": "2025"})[1]["share"]["token"]  # public by default
 
     def page(self, path):
         e = {"rawPath": path, "requestContext": {"http": {"method": "GET"}}}

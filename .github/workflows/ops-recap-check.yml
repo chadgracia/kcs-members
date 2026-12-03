@@ -1,0 +1,29 @@
+name: Ops - recap page check
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Signed-in recap page in a real browser (throwaway admin, removed afterwards; no addresses or tokens printed)
+        run: |
+          pip install --quiet boto3
+          npm install --no-save --silent playwright@1.49.1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1
+          python3 scripts/build_catalog.py --out /tmp/catalog.json --full-out backend/catalog.json > /dev/null
+          out() { aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          POOL_ID=$(out UserPoolId) CLIENT_ID=$(out UserPoolClientId) API_URL=$(out ApiUrl) MEDIA_BUCKET=$(out SiteBucketName) \
+          SITE_ORIGIN=https://members.kyivcinemasociety.org python3 scripts/ops/recap_page_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recap-check
+          path: recap-check.png
+          if-no-files-found: ignore

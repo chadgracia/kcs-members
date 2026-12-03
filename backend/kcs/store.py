@@ -580,6 +580,15 @@ def set_recap_share(sub, year, public):
     return it
 
 
+def ensure_recap_share(sub, year):
+    """The member's share token for that year's recap (created on first view). Visibility no longer has its own switch:
+    a recap is public exactly when the profile isn't hidden (Chad, 2026-12-03). The old `public` flag is ignored."""
+    it = get_recap_share(sub, year)
+    if it:
+        return it
+    return set_recap_share(sub, year, True)
+
+
 def set_recap_image(sub, year, key):
     table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RECAP#{year}"}, UpdateExpression="SET imageKey = :k",
                         ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":k": key})

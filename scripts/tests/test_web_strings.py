@@ -1,0 +1,39 @@
+"""web/app.js string helper: placeholders are filled everywhere they appear (2026-12-03: the admin recap email help
+showed a literal "{y}" because t() replaced only the first occurrence)."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = open(os.path.join(ROOT, "web", "app.js"), encoding="utf-8").read()
+
+
+def string(key, nth=0):
+    return json.loads(re.findall(r'"%s": ("(?:[^"\\]|\\.)*")' % re.escape(key), SRC)[nth])
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class TStringTests(unittest.TestCase):
+    def run_t(self, key, vars_):
+        fn = re.search(r"  const t = \(k, vars\) => \{.*?\n  \};", SRC, re.S).group(0)
+        js = (f"const lang='en'; const STR={{en:{{{json.dumps(key)}:{json.dumps(string(key))}}}, "
+              f"uk:{{{json.dumps(key)}:{json.dumps(string(key, 1))}}}}};\n{fn}\n"
+              f"process.stdout.write(JSON.stringify([t({json.dumps(key)}, {json.dumps(vars_)})]));")
+        return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)[0]
+
+    def test_every_placeholder_occurrence_is_filled(self):
+        out = self.run_t("rcm.help", {"y": 2026})
+        self.assertNotIn("{y}", out)
+        self.assertEqual(out.count("2026"), 2)
+
+    def test_no_recap_public_checkbox(self):
+        self.assertNotIn('id="rc-pub"', SRC)
+        self.assertIn('id="rc-share"', SRC)
+        self.assertEqual(string("rc.copied"), "Link copied.")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -293,10 +293,12 @@ This project never handles payments.
   `GET /me/reviews?slug=` (signed-in only) returns display name + avatar + text, NEVER the star value; admin
   `POST /admin/reviews/hide {sub, slug, hidden}` (hidden ones only shown to admins and the author).
 - Recap: `/recap/<year>` (`GET /me/recap?year=`): films that year, % of the year's counted screenings, top pick (own highest
-  rating), Zubyria / Intermission counts, tier at year end, achievements first earned that year. Private by default;
-  `POST /me/recap/share {year, public}` creates an unguessable token -> `/recap/<year>/<token>` (`GET /public/recap?token=`,
-  404 unless public AND the profile isn't hidden; the owner signed in still sees their own view via the token link).
-  Share button (navigator.share, else copy), "Download for Stories" 1080x1920 (screenings, films seen, top badge = tier,
+  rating), Zubyria / Intermission counts, tier at year end, achievements first earned that year. PUBLIC BY DEFAULT
+  (Chad 2026-12-03, no per-recap checkbox): a recap is public exactly when the profile is (profiles are public by
+  default); "Hide my profile" makes it private. `GET /me/recap` creates the unguessable token on first view
+  (`ensure_recap_share`) -> `/recap/<year>/<token>` (`GET /public/recap?token=`, 404 only when the profile is hidden; the
+  owner signed in still sees their own view via the token link). The old `public` flag / `POST /me/recap/share` are
+  ignored. Share button next to the download buttons (navigator.share, else copy link + "Link copied."), "Download for Stories" 1080x1920 (screenings, films seen, top badge = tier,
   top Cinema Twin, top pick, posters, members.kyivcinemasociety.org footer) and the 1080x1350 image, all canvas-drawn.
 - Recap link previews: CloudFront behavior `/recap/*` -> API origin (execute-api, AllViewerExceptHostHeader, no cache) ->
   route `GET /recap/{proxy+}` (no auth) -> `recap_page`: the site bucket's index.html (cached 5 min) + og:/twitter: tags.

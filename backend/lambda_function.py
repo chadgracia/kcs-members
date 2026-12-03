@@ -1244,10 +1244,11 @@ def h_recap(event, ctx):
         return resp(400, {"error": "bad_year"})
     sub = ctx["claims"]["sub"]
     store.ensure_profile(sub, ctx["claims"]["email"])
-    share = store.get_recap_share(sub, y) or {}
-    return resp(200, {"recap": recap_data(sub, y), "share": {"public": bool(share.get("public")), "token": share.get("token"),
-                                                             "image": bool(share.get("imageKey")),
-                                                             "hidden": bool((store.get_profile(sub) or {}).get("profileHidden"))}})
+    share = store.ensure_recap_share(sub, y)
+    hidden = bool((store.get_profile(sub) or {}).get("profileHidden"))
+    # public whenever the profile is public (the default); "Hide my profile" makes the share link work only for the owner
+    return resp(200, {"recap": recap_data(sub, y), "share": {"public": not hidden, "token": share.get("token"),
+                                                             "image": bool(share.get("imageKey")), "hidden": hidden}})
 
 
 def h_recap_share(event, ctx):
@@ -1259,10 +1260,10 @@ def h_recap_share(event, ctx):
 
 
 def h_public_recap(event, ctx):
-    """GET /public/recap?token=: a member's recap, only while they have made it public."""
+    """GET /public/recap?token=: a member's recap, unless their profile is hidden."""
     token = (event.get("queryStringParameters") or {}).get("token", "")
     it = store.recap_by_token(token) if re.match(r"^[A-Za-z0-9_-]{8,40}$", token or "") else None
-    if not it or not it.get("public") or (store.get_profile(it["sub"]) or {}).get("profileHidden"):
+    if not it or (store.get_profile(it["sub"]) or {}).get("profileHidden"):
         # hidden profile: the share link works for nobody but the owner (the SPA then shows their own signed-in view)
         return resp(404, {"error": "not_found"})
     return resp(200, {"recap": recap_data(it["sub"], it["year"])})
@@ -1302,7 +1303,7 @@ def recap_page(event):
     token = parts[2] if len(parts) > 2 else ""
     title, desc, image = "Kyiv Cinema Society: my year in film", "Screenings, badges and films seen at Kyiv Cinema Society.", f"{site}/apple-touch-icon.png"
     it = store.recap_by_token(token) if re.match(r"^[A-Za-z0-9_-]{8,40}$", token) else None
-    if it and it.get("public") and str(it.get("year")) == year and not (store.get_profile(it["sub"]) or {}).get("profileHidden"):
+    if it and str(it.get("year")) == year and not (store.get_profile(it["sub"]) or {}).get("profileHidden"):
         r = recap_data(it["sub"], int(it["year"]))
         who = r["name"] or "A member"
         title = f"{who}'s {r['year']} at Kyiv Cinema Society"

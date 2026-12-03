@@ -152,7 +152,7 @@
       "rc.pct": "of the year's screenings", "rc.films": "Films", "rc.top": "Top pick", "rc.zub": "at Zubyria", "rc.inter": "private screenings",
       "rc.badge": "Badge", "rc.badges": "Achievements earned", "rc.none": "No KCS screenings this year yet.",
       "rc.public": "Make this recap public", "rc.publicHelp": "Off by default. When on, anyone with the link can see this page (name, avatar and the films above).",
-      "rc.shareLink": "Share link", "rc.copy": "Copy link", "rc.copied": "Copied.", "rc.image": "Download image (1080×1350)",
+      "rc.shareLink": "Share link", "rc.copy": "Copy link", "rc.copied": "Link copied.", "rc.image": "Download image (1080×1350)",
       "rc.notFound": "This recap isn't public.", "rc.newBadge": "New this year",
       "nav.future": "Future Films", "fut.title": "Future Films", "fut.lead": "Films KCS hasn't screened yet. Heart the ones you want to see; the most wanted get screened.",
       "fut.coming": "Coming up", "fut.comingLead": "Confirmed for a future KCS screening (tickets not on sale yet).", "fut.mostWanted": "Most wanted",
@@ -190,7 +190,7 @@
       "dn.title": "Choose a display name", "dn.hint": "Shown to other members. A first name or nickname is fine.", "dn.save": "Save",
       "dn.later": "Not now", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
-      "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Tick to hide it.", "mp.films": "Films seen at KCS",
+      "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Your yearly recap is also shareable: anyone with its link can see it. Tick to hide both.", "mp.films": "Films seen at KCS",
       "mp.bio": "Bio", "mp.bioHelp": "Up to 160 characters.", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
       "mp.view": "View my profile", "mp.twin": "Find my Cinema Twin", "mp.twinHelp": "Compares your ratings with other members who also opted in. Only the films are shown, never your star ratings.",
       "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Your profile is hidden: only you can see this (Profile).",
@@ -420,7 +420,7 @@
       "rc.pct": "від усіх показів року", "rc.films": "Фільми", "rc.top": "Найкращий фільм", "rc.zub": "у Зубирії", "rc.inter": "приватних показів",
       "rc.badge": "Значок", "rc.badges": "Нові досягнення", "rc.none": "Цього року показів KCS поки немає.",
       "rc.public": "Зробити підсумки публічними", "rc.publicHelp": "Типово вимкнено. Якщо увімкнути, сторінку побачить кожен, хто має посилання (ім’я, аватар і фільми вище).",
-      "rc.shareLink": "Посилання", "rc.copy": "Копіювати", "rc.copied": "Скопійовано.", "rc.image": "Завантажити зображення (1080×1350)",
+      "rc.shareLink": "Посилання", "rc.copy": "Копіювати", "rc.copied": "Посилання скопійовано.", "rc.image": "Завантажити зображення (1080×1350)",
       "rc.notFound": "Ці підсумки не публічні.", "rc.newBadge": "Нове цього року",
       "nav.future": "Майбутні фільми", "fut.title": "Майбутні фільми", "fut.lead": "Фільми, яких KCS ще не показував. Позначайте серцем ті, що хочете подивитися: найбажаніші покажемо.",
       "fut.coming": "Незабаром", "fut.comingLead": "Підтверджено для майбутнього показу KCS (квитки ще не в продажу).", "fut.mostWanted": "Найбажаніші",
@@ -458,7 +458,7 @@
       "dn.title": "Оберіть ім’я для відображення", "dn.hint": "Видно іншим учасникам. Досить імені або нікнейму.", "dn.save": "Зберегти",
       "dn.later": "Не зараз", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
-      "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Позначте, щоб приховати.", "mp.films": "Фільми, переглянуті в KCS",
+      "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Ваші річні підсумки теж можна поширити: їх побачить кожен, хто має посилання. Позначте, щоб приховати і те, і інше.", "mp.films": "Фільми, переглянуті в KCS",
       "mp.bio": "Біо", "mp.bioHelp": "До 160 символів.", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
       "mp.view": "Переглянути мій профіль", "mp.twin": "Знайти мого Кіноблизнюка", "mp.twinHelp": "Порівнює ваші оцінки з іншими учасниками, які теж увімкнули цю опцію. Показуємо лише фільми, а не ваші зірки.",
       "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Ваш профіль приховано: це бачите лише ви (Профіль).",
@@ -545,7 +545,7 @@
   try { lang = localStorage.getItem("kcs.lang") === "uk" ? "uk" : "en"; } catch (e) { /* ignore */ }
   const t = (k, vars) => {
     let s = (STR[lang] && STR[lang][k]) || STR.en[k] || k;
-    if (vars) for (const v in vars) s = s.replace("{" + v + "}", vars[v]);
+    if (vars) for (const v in vars) s = s.split("{" + v + "}").join(vars[v]);  // every occurrence (rcm.help has {y} twice)
     return s;
   };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1177,6 +1177,13 @@
     a.click();
   }
 
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall back */ }
+    try {
+      const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e) { return false; }
+  }
   async function recapMailAdmin(year) {
     const box = document.getElementById("rcm");
     if (!box) return;
@@ -2644,12 +2651,10 @@
         : `<p class="lead">${esc(t("rc.none"))}</p>`}
         <div class="recap-actions">
           ${r.films.length ? `<div class="row-actions">${share && share.public && link ? `<button type="button" class="btn" id="rc-share">${esc(t("rc.share"))}</button>` : ""}
-            <button type="button" class="btn${share && share.public ? " btn-ghost" : ""}" id="rc-story">${esc(t("rc.stories"))}</button>
+            <button type="button" class="btn btn-ghost" id="rc-story">${esc(t("rc.stories"))}</button>
             <button type="button" class="btn btn-ghost" id="rc-img">${esc(t("rc.image"))}</button></div>` : ""}
-          ${share && share.public && share.hidden ? `<p class="msg">${esc(t("rc.hiddenNote"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>` : ""}
-          ${share ? `<label class="check"><input type="checkbox" id="rc-pub"${share.public ? " checked" : ""}> ${esc(t("rc.public"))}</label>
-            <p class="hint">${esc(t("rc.publicHelp"))}</p>
-            ${share.public && link ? `<p class="recap-link"><span class="hint">${esc(t("rc.shareLink"))}:</span> <a href="${esc(link)}">${esc(link)}</a> <button type="button" class="btn btn-small btn-ghost" id="rc-copy">${esc(t("rc.copy"))}</button></p>` : ""}` : ""}
+          ${share && share.hidden ? `<p class="msg">${esc(t("rc.hiddenNote"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>` : ""}
+          ${share ? `${share.public && link ? `<p class="recap-link"><span class="hint">${esc(t("rc.shareLink"))}:</span> <a href="${esc(link)}">${esc(link)}</a> <button type="button" class="btn btn-small btn-ghost" id="rc-copy">${esc(t("rc.copy"))}</button></p>` : ""}` : ""}
           <div id="rc-msg" aria-live="polite"></div>
           ${share && ME && ME.isAdmin ? `<section class="card rcm" id="rcm"></section>` : ""}
         </div></article>`;
@@ -2659,7 +2664,7 @@
       if (sh) sh.onclick = async () => {
         const data = { title: t("rc.shareText", { y: r.year }), text: t("rc.shareText", { y: r.year }), url: link };
         if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-        try { await navigator.clipboard.writeText(link); document.getElementById("rc-msg").innerHTML = okMsg("rc.copied"); } catch (e) { /* ignore */ }
+        document.getElementById("rc-msg").innerHTML = (await copyText(link)) ? okMsg("rc.copied") : `<p class="hint">${esc(link)}</p>`;
       };
       const st = document.getElementById("rc-story");
       if (st) st.onclick = async () => {
@@ -2669,10 +2674,8 @@
         try { await recapStories(c, r, shareTitle, twin); } finally { st.disabled = false; }
       };
       if (document.getElementById("rcm")) recapMailAdmin(r.year);
-      const pub = document.getElementById("rc-pub");
-      if (pub) pub.onchange = async () => { pub.disabled = true; try { await api("POST", "/me/recap/share", { year: r.year, public: pub.checked }); try { localStorage.removeItem("kcs.ogUp." + r.year); } catch (e) { /* ignore */ } } catch (e) { /* re-render shows the stored state */ } VIEWS.recap(year); };
       const cp = document.getElementById("rc-copy");
-      if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); document.getElementById("rc-msg").innerHTML = okMsg("rc.copied"); } catch (e) { /* ignore */ } };
+      if (cp) cp.onclick = async () => { document.getElementById("rc-msg").innerHTML = (await copyText(link)) ? okMsg("rc.copied") : `<p class="hint">${esc(link)}</p>`; };
       const im = document.getElementById("rc-img");
       if (im) im.onclick = () => recapImage(c, r, r.name ? t("rc.titleOf", { name: r.name, y: r.year }) : ttl);
     },
