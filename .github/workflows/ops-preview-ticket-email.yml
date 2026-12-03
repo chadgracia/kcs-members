@@ -1,0 +1,39 @@
+name: Ops - preview ticket email
+on:
+  workflow_dispatch:
+    inputs:
+      member_hash:
+        description: sha256 prefix (8+ chars) of the recipient member's sign-in email
+        required: true
+      sid:
+        description: screening id
+        default: "2027-01-06_the-discreet-charm-of-the-bourgeoisie"
+      qty:
+        default: "2"
+      guests:
+        description: comma-separated guest names
+        default: "Anna"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Send preview (prints the email text; no addresses)
+        env:
+          MEMBER_HASH: ${{ inputs.member_hash }}
+          SID: ${{ inputs.sid }}
+          QTY: ${{ inputs.qty }}
+          GUESTS: ${{ inputs.guests }}
+          AMOUNT: "1000"
+          CURRENCY: usd
+        run: |
+          pip install --quiet boto3 -r backend/requirements.txt
+          python3 scripts/build_catalog.py --out /tmp/catalog.json --full-out backend/catalog.json > /dev/null
+          python3 scripts/ops/preview_ticket_email.py
