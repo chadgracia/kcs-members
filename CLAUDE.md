@@ -48,7 +48,7 @@ This project never handles payments.
 - "Continue with Google" (2026-12-04; Apple dropped): Cognito federation through the domain
   `kyivcinemasociety.auth.us-east-1.amazoncognito.com` (UserPoolDomain in infra/template.yml). Admin -> Sign-in
   (`GET/POST /admin/google {clientId, clientSecret}`): write-only, saved to Secrets Manager `kcs-members/google-oauth`
-  and applied at once: Cognito IdP "Google" (scopes openid email profile; maps email, email_verified, name) + a separate
+  and applied at once: Cognito IdP "Google" (scopes openid email profile; maps ONLY custom:google_email / custom:google_verified, see below) + a separate
   PUBLIC app client `kcs-members-web-google` (code flow + PKCE, callback https://members.kyivcinemasociety.org/auth/callback,
   1 h tokens, 365-day refresh), created by the API Lambda, id stored in CONFIG/AUTH (CloudFormation never touches it).
   `GET /public/auth` = {google, clientId, domain, redirectUri}. Frontend: `auth.google(next)` -> /oauth2/authorize
