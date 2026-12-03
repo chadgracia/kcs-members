@@ -1,0 +1,25 @@
+name: Ops - preview recap email
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        default: "2026"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Send the [Preview] recap email to the admin address (prints the text; no addresses)
+        env:
+          YEAR: ${{ inputs.year }}
+        run: |
+          pip install --quiet boto3 -r backend/requirements.txt
+          python3 scripts/build_catalog.py --out /tmp/catalog.json --full-out backend/catalog.json > /dev/null
+          python3 scripts/ops/preview_recap_email.py

@@ -174,6 +174,18 @@ jobs:
           aws cloudfront create-invalidation --distribution-id "${{ steps.out.outputs.DistributionId }}" \
             --paths "/*" > /dev/null
 
+      - name: Recap link previews (/recap/* -> API, Open Graph tags)
+        run: |
+          U="https://${{ steps.out.outputs.DistributionDomain }}/recap/2026/zzzzzzzzzzzz"
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -s "$U"); code=$(curl -s -o /dev/null -w '%{http_code}' "$U")
+            echo "$body" | grep -q 'property="og:title"' && break
+            sleep 20
+          done
+          echo "recap page: $code, og tags: $(echo "$body" | grep -c 'property="og:')"
+          echo "$body" | grep -q 'property="og:title"' || { echo "::error::/recap/* does not return the share page with Open Graph tags"; exit 1; }
+          echo "$body" | grep -q '/app.js' || { echo "::error::/recap/* page is not the SPA's index.html"; exit 1; }
+
       - name: DNS records to add
         run: |
           {
