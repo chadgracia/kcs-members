@@ -8,7 +8,8 @@ const fs = require('fs');
   const b = await chromium.launch();
   const p = await (await b.newContext({ locale: 'en-US', viewport: { width: 1280, height: 1000 } })).newPage();
   try {
-    await p.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+    await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.waitForSelector('input[name="cardNumber"], [data-testid="card-tab-button"], button:has-text("Card")', { timeout: 60000 });
     console.log('checkout page:', (await p.title()).slice(0, 60));
     // some layouts show payment-method tabs first
     const cardTab = p.locator('[data-testid="card-tab-button"], button:has-text("Card")').first();

@@ -136,8 +136,21 @@ def purchase():
             T.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
             n += 1
         print("cleaned up test items:", n)
+        reconcile(sid)
+
+
+def reconcile(sid):
+    """SEATS.taken = paid orders + open holds (fixes the counter if a test left seats taken)."""
+    paid = sum(int(o.get("qty", 0)) for o in T.query(KeyConditionExpression=Key("PK").eq(f"TORDER#{sid}"))["Items"] if o.get("status") == "paid")
+    held = sum(int(h.get("qty", 0)) for h in T.query(KeyConditionExpression=Key("PK").eq(f"HOLD#{sid}"))["Items"] if h.get("status") in ("held", "completing"))
+    old = int((T.get_item(Key={"PK": "SEATS", "SK": sid}).get("Item") or {}).get("taken", 0))
+    T.put_item(Item={"PK": "SEATS", "SK": sid, "taken": paid + held})
+    print(f"seats reconciled for {sid}: taken {old} -> {paid + held} (paid {paid}, held {held})")
 
 
 if __name__ == "__main__":
-    {"read": read, "setup": setup, "purchase": purchase}[os.environ.get("MODE", "read")]()
+    if os.environ.get("MODE") == "reconcile":
+        reconcile(os.environ["SID"])
+    else:
+        {"read": read, "setup": setup, "purchase": purchase}[os.environ.get("MODE", "read")]()
     sys.exit(0)
