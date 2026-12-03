@@ -2,7 +2,7 @@
 
 MODE=read     stored ticket settings (TKCONF), Stripe status flags, default Squarespace price.
 MODE=setup    apply ticket settings to SIDS (comma list) as a temporary extra admin (removed afterwards):
-              PRICE, CURRENCY, CAPACITY, TIME (HH:MM, per-sid override TIME_<yyyymmdd>), VENUE, sales open now.
+              PRICE, CURRENCY, CAPACITY, TIME (HH:MM, per-sid override TIME_<yyyymmdd>), VENUE, ON (true/false), sales open now.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -64,7 +64,7 @@ def setup():
     def go():
         for sid in [x.strip() for x in os.environ["SIDS"].split(",") if x.strip()]:
             tm = os.environ.get("TIME_" + sid[:10].replace("-", ""), os.environ.get("TIME", ""))
-            body = {"screeningId": sid, "on": True, "price": os.environ["PRICE"], "currency": os.environ["CURRENCY"],
+            body = {"screeningId": sid, "on": os.environ.get("ON", "true") == "true", "price": os.environ["PRICE"], "currency": os.environ["CURRENCY"],
                     "capacity": int(os.environ["CAPACITY"]), "time": tm, "venue": os.environ.get("VENUE", ""), "opens": "", "closes": ""}
             s, b = call(CL, "POST", "/admin/tickets/config", body)
             c = b.get("conf", {})
