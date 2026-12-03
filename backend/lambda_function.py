@@ -1708,11 +1708,11 @@ def ticket_order_view(o, admin=False):
     s = screenings.get(o["screeningId"]) or {}
     out = {"screeningId": o["screeningId"], "orderId": o["SK"], "title": s.get("title", ""), "slug": s.get("slug", ""),
            "date": s.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "guests": list(o.get("guests") or []),
-           "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""), "code": o.get("code", ""),
+           "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""),
            "status": o.get("status", "paid"), "at": o.get("at", ""), "time": o.get("time", ""), "venue": o.get("venue", "")}
     if admin:
         pi = o.get("paymentIntent", "")
-        out.update({"sub": o.get("sub", ""), "email": o.get("email", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
+        out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
                     "refundedBy": o.get("refundedBy", ""), "mode": o.get("mode", ""),
                     "stripeUrl": f"https://dashboard.stripe.com/{'test/' if o.get('mode') != 'live' else ''}payments/{pi}" if pi else ""})
     return out
@@ -1731,19 +1731,19 @@ def mail_ticket(order, sid, conf):
     s = screenings.get(sid) or {}
     film = rsvp_film_line(sid)
     venue = conf.get("venue") or s.get("venue") or ""
-    qty, code = int(order["qty"]), order["code"]
+    qty = int(order["qty"])
     g = order.get("guests") or []
     paid = money(order["amount"], order["currency"])
     text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
             f"Date: {rsvp_label_date(sid, conf.get('time', ''), 'en')}\n" + (f"Venue: {venue}\n" if venue else "")
-            + f"Tickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\nTicket code: {code}\n"
-            "Show this code (or this email) at the door. Your attendance credit appears in your profile after the screening.\n\n"
+            + f"Tickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
+            "Your attendance credit appears in your profile after the screening.\n\n"
             f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
             f"Дата: {rsvp_label_date(sid, conf.get('time', ''), 'uk')}\n" + (f"Місце: {venue}\n" if venue else "")
-            + f"Квитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\nКод квитка: {code}\n"
-            "Покажіть цей код (або цей лист) на вході. Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
-    return mailer.send(order["email"], f"Your ticket: {film} / Ваш квиток ({code})", text, "ticket")
+            + f"Квитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
+            "Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
+    return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
 
 
 def fulfil_session(sess):
@@ -1800,9 +1800,9 @@ def refund_bookkeeping(sid, session_id, by):
         tickets.remove_credit(o["sub"], sid, session_id)
     _elig_cache["data"] = None
     mailer.send(o.get("email", ""), f"Refund: {rsvp_film_line(sid)} / Повернення коштів",
-                f"Your ticket ({o.get('code', '')}) for {rsvp_film_line(sid)} has been refunded: {money(o['amount'], o['currency'])}. "
+                f"Your ticket for {rsvp_film_line(sid)} has been refunded: {money(o['amount'], o['currency'])}. "
                 "It can take a few days to reach your card.\n\n"
-                f"Ваш квиток ({o.get('code', '')}) на {rsvp_film_line(sid)} скасовано, кошти повернуто: {money(o['amount'], o['currency'])}. "
+                f"Ваш квиток на {rsvp_film_line(sid)} скасовано, кошти повернуто: {money(o['amount'], o['currency'])}. "
                 "Вони надійдуть на картку протягом кількох днів.\n\nKyiv Cinema Society\n", "ticket-refund")
     return o
 

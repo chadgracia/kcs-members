@@ -1497,8 +1497,11 @@ class TicketSalesTests(RsvpTests):
         self.assertIn("19:30", mails[0][2])
         mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
         self.assertEqual((len(mine), mine[0]["qty"], mine[0]["status"]), (1, 2, "paid"))
-        self.assertRegex(mine[0]["code"], r"^KCS-[A-Z2-9]{4}-[A-Z2-9]{4}$")
-        self.assertIn(mine[0]["code"], mails[0][2])
+        self.assertNotIn("code", mine[0])  # members never see codes (no door check); admins keep them for reference
+        code = self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"]
+        code = [x for x in code if x["screeningId"] == self.SID][0]["orders"][0]["code"]
+        self.assertRegex(code, r"^KCS-[A-Z2-9]{4}-[A-Z2-9]{4}$")
+        self.assertNotIn(code, mails[0][2] + mails[0][1])
         self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 0)  # credit only after the date
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
             me = self.call("GET", "/me", MEMBER)[1]["credits"]
@@ -1508,7 +1511,7 @@ class TicketSalesTests(RsvpTests):
         self.assertEqual((a["totals"]["tickets"], a["totals"]["amount"], a["left"]), (2, 60000, 1))
         self.assertEqual(a["orders"][0]["stripeUrl"], "https://dashboard.stripe.com/test/payments/pi_test_1")
         csv_ = self.call("GET", "/admin/tickets/csv", BOSS, query={"sid": self.SID})[1]["csv"]
-        self.assertIn(mine[0]["code"], csv_)
+        self.assertIn(code, csv_)
         # refund: Stripe refund, seats back, credit gone, email
         self.assertEqual(self.call("POST", "/admin/tickets/refund", self.member(9), {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 403)
         self.assertEqual(self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)

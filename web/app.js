@@ -1404,7 +1404,6 @@
     return `<ul class="am-list tk-list">${items.map((x) => `<li><a href="/film/${esc(x.slug)}" data-link><strong>${esc(x.title)}</strong></a> · ${esc(fmtLong(x.date))}${x.time ? " · " + esc(x.time) : ""}${x.venue ? " · " + esc(x.venue) : ""}<br>
       ${esc(x.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: x.qty }))} · ${esc(fmtMoney(x.amount, x.currency))} ·
       <span class="badge ${x.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(x.status === "paid" ? "tk.paidBadge" : "tk.refunded"))}</span>
-      ${x.status === "paid" ? `<br>${esc(t("tk.code"))}: <strong class="tk-code">${esc(x.code)}</strong>` : ""}
       ${x.guests.length ? `<br><span class="hint">${esc(t("tk.guests", { g: x.guests.join(", ") }))}</span>` : ""}</li>`).join("")}</ul>`;
   }
 

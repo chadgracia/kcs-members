@@ -101,10 +101,10 @@ def purchase():
         if not order:
             print("no order after 2 min: the webhook did not arrive or failed")
             return False
-        print("order:", {k: order[k] for k in ("qty", "amount", "currency", "status", "guests")}, "code format ok:", order["code"].startswith("KCS-"))
+        print("order:", {k: order[k] for k in ("qty", "amount", "currency", "status", "guests")}, "code hidden from member:", "code" not in order)
         s, b = call(CL, "GET", "/admin/tickets", query={"sid": sid})
         a = b["screenings"][0]
-        print("admin list:", {"totals": a["totals"], "left": a["left"], "stripeUrl": a["orders"][0]["stripeUrl"].startswith("https://dashboard.stripe.com/test/payments/pi_")})
+        print("admin list:", {"totals": a["totals"], "left": a["left"], "code": a["orders"][0]["code"].startswith("KCS-"), "stripeUrl": a["orders"][0]["stripeUrl"].startswith("https://dashboard.stripe.com/test/payments/pi_")})
         s, b = call(CL, "POST", "/admin/tickets/refund", {"screeningId": sid, "orderId": a["orders"][0]["orderId"]})
         print("refund:", s, b)
         s, b = call(CL, "GET", "/me/tickets")
