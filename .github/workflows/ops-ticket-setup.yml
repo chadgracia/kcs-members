@@ -1,0 +1,72 @@
+name: Ops - ticket setup / test purchase
+# Through the real Lambda as a temporary admin (removed afterwards). Test mode only. No secrets, no member addresses.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "read | setup | purchase"
+        default: "read"
+      sids:
+        description: "setup: comma-separated screening ids"
+        default: ""
+      price:
+        description: "setup: price per ticket (major units)"
+        default: "5"
+      currency:
+        description: "setup: ISO currency"
+        default: "usd"
+      capacity:
+        description: "setup: seats"
+        default: ""
+      time:
+        description: "setup: start time HH:MM (Kyiv)"
+        default: ""
+      time_overrides:
+        description: "setup: per-date start times, e.g. 20270120=19:00"
+        default: ""
+      venue:
+        description: "setup: venue"
+        default: ""
+      sid:
+        description: "purchase: screening id"
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Browser (purchase only)
+        if: github.event.inputs.mode == 'purchase'
+        run: |
+          npm install --silent --no-save playwright@1.49.1 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+      - name: Run
+        env:
+          MODE: ${{ github.event.inputs.mode }}
+          SIDS: ${{ github.event.inputs.sids }}
+          PRICE: ${{ github.event.inputs.price }}
+          CURRENCY: ${{ github.event.inputs.currency }}
+          CAPACITY: ${{ github.event.inputs.capacity }}
+          TIME: ${{ github.event.inputs.time }}
+          VENUE: ${{ github.event.inputs.venue }}
+          SID: ${{ github.event.inputs.sid }}
+          OVERRIDES: ${{ github.event.inputs.time_overrides }}
+        run: |
+          pip install --quiet boto3
+          export API_HOST=$(curl -s https://members.kyivcinemasociety.org/config.json | python3 -c 'import json,sys,urllib.parse;print(urllib.parse.urlparse(json.load(sys.stdin)["apiUrl"]).hostname)')
+          for kv in $OVERRIDES; do export "TIME_${kv%%=*}=${kv#*=}"; done
+          python3 scripts/ops/ticket_ops.py
+      - name: Failure screenshot
+        if: failure() || github.event.inputs.mode == 'purchase'
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-screenshot
+          path: /tmp/checkout_fail.png
+          if-no-files-found: ignore

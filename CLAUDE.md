@@ -354,3 +354,10 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Member: "Buy ticket" on film page + calendar (signed out -> sign in and back), Profile "My tickets" (`GET /me/tickets`).
   Admin tab "Tickets": Stripe status, settings, sales (buyer -> admin member page, qty, amount, code, Stripe link), totals,
   seats left / held, Refund, Close sales, CSV export (`GET /admin/tickets/csv`). Workflow `ops-ticket-check.yml` = live smoke test.
+- TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,
+  the site shows ticket boxes / Buy only to admins (`tkFor`), and `POST /me/tickets/checkout` refuses non-admins (403
+  `test_mode_admin_only`). Members see the screening and the old Squarespace Reserve link as before.
+- Workflow `ops-ticket-setup.yml` (`scripts/ops/ticket_ops.py`, temporary extra admin, removed afterwards): MODE=read (stored
+  settings), setup (apply price/currency/capacity/time/venue to screenings), purchase (real test-mode Checkout paid with
+  card 4242 by Playwright `scripts/ops/stripe_checkout_pay.js`, buyer = SES mailbox simulator address, waits for the webhook,
+  checks order/admin list, refunds, deletes the test items).

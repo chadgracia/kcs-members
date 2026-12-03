@@ -1523,7 +1523,8 @@ def h_public_tickets(event, ctx):
         if not it.get("on") or not s or s["date"] < today or not tickets.sellable(sid):
             continue
         out[sid] = ticket_public_view(sid, ticket_conf(sid))
-    return resp(200, {"tickets": out})
+    # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
+    return resp(200, {"tickets": out, "testMode": stripe_api.status()["mode"] != "live"})
 
 
 def h_ticket_checkout(event, ctx):
@@ -1549,6 +1550,8 @@ def h_ticket_checkout(event, ctx):
     err = stripe_ready()
     if err:
         return resp(503, {"error": err})
+    if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
+        return resp(403, {"error": "test_mode_admin_only"})  # members must never pay with a real card on a test checkout
     profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     sweep_holds(sid)
     hold = tickets.reserve(sid, c["sub"], qty, conf["capacity"])

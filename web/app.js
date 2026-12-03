@@ -221,7 +221,7 @@
       "tk.err_sold_out": "Not enough seats left for that many tickets.", "tk.err_sales_closed": "Ticket sales for this screening are closed.",
       "tk.err_stripe_not_configured": "Online ticket sales aren't available yet.", "tk.yours": "Your tickets", "tk.code": "Code",
       "tk.mine": "My tickets", "tk.none": "No tickets yet.", "tk.refunded": "Refunded", "tk.paidBadge": "Paid", "tk.guests": "Guests: {g}",
-      "tk.qtyN": "{n} tickets", "tk.qty1": "1 ticket",
+      "tk.qtyN": "{n} tickets", "tk.testOnly": "Test mode: admins only", "tk.err_test_mode_admin_only": "Ticket sales are being tested and aren't open to members yet.", "tk.qty1": "1 ticket",
       "adm.tab.tickets": "Tickets", "ta.stripe": "Stripe", "ta.mode": "Mode", "ta.test": "TEST", "ta.live": "LIVE", "ta.notSet": "Not connected",
       "ta.key": "Secret or restricted key", "ta.keyHelp": "Saved only in AWS Secrets Manager, never shown again. Test keys start with sk_test_ or rk_test_.",
       "ta.saveKey": "Save key", "ta.keySaved": "Key saved ({m} mode).", "ta.webhook": "Webhook", "ta.webhookOn": "Connected", "ta.webhookOff": "Not set up",
@@ -476,7 +476,7 @@
       "tk.err_sold_out": "Недостатньо вільних місць для такої кількості квитків.", "tk.err_sales_closed": "Продаж квитків на цей показ закрито.",
       "tk.err_stripe_not_configured": "Онлайн-продаж квитків ще недоступний.", "tk.yours": "Ваші квитки", "tk.code": "Код",
       "tk.mine": "Мої квитки", "tk.none": "Квитків ще немає.", "tk.refunded": "Повернено", "tk.paidBadge": "Оплачено", "tk.guests": "Гості: {g}",
-      "tk.qtyN": "Квитків: {n}", "tk.qty1": "1 квиток",
+      "tk.qtyN": "Квитків: {n}", "tk.testOnly": "Тестовий режим: лише адміни", "tk.err_test_mode_admin_only": "Продаж квитків тестується й поки недоступний учасникам.", "tk.qty1": "1 квиток",
       "adm.tab.tickets": "Квитки", "ta.stripe": "Stripe", "ta.mode": "Режим", "ta.test": "ТЕСТ", "ta.live": "LIVE", "ta.notSet": "Не підключено",
       "ta.key": "Секретний або обмежений ключ", "ta.keyHelp": "Зберігається лише в AWS Secrets Manager і більше не показується. Тестові ключі починаються з sk_test_ або rk_test_.",
       "ta.saveKey": "Зберегти ключ", "ta.keySaved": "Ключ збережено (режим {m}).", "ta.webhook": "Вебхук", "ta.webhookOn": "Підключено", "ta.webhookOff": "Не налаштовано",
@@ -710,8 +710,10 @@
   // Members' averages (only films with 3+ ratings; individual ratings are never sent to the browser).
   let RATINGS = {};
   let WANTS = {};
-  let FLAGS = {};
-  let TICKETS = {};  // {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in)  // admin overrides of silent / bw: {slug: {silent?, bw?}}
+  let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
+  let TICKETS = {}, TICKETS_TEST = true;  // {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in)
+  // While Stripe is in test mode only admins see ticket sales (members must not try a real card on a test checkout).
+  const tkFor = (sid) => (TICKETS_TEST && !(ME && ME.isAdmin) ? null : TICKETS[sid]);
   const flagOf = (f, k) => { const o = FLAGS[f.slug] || {}; return k in o ? !!o[k] : !!f[k]; };
   function flagChips(f) {
     return ["silent", "bw"].filter((k) => flagOf(f, k)).map((k) => ` <span class="badge badge-flag">${esc(t("flag." + k))}</span>`).join("");
@@ -722,7 +724,11 @@
   }
   async function loadRatings() {
     const get = async (p, k) => { try { return (await (await fetch(CFG.apiUrl + p)).json())[k] || {}; } catch (e) { return {}; } };
-    [RATINGS, WANTS, FLAGS, TICKETS] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants"), get("/public/flags", "flags"), get("/public/tickets", "tickets")]);
+    let tk;
+    [RATINGS, WANTS, FLAGS, tk] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants"), get("/public/flags", "flags"),
+      (async () => { try { return await (await fetch(CFG.apiUrl + "/public/tickets")).json(); } catch (e) { return {}; } })()]);
+    TICKETS = tk.tickets || {};
+    TICKETS_TEST = tk.testMode !== false;
   }
   async function loadMe() {
     ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
@@ -1182,7 +1188,7 @@
         : rv.open ? `<a class="btn${small ? " btn-small" : ""}" href="/film/${encodeURIComponent(s.slug)}#rsvp" data-link>${esc(t("rv.request"))}</a>`
         : `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     }
-    const tk = TICKETS[s.id];
+    const tk = tkFor(s.id);
     if (tk && !s.invitation && s.date >= todayKyiv()) {
       if (tk.soldOut) return `<span class="badge badge-special">${esc(t("tk.soldOut"))}</span>`;
       if (!tk.open) return `<span class="badge badge-special">${esc(t("tk.closed"))}</span>`;
@@ -1224,8 +1230,8 @@
     try { return new Intl.NumberFormat(locale(), { style: "currency", currency: cur.toUpperCase() }).format(v); } catch (e) { return v + " " + cur.toUpperCase(); }
   }
   function ticketBox(s) {
-    const tk = TICKETS[s.id];
-    const head = `<h2>${esc(t("tk.title"))}</h2><p class="rsvp-when">${esc(fmtLong(s.date))}${tk.time ? " · " + esc(t("tk.at", { t: tk.time })) : ""}${tk.venue ? " · " + esc(tk.venue) : ""}</p>
+    const tk = tkFor(s.id);
+    const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when">${esc(fmtLong(s.date))}${tk.time ? " · " + esc(t("tk.at", { t: tk.time })) : ""}${tk.venue ? " · " + esc(tk.venue) : ""}</p>
       <p><strong>${esc(t("tk.price", { p: fmtMoney(tk.price, tk.currency) }))}</strong>${tk.left != null && tk.left <= 20 && !tk.soldOut ? ` · <span class="hint">${esc(t("tk.left", { n: tk.left }))}</span>` : ""}</p>`;
     let body;
     if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
@@ -1995,7 +2001,7 @@
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
             ${shows.filter((s) => s.invitation && s.date >= today && (!ME || (c.rsvp || {})[s.id])).map((s) => rsvpBox(c, s)).join("")}
-            ${shows.filter((s) => !s.invitation && s.date >= today && TICKETS[s.id]).map((s) => ticketBox(s)).join("")}
+            ${shows.filter((s) => !s.invitation && s.date >= today && tkFor(s.id)).map((s) => ticketBox(s)).join("")}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
             ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}`
               : shows.some((s) => s.date < today) ? `<p class="my-rating locked"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug, true)}</p>` : ""}

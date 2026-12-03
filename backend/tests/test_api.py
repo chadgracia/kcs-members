@@ -378,7 +378,9 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 990)  # Sleuth left the list when it was scheduled
+        self.assertEqual(len(cands), 986)  # Sleuth + the four Jan-Feb 2027 films left the list when they were scheduled
+        for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
+            self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
         self.assertNotIn("paris-texas", cands)  # screened -> hidden automatically
         self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "paris-texas"})[1]["error"], "not_candidate")
@@ -677,7 +679,8 @@ class ApiTests(unittest.TestCase):
             self.assertEqual((ach["wim_wanderer"]["value"], ach["wim_wanderer"]["earned"]), (3, True))  # Paris, Texas, Wings of Desire, Buena Vista Social Club
             self.assertEqual((ach["bergman_believer"]["value"], ach["bergman_believer"]["earned"]), (1, False))
             self.assertTrue(ach["shades_of_grey"]["earned"])
-            self.assertEqual(ach["shades_of_grey"]["value"], sum(1 for f in films.values() if f["bw"]))
+            past_slugs = {s["slug"] for s in past}
+            self.assertEqual(ach["shades_of_grey"]["value"], sum(1 for k, f in films.items() if f["bw"] and k in past_slugs))
             self.assertEqual((ach["silence_is_golden"]["value"], ach["silence_is_golden"]["earned"]), (0, False))
             self.assertEqual((ach["truths_a_second"]["value"], ach["truths_a_second"]["earned"]), (3, True))
             self.assertTrue(ach["iron_bladder"]["earned"])            # The Return of the King, extended, 201 min
@@ -1472,6 +1475,10 @@ class TicketSalesTests(RsvpTests):
         for body, code in (({"screeningId": self.SID, "qty": 5}, "bad_qty"), ({"screeningId": self.SID, "qty": 2, "guests": ["a", "b"]}, "bad_guests"),
                            ({"screeningId": "2026-12-06_sleuth", "qty": 1}, "bad_screening"), ({"screeningId": PAST, "qty": 1}, "sales_closed")):
             self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, body)[1]["error"], code)
+        # test mode: members can't buy (no real cards on a test checkout); admins can
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1})[1]["error"], "test_mode_admin_only")
+        self.assertTrue(self.call("GET", "/public/tickets")[1]["testMode"])
+        store.add_admin("member@example.com", "test")
         s, b = self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 2, "guests": ["Anna"]})
         self.assertEqual((s, b["url"]), (200, "https://checkout.stripe.com/c/pay/cs_test_1"))
         sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][0][2]
@@ -1502,7 +1509,7 @@ class TicketSalesTests(RsvpTests):
         csv_ = self.call("GET", "/admin/tickets/csv", BOSS, query={"sid": self.SID})[1]["csv"]
         self.assertIn(mine[0]["code"], csv_)
         # refund: Stripe refund, seats back, credit gone, email
-        self.assertEqual(self.call("POST", "/admin/tickets/refund", MEMBER, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/tickets/refund", self.member(9), {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 403)
         self.assertEqual(self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)
         self.assertIn(("POST", "/refunds", {"payment_intent": "pi_test_1"}), self.calls)
         self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 3)
@@ -1516,6 +1523,8 @@ class TicketSalesTests(RsvpTests):
         self.setup_sales(capacity=2)
         self.raw("POST", "/admin/stripe/webhook", BOSS)
         g = [self.member(i) for i in range(3)]
+        for x in g:
+            store.add_admin(x["email"], "test")  # test mode: admins only
         self.assertEqual(self.call("POST", "/me/tickets/checkout", g[0], {"screeningId": self.SID, "qty": 2})[0], 200)
         self.assertEqual(self.call("POST", "/me/tickets/checkout", g[1], {"screeningId": self.SID, "qty": 1})[1]["error"], "sold_out")
         # back from Checkout without paying: seats return at once

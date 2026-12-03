@@ -14,9 +14,9 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 68)
+        self.assertEqual(len(self.rows), 72)
         self.assertEqual(self.rows[0]["date"], "2024-08-28")
-        self.assertEqual(self.rows[-1]["date"], "2026-12-23")
+        self.assertEqual(self.rows[-1]["date"], "2027-02-17")
 
     def test_slugify(self):
         self.assertEqual(bc.slugify("Akira Kurosawa"), "akira-kurosawa")
@@ -26,8 +26,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 68)
-        self.assertEqual(len(c["films"]), 65)  # Il Sorpasso (2026-07-15) was cancelled
+        self.assertEqual(len(c["screenings"]), 72)
+        self.assertEqual(len(c["films"]), 69)  # Il Sorpasso (2026-07-15) was cancelled
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",
@@ -77,12 +77,14 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(cat["films"]["blade-runner"].get("bw", False))
         bc.build_candidates(cat, bc.load_candidates(os.path.join(ROOT, "data", "candidates.csv")), {})
         c = cat["candidates"]
-        self.assertTrue(c["metropolis"]["silent"] and c["metropolis"]["bw"])
+        self.assertTrue(c["the-cabinet-of-dr-caligari-1920"]["silent"] and c["the-cabinet-of-dr-caligari-1920"]["bw"])
+        self.assertNotIn("metropolis", c)  # scheduled 2027-01-20: left Future Films
+        self.assertTrue(cat["films"]["metropolis"]["silent"] and cat["films"]["metropolis"]["bw"])
         self.assertTrue(c["the-artist"]["silent"] and c["the-artist"]["bw"])
         self.assertFalse(c["the-jazz-singer"].get("silent", False))
         self.assertFalse(c["vertigo"].get("bw", False))
         self.assertTrue(c["schindlers-list"]["bw"])
-        self.assertEqual(sum(1 for f in c.values() if f.get("silent")), 33)
+        self.assertEqual(sum(1 for f in c.values() if f.get("silent")), 32)  # Metropolis is now scheduled
 
     def test_screened_twice(self):
         c = bc.build(self.rows, {})
