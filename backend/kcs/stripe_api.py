@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-SECRET_ID = "kcs-members/stripe"
+STRIPE_SM_NAME = "kcs-members/stripe"
 API = "https://api.stripe.com/v1"
 ZERO_DECIMAL = {"bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"}
 
@@ -38,7 +38,7 @@ def keys(fresh=False):
     if not fresh and _cache["data"] is not None and time.monotonic() - _cache["at"] < 300:
         return _cache["data"]
     try:
-        data = json.loads(_sm().get_secret_value(SecretId=SECRET_ID)["SecretString"] or "{}")
+        data = json.loads(_sm().get_secret_value(SecretId=STRIPE_SM_NAME)["SecretString"] or "{}")
     except Exception as e:  # noqa: BLE001 - missing secret = not configured
         if "ResourceNotFound" not in type(e).__name__ and "ResourceNotFound" not in str(e):
             print("stripe keys: read failed:", type(e).__name__)
@@ -53,11 +53,11 @@ def save_keys(update):
     data.update({k: v for k, v in update.items() if v is not None})
     body = json.dumps(data)
     try:
-        _sm().put_secret_value(SecretId=SECRET_ID, SecretString=body)
+        _sm().put_secret_value(SecretId=STRIPE_SM_NAME, SecretString=body)
     except Exception as e:  # noqa: BLE001
         if "ResourceNotFound" not in type(e).__name__ and "ResourceNotFound" not in str(e):
             raise
-        _sm().create_secret(Name=SECRET_ID, SecretString=body, Description="KCS Members: Stripe keys (set from Admin -> Tickets)")
+        _sm().create_secret(Name=STRIPE_SM_NAME, SecretString=body, Description="KCS Members: Stripe keys (set from Admin -> Tickets)")
     _cache.update(at=time.monotonic(), data=data)
     return data
 
