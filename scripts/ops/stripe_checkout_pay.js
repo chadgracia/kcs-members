@@ -32,6 +32,16 @@ const fs = require('fs');
     console.log('redirected back to the site:', back.hostname, back.searchParams.get('ticket'));
   } catch (e) {
     console.log('payment step failed:', e.message.split('\n')[0]);
+    try {  // what the page actually shows (test-mode Checkout: nothing secret)
+      console.log('page title:', await p.title(), '| host:', new URL(p.url()).hostname);
+      const info = await p.evaluate(() => ({
+        inputs: [...document.querySelectorAll('input, select, button')].slice(0, 40).map((x) => `${x.tagName.toLowerCase()}[name=${x.name || ''}][id=${x.id || ''}][type=${x.type || ''}]${x.tagName === 'BUTTON' ? ':' + x.innerText.trim().slice(0, 30) : ''}`),
+        frames: [...document.querySelectorAll('iframe')].map((f) => (f.src || '').split('?')[0].slice(0, 80)),
+        text: document.body ? document.body.innerText.replace(/\s+/g, ' ').slice(0, 400) : '' }));
+      console.log('page inputs:', JSON.stringify(info.inputs));
+      console.log('page frames:', JSON.stringify(info.frames));
+      console.log('page text:', info.text);
+    } catch (e2) { console.log('diagnostics failed:', e2.message.split('\n')[0]); }
     await p.screenshot({ path: '/tmp/checkout_fail.png', fullPage: true });
     await b.close();
     process.exit(1);
