@@ -73,6 +73,12 @@ This project never handles payments.
   those (falls back to `email`). ops-google-diag `repair=1` re-applies the mapping and restores linked users' Cognito email
   from their member profile. (3) Callback loop guard: max 2 automatic restarts in 5 min (`kcs.gauto`), and a Google
   sign-in the site refuses shows an error instead of bouncing to /signin.
+- Deploy step "Sign-in configuration" (`scripts/ops/check_auth_config.py`, live AWS, fails the deploy): every pool provider
+  survives the trigger's lowercase round trip (`PROVIDERS`), the deployed trigger code = backend/auth_trigger.py and has
+  TABLE_NAME, the pre-sign-up trigger is attached, EVERY pool app client is an audience of the API's JWT authorizer, the
+  Google mapping never targets `email` / `email_verified` and has custom:google_email / custom:google_verified, and the
+  Google client offers Google with <site>/auth/callback. Pure checks unit-tested in scripts/tests/test_check_auth_config.py.
+  Confirmed working end to end by Chad 2026-12-03 18:08 Kyiv.
 - `scripts/ops/diagnose_auth.py` (workflow `diagnose.yml`, manual): pool/client settings, user statuses (no addresses),
   API errors, and an end-to-end + real-browser check with a throwaway user that is deleted afterwards.
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH

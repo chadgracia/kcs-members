@@ -144,6 +144,14 @@ jobs:
           vmin=$(curl -s "$API/public/future" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("voteMinScreenings"))' || true)
           echo "Future Films voteMinScreenings (live): $vmin"
 
+      - name: Sign-in configuration (live Cognito / API authorizer / trigger)
+        # catches the 2026-12-03 Google sign-in failures: provider casing, authorizer audiences, email mapping
+        env:
+          POOL: ${{ steps.out.outputs.UserPoolId }}
+          API_URL: ${{ steps.out.outputs.ApiUrl }}
+          SITE_URL: https://${{ env.SITE_DOMAIN }}
+        run: python3 scripts/ops/check_auth_config.py
+
       - name: Site
         run: |
           cat > web/config.json <<EOF
