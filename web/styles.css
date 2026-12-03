@@ -572,3 +572,9 @@ h2 .g-mark { width: 22px; height: 22px; }
 .or-line { display: flex; align-items: center; gap: 12px; color: var(--text-secondary, #555); font-size: 13px; margin: 16px 0; }
 .or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .signin-choices { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* /privacy and /terms */
+.legal { max-width: 720px; }
+.legal h2 { margin-top: 28px; }
+.legal li { margin: 6px 0; }
+.footer-links { display: flex; gap: 16px; flex-wrap: wrap; }

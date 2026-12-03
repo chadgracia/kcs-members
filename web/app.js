@@ -8,7 +8,7 @@
       brand: "Kyiv Cinema Society",
       "nav.calendar": "Calendar", "nav.archive": "Archive", "nav.profile": "Profile", "nav.admin": "Admin",
       "nav.signin": "Sign in", "nav.signout": "Sign out",
-      "footer.main": "kyivcinemasociety.org",
+      "footer.main": "kyivcinemasociety.org", "footer.privacy": "Privacy", "footer.terms": "Terms",
       "cal.title": "Upcoming screenings",
       "cal.lead": "Reserve your seat on the main site. Attendance counts toward your member badge.",
       "cal.empty": "No screenings scheduled yet", "cal.emptyHint": "Check back soon.",
@@ -270,7 +270,7 @@
       brand: "Kyiv Cinema Society",
       "nav.calendar": "Календар", "nav.archive": "Архів", "nav.profile": "Профіль", "nav.admin": "Адмін",
       "nav.signin": "Увійти", "nav.signout": "Вийти",
-      "footer.main": "kyivcinemasociety.org",
+      "footer.main": "kyivcinemasociety.org", "footer.privacy": "Конфіденційність", "footer.terms": "Умови",
       "cal.title": "Найближчі покази",
       "cal.lead": "Бронюйте місце на основному сайті. Відвідування зараховуються до вашого значка учасника.",
       "cal.empty": "Покази ще не заплановані", "cal.emptyHint": "Зазирніть трохи згодом.",
@@ -1962,6 +1962,104 @@
         });
       }
 
+  // ---------------- /privacy and /terms (linked from Google's consent screen and the footer) ----------------
+  const LEGAL_UPDATED = "2026-12-04";
+  const LEGAL = {
+    en: {
+      privacy: `<h1>Privacy</h1>
+        <p class="lead">What the Kyiv Cinema Society members site stores, why, and how to have it deleted.</p>
+        <h2>What we store</h2>
+        <ul>
+          <li><strong>Your email address</strong>, to sign you in (one-time codes or Google) and to send tickets, seat confirmations and other club emails.</li>
+          <li><strong>Your display name</strong>, shown to other signed-in members, and an optional short bio and favourite films.</li>
+          <li><strong>Optional contact details</strong>: Telegram username and WhatsApp number. Only the organisers see these.</li>
+          <li><strong>Photos</strong>: the avatar you upload, if any (visible to members). The organisers may also keep a private photo to recognise members at the door; it is never shown on the site.</li>
+          <li><strong>Tickets and seat requests</strong>: what you bought or requested, guest names you entered, and ticket codes.</li>
+          <li><strong>Attendance</strong>: which screenings you attended (from tickets, seat approvals or your own "I was there"), with the badges and statistics built from it.</li>
+          <li><strong>Your activity</strong>: ratings, one-line reviews, Future Films hearts and poll votes.</li>
+        </ul>
+        <h2>Signing in with Google</h2>
+        <p>If you choose "Continue with Google", Google tells us your email address and name. We use them only to sign you in to your member account; we don't get your Google password or access to anything else in your Google account.</p>
+        <h2>Who handles it</h2>
+        <ul>
+          <li><strong>Payments</strong> are processed by <strong>Stripe</strong>. Your card details go to Stripe and never reach us; we only see the amount, the date and a payment reference.</li>
+          <li><strong>Emails</strong> are sent through <strong>Amazon SES</strong>.</li>
+          <li>The site and its data are hosted on <strong>Amazon Web Services</strong> (sign-in, database and file storage).</li>
+        </ul>
+        <p>We don't sell your data or use it for advertising. Your browser keeps your sign-in session so you stay signed in; signing out removes it.</p>
+        <h2>Deleting your account</h2>
+        <p>Email <a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a> from the address you sign in with and ask for your account to be deleted. We'll delete your account and the personal data above. Payment records that Stripe must keep for accounting stay with Stripe.</p>
+        <h2>Questions</h2>
+        <p>Write to <a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a>.</p>`,
+      terms: `<h1>Terms</h1>
+        <p class="lead">Short club terms for the Kyiv Cinema Society members site.</p>
+        <h2>Membership</h2>
+        <p>The members site is for people who come to Kyiv Cinema Society screenings. Keep your account to yourself and your details accurate.</p>
+        <h2>Tickets</h2>
+        <ul>
+          <li>One ticket is one seat at the screening shown on it. Bring your ticket code or email to the door.</li>
+          <li>Prices are shown before you pay; payment is handled by Stripe.</li>
+          <li>Refunds are at the organisers' discretion. If we cancel a screening, we'll refund you.</li>
+          <li>Dates, times, venues and films can change; we'll let ticket holders know by email.</li>
+        </ul>
+        <h2>Conduct</h2>
+        <p>Be respectful to other guests, the hosts and the venue. Phones silent and screens off during the film. The organisers may refuse entry or remove anyone who disrupts a screening, and may close accounts that are misused.</p>
+        <h2>Private screenings</h2>
+        <p>Private screenings are by invitation and seats are limited. Approval is at the organisers' discretion. The address and arrival details are sent only to approved guests: please don't share them.</p>
+        <h2>Attendance, badges and ratings</h2>
+        <p>Credits, badges, leaderboards and ratings are for fun. The organisers may correct attendance records.</p>
+        <h2>Contact</h2>
+        <p><a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a>. See also our <a href="/privacy" data-link>privacy notice</a>.</p>`,
+    },
+    uk: {
+      privacy: `<h1>Конфіденційність</h1>
+        <p class="lead">Що зберігає сайт учасників Kyiv Cinema Society, навіщо і як це видалити.</p>
+        <h2>Що ми зберігаємо</h2>
+        <ul>
+          <li><strong>Вашу електронну адресу</strong>: для входу (одноразові коди або Google) і для надсилання квитків, підтверджень місць та інших листів клубу.</li>
+          <li><strong>Ваше імʼя для відображення</strong>, яке бачать інші учасники, а також необовʼязкові біо та улюблені фільми.</li>
+          <li><strong>Необовʼязкові контакти</strong>: нік у Telegram і номер WhatsApp. Їх бачать лише організатори.</li>
+          <li><strong>Фото</strong>: аватар, якщо ви його завантажили (бачать учасники). Організатори також можуть зберігати приватне фото, щоб упізнавати учасників на вході; на сайті воно ніколи не показується.</li>
+          <li><strong>Квитки та запити на місця</strong>: що ви купили чи запитали, введені імена гостей і коди квитків.</li>
+          <li><strong>Відвідування</strong>: які покази ви відвідали (за квитками, підтвердженими місцями або вашим «Я там був(-ла)»), і значки та статистика на цій основі.</li>
+          <li><strong>Ваша активність</strong>: оцінки, короткі відгуки, серця в «Майбутніх фільмах» і голоси в опитуваннях.</li>
+        </ul>
+        <h2>Вхід через Google</h2>
+        <p>Якщо ви обираєте «Продовжити з Google», Google передає нам вашу електронну адресу та імʼя. Ми використовуємо їх лише для входу до вашого облікового запису; ми не отримуємо ваш пароль Google чи доступ до будь-чого іншого у вашому обліковому записі Google.</p>
+        <h2>Хто обробляє дані</h2>
+        <ul>
+          <li><strong>Платежі</strong> обробляє <strong>Stripe</strong>. Дані вашої картки передаються Stripe і ніколи не потрапляють до нас; ми бачимо лише суму, дату та номер платежу.</li>
+          <li><strong>Листи</strong> надсилаються через <strong>Amazon SES</strong>.</li>
+          <li>Сайт і дані розміщені на <strong>Amazon Web Services</strong> (вхід, база даних і зберігання файлів).</li>
+        </ul>
+        <p>Ми не продаємо ваші дані й не використовуємо їх для реклами. Ваш браузер зберігає сеанс входу, щоб ви залишалися в системі; вихід його видаляє.</p>
+        <h2>Видалення облікового запису</h2>
+        <p>Напишіть на <a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a> з адреси, з якою ви входите, і попросіть видалити обліковий запис. Ми видалимо його та наведені вище персональні дані. Платіжні записи, які Stripe має зберігати для обліку, залишаються у Stripe.</p>
+        <h2>Питання</h2>
+        <p>Пишіть на <a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a>.</p>`,
+      terms: `<h1>Умови</h1>
+        <p class="lead">Короткі правила клубу для сайту учасників Kyiv Cinema Society.</p>
+        <h2>Участь</h2>
+        <p>Сайт учасників призначений для тих, хто приходить на покази Kyiv Cinema Society. Не передавайте свій обліковий запис іншим і вказуйте правдиві дані.</p>
+        <h2>Квитки</h2>
+        <ul>
+          <li>Один квиток — це одне місце на зазначеному показі. Покажіть код квитка або лист на вході.</li>
+          <li>Ціну видно до оплати; платіж обробляє Stripe.</li>
+          <li>Повернення коштів — на розсуд організаторів. Якщо ми скасуємо показ, ми повернемо кошти.</li>
+          <li>Дати, час, місце й фільми можуть змінюватися; ми повідомимо власників квитків електронною поштою.</li>
+        </ul>
+        <h2>Поведінка</h2>
+        <p>Поважайте інших гостей, організаторів і місце показу. Під час фільму телефони беззвучно й екрани вимкнені. Організатори можуть не впустити чи попросити піти тих, хто заважає показу, і закрити облікові записи, якими зловживають.</p>
+        <h2>Приватні покази</h2>
+        <p>Приватні покази — за запрошенням, кількість місць обмежена. Підтвердження — на розсуд організаторів. Адресу та деталі прибуття надсилаємо лише підтвердженим гостям: будь ласка, не поширюйте їх.</p>
+        <h2>Відвідування, значки й оцінки</h2>
+        <p>Зарахування, значки, рейтинги та оцінки — для задоволення. Організатори можуть виправляти записи про відвідування.</p>
+        <h2>Контакти</h2>
+        <p><a href="mailto:chad@graciafilms.com">chad@graciafilms.com</a>. Див. також <a href="/privacy" data-link>політику конфіденційності</a>.</p>`,
+    },
+  };
+  const legalUpdated = () => (lang === "uk" ? "Оновлено: " : "Last updated: ") + fmtLong(LEGAL_UPDATED);
+
   // ---------------- views ----------------
   const VIEWS = {
     async home() {
@@ -2529,6 +2627,15 @@
       if (next) { history.replaceState(null, "", "/film/" + encodeURIComponent(next.slug) + "#rsvp"); return VIEWS.film(next.slug); }
       setTitle(t("rv.title"));
       view.innerHTML = `<h1>${esc(t("rv.title"))}</h1>` + empty("rv.none", "");
+    },
+
+    privacy() {
+      setTitle(t("footer.privacy"));
+      view.innerHTML = `<article class="legal">${(LEGAL[lang] || LEGAL.en).privacy}<p class="hint">${esc(legalUpdated())}</p></article>`;
+    },
+    terms() {
+      setTitle(t("footer.terms"));
+      view.innerHTML = `<article class="legal">${(LEGAL[lang] || LEGAL.en).terms}<p class="hint">${esc(legalUpdated())}</p></article>`;
     },
 
     async authCallback() {
@@ -3108,7 +3215,7 @@
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
-    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission"].includes(a)) return [a];
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms"].includes(a)) return [a];
     return ["home"];
   }
   const NAV_FOR = { intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too

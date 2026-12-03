@@ -1,0 +1,27 @@
+name: Ops - sign-in check (Google / Cognito)
+# Public endpoints + configuration flags only. No secrets, no member data.
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Sign-in configuration
+        run: |
+          SITE=https://members.kyivcinemasociety.org
+          API=$(curl -s "$SITE/config.json" | python3 -c 'import json,sys;print(json.load(sys.stdin)["apiUrl"])')
+          echo "GET /public/auth: $(curl -s "$API/public/auth" | python3 -c 'import json,sys;d=json.load(sys.stdin);print({k: d[k] for k in ("google","domain","redirectUri")}, "client set:", bool(d.get("clientId")))')"
+          echo "Cognito domain /oauth2/authorize (no params) HTTP: $(curl -s -o /dev/null -w '%{http_code}' 'https://kyivcinemasociety.auth.us-east-1.amazoncognito.com/oauth2/authorize')"
+          POOL=$(aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)
+          echo "pre-sign-up trigger attached: $(aws cognito-idp describe-user-pool --user-pool-id "$POOL" --query 'UserPool.LambdaConfig.PreSignUp' --output text | grep -c kcs-members-auth-trigger)"
+          echo "domain status: $(aws cognito-idp describe-user-pool-domain --domain kyivcinemasociety --query 'DomainDescription.Status' --output text)"
+          echo "trigger function: $(aws lambda get-function-configuration --function-name kcs-members-auth-trigger --query '[Handler, LastUpdateStatus]' --output text)"
+          echo "Google provider in pool: $(aws cognito-idp list-identity-providers --user-pool-id "$POOL" --query 'Providers[].ProviderName' --output text)"
+          echo "privacy/terms pages: $(curl -s -o /dev/null -w '%{http_code}' $SITE/privacy) $(curl -s -o /dev/null -w '%{http_code}' $SITE/terms) | app has legal text: $(curl -s $SITE/app.js | grep -c 'Deleting your account')"
