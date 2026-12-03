@@ -1,7 +1,7 @@
 """Ticket sales (Stripe Checkout) for public screenings: settings, seat counter, holds, orders.
 
 Items (single table):
-  TKCONF          <sid>            admin settings {on, price (minor units), currency, capacity, time "HH:MM", opens, closes
+  TKCONF          <sid>            admin settings {on, price (minor units), currency, capacity, time "HH:MM", venue, host, opens, closes
                                    ("YYYY-MM-DDTHH:MM" Kyiv; default closes = screening day at its start time, else 23:59)}
   SEATS           <sid>            {taken}: seats sold + seats held in open checkouts (never above capacity)
   HOLD#<sid>      <holdId>         {sub, qty, sessionId, expires (epoch), status: held | completing | paid | released}
@@ -52,12 +52,12 @@ def get_conf(sid, default_price=None, default_currency=None, defaults=None):
             "time": it.get("time", ""), "venue": it.get("venue", "") or s.get("venue", ""), "opens": it.get("opens", ""),
             "closes": it.get("closes") or f"{s.get('date', sid[:10])}T{it.get('time') or '23:59'}",
             "closesSet": bool(it.get("closes")), "saved": bool(it) and not it.get("fromDefaults"),
-            "fromDefaults": bool(it.get("fromDefaults"))}
+            "fromDefaults": bool(it.get("fromDefaults")), "host": it.get("host", "")}
 
 
 def put_conf(sid, conf, by):
     item = {"PK": "TKCONF", "SK": sid, "on": bool(conf["on"]), "currency": conf["currency"], "opens": conf.get("opens", ""),
-            "time": conf.get("time", ""), "venue": conf.get("venue", ""),
+            "time": conf.get("time", ""), "venue": conf.get("venue", ""), "host": conf.get("host", ""),
             "at": store.now_iso(), "by": by}
     for k in ("price", "capacity"):
         if conf.get(k) is not None:

@@ -1630,8 +1630,10 @@ def h_public_tickets(event, ctx):
         conf = ticket_conf(sid)
         if conf["on"]:
             out[sid] = ticket_public_view(sid, conf)
+    # hosts: {sid: name} for every public screening with a host set (past too, whether or not tickets are on sale)
+    hosts = {sid: c["host"] for sid, c in confs.items() if c.get("host") and tickets.sellable(sid)}
     # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
-    return resp(200, {"tickets": out, "testMode": stripe_api.status()["mode"] != "live"})
+    return resp(200, {"tickets": out, "hosts": hosts, "testMode": stripe_api.status()["mode"] != "live"})
 
 
 def h_ticket_checkout(event, ctx):
@@ -1736,11 +1738,13 @@ def mail_ticket(order, sid, conf):
     paid = money(order["amount"], order["currency"])
     text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
             f"Date: {rsvp_label_date(sid, conf.get('time', ''), 'en')}\n" + (f"Venue: {venue}\n" if venue else "")
+            + (f"Hosted by {conf['host']}\n" if conf.get("host") else "")
             + f"Tickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
             "Your attendance credit appears in your profile after the screening.\n\n"
             f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
             f"Дата: {rsvp_label_date(sid, conf.get('time', ''), 'uk')}\n" + (f"Місце: {venue}\n" if venue else "")
+            + (f"Веде показ: {conf['host']}\n" if conf.get("host") else "")
             + f"Квитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
             "Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
     return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
@@ -1881,7 +1885,7 @@ def h_admin_tickets(event, ctx):
 
 
 def h_admin_ticket_config(event, ctx):
-    """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue}."""
+    """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue, host}."""
     b = ctx["body"]
     sid = b.get("screeningId")
     if not valid_sid(sid) or not tickets.sellable(sid):
@@ -1909,8 +1913,11 @@ def h_admin_ticket_config(event, ctx):
     for v in (opens, closes):
         if v and not CLOSES_RE.match(v):
             return resp(400, {"error": "bad_window"})
+    # host: "Hosted by <name>" on the film page, calendar and ticket email (public screenings only; sellable() refuses
+    # Intermission). A save without the field (old cached admin page) keeps the stored host.
+    host = clean_text(b.get("host"), 80) if "host" in b else ticket_conf(sid).get("host", "")
     tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
-                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120)}, ctx["claims"]["email"])
+                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host}, ctx["claims"]["email"])
     return resp(200, {"conf": ticket_conf(sid)})
 
 

@@ -384,7 +384,12 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   test key -> admin-only sales (below); live key -> every signed-in member sees Buy (signed out -> sign in and back).
   `ticketDefaults` {from 2027-01-01, on, 5 USD, capacity 45, venue Kino42, time 19:30} = settings for public screenings
   dated on/after `from` with no saved TKCONF (`get_conf(defaults=...)`, `fromDefaults`); earlier screenings (Dec 2026)
-  keep the Squarespace Reserve link. Metropolis saved with 19:00. Where Stripe sells, the Squarespace Reserve link is
+  keep the Squarespace Reserve link. Metropolis saved with 19:00.
+  "Hosted by" (2026-12-03): TKCONF.host, set in Admin -> Tickets settings (public screenings only; Intermission refused by
+  sellable()); a save without the field keeps it. `GET /public/tickets` `hosts` {sid: name} (past too, sales on or off);
+  the SPA appends "Hosted by <name>" / «Веде показ: <name>» to the screening note line (calendar + film page, `showNote`,
+  skipped when the CSV note already says "hosted by", e.g. Paris, Texas) and the ticket email has the line in EN + UK.
+  Discreet Charm 2027-01-06 host = Yulia Makogon (ops-ticket-setup MODE=host). Where Stripe sells, the Squarespace Reserve link is
   never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + "2 tickets · US$10.00 · Paid" + guests (no codes)
   first and a small "Buy more tickets" link (form hidden until clicked). Admin sales list labels test-mode orders.
 - TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,

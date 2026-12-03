@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase"
+        description: "read | setup | purchase | host"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids"
@@ -31,7 +31,10 @@ on:
         description: "setup: selling tickets (true/false)"
         default: "true"
       sid:
-        description: "purchase: screening id"
+        description: "purchase / host: screening id"
+        default: ""
+      host:
+        description: "host: name shown as Hosted by (blank clears)"
         default: ""
 permissions:
   id-token: write
@@ -60,6 +63,7 @@ jobs:
           TIME: ${{ github.event.inputs.time }}
           VENUE: ${{ github.event.inputs.venue }}
           SID: ${{ github.event.inputs.sid }}
+          HOST: ${{ github.event.inputs.host }}
           ON: ${{ github.event.inputs.selling }}
           OVERRIDES: ${{ github.event.inputs.time_overrides }}
         run: |

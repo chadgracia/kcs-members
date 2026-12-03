@@ -3,6 +3,7 @@
 MODE=read     stored ticket settings (TKCONF), Stripe status flags, default Squarespace price.
 MODE=setup    apply ticket settings to SIDS (comma list) as a temporary extra admin (removed afterwards):
               PRICE, CURRENCY, CAPACITY, TIME (HH:MM, per-sid override TIME_<yyyymmdd>), VENUE, ON (true/false), sales open now.
+MODE=host     set "Hosted by" on SID to HOST, keeping the other settings.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -71,6 +72,29 @@ def setup():
             print("config", sid, s, b.get("error", ""), {k: c.get(k) for k in ("on", "price", "currency", "capacity", "time", "venue", "closes")})
         s, b = call(CL, "GET", "/public/tickets")
         print("public tickets:", {k: {x: v[x] for x in ("open", "left", "price", "currency")} for k, v in b["tickets"].items()}, "testMode:", b.get("testMode"))
+    with_admin(go)
+
+
+def set_host():
+    """MODE=host: set "Hosted by" on SID to HOST (blank clears), keeping every other saved / default ticket setting."""
+    sid, host = os.environ["SID"], os.environ.get("HOST", "")
+
+    def go():
+        s, b = call(CL, "GET", "/admin/tickets", query={"sid": sid})
+        x = [r for r in b.get("screenings", []) if r["screeningId"] == sid]
+        if not x:
+            print("host: screening not in the admin ticket list", s, b.get("error", ""))
+            return
+        c = x[0]["conf"]
+        body = {"screeningId": sid, "on": bool(c["on"]), "price": f"{int(c['price']) / 100:.2f}", "currency": c["currency"],
+                "capacity": c["capacity"], "time": c.get("time", ""), "venue": c.get("venue", ""), "opens": c.get("opens", ""),
+                "closes": c["closes"] if c.get("closesSet") else "", "host": host}
+        s, b = call(CL, "POST", "/admin/tickets/config", body)
+        nc = b.get("conf", {})
+        print("host:", s, b.get("error", ""), {k: nc.get(k) for k in ("on", "price", "currency", "capacity", "time", "venue", "closes", "host")})
+        print("before:", {k: c.get(k) for k in ("on", "price", "currency", "capacity", "time", "venue", "closes", "host")})
+        s, b = call(CL, "GET", "/public/tickets")
+        print("public hosts:", b.get("hosts"), "| on sale:", sid in b.get("tickets", {}))
     with_admin(go)
 
 
@@ -152,5 +176,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host}[os.environ.get("MODE", "read")]()
     sys.exit(0)

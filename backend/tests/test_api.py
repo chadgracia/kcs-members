@@ -1457,9 +1457,24 @@ class TicketSalesTests(RsvpTests):
         self.assertEqual((st["configured"], st["mode"], st["keyEnd"], st["webhook"]), (True, "test", "aaaa", False))
         self.assertNotIn("sk_test_", json.dumps(self.raw("GET", "/admin/tickets", BOSS)[1]))  # key never returned
         r = self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH",
-                                                             "capacity": capacity, "time": "19:30", "venue": "Kyiv Cinema"})
-        self.assertEqual(r[0], 200)
+                                                             "capacity": capacity, "time": "19:30", "venue": "Kyiv Cinema", "host": "  Test Host "})
+        self.assertEqual((r[0], r[1]["conf"]["host"]), (200, "Test Host"))
         self.assertEqual((r[1]["conf"]["price"], r[1]["conf"]["currency"], r[1]["conf"]["closes"]), (30000, "uah", "2026-12-09T19:30"))
+
+    def test_host_field(self):
+        base = {"screeningId": self.SID, "on": False, "price": "5", "currency": "usd", "capacity": 45, "time": "19:30", "venue": "Kino42"}
+        self.assertEqual(self.call("POST", "/admin/tickets/config", MEMBER, dict(base, host="X"))[0], 403)
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, host="Yulia Makogon"))[1]["conf"]["host"], "Yulia Makogon")
+        # shown publicly even with sales off
+        pub = self.call("GET", "/public/tickets")[1]
+        self.assertEqual(pub["hosts"], {self.SID: "Yulia Makogon"})
+        self.assertNotIn(self.SID, pub["tickets"])
+        # a save without the field (old cached admin page) keeps it; an explicit blank clears it
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, base)[1]["conf"]["host"], "Yulia Makogon")
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, host=""))[1]["conf"]["host"], "")
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["hosts"], {})
+        # never on private (Intermission) screenings
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, screeningId="2026-12-06_sleuth", host="X"))[1]["error"], "bad_screening")
 
     def test_sale_webhook_credit_refund(self):
         self.setup_sales()
@@ -1494,6 +1509,8 @@ class TicketSalesTests(RsvpTests):
         self.assertEqual(len(mails), 1)
         self.assertIn("Tickets: 2 (guests: Anna)", mails[0][2])
         self.assertIn("Venue: Kyiv Cinema", mails[0][2])
+        self.assertIn("Hosted by Test Host", mails[0][2])
+        self.assertIn("Веде показ: Test Host", mails[0][2])
         self.assertIn("19:30", mails[0][2])
         mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
         self.assertEqual((len(mine), mine[0]["qty"], mine[0]["status"]), (1, 2, "paid"))

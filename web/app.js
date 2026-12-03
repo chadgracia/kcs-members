@@ -231,7 +231,7 @@
       "ta.url": "Webhook URL", "ta.liveOff": "Live payments are switched off: only test keys are accepted.", "ta.defaults": "Default price (last Squarespace ticket): {p}",
       "ta.noDefaults": "No Squarespace price on record yet: re-upload the latest orders CSV in Ticket import to set the default.",
       "ta.on": "Selling tickets", "ta.price": "Price per ticket", "ta.currency": "Currency (ISO, e.g. UAH)", "ta.capacity": "Capacity (seats)",
-      "ta.time": "Start time (Kyiv)", "ta.venue": "Venue (shown in the ticket email)", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
+      "ta.time": "Start time (Kyiv)", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
       "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
@@ -493,7 +493,7 @@
       "ta.url": "URL вебхука", "ta.liveOff": "Реальні платежі вимкнено: приймаються лише тестові ключі.", "ta.defaults": "Ціна за замовчуванням (останній квиток Squarespace): {p}",
       "ta.noDefaults": "Ціни зі Squarespace ще немає: повторно завантажте останній CSV замовлень в «Імпорт квитків».",
       "ta.on": "Продаж увімкнено", "ta.price": "Ціна квитка", "ta.currency": "Валюта (ISO, напр. UAH)", "ta.capacity": "Місткість (місць)",
-      "ta.time": "Початок (Київ)", "ta.venue": "Місце (у листі з квитком)", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
+      "ta.time": "Початок (Київ)", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
       "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
@@ -812,7 +812,10 @@
   let RATINGS = {};
   let WANTS = {};
   let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
-  let TICKETS = {}, TICKETS_TEST = true;  // {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in)
+  // TICKETS: {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in); HOSTS: {sid: name}
+  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {};
+  // The screening's note line: the CSV note (minus the "Upcoming" placeholder) plus "Hosted by <name>" from Admin -> Tickets.
+  const showNote = (s) => [s.note && s.note !== "Upcoming" ? s.note : "", HOSTS[s.id] && !/hosted by/i.test(s.note || "") ? t("film.hostedBy", { n: HOSTS[s.id] }) : ""].filter(Boolean).join("; ");
   // While Stripe is in test mode only admins see ticket sales (members must not try a real card on a test checkout).
   const tkFor = (sid) => (TICKETS_TEST && !(ME && ME.isAdmin) ? null : TICKETS[sid]);
   const flagOf = (f, k) => { const o = FLAGS[f.slug] || {}; return k in o ? !!o[k] : !!f[k]; };
@@ -829,6 +832,7 @@
     [RATINGS, WANTS, FLAGS, tk] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants"), get("/public/flags", "flags"),
       (async () => { try { return await (await fetch(CFG.apiUrl + "/public/tickets")).json(); } catch (e) { return {}; } })()]);
     TICKETS = tk.tickets || {};
+    HOSTS = tk.hosts || {};
     TICKETS_TEST = tk.testMode !== false;
   }
   async function loadMe() {
@@ -1269,7 +1273,7 @@
           <p class="cal-date">${esc(fmtLong(s.date))}</p>
           <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
-          ${s.note && s.note !== "Upcoming" ? `<p class="cal-note">${esc(s.note)}</p>` : ""}
+          ${showNote(s) ? `<p class="cal-note">${esc(showNote(s))}</p>` : ""}
           ${s.venue ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
           <div class="cal-actions">
             ${reserveCtl(c, s)}
@@ -2226,7 +2230,7 @@
             ${!ME && shows.some((s) => s.date < today) ? `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>` : ""}
             <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}</span>
-              ${s.note && s.note !== "Upcoming" ? `<span class="hint"> — ${esc(s.note)}</span>` : ""}
+              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}
               ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
@@ -2741,6 +2745,7 @@
               <label>${esc(t("ta.closes"))}<input name="closes" type="datetime-local" value="${esc(cf.closesSet ? cf.closes : "")}"></label>
             </div>
             <label>${esc(t("ta.venue"))}<input name="venue" maxlength="120" value="${esc(cf.venue || "")}"></label>
+            <label>${esc(t("ta.host"))}<input name="host" maxlength="80" value="${esc(cf.host || "")}"></label>
             <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t("ta.save"))}</button>
               ${cf.on ? `<button class="btn btn-small btn-ghost" type="button" data-close>${esc(t("ta.close"))}</button>` : ""}
               <button class="btn btn-small btn-ghost" type="button" data-csv>${esc(t("ta.csv"))}</button></div>
@@ -2761,7 +2766,7 @@
         const f = el.querySelector(".ta-conf");
         const save = async (on) => {
           try { await api("POST", "/admin/tickets/config", { screeningId: x.screeningId, on: on, price: f.price.value, currency: f.currency.value, capacity: f.capacity.value,
-            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value }); await reload(okMsg("ta.saved")); }
+            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value, host: f.host.value }); await reload(okMsg("ta.saved")); }
           catch (err) { m(errMsg(err)); }
         };
         f.addEventListener("submit", (e) => { e.preventDefault(); save(f.on.checked); });
