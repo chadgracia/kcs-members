@@ -23,6 +23,8 @@ import boto3  # noqa: E402
 from moto import mock_aws  # noqa: E402
 
 import build_catalog  # noqa: E402
+from kcs import mailer as _mailer  # noqa: E402
+REAL_SEND = _mailer.send  # before any test patches it
 import lambda_function as lf  # noqa: E402
 from kcs import achievements, orders, photos, screenings, store  # noqa: E402
 
@@ -2395,3 +2397,74 @@ class CatalogAdditionsTests(unittest.TestCase):
         out = build_catalog.load_additions(f.name, rows)
         self.assertEqual([(a["date"], a["letterboxd_slug"], a["note"]) for a in out], [("2027-01-20", "la-strada", "Members' choice")])
         self.assertEqual(build_catalog.load_additions("/nonexistent.json", rows), [])
+
+
+class MailRuleTests(RsvpTests):
+    """Chad's standing rule (2026-12-03): nothing Claude, a workflow, a test or a script runs may email members. Ops
+    requests (top-level kcsQuiet, never produced by the HTTP API) and KCS_OPS scripts may email only the admin address."""
+    locals().update({n: None for n in dir(RsvpTests) if n.startswith("test_")})
+
+    def setUp(self):
+        super().setUp()
+        from kcs import mailer
+        self.mailer = mailer
+        self.ses = []
+        os.environ["MAIL_FROM"] = "KCS <no-reply@example.org>"
+        self.addCleanup(os.environ.pop, "MAIL_FROM", None)
+        fake = mock.Mock()
+        fake.send_email.side_effect = lambda **kw: self.ses.append(kw["Destination"]["ToAddresses"][0]) or {}
+        for p in (mock.patch.object(mailer, "send", REAL_SEND), mock.patch.object(mailer, "client", return_value=fake)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(mailer.restrict, None)
+
+    def approve(self, quiet, sub="sub-r1"):
+        e = {"rawPath": "/admin/rsvps", "requestContext": {"http": {"method": "POST"}, "authorizer": {"jwt": {"claims": BOSS}}},
+             "body": json.dumps({"action": "approve", "items": [{"sub": sub, "screeningId": SLEUTH}]})}
+        if quiet:
+            e["kcsQuiet"] = True
+        r = lf.lambda_handler(e, None)
+        self.assertEqual(r["statusCode"], 200, r["body"])
+
+    def test_quiet_ops_request_never_emails_members(self):
+        admin = lf.settings()["rsvpNotify"]
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "time": "18:30", "details": "x"})
+        m, m2 = self.member(1), self.member(2)
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})
+        self.call("POST", "/me/rsvp", m2, {"screeningId": SLEUTH})
+        self.assertEqual(self.ses, [admin, admin])  # the member's own request notifies the admin (allowed)
+        self.ses.clear()
+        self.approve(quiet=True)
+        self.assertEqual(self.ses, [])  # approval email to the member held during an ops request
+        self.assertIsNone(self.mailer._only)  # the restriction ends with the ops request
+        self.approve(quiet=False, sub="sub-r2")  # Chad's own click in Admin: the member is emailed
+        self.assertEqual(self.ses, [m2["email"]])
+
+    def test_restrict_allows_only_admin_and_simulator(self):
+        self.mailer.restrict(lf.ops_mail_only())
+        self.assertFalse(self.mailer.send("member@example.com", "s", "t", "x"))
+        self.assertTrue(self.mailer.send(lf.settings()["rsvpNotify"].upper(), "s", "t", "x"))
+        self.assertTrue(self.mailer.send(self.mailer.SIMULATOR, "s", "t", "x"))
+        self.assertEqual(self.ses, [lf.settings()["rsvpNotify"].upper(), self.mailer.SIMULATOR])
+
+    def test_every_email_sender_is_reviewed(self):
+        """Every function that sends email, with what triggers it. A new sender fails this test until it is reviewed
+        against the rule and added here (member email only from Chad's admin action or a buyer's own ticket action)."""
+        import re
+        src = open(os.path.join(ROOT, "backend", "lambda_function.py"), encoding="utf-8").read()
+        found = {re.findall(r"\ndef (\w+)\(", src[:m.start()])[-1] for m in re.finditer(r"mailer\.send\(", src)}
+        reviewed = {
+            "poll_close_mail": "admin address only (poll totals)",
+            "h_admin_recap_mail": "preview = admin address; all = Chad's second click + confirm, after a preview",
+            "mail_new_request": "admin address (a member's own seat request)",
+            "h_rsvp": "admin address (an approved member cancels)",
+            "mail_decision": "member: Chad approves / declines an RSVP in Admin",
+            "mail_headsup": "Cinephiles: only for an announcement time Chad set >= 24 h ahead, never after it passed",
+            "mail_offer": "waiting-list member who joined the list themselves (transactional)",
+            "mail_ticket": "buyer's own purchase",
+            "fulfil_session": "buyer: paid after the hold expired and sold out -> refund notice",
+            "refund_bookkeeping": "buyer: refund (Chad in Admin / Stripe Dashboard)",
+            "resale_refund": "buyer who pressed I can't come: their seat resold",
+            "h_ticket_cant_come": "buyer's own I can't come",
+        }
+        self.assertEqual(found, set(reviewed))

@@ -10,9 +10,11 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 os.environ.update({"TABLE_NAME": "kcs-members", "CATALOG_PATH": os.path.join(ROOT, "backend", "catalog.json"),
                    "ACHIEVEMENTS_PATH": os.path.join(ROOT, "config", "achievements.json"),
                    "PRODUCT_MAP_PATH": os.path.join(ROOT, "data", "product_map.csv"),
+                   "SETTINGS_PATH": os.path.join(ROOT, "config", "settings.json"),
                    "SITE_URL": "https://members.kyivcinemasociety.org",
                    "MAIL_FROM": "Kyiv Cinema Society <no-reply@kyivcinemasociety.org>"})
 os.environ.setdefault("MEDIA_BUCKET", "unused")
+os.environ["KCS_OPS"] = "1"  # mailer: only the admin address (settings rsvpNotify) may be emailed
 os.environ.setdefault("PRIVATE_BUCKET", "unused")
 import lambda_function as lf  # noqa: E402
 from kcs import mailer, store  # noqa: E402

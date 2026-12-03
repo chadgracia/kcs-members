@@ -3,6 +3,16 @@
 import os
 
 _ses = None
+# Chad's standing rule (2026-12-03): nothing Claude, a workflow, a test or a script runs may email members. While
+# `_only` is set (ops requests: event kcsQuiet, or a script run with KCS_OPS=1), every recipient outside it is held.
+_only = None
+SIMULATOR = "success@simulator.amazonses.com"  # SES mailbox simulator: no real inbox
+
+
+def restrict(allowed):
+    """Allow only these recipients (lowercased) until restrict(None)."""
+    global _only
+    _only = None if allowed is None else {a.strip().lower() for a in allowed if a}
 
 
 def client():
@@ -17,6 +27,9 @@ def send(to, subject, text, kind="mail"):
     sender = os.environ.get("MAIL_FROM", "")
     if not sender or not to:
         print(f"mail: {kind} skipped (no sender or recipient)")
+        return False
+    if _only is not None and to.strip().lower() not in _only:
+        print(f"mail: {kind} held (ops request: only the admin address may be emailed)")
         return False
     try:
         client().send_email(Source=sender, Destination={"ToAddresses": [to]},

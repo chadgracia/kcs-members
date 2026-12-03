@@ -3272,7 +3272,25 @@ ROUTES = {
 }
 
 
+def ops_mail_only():
+    """Recipients an ops request / ops script may email: the admin address (settings rsvpNotify) and the SES simulator."""
+    return [settings().get("rsvpNotify", ""), mailer.SIMULATOR]
+
+
 def lambda_handler(event, context):
+    # Ops invocations (scripts/ops/ticket_ops.py etc. via `aws lambda invoke`) add top-level "kcsQuiet": true. The HTTP API
+    # never produces that key, so members' own requests are unaffected. Quiet = no email to anyone but the admin address.
+    quiet = isinstance(event, dict) and event.get("kcsQuiet") is True
+    if quiet or os.environ.get("KCS_OPS") == "1":
+        mailer.restrict(ops_mail_only())
+    try:
+        return _handle(event, context)
+    finally:
+        if quiet and os.environ.get("KCS_OPS") != "1":
+            mailer.restrict(None)
+
+
+def _handle(event, context):
     if isinstance(event, dict) and event.get("kcsTick") is True and "requestContext" not in event:
         return tickets_tick(event)  # direct invoke by ticket-tick.yml (never reachable through the HTTP API: no requestContext)
     method = (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper()
@@ -3316,3 +3334,7 @@ def lambda_handler(event, context):
     except Exception:
         print("error:", path, traceback.format_exc().splitlines()[-1])
         return resp(500, {"error": "server_error"})
+
+
+if os.environ.get("KCS_OPS") == "1":  # ops scripts that import this module: admin-only email for the whole run
+    mailer.restrict(ops_mail_only())

@@ -1,0 +1,20 @@
+name: Ops - leaderboard audit
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Leaderboard audit (read-only; emails and internal names only by email to the admin address)
+        run: |
+          pip install --quiet boto3 -r backend/requirements.txt
+          python3 scripts/build_catalog.py --out /tmp/catalog.json --full-out backend/catalog.json > /dev/null
+          python3 scripts/ops/leaderboard_audit.py

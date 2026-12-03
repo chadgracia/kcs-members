@@ -25,7 +25,8 @@ BUYER_SUB = "ops-ticket-buyer"
 
 
 def call(claims, method, path, body=None, query=None):
-    ev = {"rawPath": path, "requestContext": {"http": {"method": method}, "domainName": os.environ.get("API_HOST", ""),
+    ev = {"kcsQuiet": True,  # live Lambda emails only the admin address / SES simulator for this request
+          "rawPath": path, "requestContext": {"http": {"method": method}, "domainName": os.environ.get("API_HOST", ""),
                                               "authorizer": {"jwt": {"claims": claims}}}}
     if body is not None:
         ev["body"] = json.dumps(body)

@@ -312,6 +312,20 @@ This project never handles payments.
 - KCS news opt-out: profile checkbox "Email me KCS news" (`newsEmails`, stored as `newsOff`), respected by the Cinephile
   heads-up and the recap email. There was no opt-out before 2026-12-03.
 
+## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
+- NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This
+  covers Claude, workflows, tests and scripts. "[Preview]" emails to chad@graciafilms.com (settings.json rsvpNotify) are fine.
+- Member-facing email may go out ONLY as the result of Chad's own action in Admin (a send button with a confirm step, or
+  setting a screening's announcement time; RSVP approve / decline; refunds) or the transactional ticket emails a buyer
+  triggers themselves (purchase confirmation, refund, waiting list, "I can't come"). Nothing on deploy, on a schedule
+  without an admin-set time, or as a backfill for past screenings / past announcements.
+- Enforced in code: `kcs/mailer.restrict()`. Ops Lambda invocations add top-level `"kcsQuiet": true` (the HTTP API never
+  produces it) and ops scripts that import the Lambda code set `KCS_OPS=1`: both can email only rsvpNotify and the SES
+  mailbox simulator. Tests never send (no MAIL_FROM; moto). `MailRuleTests.test_every_email_sender_is_reviewed` lists every
+  function that calls mailer.send with its trigger: a new sender fails it until reviewed against this rule.
+- Ops output: member emails / internal names never in public workflow logs; email them to the admin address instead
+  (e.g. ops-leaderboard-audit.yml).
+
 ## SECURITY RULES — MANDATORY (read before any change)
 
 This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked from Chad's repos 5-6 times. Never again.

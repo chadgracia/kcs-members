@@ -12,6 +12,7 @@ os.environ.update({"TABLE_NAME": "kcs-members", "CATALOG_PATH": os.path.join(ROO
                    "SETTINGS_PATH": os.path.join(ROOT, "config", "settings.json")})
 os.environ.setdefault("MEDIA_BUCKET", "unused")
 os.environ.setdefault("PRIVATE_BUCKET", "unused")
+os.environ["KCS_OPS"] = "1"  # mailer: only the admin address may be emailed
 import lambda_function as lf  # noqa: E402
 from kcs import store  # noqa: E402
 
