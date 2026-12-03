@@ -368,7 +368,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   methods), session expires_at 31 min (Stripe minimum 30), our sweep (`sweep_holds`, on every checkout / admin load) expires
   the session at 15 min and frees the seats; a session Stripe already completed keeps them ('completing'). Back via cancel
   URL -> `POST /me/tickets/release`. Webhook (`POST /public/stripe/webhook`, separate unauthenticated API route, signature
-  required) fulfils idempotently: order + code KCS-XXXX-XXXX + attendance credit CREDIT#<sid>#ticket#stripe-<session>
+  required) fulfils idempotently: order + code KCS-XXXX-XXXX (internal only: never in member responses, the site or emails; Admin -> Tickets + CSV only, no door check) + attendance credit CREDIT#<sid>#ticket#stripe-<session>
   (counts after the date, once per member) + SES ticket email EN/UK. Paid after the hold was released and sold out ->
   automatic refund + apology. Refund (admin button or a full refund in the Stripe Dashboard via charge.refunded) -> order
   refunded, seats back, credit removed unless another paid order covers it, refund email.
@@ -380,7 +380,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   `ticketDefaults` {from 2027-01-01, on, 5 USD, capacity 45, venue Kino42, time 19:30} = settings for public screenings
   dated on/after `from` with no saved TKCONF (`get_conf(defaults=...)`, `fromDefaults`); earlier screenings (Dec 2026)
   keep the Squarespace Reserve link. Metropolis saved with 19:00. Where Stripe sells, the Squarespace Reserve link is
-  never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + codes
+  never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + "2 tickets · US$10.00 · Paid" + guests (no codes)
   first and a small "Buy more tickets" link (form hidden until clicked). Admin sales list labels test-mode orders.
 - TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,
   the site shows ticket boxes / Buy only to admins (`tkFor`), and `POST /me/tickets/checkout` refuses non-admins (403
