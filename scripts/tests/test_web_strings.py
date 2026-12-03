@@ -35,5 +35,14 @@ class TStringTests(unittest.TestCase):
         self.assertEqual(string("rc.copied"), "Link copied.")
 
 
+class RecapEntryPointTests(unittest.TestCase):
+    def test_home_card_and_profile_links(self):
+        self.assertIn("${recapCard()}", SRC)
+        self.assertIn('header("prof.title", "prof.lead") + recapLinks()', SRC)
+        for k in ("rcc.title", "rcc.btn", "rcc.profile", "rcc.count"):
+            self.assertTrue(string(k) and string(k, 1) and string(k) != string(k, 1), k)  # EN and UK
+        self.assertEqual(string("rcc.btn"), "See your year →")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -578,3 +578,11 @@ h2 .g-mark { width: 22px; height: 22px; }
 .legal h2 { margin-top: 28px; }
 .legal li { margin: 6px 0; }
 .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* Home: "Your 2026 at KCS" recap card (Dec-Jan) and Profile recap links */
+.recap-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  background: #8EB6DC; border-color: #8EB6DC; margin: 16px 0; }
+.recap-card h2 { margin: 0 0 4px; }
+.recap-card-n { margin: 0; font-size: 1.05rem; }
+.recap-links { margin-bottom: 16px; }
+.recap-links h2 { margin-top: 0; }

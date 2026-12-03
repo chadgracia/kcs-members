@@ -146,6 +146,7 @@
       "admc.closesAt": "Voting closes (Kyiv time)", "admc.target": "Target screening date for the winner", "admc.createScreening": "Create screening: {f} on {d}", "admc.screeningAdded": "Screening added ({s}). It appears on the site after the next deploy (nightly, or run Deploy).", "admc.mailSent": "Results emailed {d}", "admc.winner": "Winner: {f}", "admc.tiePick": "Tie: create the screening for", "admc.date": "Date", "admc.err_bad_closes": "Pick a closing time in the future.", "admc.err_bad_target": "The target date must be on or after the closing date.",
       "ta.announce": "Public announcement (Kyiv; Cinephiles get a heads-up email 24 hours before)", "ta.hsSent": "Cinephile heads-up sent {d} to {n} member(s).", "ta.hsSkipped": "No Cinephile heads-up: the announcement was less than 24 hours away when saved.", "ta.hsPending": "Cinephile heads-up goes out {d} (if sales are open then).", "ta.hsSending": "Cinephile heads-up is sending…", "ta.warn_headsup_too_late": "Saved. The announcement is less than 24 hours away, so no Cinephile heads-up will be sent.", "ta.cinephiles": "Export Cinephiles CSV (Mailchimp)",
       "tk.cinephile": "Cinephiles ({n}+ screenings) hear about new screenings 24 hours early.", "prof.news": "Email me KCS news (Cinephile heads-ups, my yearly recap)",
+      "rcc.title": "Your {y} at KCS", "rcc.count": "{n} screenings this year", "rcc.count1": "1 screening this year", "rcc.none": "Your year in film, badges and favourites.", "rcc.btn": "See your year →", "rcc.profile": "Your {y} recap", "rcc.profileTitle": "Your year at KCS",
       "rc.share": "Share", "rc.stories": "Download for Stories (1080×1920)", "rc.shareText": "My {y} at Kyiv Cinema Society", "rc.hiddenNote": "Your profile is hidden, so this link only works for you. Turn off “Hide my profile” in Profile to share it.", "rc.twin": "Cinema Twin", "rc.films2": "films seen", "rc.topBadge": "Top badge",
       "rcm.title": "Admin: recap email", "rcm.help": "Step 1 sends a [Preview] to the admin address. Step 2 appears after that and sends the {y} recap to every member with {y} screenings (members who turned off KCS news are skipped; nobody gets it twice).", "rcm.preview": "Send [Preview] to admin", "rcm.previewSent": "Preview sent {d}. Check it, then:", "rcm.all": "Send to all members", "rcm.confirm": "Send the {y} recap email to all members now? This can't be undone.", "rcm.progress": "Sending… {s} sent so far", "rcm.done": "Sent to {n} member(s), finished {d}.",
       "rc.title": "Your {y} at KCS", "rc.titleOf": "{name}'s {y} at KCS", "rc.link": "Your {y} recap →", "rc.screenings": "screenings",
@@ -414,6 +415,7 @@
       "admc.closesAt": "Голосування закривається (за Києвом)", "admc.target": "Дата показу переможця", "admc.createScreening": "Створити показ: {f}, {d}", "admc.screeningAdded": "Показ додано ({s}). Він зʼявиться на сайті після наступного деплою (вночі або запустіть Deploy).", "admc.mailSent": "Результати надіслано {d}", "admc.winner": "Переможець: {f}", "admc.tiePick": "Нічия: створити показ для", "admc.date": "Дата", "admc.err_bad_closes": "Оберіть час закриття в майбутньому.", "admc.err_bad_target": "Дата показу має бути не раніше дати закриття.",
       "ta.announce": "Публічний анонс (Київ; Кінофіли отримають лист за 24 години до нього)", "ta.hsSent": "Лист для Кінофілів надіслано {d}, отримувачів: {n}.", "ta.hsSkipped": "Листа для Кінофілів не буде: на момент збереження до анонсу було менше 24 годин.", "ta.hsPending": "Лист для Кінофілів піде {d} (якщо продаж буде відкритий).", "ta.hsSending": "Лист для Кінофілів надсилається…", "ta.warn_headsup_too_late": "Збережено. До анонсу менше 24 годин, тож листа для Кінофілів не буде.", "ta.cinephiles": "Експорт Кінофілів CSV (Mailchimp)",
       "tk.cinephile": "Кінофіли ({n}+ показів) дізнаються про нові покази на 24 години раніше.", "prof.news": "Надсилати мені новини KCS (раннє сповіщення для Кінофілів, мої річні підсумки)",
+      "rcc.title": "Ваш {y} у KCS", "rcc.count": "Показів цього року: {n}", "rcc.count1": "1 показ цього року", "rcc.none": "Ваш рік у кіно, значки й улюблені фільми.", "rcc.btn": "Переглянути свій рік →", "rcc.profile": "Ваші підсумки {y}", "rcc.profileTitle": "Ваш рік у KCS",
       "rc.share": "Поділитися", "rc.stories": "Завантажити для Stories (1080×1920)", "rc.shareText": "Мій {y} у Kyiv Cinema Society", "rc.hiddenNote": "Ваш профіль приховано, тож це посилання працює лише для вас. Щоб поділитися, вимкніть «Приховати мій профіль» у Профілі.", "rc.twin": "Кінодвійник", "rc.films2": "фільмів переглянуто", "rc.topBadge": "Найвищий значок",
       "rcm.title": "Адмін: лист із підсумками", "rcm.help": "Крок 1 надсилає [Preview] на адресу адміна. Крок 2 зʼявиться після цього й надішле підсумки {y} кожному учаснику з показами у {y} (хто вимкнув новини KCS, не отримає; ніхто не отримає двічі).", "rcm.preview": "Надіслати [Preview] адміну", "rcm.previewSent": "Preview надіслано {d}. Перевірте його, а тоді:", "rcm.all": "Надіслати всім учасникам", "rcm.confirm": "Надіслати лист із підсумками {y} всім учасникам зараз? Це не скасувати.", "rcm.progress": "Надсилаємо… вже {s}", "rcm.done": "Надіслано {n} учасникам, завершено {d}.",
       "rc.title": "Ваш {y} у KCS", "rc.titleOf": "{y} у KCS: {name}", "rc.link": "Ваші підсумки {y} →", "rc.screenings": "показів",
@@ -1183,6 +1185,30 @@
       const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
     } catch (e) { return false; }
+  }
+  // Recap promo: Dec 1 of year Y through Jan 31 of Y+1 shows Y's recap card on Home (Chad: 2026 card through 2027-01-31).
+  function recapCardYear() {
+    const d = todayKyiv(), y = Number(d.slice(0, 4));
+    if (d.slice(5, 7) === "12") return y;
+    if (d.slice(5, 7) === "01") return y - 1;
+    return null;
+  }
+  const yearCount = (y) => ((MYC && MYC.attended) || []).filter((a) => String(a.date).startsWith(String(y)) && !a.special).length;
+  function recapCard() {
+    const y = recapCardYear();
+    if (!y || !ME) return "";
+    const n = yearCount(y);
+    return `<section class="card recap-card"><div><h2>${esc(t("rcc.title", { y }))}</h2>
+      <p class="recap-card-n">${esc(n ? t(n === 1 ? "rcc.count1" : "rcc.count", { n }) : t("rcc.none"))}</p></div>
+      <a class="btn" href="/recap/${y}" data-link>${esc(t("rcc.btn"))}</a></section>`;
+  }
+  // Profile: a permanent link to each year's recap (2026 always; earlier years when the member has screenings then).
+  function recapLinks() {
+    const cur = Number(todayKyiv().slice(0, 4));
+    const years = [];
+    for (let y = Math.max(cur, 2026); y >= 2024; y--) if (y === 2026 || (y <= cur && yearCount(y))) years.push(y);
+    return `<section class="card recap-links"><h2>${esc(t("rcc.profileTitle"))}</h2><ul class="email-list">${years.map((y) =>
+      `<li><a href="/recap/${y}" data-link>${esc(t("rcc.profile", { y }))} →</a></li>`).join("")}</ul></section>`;
   }
   async function recapMailAdmin(year) {
     const box = document.getElementById("rcm");
@@ -2318,6 +2344,7 @@
         const first = (ME.name || "").trim().split(/\s+/)[0];
         view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
           ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
+          ${recapCard()}
           <div class="hub-top">
             <section>${badgeBox(MYC)}${filmsBox(MYC)}${achStrip(ACH)}</section>
             <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
@@ -2715,7 +2742,7 @@
         view.innerHTML = header("prof.title", "prof.lead") + `<div class="card"><p>${esc(t("prof.signedOut"))}</p><a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a></div>`;
         return;
       }
-      view.innerHTML = header("prof.title", "prof.lead") + `
+      view.innerHTML = header("prof.title", "prof.lead") + recapLinks() + `
         <div class="card avatar-card">
           <div class="avatar-current">${avatarImg(ME.avatar, "avatar-lg", t("av.title"))}</div>
           <div class="avatar-controls">
