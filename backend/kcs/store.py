@@ -17,7 +17,8 @@ Credits count ONCE per member per screening (credit_total), however many tickets
   MEMBER#<sub>   RECAP#<year>                           recap sharing {public, token}     GSI1: RECAPSHARE#<token> / RECAP
   FILMFLAG       <slug>                                 admin override of silent / bw {silent: bool, bw: bool}
   CANDIDATE      <slug>                                 Future Films admin override {added,title,year | removed | confirmed}
-  POLL           <pollId>                               {options, closes, createdAt, by}
+  POLL           <pollId>                               {options, closes, closesAt (Kyiv), target, createdAt, by, closedMailAt, screeningAdded}
+  SCREENINGADD   <sid>                                  screening created from a poll winner (merged into the catalog at deploy)
   VOTE#<pollId>  <sub>                                  {slug}
   MEMBER#<sub>   CLAIMREQ#<sid>                         "Request credit" awaiting admin approval (NOT a credit)
                                                          GSI1: CLAIMREQS / <at>#<sub>#<sid>
@@ -429,6 +430,21 @@ def screening_counts():
     return {k: len(v) for k, v in per.items()}
 
 
+def credit_totals():
+    """{sub: credit_total} for every member (badge tiers): one scan of credit items."""
+    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId, n",
+                   "ExpressionAttributeNames": {"#s": "source"}}
+    while True:
+        r = table().scan(**kw)
+        for it in r.get("Items", []):
+            if it["PK"].startswith("MEMBER#"):
+                per.setdefault(it["PK"][7:], []).append(it)
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    return {k: credit_total(v) for k, v in per.items()}
+
+
 def screenings_attended(items):
     """Same rule as screening_counts, for one member's credit items."""
     return len({c["screeningId"] for c in items if is_screening_credit(c) and counts_now(c["screeningId"])
@@ -474,8 +490,12 @@ def set_candidate_override(slug, fields, by):
 
 # ---------------- polls ----------------
 
-def create_poll(poll_id, options, closes, by):
+def create_poll(poll_id, options, closes, by, closes_at="", target=""):
     item = {"PK": "POLL", "SK": poll_id, "options": options, "closes": closes, "createdAt": now_iso(), "by": by}
+    if closes_at:
+        item["closesAt"] = closes_at
+    if target:
+        item["target"] = target
     table().put_item(Item=item)
     return item
 
@@ -558,6 +578,11 @@ def set_recap_share(sub, year, public):
     it.update(public=bool(public), GSI1PK=f"RECAPSHARE#{it['token']}", GSI1SK="RECAP", at=now_iso())
     table().put_item(Item=it)
     return it
+
+
+def set_recap_image(sub, year, key):
+    table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RECAP#{year}"}, UpdateExpression="SET imageKey = :k",
+                        ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":k": key})
 
 
 def recap_by_token(token):

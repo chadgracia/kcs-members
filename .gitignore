@@ -7,5 +7,6 @@ backend/achievements.json
 backend/product_map.csv
 web/candidates.json
 data/candidate_overrides.json
+data/screening_additions.json
 backend/settings.json
 backend/vendor/

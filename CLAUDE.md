@@ -278,16 +278,37 @@ This project never handles payments.
   /me, films seen, achievements, recaps through the real handlers; counts only).
 - Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`
   counts; admin tab "Candidates" = Most wanted + polls.
-- Polls: admin `POST /admin/polls {options: 3-4 candidate slugs, closes: YYYY-MM-DD}` (open while today Kyiv <= closes),
-  `POST /admin/polls/delete`; `GET /me/polls` (open + last closed), `POST /me/vote` (changeable until close). Results only
-  after voting or after close (admins always). Hub + /candidates show the open poll.
+- Polls (members' vote, 2026-12-03): admin `POST /admin/polls {options: 3-4 Future Films slugs, closesAt: YYYY-MM-DDTHH:MM
+  Kyiv, target: YYYY-MM-DD}` (older polls: `closes` date = end of that day), `POST /admin/polls/delete`; `GET /me/polls`
+  (open + last closed; `closesEpoch` for the countdown), `POST /me/vote` (3+ screenings, changeable until close). Results
+  HIDDEN from members until close (admins always); counts = eligible voters only. Closed: `winners` (ties = several).
+  Home shows the open poll with a countdown, else "Members chose: X" for 45 days; Future Films shows open or last closed.
+  At close the tick (`polls_tick`) emails totals once to settings rsvpNotify (`closedMailAt`). Admin "Create screening"
+  (`POST /admin/polls/screening {id, slug?, date?}`, tie = pick) writes `SCREENINGADD/<date>_<slug>`; deploy's
+  candidate_overrides.py dumps them to data/screening_additions.json and build_catalog `load_additions` adds them
+  (screenings.csv wins for the same date+slug), so the screening appears after the next deploy (nightly or manual).
+  Tastemaker (`asked_for_this`, type asked) = hearted films later screened PLUS films you voted for that won a poll
+  (`poll_wins`). No Kingmaker badge (dropped by Chad).
 - One-line reviews: `POST /me/review {slug, text}` (<=280, needs your rating; "" deletes), stored on the rating item;
   `GET /me/reviews?slug=` (signed-in only) returns display name + avatar + text, NEVER the star value; admin
   `POST /admin/reviews/hide {sub, slug, hidden}` (hidden ones only shown to admins and the author).
 - Recap: `/recap/<year>` (`GET /me/recap?year=`): films that year, % of the year's counted screenings, top pick (own highest
   rating), Zubyria / Intermission counts, tier at year end, achievements first earned that year. Private by default;
   `POST /me/recap/share {year, public}` creates an unguessable token -> `/recap/<year>/<token>` (`GET /public/recap?token=`,
-  404 unless public). Share image 1080x1350 drawn client-side on a canvas.
+  404 unless public AND the profile isn't hidden; the owner signed in still sees their own view via the token link).
+  Share button (navigator.share, else copy), "Download for Stories" 1080x1920 (screenings, films seen, top badge = tier,
+  top Cinema Twin, top pick, posters, members.kyivcinemasociety.org footer) and the 1080x1350 image, all canvas-drawn.
+- Recap link previews: CloudFront behavior `/recap/*` -> API origin (execute-api, AllViewerExceptHostHeader, no cache) ->
+  route `GET /recap/{proxy+}` (no auth) -> `recap_page`: the site bucket's index.html (cached 5 min) + og:/twitter: tags.
+  Public + not hidden = "<name>'s <year> at Kyiv Cinema Society", stats, og:image = the owner's uploaded preview
+  (`POST /me/recap/image`, 1200x630 jpeg/png drawn by the owner's browser, at most once a day, `media/recaps/<random>`,
+  key on the RECAP item); otherwise generic tags. Errors fall back to a 302 to /.
+- Recap email: admin block on the admin's own /recap/<year> page. `POST /admin/recap-mail {year, mode}`: status /
+  preview (one "[Preview]" to settings rsvpNotify) / all (refused until a preview of that year exists; second button +
+  confirm; chunked 12 s with `next`; `RECAPMAILLOG#<year>/<sub>` = once per member; skips newsOff and members with no
+  screenings that year). Claude never sends the all-members email.
+- KCS news opt-out: profile checkbox "Email me KCS news" (`newsEmails`, stored as `newsOff`), respected by the Cinephile
+  heads-up and the recap email. There was no opt-out before 2026-12-03.
 
 ## SECURITY RULES — MANDATORY (read before any change)
 
@@ -446,3 +467,13 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   settings), setup (apply price/currency/capacity/time/venue to screenings), purchase (real test-mode Checkout paid with
   card 4242 by Playwright `scripts/ops/stripe_checkout_pay.js`, buyer = SES mailbox simulator address, waits for the webhook,
   checks order/admin list, refunds, deletes the test items).
+- CINEPHILE HEADS-UP (2026-12-03; NOT a sales gate: checkout, holds and guest checkout never check it). Admin -> Tickets
+  per screening "Public announcement (Kyiv)" (`announceAt` on TKCONF). `announce_tick` (in tickets_tick) sends once per
+  screening when now is within 24 h before the announcement and sales are open (`send_headsup`: conditional HEADSUP/<sid>
+  claim, SES EN/UK "You get first pick: <film>, <when>. Tickets are on sale now." + buy link, to Cinephile+ members =
+  credit total >= the "Cinephile" tier min from the badge config (`cinephile_min`), minus newsOff; log
+  HEADSUPLOG#<sid>/<sub>; Admin shows sent time + count). Saved < 24 h before the announcement -> warning
+  `headsup_too_late`, HEADSUP.skipped = that time, never sent (a later time >= 24 h ahead re-arms it). Past announcement
+  = never sent. Ticket box + ticket email line "Cinephiles (N+ screenings) hear about new screenings 24 hours early."
+  (N from config; /public/tickets `cinephileMin`). `GET /admin/cinephiles/csv` (button in each screening's settings) =
+  all Cinephile+ emails, name, credits, heads-up on/off.

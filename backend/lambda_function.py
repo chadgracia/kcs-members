@@ -149,6 +149,7 @@ def public_view(profile, admin):
         "leaderboard": profile.get("leaderboard", True) is not False,
         "profileHidden": bool(profile.get("profileHidden")),
         "twinOptIn": bool(profile.get("twinOptIn")),
+        "newsEmails": not profile.get("newsOff"),
         "bio": profile.get("bio", ""),
         "favourites": list(profile.get("favourites") or []),
         "pid": public_id(profile.get("sub", "")),
@@ -204,7 +205,8 @@ def member_payload(sub, items=None):
     summary["pendingClaims"] = store.claim_requests(sub)
     summary["ticketHistory"] = any(c.get("source") == "ticket" for c in items)
     past = screenings.past_screenings_by_slug()
-    asked = [w for w in store.wanted_slugs_all(sub) if w in past]  # hearted on Future Films, since screened
+    # hearted on Future Films, or voted for in a poll the film won (Tastemaker), since screened
+    asked = sorted({w for w in (set(store.wanted_slugs_all(sub)) | poll_wins(sub)) if w in past})
     summary["askedFor"] = asked
     lb = {slug: screenings.film(slug).get("rating") for slug in summary["myRatings"]}
     contrarian = sum(1 for slug, r in summary["myRatings"].items() if lb.get(slug) and abs(float(r) - float(lb[slug])) >= 2)
@@ -273,6 +275,8 @@ def profile_fields(body):
                 or not all(isinstance(x, str) and (screenings.has_film(x) or cand(x) or screenings.catalog_candidate(x)) for x in favs):
             return fields, "bad_favourites"
         fields["favourites"] = favs
+    if "newsEmails" in body:  # screening heads-ups + recap emails (default ON); ticket / RSVP emails are always sent
+        fields["newsOff"] = body.get("newsEmails") is False
     if "leaderboard" in body:
         fields["leaderboard"] = body.get("leaderboard") is not False
         _board_cache.clear()  # opting out / in applies at once
@@ -589,7 +593,7 @@ def h_admin_member_profile(event, ctx):
     return resp(200, {"member": {"sub": sub, "internalName": p.get("internalName", ""), "adminNotes": p.get("adminNotes", "")}})
 
 
-EDITABLE = ("name", "email", "telegram", "whatsapp", "bio", "favourites", "profileHidden", "leaderboard", "twinOptIn", "avatarPreset")
+EDITABLE = ("name", "email", "telegram", "whatsapp", "bio", "favourites", "profileHidden", "leaderboard", "twinOptIn", "avatarPreset", "newsEmails")
 
 
 def _cognito():
@@ -957,23 +961,55 @@ def film_title(slug):
 # ---------------- (D) polls ----------------
 
 def poll_open(p):
+    """Open until closesAt (Kyiv "YYYY-MM-DDTHH:MM"); older polls without it: through their closing date."""
+    if p.get("closesAt"):
+        return tickets.now_kyiv() < p["closesAt"]
     return screenings.today_kyiv() <= p["closes"]
+
+
+def poll_counts(p, v=None):
+    v = store.votes(p["SK"]) if v is None else v
+    elig = eligible_voters()
+    counts = {s: 0 for s in p["options"]}
+    for sub, slug in v.items():
+        if sub in elig and slug in counts:
+            counts[slug] += 1
+    return counts
+
+
+def poll_winners(p, counts=None):
+    """Closed poll: the film(s) with the most eligible votes (several on a tie; none without votes)."""
+    counts = counts or poll_counts(p)
+    top = max(counts.values()) if counts else 0
+    return [s for s in p["options"] if top and counts[s] == top]
+
+
+def poll_wins(sub):
+    """Films this member voted for that won their (closed) poll: count toward Tastemaker ("asked") once screened."""
+    out = set()
+    for p in store.polls():
+        if poll_open(p):
+            continue
+        v = store.votes(p["SK"])
+        if v.get(sub) and v[sub] in poll_winners(p, poll_counts(p, v)):
+            out.add(v[sub])
+    return out
 
 
 def poll_view(p, sub, admin=False):
     v = store.votes(p["SK"])
     mine = v.get(sub)
-    elig = eligible_voters()
-    v = {k: x for k, x in v.items() if k in elig}  # only eligible members' votes count
     is_open = poll_open(p)
-    out = {"id": p["SK"], "closes": p["closes"], "open": is_open, "myVote": mine,
-           "options": [{"slug": s, "title": film_title(s)} for s in p["options"]]}
-    if admin or mine or not is_open:
-        counts = {s: 0 for s in p["options"]}
-        for s in v.values():
-            if s in counts:
-                counts[s] += 1
+    ca = p.get("closesAt") or f"{p['closes']}T23:59"
+    out = {"id": p["SK"], "closes": p["closes"], "closesAt": ca, "closesEpoch": kyiv_epoch(ca), "target": p.get("target", ""),
+           "open": is_open, "myVote": mine, "options": [{"slug": s, "title": film_title(s)} for s in p["options"]]}
+    if admin or not is_open:  # results stay hidden from members until the poll closes (only eligible votes count)
+        counts = poll_counts(p, v)
         out.update(results=counts, total=sum(counts.values()))
+        if not is_open:
+            out["winners"] = poll_winners(p, counts)
+    if admin:
+        out.update(closedMailAt=p.get("closedMailAt", ""), screeningAdded=p.get("screeningAdded", ""))
     return out
 
 
@@ -1022,16 +1058,74 @@ def h_admin_candidates(event, ctx):
 
 
 def h_admin_poll_create(event, ctx):
+    """POST /admin/polls {options: 3-4 Future Films slugs, closesAt: "YYYY-MM-DDTHH:MM" Kyiv (or closes: date = end of
+    that day), target: "YYYY-MM-DD" screening date for the winner}."""
     b = ctx["body"]
-    opts, closes = b.get("options"), str(b.get("closes") or "")
+    opts = b.get("options")
+    closes_at = str(b.get("closesAt") or "").strip()[:16] or (f"{b['closes']}T23:59" if b.get("closes") else "")
+    target = str(b.get("target") or "").strip()
     if not isinstance(opts, list) or not 3 <= len(opts) <= 4 or len(set(opts)) != len(opts) \
             or not all(isinstance(s, str) and cand(s) for s in opts):
         return resp(400, {"error": "bad_options"})
-    if not re.match(r"^\d{4}-\d{2}-\d{2}$", closes) or closes < screenings.today_kyiv():
+    if not CLOSES_RE.match(closes_at) or closes_at <= tickets.now_kyiv():
         return resp(400, {"error": "bad_closes"})
-    pid = closes + "-" + os.urandom(3).hex()
-    store.create_poll(pid, opts, closes, ctx["claims"]["email"])
+    if target and (not re.match(r"^\d{4}-\d{2}-\d{2}$", target) or target < closes_at[:10]):
+        return resp(400, {"error": "bad_target"})
+    pid = closes_at[:10] + "-" + os.urandom(3).hex()
+    store.create_poll(pid, opts, closes_at[:10], ctx["claims"]["email"], closes_at=closes_at, target=target)
     return resp(200, {"id": pid})
+
+
+def poll_close_mail(p):
+    """Once per poll, after it closes: totals to settings.json rsvpNotify (the admin address)."""
+    try:
+        store.table().update_item(Key={"PK": "POLL", "SK": p["SK"]}, UpdateExpression="SET closedMailAt = :t",
+                                  ConditionExpression="attribute_not_exists(closedMailAt)", ExpressionAttributeValues={":t": store.now_iso()})
+    except Exception as e:
+        if store._is_conditional_fail(e):
+            return False
+        raise
+    counts = poll_counts(p)
+    win = poll_winners(p, counts)
+    lines = "\n".join(f"  {film_title(s)}: {counts[s]}" for s in sorted(p["options"], key=lambda s: -counts[s]))
+    head = ("Winner: " + film_title(win[0])) if len(win) == 1 else ("Tie: " + " / ".join(film_title(s) for s in win) if win else "No votes")
+    site = os.environ.get("SITE_URL", "")
+    mailer.send(settings().get("rsvpNotify", ""), f"Poll closed: {head}",
+                f"The members' vote closed ({p.get('closesAt') or p['closes']}, Kyiv).\n\n{head}\n\nEligible votes:\n{lines}\n"
+                f"Total: {sum(counts.values())}\n" + (f"Target screening date: {p['target']}\n" if p.get("target") else "")
+                + f"\nCreate the screening: {site}/admin?tab=candidates\n\nKyiv Cinema Society\n", "poll-closed")
+    return True
+
+
+def polls_tick():
+    for p in store.polls():
+        if not poll_open(p) and not p.get("closedMailAt") and p.get("closesAt"):
+            poll_close_mail(p)
+
+
+def h_admin_poll_screening(event, ctx):
+    """POST /admin/polls/screening {id, slug?, date?}: one click = a new screening of the winning film on the poll's
+    target date. Stored in DynamoDB (SCREENINGADD); the next deploy (nightly, or run Deploy) adds it to the catalog."""
+    b = ctx["body"]
+    p = store.get_poll(str(b.get("id") or ""))
+    if not p:
+        return resp(404, {"error": "no_poll"})
+    if poll_open(p):
+        return resp(409, {"error": "poll_open"})
+    win = poll_winners(p)
+    slug = b.get("slug") or (win[0] if len(win) == 1 else "")
+    if slug not in win:
+        return resp(400, {"error": "pick_winner", "winners": win})
+    date = str(b.get("date") or p.get("target") or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+        return resp(400, {"error": "bad_date"})
+    sid = f"{date}_{slug}"
+    f = cand_index().get(slug) or screenings.film(slug) or {}
+    store.table().put_item(Item={"PK": "SCREENINGADD", "SK": sid, "date": date, "slug": slug, "title": f.get("title") or film_title(slug),
+                                 "year": str(f.get("year") or ""), "note": "Members' choice", "poll": p["SK"],
+                                 "by": ctx["claims"]["email"], "at": store.now_iso()})
+    store.table().update_item(Key={"PK": "POLL", "SK": p["SK"]}, UpdateExpression="SET screeningAdded = :s", ExpressionAttributeValues={":s": sid})
+    return resp(200, {"screeningId": sid, "note": "next_deploy"})
 
 
 def h_admin_poll_delete(event, ctx):
@@ -1151,7 +1245,9 @@ def h_recap(event, ctx):
     sub = ctx["claims"]["sub"]
     store.ensure_profile(sub, ctx["claims"]["email"])
     share = store.get_recap_share(sub, y) or {}
-    return resp(200, {"recap": recap_data(sub, y), "share": {"public": bool(share.get("public")), "token": share.get("token")}})
+    return resp(200, {"recap": recap_data(sub, y), "share": {"public": bool(share.get("public")), "token": share.get("token"),
+                                                             "image": bool(share.get("imageKey")),
+                                                             "hidden": bool((store.get_profile(sub) or {}).get("profileHidden"))}})
 
 
 def h_recap_share(event, ctx):
@@ -1166,9 +1262,133 @@ def h_public_recap(event, ctx):
     """GET /public/recap?token=: a member's recap, only while they have made it public."""
     token = (event.get("queryStringParameters") or {}).get("token", "")
     it = store.recap_by_token(token) if re.match(r"^[A-Za-z0-9_-]{8,40}$", token or "") else None
-    if not it or not it.get("public"):
+    if not it or not it.get("public") or (store.get_profile(it["sub"]) or {}).get("profileHidden"):
+        # hidden profile: the share link works for nobody but the owner (the SPA then shows their own signed-in view)
         return resp(404, {"error": "not_found"})
     return resp(200, {"recap": recap_data(it["sub"], it["year"])})
+
+
+def h_recap_image(event, ctx):
+    """POST /me/recap/image {year, image: data URL}: the link-preview image for the shared recap (Open Graph)."""
+    sub, b = ctx["claims"]["sub"], ctx["body"]
+    y = valid_year(b.get("year"))
+    if not y or not store.get_recap_share(sub, y):
+        return resp(400, {"error": "not_shared"})
+    try:
+        key = photos.put_recap_image(b.get("image"))
+    except photos.BadImage as e:
+        return resp(400, {"error": str(e)})
+    store.set_recap_image(sub, y, key)
+    return resp(200, {"ok": True})
+
+
+_index_cache = {"at": -1e9, "html": ""}
+
+
+def recap_page(event):
+    """GET /recap/<year>[/<token>] via CloudFront: the SPA's index.html plus Open Graph / Twitter tags, so shared links
+    show the member's recap in Telegram, WhatsApp, Instagram. Hidden profiles / private recaps get generic tags."""
+    import html as _h
+    if time.monotonic() - _index_cache["at"] > 300 or not _index_cache["html"]:
+        try:
+            _index_cache.update(at=time.monotonic(), html=photos.site_index_html())
+        except Exception as e:  # noqa: BLE001
+            print("recap page: index.html unavailable", type(e).__name__)
+            return {"statusCode": 302, "headers": {"location": "/"}, "body": ""}
+    page = _index_cache["html"]
+    site = os.environ.get("SITE_URL", "")
+    parts = [x for x in (event.get("rawPath") or "").split("/") if x]
+    year = parts[1] if len(parts) > 1 else ""
+    token = parts[2] if len(parts) > 2 else ""
+    title, desc, image = "Kyiv Cinema Society: my year in film", "Screenings, badges and films seen at Kyiv Cinema Society.", f"{site}/apple-touch-icon.png"
+    it = store.recap_by_token(token) if re.match(r"^[A-Za-z0-9_-]{8,40}$", token) else None
+    if it and it.get("public") and str(it.get("year")) == year and not (store.get_profile(it["sub"]) or {}).get("profileHidden"):
+        r = recap_data(it["sub"], int(it["year"]))
+        who = r["name"] or "A member"
+        title = f"{who}'s {r['year']} at Kyiv Cinema Society"
+        desc = f"{r['screenings']} screening{'s' if r['screenings'] != 1 else ''}" + (f" · {r['tier']['en']}" if r.get("tier") else "") \
+            + (f" · top pick: {r['topPick']['title']}" if r.get("topPick") else "") + " · members.kyivcinemasociety.org"
+        if it.get("imageKey"):
+            image = f"{site}/{it['imageKey']}"
+    url = site + "/" + "/".join(parts)
+    tags = "".join(f'<meta property="{k}" content="{_h.escape(v)}">' for k, v in (
+        ("og:type", "website"), ("og:site_name", "Kyiv Cinema Society"), ("og:title", title), ("og:description", desc),
+        ("og:image", image), ("og:url", url))) + \
+        f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{_h.escape(title)}">' \
+        f'<meta name="twitter:image" content="{_h.escape(image)}">'
+    page = page.replace("</head>", tags + "</head>", 1)
+    return {"statusCode": 200, "headers": {"content-type": "text/html; charset=utf-8", "cache-control": "no-cache"}, "body": page}
+
+
+# ---------------- recap email (Admin: preview first, then everyone) ----------------
+
+def recap_mail_text(sub, year):
+    r = recap_data(sub, year)
+    site = os.environ.get("SITE_URL", "")
+    if not r["screenings"]:
+        return None
+    films = ", ".join(a["title"] for a in r["films"][:6]) + (" …" if len(r["films"]) > 6 else "")
+    en = (f"Your {year} at Kyiv Cinema Society\n\n"
+          f"Screenings: {r['screenings']} ({r['pct']}% of the year's screenings)\n"
+          + (f"Badge: {r['tier']['en']}\n" if r.get("tier") else "")
+          + (f"Top pick: {r['topPick']['title']}\n" if r.get("topPick") else "")
+          + f"Films: {films}\n\nSee your full recap, share it, or download it for Stories:\n{site}/recap/{year}\n\n")
+    uk = (f"Ваш {year} у Kyiv Cinema Society\n\n"
+          f"Покази: {r['screenings']} ({r['pct']}% показів року)\n"
+          + (f"Значок: {r['tier'].get('uk') or r['tier']['en']}\n" if r.get("tier") else "")
+          + (f"Найкращий: {r['topPick']['title']}\n" if r.get("topPick") else "")
+          + f"Фільми: {films}\n\nПовний підсумок, поширення і картинка для Stories:\n{site}/recap/{year}\n\n")
+    return (en + "---\n\n" + uk + f"---\nDon't want these? / Не хочете таких листів? {site}/profile\n\nKyiv Cinema Society\n")
+
+
+def h_admin_recap_mail(event, ctx):
+    """POST /admin/recap-mail {year, mode: "status" | "preview" | "all", start}.
+    preview = one "[Preview]" copy to settings.json rsvpNotify (Chad), built from HIS recap. "all" works only after a preview
+    of the same year and is a separate confirmed click in the UI; sends in chunks (start cursor), once per member (log)."""
+    b = ctx["body"]
+    y = valid_year(b.get("year"))
+    if not y:
+        return resp(400, {"error": "bad_year"})
+    key = {"PK": "CONFIG", "SK": f"RECAPMAIL#{y}"}
+    st = store.table().get_item(Key=key).get("Item") or {}
+    mode = b.get("mode", "status")
+    prof = {s: v["profile"] for s, v in store.all_members_with_totals().items()}
+    eligible = [s for s, p in prof.items() if p.get("email") and not p.get("newsOff")]
+    if mode == "status":
+        return resp(200, {"previewAt": st.get("previewAt", ""), "sent": int(st.get("sent", 0)), "doneAt": st.get("doneAt", ""), "members": len(eligible)})
+    if mode == "preview":
+        to = settings().get("rsvpNotify", "")
+        me = store.member_by_email(to)
+        text = recap_mail_text(me["sub"], y) if me else None
+        if not text:
+            text = recap_mail_text(ctx["claims"]["sub"], y) or "(No screenings in this recap for the preview account.)"
+        mailer.send(to, f"[Preview] Your {y} at Kyiv Cinema Society / Ваш {y} у KCS", text, "recap-preview")
+        store.table().update_item(Key=key, UpdateExpression="SET previewAt = :t", ExpressionAttributeValues={":t": store.now_iso()})
+        return resp(200, {"previewAt": store.now_iso(), "to": to})
+    if mode != "all":
+        return resp(400, {"error": "bad_mode"})
+    if not st.get("previewAt"):
+        return resp(409, {"error": "preview_first"})
+    start, deadline, sent = int(b.get("start") or 0), time.time() + 12, 0
+    subs = sorted(eligible)
+    i = start
+    while i < len(subs) and time.time() < deadline:
+        sub = subs[i]
+        i += 1
+        try:
+            store.table().put_item(Item={"PK": f"RECAPMAILLOG#{y}", "SK": sub, "at": store.now_iso()}, ConditionExpression="attribute_not_exists(PK)")
+        except Exception as e:
+            if store._is_conditional_fail(e):
+                continue  # already emailed
+            raise
+        text = recap_mail_text(sub, y)
+        if text and mailer.send(prof[sub]["email"], f"Your {y} at Kyiv Cinema Society / Ваш {y} у KCS", text, "recap"):
+            sent += 1
+    store.table().update_item(Key=key, UpdateExpression="ADD sent :n", ExpressionAttributeValues={":n": sent})
+    done = i >= len(subs)
+    if done:
+        store.table().update_item(Key=key, UpdateExpression="SET doneAt = :t", ExpressionAttributeValues={":t": store.now_iso()})
+    return resp(200, {"next": None if done else i, "total": len(subs), "sentNow": sent})
 
 
 def h_private_screenings(event, ctx):
@@ -1661,6 +1881,110 @@ def sweep_holds(sid, process=True):
         process_waitlist(sid)
 
 
+# ---------------- announcement heads-up (Cinephiles hear 24 h early) ----------------
+
+HEADSUP_HOURS = 24
+
+
+def cinephile_min():
+    """Credits needed for the Cinephile tier (badge config; admin-editable), else the 3rd default tier."""
+    tiers = store.get_tiers()
+    for tr in tiers:
+        if tr["en"].strip().lower() == "cinephile":
+            return int(tr["min"])
+    return int(store.DEFAULT_TIERS[2]["min"])
+
+
+def cinephile_line(lang):
+    n = cinephile_min()
+    return (f"Cinephiles ({n}+ screenings) hear about new screenings 24 hours early." if lang == "en"
+            else f"Кінофіли ({n}+ показів) дізнаються про нові покази на 24 години раніше.")
+
+
+def cinephile_members(include_opted_out=False):
+    """Profiles of members at Cinephile level or above (credit totals, same as the badge)."""
+    need = cinephile_min()
+    subs = [s for s, n in store.credit_totals().items() if n >= need]
+    return [p for p in store.profiles(subs).values() if p.get("email") and (include_opted_out or not p.get("newsOff"))]
+
+
+def headsup_state(sid):
+    return store.table().get_item(Key={"PK": "HEADSUP", "SK": sid}).get("Item") or {}
+
+
+def kyiv_epoch(v):
+    from zoneinfo import ZoneInfo
+    return int(datetime.fromisoformat(v).replace(tzinfo=ZoneInfo("Europe/Kyiv")).timestamp())
+
+
+def mail_headsup(sid, conf, to):
+    s = screenings.get(sid) or {}
+    film = rsvp_film_line(sid)
+    link = f"{os.environ.get('SITE_URL', '')}/film/{s.get('slug', '')}#tickets"
+    sd = dict(s, id=sid)
+    text = (f"You get first pick: {film}, {short_when(sid, conf.get('time', ''), 'en')}. Tickets are on sale now.\n\n"
+            + ticket_where_lines(conf, sd, "en") + f"\nBuy: {link}\n\n"
+            "As a Cinephile you hear about new screenings 24 hours before everyone else.\n\n---\n\n"
+            f"Ви обираєте першими: {film}, {short_when(sid, conf.get('time', ''), 'uk')}. Квитки вже в продажу.\n\n"
+            + ticket_where_lines(conf, sd, "uk") + f"\nКупити: {link}\n\n"
+            "Як Кінофіл ви дізнаєтеся про нові покази на 24 години раніше за всіх.\n\n---\n"
+            f"Don't want these? / Не хочете таких листів? {os.environ.get('SITE_URL', '')}/profile\n\nKyiv Cinema Society\n")
+    return mailer.send(to, f"You get first pick: {film} / Ви обираєте першими", text, "headsup")
+
+
+def send_headsup(sid, conf):
+    """Once per screening (conditional claim), to every opted-in Cinephile+; logs each recipient."""
+    try:
+        store.table().update_item(Key={"PK": "HEADSUP", "SK": sid}, UpdateExpression="SET sendingAt = :t, announceAt = :a",
+                                  ConditionExpression="attribute_not_exists(sentAt) AND attribute_not_exists(sendingAt)",
+                                  ExpressionAttributeValues={":t": store.now_iso(), ":a": conf.get("announceAt", "")})
+    except Exception as e:
+        if store._is_conditional_fail(e):
+            return 0
+        raise
+    n = 0
+    for p in cinephile_members():
+        if mail_headsup(sid, conf, p["email"]):
+            n += 1
+            store.table().put_item(Item={"PK": f"HEADSUPLOG#{sid}", "SK": p["sub"], "at": store.now_iso()})
+    store.table().update_item(Key={"PK": "HEADSUP", "SK": sid}, UpdateExpression="SET sentAt = :t, sent = :n",
+                              ExpressionAttributeValues={":t": store.now_iso(), ":n": n})
+    print(f"heads-up: {sid} sent to {n}")
+    return n
+
+
+def announce_tick():
+    """Send each screening's heads-up once it is within 24 h of its public announcement (and on sale)."""
+    now = int(time.time())
+    for sid, it in tickets.all_confs().items():
+        a = it.get("announceAt")
+        if not a or not tickets.sellable(sid):
+            continue
+        st = headsup_state(sid)
+        if st.get("sentAt") or st.get("sendingAt") or st.get("skipped") == a:
+            continue
+        t_ann = kyiv_epoch(a)
+        if now >= t_ann:
+            continue  # announced already (tick missed the window): never a late "first pick"
+        if now >= t_ann - HEADSUP_HOURS * 3600:
+            conf = ticket_conf(sid)
+            if tickets.is_open(conf, sid):
+                send_headsup(sid, conf)
+
+
+def h_admin_cinephiles_csv(event, ctx):
+    """GET /admin/cinephiles/csv: currently eligible members' emails (for tagging in Mailchimp). All Cinephile+ members,
+    with their heads-up opt-out shown."""
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Email", "Name", "Credits", "Heads-up emails"])
+    totals = store.credit_totals()
+    for p in sorted(cinephile_members(include_opted_out=True), key=lambda p: p["email"]):
+        w.writerow([p["email"], p.get("name", ""), totals.get(p["sub"], 0), "off" if p.get("newsOff") else "on"])
+    return resp(200, {"csv": buf.getvalue(), "filename": f"kcs-cinephiles-{screenings.today_kyiv()}.csv", "min": cinephile_min()})
+
+
 # ---------------- waiting list (sold-out public screenings) ----------------
 
 def kyiv_clock(epoch, lang):
@@ -1768,6 +2092,11 @@ def tickets_tick(event=None):
             n += process_waitlist(sid)
         except Exception as e:  # noqa: BLE001 - one screening's problem must not stop the others
             print("tickets tick:", sid, type(e).__name__, str(e)[:200])
+    try:
+        polls_tick()
+        announce_tick()
+    except Exception as e:  # noqa: BLE001
+        print("tick (polls / heads-up):", type(e).__name__, str(e)[:200])
     if n:
         print("tickets tick: offers made", n)
     return {"ok": True, "offers": n}
@@ -1957,7 +2286,7 @@ def h_public_tickets(event, ctx):
     # hosts: {sid: name} for every public screening with a host set (past too, whether or not tickets are on sale)
     hosts = {sid: c["host"] for sid, c in confs.items() if c.get("host") and tickets.sellable(sid)}
     # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
-    return resp(200, {"tickets": out, "hosts": hosts, "testMode": stripe_api.status()["mode"] != "live"})
+    return resp(200, {"tickets": out, "hosts": hosts, "testMode": stripe_api.status()["mode"] != "live", "cinephileMin": cinephile_min()})
 
 
 def h_ticket_checkout(event, ctx):
@@ -2144,6 +2473,7 @@ def mail_ticket(order, sid, conf):
             f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n"
             + ("See your badges and screening history: sign in at members.kyivcinemasociety.org with this email or Google.\n"
                if order.get("guest") else "")
+            + cinephile_line("en") + "\n"
             + "\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
             + ticket_where_lines(conf, s, "uk")
@@ -2152,6 +2482,7 @@ def mail_ticket(order, sid, conf):
             "Зарахування відвідування зʼявиться у профілі після показу.\n"
             + ("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.\n"
                if order.get("guest") else "")
+            + cinephile_line("uk") + "\n"
             + "\nKyiv Cinema Society\n")
     return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
 
@@ -2327,7 +2658,7 @@ def h_admin_tickets(event, ctx):
         out.append({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
                     "past": s["date"] < today, "conf": conf, "open": tickets.is_open(conf, sid), "taken": tickets.taken(sid),
                     "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
-                    "orders": rows, "waitlist": wrows, "resale": st["resale"], "sold": st["sold"],
+                    "orders": rows, "waitlist": wrows, "headsUp": headsup_view(sid), "resale": st["resale"], "sold": st["sold"],
                     "offered": sum(int(w.get("offerQty", 0)) for w in wl if w.get("status") == "offered"), "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
                                                "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
     host = (event.get("requestContext") or {}).get("domainName", "")
@@ -2378,12 +2709,27 @@ def h_admin_ticket_config(event, ctx):
     map_url = str(b.get("mapUrl") or "").strip()[:500] if "mapUrl" in b else saved.get("mapUrl", "")
     if map_url and (not map_url.startswith("https://") or any(ch in map_url for ch in ' "<>')):
         return resp(400, {"error": "bad_map_url"})
+    # Public announcement (Kyiv): Cinephiles get the heads-up email 24 h before. Less than 24 h away when saved = no send.
+    announce = str(b.get("announceAt") or "").strip()[:16] if "announceAt" in b else saved.get("announceAt", "")
+    if announce and not CLOSES_RE.match(announce):
+        return resp(400, {"error": "bad_announce"})
+    warning = ""
+    hs = headsup_state(sid)
+    if announce and announce != saved.get("announceAt") and not hs.get("sentAt") and not hs.get("sendingAt"):
+        if kyiv_epoch(announce) - int(time.time()) < HEADSUP_HOURS * 3600:
+            warning = "headsup_too_late"
+            store.table().put_item(Item={"PK": "HEADSUP", "SK": sid, "skipped": announce, "at": store.now_iso()})
     tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
                            "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host,
-                           "mapUrl": map_url, **addr}, ctx["claims"]["email"])
+                           "mapUrl": map_url, "announceAt": announce, **addr}, ctx["claims"]["email"])
     conf = ticket_conf(sid)
     process_waitlist(sid, conf)  # more capacity (or sales reopened): offer the new seats to the waiting list
-    return resp(200, {"conf": conf})
+    return resp(200, {"conf": conf, "warning": warning, "headsUp": headsup_view(sid)})
+
+
+def headsup_view(sid):
+    st = headsup_state(sid)
+    return {"sentAt": st.get("sentAt", ""), "sent": int(st.get("sent", 0)), "skipped": st.get("skipped", ""), "sending": bool(st.get("sendingAt")) and not st.get("sentAt")}
 
 
 def h_admin_ticket_refund(event, ctx):
@@ -2860,6 +3206,10 @@ ROUTES = {
     ("POST", "/me/tickets/waitlist"): (h_ticket_waitlist, "member"),
     ("POST", "/me/tickets/cant-come"): (h_ticket_cant_come, "member"),
     ("POST", "/admin/tickets/waitlist"): (h_admin_ticket_waitlist, "admin"),
+    ("POST", "/admin/polls/screening"): (h_admin_poll_screening, "admin"),
+    ("GET", "/admin/cinephiles/csv"): (h_admin_cinephiles_csv, "admin"),
+    ("POST", "/admin/recap-mail"): (h_admin_recap_mail, "admin"),
+    ("POST", "/me/recap/image"): (h_recap_image, "member"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
     ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
     ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),
@@ -2926,6 +3276,12 @@ def lambda_handler(event, context):
         return tickets_tick(event)  # direct invoke by ticket-tick.yml (never reachable through the HTTP API: no requestContext)
     method = (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper()
     path = event.get("rawPath") or "/"
+    if method in ("GET", "HEAD") and path.startswith("/recap/"):
+        try:
+            return recap_page(event)
+        except Exception:  # noqa: BLE001 - never break the page: plain SPA
+            print("recap page error:", traceback.format_exc()[-600:])
+            return {"statusCode": 302, "headers": {"location": "/"}, "body": ""}
     route = ROUTES.get((method, path))
     if not route:
         return resp(404, {"error": "not_found"})

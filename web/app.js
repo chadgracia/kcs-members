@@ -142,6 +142,12 @@
       "em.title": "Emails", "em.signin": "Sign-in email", "em.linked": "Linked emails", "em.none": "No linked emails.", "em.add": "Link another email",
       "em.link": "Link", "em.remove": "Unlink", "em.help": "Tickets bought with a linked email (and any held for it) count for this member.",
       "em.inUse": "That email belongs to another member.", "em.bad": "That doesn't look like an email address.",
+"poll.endsIn": "Closes in {t}", "poll.hiddenRes": "Results are revealed when voting closes.", "poll.target": "The winner screens on {d}.", "poll.chose": "Members chose: {f}", "poll.tie": "Members' vote tied: {f}", "poll.noVotes": "No votes were cast.", "cd.d": "{n}d", "cd.h": "{n}h", "cd.m": "{n}m", "cd.soon": "less than a minute",
+      "admc.closesAt": "Voting closes (Kyiv time)", "admc.target": "Target screening date for the winner", "admc.createScreening": "Create screening: {f} on {d}", "admc.screeningAdded": "Screening added ({s}). It appears on the site after the next deploy (nightly, or run Deploy).", "admc.mailSent": "Results emailed {d}", "admc.winner": "Winner: {f}", "admc.tiePick": "Tie: create the screening for", "admc.date": "Date", "admc.err_bad_closes": "Pick a closing time in the future.", "admc.err_bad_target": "The target date must be on or after the closing date.",
+      "ta.announce": "Public announcement (Kyiv; Cinephiles get a heads-up email 24 hours before)", "ta.hsSent": "Cinephile heads-up sent {d} to {n} member(s).", "ta.hsSkipped": "No Cinephile heads-up: the announcement was less than 24 hours away when saved.", "ta.hsPending": "Cinephile heads-up goes out {d} (if sales are open then).", "ta.hsSending": "Cinephile heads-up is sending…", "ta.warn_headsup_too_late": "Saved. The announcement is less than 24 hours away, so no Cinephile heads-up will be sent.", "ta.cinephiles": "Export Cinephiles CSV (Mailchimp)",
+      "tk.cinephile": "Cinephiles ({n}+ screenings) hear about new screenings 24 hours early.", "prof.news": "Email me KCS news (Cinephile heads-ups, my yearly recap)",
+      "rc.share": "Share", "rc.stories": "Download for Stories (1080×1920)", "rc.shareText": "My {y} at Kyiv Cinema Society", "rc.hiddenNote": "Your profile is hidden, so this link only works for you. Turn off “Hide my profile” in Profile to share it.", "rc.twin": "Cinema Twin", "rc.films2": "films seen", "rc.topBadge": "Top badge",
+      "rcm.title": "Admin: recap email", "rcm.help": "Step 1 sends a [Preview] to the admin address. Step 2 appears after that and sends the {y} recap to every member with {y} screenings (members who turned off KCS news are skipped; nobody gets it twice).", "rcm.preview": "Send [Preview] to admin", "rcm.previewSent": "Preview sent {d}. Check it, then:", "rcm.all": "Send to all members", "rcm.confirm": "Send the {y} recap email to all members now? This can't be undone.", "rcm.progress": "Sending… {s} sent so far", "rcm.done": "Sent to {n} member(s), finished {d}.",
       "rc.title": "Your {y} at KCS", "rc.titleOf": "{name}'s {y} at KCS", "rc.link": "Your {y} recap →", "rc.screenings": "screenings",
       "rc.pct": "of the year's screenings", "rc.films": "Films", "rc.top": "Top pick", "rc.zub": "at Zubyria", "rc.inter": "private screenings",
       "rc.badge": "Badge", "rc.badges": "Achievements earned", "rc.none": "No KCS screenings this year yet.",
@@ -404,6 +410,12 @@
       "em.title": "Email", "em.signin": "Email для входу", "em.linked": "Пов’язані адреси", "em.none": "Пов’язаних адрес немає.", "em.add": "Пов’язати ще одну адресу",
       "em.link": "Пов’язати", "em.remove": "Відв’язати", "em.help": "Квитки, куплені з пов’язаної адреси (і відкладені для неї), зараховуються цьому учаснику.",
       "em.inUse": "Ця адреса належить іншому учаснику.", "em.bad": "Це не схоже на адресу email.",
+"poll.endsIn": "Закриється через {t}", "poll.hiddenRes": "Результати покажемо, коли голосування закриється.", "poll.target": "Переможець буде показаний {d}.", "poll.chose": "Учасники обрали: {f}", "poll.tie": "Нічия: {f}", "poll.noVotes": "Ніхто не проголосував.", "cd.d": "{n} д", "cd.h": "{n} год", "cd.m": "{n} хв", "cd.soon": "менше хвилини",
+      "admc.closesAt": "Голосування закривається (за Києвом)", "admc.target": "Дата показу переможця", "admc.createScreening": "Створити показ: {f}, {d}", "admc.screeningAdded": "Показ додано ({s}). Він зʼявиться на сайті після наступного деплою (вночі або запустіть Deploy).", "admc.mailSent": "Результати надіслано {d}", "admc.winner": "Переможець: {f}", "admc.tiePick": "Нічия: створити показ для", "admc.date": "Дата", "admc.err_bad_closes": "Оберіть час закриття в майбутньому.", "admc.err_bad_target": "Дата показу має бути не раніше дати закриття.",
+      "ta.announce": "Публічний анонс (Київ; Кінофіли отримають лист за 24 години до нього)", "ta.hsSent": "Лист для Кінофілів надіслано {d}, отримувачів: {n}.", "ta.hsSkipped": "Листа для Кінофілів не буде: на момент збереження до анонсу було менше 24 годин.", "ta.hsPending": "Лист для Кінофілів піде {d} (якщо продаж буде відкритий).", "ta.hsSending": "Лист для Кінофілів надсилається…", "ta.warn_headsup_too_late": "Збережено. До анонсу менше 24 годин, тож листа для Кінофілів не буде.", "ta.cinephiles": "Експорт Кінофілів CSV (Mailchimp)",
+      "tk.cinephile": "Кінофіли ({n}+ показів) дізнаються про нові покази на 24 години раніше.", "prof.news": "Надсилати мені новини KCS (раннє сповіщення для Кінофілів, мої річні підсумки)",
+      "rc.share": "Поділитися", "rc.stories": "Завантажити для Stories (1080×1920)", "rc.shareText": "Мій {y} у Kyiv Cinema Society", "rc.hiddenNote": "Ваш профіль приховано, тож це посилання працює лише для вас. Щоб поділитися, вимкніть «Приховати мій профіль» у Профілі.", "rc.twin": "Кінодвійник", "rc.films2": "фільмів переглянуто", "rc.topBadge": "Найвищий значок",
+      "rcm.title": "Адмін: лист із підсумками", "rcm.help": "Крок 1 надсилає [Preview] на адресу адміна. Крок 2 зʼявиться після цього й надішле підсумки {y} кожному учаснику з показами у {y} (хто вимкнув новини KCS, не отримає; ніхто не отримає двічі).", "rcm.preview": "Надіслати [Preview] адміну", "rcm.previewSent": "Preview надіслано {d}. Перевірте його, а тоді:", "rcm.all": "Надіслати всім учасникам", "rcm.confirm": "Надіслати лист із підсумками {y} всім учасникам зараз? Це не скасувати.", "rcm.progress": "Надсилаємо… вже {s}", "rcm.done": "Надіслано {n} учасникам, завершено {d}.",
       "rc.title": "Ваш {y} у KCS", "rc.titleOf": "{y} у KCS: {name}", "rc.link": "Ваші підсумки {y} →", "rc.screenings": "показів",
       "rc.pct": "від усіх показів року", "rc.films": "Фільми", "rc.top": "Найкращий фільм", "rc.zub": "у Зубирії", "rc.inter": "приватних показів",
       "rc.badge": "Значок", "rc.badges": "Нові досягнення", "rc.none": "Цього року показів KCS поки немає.",
@@ -825,7 +837,7 @@
   let WANTS = {};
   let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
   // TICKETS: {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in); HOSTS: {sid: name}
-  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {};
+  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {}, CINE_MIN = 10;
   // The screening's note line: the CSV note (minus the "Upcoming" placeholder) plus "Hosted by <name>" from Admin -> Tickets.
   const showNote = (s) => [s.note && s.note !== "Upcoming" ? s.note : "", HOSTS[s.id] && !/hosted by/i.test(s.note || "") ? t("film.hostedBy", { n: HOSTS[s.id] }) : ""].filter(Boolean).join("; ");
   // While Stripe is in test mode only admins see ticket sales (members must not try a real card on a test checkout).
@@ -846,6 +858,7 @@
     TICKETS = tk.tickets || {};
     HOSTS = tk.hosts || {};
     TICKETS_TEST = tk.testMode !== false;
+    if (tk.cinephileMin) CINE_MIN = tk.cinephileMin;
   }
   async function loadMe() {
     ME = null; MYC = null; ACH = null; CAT = null; ME_ERR = false;
@@ -923,6 +936,25 @@
       ${f.rating ? `<span class="cf-rate">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</span>` : ""}</a>
       <div class="cand-actions">${wantCtl(f.slug)}</div></div>`;
   }
+  // Countdown to a Kyiv deadline (epoch seconds): "Closes in 2d 5h"; refreshed every 30 s by tickCountdowns().
+  function countdownText(until) {
+    const left = until - Date.now() / 1000;
+    if (left <= 60) return t("cd.soon");
+    const d = Math.floor(left / 86400), h = Math.floor((left % 86400) / 3600), m = Math.floor((left % 3600) / 60);
+    return [d ? t("cd.d", { n: d }) : "", d || h ? t("cd.h", { n: h }) : "", d ? "" : t("cd.m", { n: m })].filter(Boolean).join(" ");
+  }
+  function tickCountdowns() {
+    document.querySelectorAll("[data-until]").forEach((el) => {
+      const u = Number(el.dataset.until);
+      if (u <= Date.now() / 1000) { el.textContent = t("poll.closed", { d: "" }).trim(); return; }
+      el.textContent = t("poll.endsIn", { t: countdownText(u) });
+    });
+  }
+  setInterval(tickCountdowns, 30000);
+  const pollChose = (p) => {
+    const w = (p.winners || []).map((s) => (p.options.find((o) => o.slug === s) || { title: s }).title);
+    return w.length === 1 ? t("poll.chose", { f: w[0] }) : w.length ? t("poll.tie", { f: w.join(" / ") }) : t("poll.noVotes");
+  };
   function pollBox(c, poll, closedPoll) {
     const title = (o) => o.title;
     const res = (p) => `<ol class="poll-res">${p.options.slice().sort((a, b) => p.results[b.slug] - p.results[a.slug]).map((o) => {
@@ -931,8 +963,10 @@
         <span class="progress"><span style="width:${pct}%"></span></span><span class="hint">${pct}% · ${p.results[o.slug]}</span></li>`; }).join("")}</ol>
       <p class="hint">${esc(t(p.total === 1 ? "poll.votes1" : "poll.votes", { n: p.total }))}</p>`;
     if (poll) {
+      const until = poll.closesEpoch || 0;
       return `<section class="poll-box" id="poll"><h2>${esc(t("poll.title"))}</h2>
-        <p class="hint">${esc(t("poll.closes", { d: fmtLong(poll.closes) }))}${poll.myVote ? " · " + esc(t("poll.change")) : ""}</p>
+        <p class="hint"><strong data-until="${until}">${esc(until ? t("poll.endsIn", { t: countdownText(until) }) : t("poll.closes", { d: fmtLong(poll.closes) }))}</strong>${poll.myVote ? " · " + esc(t("poll.change")) : ""}</p>
+        ${poll.target ? `<p class="hint">${esc(t("poll.target", { d: fmtLong(poll.target) }))}</p>` : ""}
         ${ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : ""}
         <div class="poll-opts">${poll.options.map((o) => {
           const f = (FUT && FUT.bySlug[o.slug]) || c.films[o.slug] || { slug: o.slug, title: o.title };
@@ -940,9 +974,9 @@
             <span class="cf-title">${esc(o.title)}</span>
             <button type="button" class="btn btn-small poll-vote${poll.myVote === o.slug ? "" : " btn-ghost"}" data-poll="${esc(poll.id)}" data-slug="${esc(o.slug)}" aria-pressed="${poll.myVote === o.slug}"${voting().eligible ? "" : ` disabled title="${esc(voteLockedMsg())}"`}>${esc(poll.myVote === o.slug ? "✓ " + t("poll.yours") : t("poll.vote"))}</button></div>`;
         }).join("")}</div>
-        ${poll.results ? `<h3>${esc(t("poll.results"))}</h3>${res(poll)}` : ""}</section>`;
+        ${poll.results ? `<h3>${esc(t("poll.results"))}</h3>${res(poll)}` : `<p class="hint">${esc(t("poll.hiddenRes"))}</p>`}</section>`;
     }
-    if (closedPoll) return `<section class="poll-box"><h2>${esc(t("poll.lastResult"))}</h2><p class="hint">${esc(t("poll.closed", { d: fmtLong(closedPoll.closes) }))}</p>${res(closedPoll)}</section>`;
+    if (closedPoll) return `<section class="poll-box"><h2>${esc(pollChose(closedPoll))}</h2><p class="hint">${esc(t("poll.closed", { d: fmtLong(closedPoll.closes) }))}</p>${res(closedPoll)}</section>`;
     return "";
   }
   // Members whose heart counts for this film (signed-in only; hidden profiles = avatar + "A member", no link).
@@ -1018,6 +1052,89 @@
       ${ME && ME.isAdmin && r.sub ? ` <button type="button" class="rate-clear rv-hide" data-sub="${esc(r.sub)}" data-slug="${esc(slug)}" data-hidden="${r.hidden ? 1 : 0}">${esc(t(r.hidden ? "rv.unhide" : "rv.hide"))}</button>` : ""}</p></div></li>`).join("")}</ul>`;
   }
 
+  // ---- recap Stories image (1080x1920) and link-preview image (1200x630, uploaded for Open Graph) ----
+  const loadImg = (src) => new Promise((res) => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  function fitText(g, text, maxW) { let s = text; while (s.length > 1 && g.measureText(s).width > maxW) s = s.slice(0, -2); return s === text ? s : s.trimEnd() + "…"; }
+  function wrapText(g, text, x, y, maxW, lh, maxLines) {
+    const words = String(text).split(" "); let line = "", n = 0;
+    for (const w of words) {
+      const test = line ? line + " " + w : w;
+      if (g.measureText(test).width > maxW && line) { if (++n >= maxLines) { g.fillText(fitText(g, line + " …", maxW), x, y); return y; } g.fillText(line, x, y); line = w; y += lh; } else line = test;
+    }
+    g.fillText(line, x, y); return y;
+  }
+  async function recapCanvas(c, r, ttl, W, H, twin) {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    try { await document.fonts.ready; } catch (e) { /* ignore */ }
+    const css = getComputedStyle(document.documentElement);
+    const display = css.getPropertyValue("--display").trim() || "Georgia, serif";
+    const mono = css.getPropertyValue("--mono").trim() || "monospace";
+    const story = H > W;
+    const pad = story ? 80 : 60;
+    g.fillStyle = "#EAEAEE"; g.fillRect(0, 0, W, H);
+    const headH = story ? 520 : 250;
+    g.fillStyle = "#8EB6DC"; g.fillRect(0, 0, W, headH);
+    g.fillStyle = "#000"; g.font = `600 ${story ? 44 : 32}px ${display}`; g.fillText("Kyiv Cinema Society", pad, story ? 130 : 70);
+    g.font = `600 ${story ? 92 : 58}px ${display}`;
+    wrapText(g, ttl, pad, story ? 290 : 150, W - pad * 2, story ? 100 : 64, 2);
+    const filmsSeen = new Set(r.films.map((a) => a.slug)).size;
+    const stats = [[String(r.screenings), t("rc.screenings")], [String(filmsSeen), t("rc.films2")]];
+    const big = story ? 110 : 64, small = story ? 32 : 22;
+    let y = headH + (story ? 150 : 90);
+    stats.forEach(([n, l], i) => {
+      const x = pad + i * (story ? 470 : 300);
+      g.fillStyle = "#1470AF"; g.font = `600 ${big}px ${display}`; g.fillText(n, x, y);
+      g.fillStyle = "#000"; g.font = `400 ${small}px ${mono}`; g.fillText(l, x, y + (story ? 50 : 34));
+    });
+    if (!story && r.tier) { g.fillStyle = "#000"; g.font = `400 ${small}px ${mono}`; g.fillText(t("rc.topBadge") + ":", pad + 620, y - 34); g.font = `600 40px ${display}`; g.fillText(fitText(g, tierName(r.tier), W - pad - 620 - pad), pad + 620, y + 10); }
+    if (story) {
+      y += 150;
+      const lines = [];
+      if (r.tier) lines.push([t("rc.topBadge"), tierName(r.tier)]);
+      if (twin) lines.push([t("rc.twin"), `${twin.name || t("lb.member")} · ${t("tw.sync", { p: twin.score })}`]);
+      if (r.topPick) lines.push([t("rc.top"), r.topPick.title]);
+      lines.forEach(([k, v]) => {
+        g.fillStyle = "#000"; g.font = `400 ${small}px ${mono}`; g.fillText(k, pad, y);
+        g.font = `600 56px ${display}`; g.fillText(fitText(g, v, W - pad * 2), pad, y + 66); y += 150;
+      });
+    }
+    const films = r.films.slice(0, story ? 8 : 5);
+    const cols = story ? 4 : 5, gap = story ? 24 : 16;
+    const pw = Math.floor((W - pad * 2 - gap * (cols - 1)) / cols), ph = Math.round(pw * 1.5);
+    const top = story ? Math.max(y, H - 150 - (ph * 2 + gap)) : H - ph - 60;
+    if (!story) { /* one row along the bottom */ }
+    const imgs = await Promise.all(films.map((a) => loadImg((c.films[a.slug] || {}).poster)));
+    films.forEach((a, i) => {
+      const x = pad + (i % cols) * (pw + gap), yy = top + Math.floor(i / cols) * (ph + gap);
+      if (yy + ph > H - (story ? 130 : 20)) return;
+      if (imgs[i]) g.drawImage(imgs[i], x, yy, pw, ph);
+      else { g.fillStyle = "#C9CAD3"; g.fillRect(x, yy, pw, ph); g.fillStyle = "#000"; g.font = `600 ${story ? 24 : 16}px ${display}`; wrapText(g, a.title, x + 10, yy + 30, pw - 20, story ? 28 : 20, 4); }
+    });
+    if (story) {
+      g.fillStyle = "#000"; g.fillRect(0, H - 110, W, 110);
+      g.fillStyle = "#8EB6DC"; g.font = `500 40px ${mono}`;
+      const u = "members.kyivcinemasociety.org"; g.fillText(u, (W - g.measureText(u).width) / 2, H - 42);
+    }
+    return cv;
+  }
+  async function recapStories(c, r, ttl, twin) {
+    const cv = await recapCanvas(c, r, ttl, 1080, 1920, twin);
+    const a = document.createElement("a");
+    a.download = `kcs-${r.year}-stories.png`;
+    a.href = cv.toDataURL("image/png");
+    a.click();
+  }
+  async function uploadRecapPreview(c, r, ttl) {
+    const k = "kcs.ogUp." + r.year, today = todayKyiv();
+    try { if (localStorage.getItem(k) === today) return; } catch (e) { /* ignore */ }
+    try {
+      const cv = await recapCanvas(c, r, ttl, 1200, 630, null);
+      await api("POST", "/me/recap/image", { year: r.year, image: cv.toDataURL("image/jpeg", 0.86) });
+      try { localStorage.setItem(k, today); } catch (e) { /* ignore */ }
+    } catch (e) { /* best effort: the link still works with the generic preview */ }
+  }
+
   // ---- recap share image (1080x1350, drawn on a canvas; posters are same-origin) ----
   async function recapImage(c, r, ttl) {
     const W = 1080, H = 1350, cv = document.createElement("canvas");
@@ -1058,6 +1175,35 @@
     a.download = `kcs-recap-${r.year}.png`;
     a.href = cv.toDataURL("image/png");
     a.click();
+  }
+
+  async function recapMailAdmin(year) {
+    const box = document.getElementById("rcm");
+    if (!box) return;
+    let st;
+    try { st = await api("POST", "/admin/recap-mail", { year, mode: "status" }); } catch (e) { box.remove(); return; }
+    box.innerHTML = `<h2>${esc(t("rcm.title"))}</h2><p class="hint">${esc(t("rcm.help", { y: year }))}</p>
+      ${st.doneAt ? `<p class="msg ok">${esc(t("rcm.done", { n: st.sent, d: fmtWhen(st.doneAt) }))}</p>` : `
+      <div class="row-actions"><button type="button" class="btn btn-small" id="rcm-p">${esc(t("rcm.preview"))}</button></div>
+      ${st.previewAt ? `<p class="hint">${esc(t("rcm.previewSent", { d: fmtWhen(st.previewAt) }))}</p>
+        <div class="row-actions"><button type="button" class="btn btn-small" id="rcm-a">${esc(t("rcm.all"))}</button></div>` : ""}`}
+      <div id="rcm-m" aria-live="polite"></div>`;
+    const m = (h) => { document.getElementById("rcm-m").innerHTML = h; };
+    const pb = document.getElementById("rcm-p");
+    if (pb) pb.onclick = async () => { pb.disabled = true; try { await api("POST", "/admin/recap-mail", { year, mode: "preview" }); await recapMailAdmin(year); } catch (e) { pb.disabled = false; m(`<div class="msg err">${esc(e.code || e.message)}</div>`); } };
+    const ab = document.getElementById("rcm-a");
+    if (ab) ab.onclick = async () => {
+      if (!confirm(t("rcm.confirm", { y: year }))) return;
+      ab.disabled = true;
+      let start = 0, sent = 0;
+      try {
+        while (start !== null) {
+          const x = await api("POST", "/admin/recap-mail", { year, mode: "all", start });
+          sent += x.sentNow; start = x.next; m(`<p class="hint">${esc(t("rcm.progress", { s: sent }))}</p>`);
+        }
+        await recapMailAdmin(year);
+      } catch (e) { ab.disabled = false; m(`<div class="msg err">${esc(e.code || e.message)}</div>`); }
+    };
   }
 
   // Leaderboard (signed-in hub): rank, avatar, first name + last initial, tier, count. Admins and opted-out members excluded.
@@ -1374,6 +1520,7 @@
     }
     if (ME) body = `<div class="tk-offer"></div>` + body;
     else if (tk.open) body += `<p class="hint">${esc(t("tk.cantComeSignIn"))}</p>`;
+    body += `<p class="hint tk-cine">${esc(t("tk.cinephile", { n: CINE_MIN }))}</p>`;
     return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" data-slug="${esc(s.slug)}" novalidate>${head}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div>${body}</form>`;
   }
   async function bindTickets(slug) {
@@ -2183,7 +2330,11 @@
           <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>`;
         leaderboard("all");
         twins(c);
-        loadPolls().then(async (p) => { if (!p.open) return; await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, null); });
+        loadPolls().then(async (p) => {
+          const recent = p.closed && (p.closed.closesEpoch || 0) > Date.now() / 1000 - 45 * 86400;  // "Members chose" for 45 days
+          if (!p.open && !recent) return;
+          await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, p.open ? null : p.closed);
+        });
         return;
       }
       setTitle("");
@@ -2461,9 +2612,17 @@
       const c = await catalog();
       let r, share = null;
       try {
-        if (token) r = (await api("GET", "/public/recap?token=" + encodeURIComponent(token))).recap;
-        else if (ME) { const b = await api("GET", "/me/recap?year=" + encodeURIComponent(year)); r = b.recap; share = b.share; }
-        else { go("/signin"); return; }
+        if (token) {
+          try { r = (await api("GET", "/public/recap?token=" + encodeURIComponent(token))).recap; }
+          catch (e) {
+            // hidden profile (or private): the owner, signed in, still sees their own recap
+            if (!ME) throw e;
+            const b = await api("GET", "/me/recap?year=" + encodeURIComponent(year));
+            if (!b.share || b.share.token !== token) throw e;
+            r = b.recap; share = b.share; token = "";
+          }
+        } else if (ME) { const b = await api("GET", "/me/recap?year=" + encodeURIComponent(year)); r = b.recap; share = b.share; }
+        else { go("/signin?next=" + encodeURIComponent("/recap/" + year)); return; }
       } catch (e) { setTitle(t("rc.notFound")); view.innerHTML = empty("rc.notFound", ""); return; }
       const ttl = token ? t("rc.titleOf", { name: r.name || t("rv.member"), y: r.year }) : t("rc.title", { y: r.year });
       setTitle(ttl);
@@ -2484,14 +2643,34 @@
         <div class="film-grid">${r.films.map((a) => card(c, c.films[a.slug] || { slug: a.slug, title: a.title }, fmtShort(a.date))).join("")}</div>`
         : `<p class="lead">${esc(t("rc.none"))}</p>`}
         <div class="recap-actions">
-          ${r.films.length ? `<button type="button" class="btn" id="rc-img">${esc(t("rc.image"))}</button>` : ""}
+          ${r.films.length ? `<div class="row-actions">${share && share.public && link ? `<button type="button" class="btn" id="rc-share">${esc(t("rc.share"))}</button>` : ""}
+            <button type="button" class="btn${share && share.public ? " btn-ghost" : ""}" id="rc-story">${esc(t("rc.stories"))}</button>
+            <button type="button" class="btn btn-ghost" id="rc-img">${esc(t("rc.image"))}</button></div>` : ""}
+          ${share && share.public && share.hidden ? `<p class="msg">${esc(t("rc.hiddenNote"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>` : ""}
           ${share ? `<label class="check"><input type="checkbox" id="rc-pub"${share.public ? " checked" : ""}> ${esc(t("rc.public"))}</label>
             <p class="hint">${esc(t("rc.publicHelp"))}</p>
             ${share.public && link ? `<p class="recap-link"><span class="hint">${esc(t("rc.shareLink"))}:</span> <a href="${esc(link)}">${esc(link)}</a> <button type="button" class="btn btn-small btn-ghost" id="rc-copy">${esc(t("rc.copy"))}</button></p>` : ""}` : ""}
           <div id="rc-msg" aria-live="polite"></div>
+          ${share && ME && ME.isAdmin ? `<section class="card rcm" id="rcm"></section>` : ""}
         </div></article>`;
+      const shareTitle = r.name ? t("rc.titleOf", { name: r.name, y: r.year }) : ttl;
+      if (share && share.public && !share.hidden && r.films.length) uploadRecapPreview(c, r, shareTitle);
+      const sh = document.getElementById("rc-share");
+      if (sh) sh.onclick = async () => {
+        const data = { title: t("rc.shareText", { y: r.year }), text: t("rc.shareText", { y: r.year }), url: link };
+        if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+        try { await navigator.clipboard.writeText(link); document.getElementById("rc-msg").innerHTML = okMsg("rc.copied"); } catch (e) { /* ignore */ }
+      };
+      const st = document.getElementById("rc-story");
+      if (st) st.onclick = async () => {
+        st.disabled = true;
+        let twin = null;
+        if (share) { try { const tw = await api("GET", "/me/twins"); twin = (tw.twins || [])[0] || null; } catch (e) { /* no twin */ } }
+        try { await recapStories(c, r, shareTitle, twin); } finally { st.disabled = false; }
+      };
+      if (document.getElementById("rcm")) recapMailAdmin(r.year);
       const pub = document.getElementById("rc-pub");
-      if (pub) pub.onchange = async () => { pub.disabled = true; try { await api("POST", "/me/recap/share", { year: r.year, public: pub.checked }); } catch (e) { /* re-render shows the stored state */ } VIEWS.recap(year); };
+      if (pub) pub.onchange = async () => { pub.disabled = true; try { await api("POST", "/me/recap/share", { year: r.year, public: pub.checked }); try { localStorage.removeItem("kcs.ogUp." + r.year); } catch (e) { /* ignore */ } } catch (e) { /* re-render shows the stored state */ } VIEWS.recap(year); };
       const cp = document.getElementById("rc-copy");
       if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); document.getElementById("rc-msg").innerHTML = okMsg("rc.copied"); } catch (e) { /* ignore */ } };
       const im = document.getElementById("rc-img");
@@ -2560,6 +2739,7 @@
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
             ${waField("pfwa", ME.whatsapp || "", { describedby: "wa-hint" })}
             <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
+            <label class="check"><input type="checkbox" name="newsEmails"${ME.newsEmails === false ? "" : " checked"}> ${esc(t("prof.news"))}</label>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
@@ -2635,7 +2815,7 @@
         if (!wa.ok) { msg.innerHTML = `<div class="msg err">${esc(t("prof.badWhatsapp"))}</div>`; f.querySelector(".wa-num").focus(); return; }
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked,
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked, newsEmails: f.newsEmails.checked,
             profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           const wb = view.querySelector(".wa-banner"); if (wb && !ME.whatsappInvalid) wb.remove();
@@ -2775,6 +2955,14 @@
   }
 
   // ---------------- admin tabs ----------------
+  function headsUpLine(x) {
+    const h = x.headsUp || {}, a = x.conf.announceAt;
+    if (h.sentAt) return `<p class="hint">${esc(t("ta.hsSent", { d: fmtWhen(h.sentAt), n: h.sent }))}</p>`;
+    if (h.sending) return `<p class="hint">${esc(t("ta.hsSending"))}</p>`;
+    if (a && h.skipped === a) return `<p class="hint">${esc(t("ta.hsSkipped"))}</p>`;
+    if (a) { const d = new Date(new Date(a + ":00Z").getTime() - 864e5).toISOString().slice(0, 16).replace("T", " "); return `<p class="hint">${esc(t("ta.hsPending", { d: d + " (Kyiv)" }))}</p>`; }
+    return "";
+  }
   const errMsg = (e) => `<div class="msg err">${esc(t("adm.saveErr", { e: e.code || e.message }))}</div>`;
   const okMsg = (k, v) => `<div class="msg ok">${esc(t(k, v))}</div>`;
   const srcLabel = (s) => t("src." + s);
@@ -2851,9 +3039,12 @@
               <label>UK<input name="addressUk" maxlength="200" value="${esc(cf.addressUk || "")}"></label>
               <label>${esc(t("ta.mapUrl"))}<input name="mapUrl" type="url" maxlength="500" pattern="https://.*" value="${esc(cf.mapUrl || "")}"></label></fieldset>
             <label>${esc(t("ta.host"))}<input name="host" maxlength="80" value="${esc(cf.host || "")}"></label>
+            <label>${esc(t("ta.announce"))}<input name="announceAt" type="datetime-local" value="${esc(cf.announceAt || "")}"></label>
+            ${headsUpLine(x)}
             <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t("ta.save"))}</button>
               ${cf.on ? `<button class="btn btn-small btn-ghost" type="button" data-close>${esc(t("ta.close"))}</button>` : ""}
-              <button class="btn btn-small btn-ghost" type="button" data-csv>${esc(t("ta.csv"))}</button></div>
+              <button class="btn btn-small btn-ghost" type="button" data-csv>${esc(t("ta.csv"))}</button>
+              <button class="btn btn-small btn-ghost" type="button" data-cine>${esc(t("ta.cinephiles"))}</button></div>
           </form></details>
           ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order">
               <div class="ra-x"></div>
@@ -2885,11 +3076,17 @@
         const f = el.querySelector(".ta-conf");
         const save = async (on) => {
           try { await api("POST", "/admin/tickets/config", { screeningId: x.screeningId, on: on, price: f.price.value, currency: f.currency.value, capacity: f.capacity.value,
-            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value, host: f.host.value, address: f.address.value, addressUk: f.addressUk.value, mapUrl: f.mapUrl.value }); await reload(okMsg("ta.saved")); }
+            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value, host: f.host.value, address: f.address.value, addressUk: f.addressUk.value, mapUrl: f.mapUrl.value,
+            announceAt: f.announceAt.value }).then((rr) => reload(rr.warning ? `<div class="msg err">${esc(t("ta.warn_" + rr.warning))}</div>` : okMsg("ta.saved"))); }
           catch (err) { m(errMsg(err)); }
         };
         f.addEventListener("submit", (e) => { e.preventDefault(); save(f.on.checked); });
         const cl = f.querySelector("[data-close]"); if (cl) cl.onclick = () => save(false);
+        f.querySelector("[data-cine]").onclick = async () => {
+          try { const c = await api("GET", "/admin/cinephiles/csv");
+            const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.csv], { type: "text/csv" })); a.download = c.filename; a.click(); }
+          catch (err) { m(errMsg(err)); }
+        };
         f.querySelector("[data-csv]").onclick = async () => {
           try { const c = await api("GET", "/admin/tickets/csv?sid=" + encodeURIComponent(x.screeningId));
             const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.csv], { type: "text/csv" })); a.download = c.filename; a.click(); }
@@ -2967,12 +3164,26 @@
           ${pick.map((w) => `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}"> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`).join("")}</fieldset>
           <label>${esc(t("admf.pollSearch"))}<input list="cand-titles" id="padd" autocomplete="off"></label>
           <datalist id="cand-titles">${r.wanted.map((w) => `<option value="${esc(w.title + (w.year ? " (" + w.year + ")" : ""))}"></option>`).join("")}</datalist>
-          <label>${esc(t("admc.closes"))}<input type="date" name="closes" required min="${esc(todayKyiv())}" value="${esc(tomorrow)}"></label>
+          <div class="ra-grid"><label>${esc(t("admc.closesAt"))}<input type="datetime-local" name="closesAt" required value="${esc(tomorrow + "T20:00")}"></label>
+          <label>${esc(t("admc.target"))}<input type="date" name="target"></label></div>
           <div><button class="btn" type="submit">${esc(t("admc.create"))}</button></div><div id="pfm" aria-live="polite"></div></form>
         <h2>${esc(t("admc.polls"))}</h2>
-        ${r.polls.map((p) => `<div class="card admin-poll"><p><strong>${esc(p.closes)}</strong> · ${esc(t(p.open ? "admc.open" : "admc.closedLbl"))} · ${esc(t("poll.votes", { n: p.total }))}
+        ${r.polls.map((p) => {
+          const tt = (s) => (p.options.find((o) => o.slug === s) || { title: s }).title;
+          const win = p.open ? "" : (p.screeningAdded ? `<p class="msg ok">${esc(t("admc.screeningAdded", { s: p.screeningAdded }))}</p>`
+            : (p.winners || []).length ? `<form class="inline-form poll-scr" data-pid="${esc(p.id)}">
+                ${p.winners.length > 1 ? `<label>${esc(t("admc.tiePick"))}<select name="slug">${p.winners.map((s) => `<option value="${esc(s)}">${esc(tt(s))}</option>`).join("")}</select></label>` : `<input type="hidden" name="slug" value="${esc(p.winners[0])}">`}
+                <label>${esc(t("admc.date"))}<input type="date" name="date" required value="${esc(p.target || "")}"></label>
+                <button class="btn btn-small" type="submit">${esc(t("admc.createScreening", { f: p.winners.length > 1 ? "…" : tt(p.winners[0]), d: p.target || "…" }))}</button><span class="pscr-m" aria-live="polite"></span></form>` : "");
+          return `<div class="card admin-poll"><p><strong>${esc(p.closesAt || p.closes)}</strong> · ${esc(t(p.open ? "admc.open" : "admc.closedLbl"))} · ${esc(t("poll.votes", { n: p.total }))}${p.target ? ` · ${esc(t("admc.target"))}: ${esc(p.target)}` : ""}
           <button type="button" class="btn btn-small btn-ghost" data-del="${esc(p.id)}">${esc(t("admc.delete"))}</button></p>
-          <ol>${p.options.map((o) => `<li>${esc(o.title)} — ${p.results[o.slug]}</li>`).join("")}</ol></div>`).join("") || `<p class="hint">—</p>`}`;
+          ${p.open ? "" : `<p><strong>${esc(pollChose(p))}</strong>${p.closedMailAt ? ` <span class="hint">· ${esc(t("admc.mailSent", { d: fmtWhen(p.closedMailAt) }))}</span>` : ""}</p>`}
+          <ol>${p.options.map((o) => `<li>${esc(o.title)} — ${p.results[o.slug]}</li>`).join("")}</ol>${win}</div>`; }).join("") || `<p class="hint">—</p>`}`;
+      box.querySelectorAll("form.poll-scr").forEach((fm) => fm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try { await api("POST", "/admin/polls/screening", { id: fm.dataset.pid, slug: fm.slug.value, date: fm.date.value }); await ADMIN.candidates(box); }
+        catch (err) { fm.querySelector(".pscr-m").innerHTML = errMsg(err); }
+      }));
       const byLabel = new Map(r.wanted.map((w) => [w.title + (w.year ? " (" + w.year + ")" : ""), w]));
       document.getElementById("padd").addEventListener("change", (e) => {
         const w = byLabel.get(e.target.value);
@@ -2994,8 +3205,8 @@
       document.getElementById("pf").addEventListener("submit", async (e) => {
         e.preventDefault();
         const opts = [...e.target.querySelectorAll("input[name=opt]:checked")].map((x) => x.value);
-        try { await api("POST", "/admin/polls", { options: opts, closes: e.target.closes.value }); await ADMIN.candidates(box); }
-        catch (err) { document.getElementById("pfm").innerHTML = `<div class="msg err">${esc(t("admc.pickErr"))}</div>`; }
+        try { await api("POST", "/admin/polls", { options: opts, closesAt: e.target.closesAt.value, target: e.target.target.value }); await ADMIN.candidates(box); }
+        catch (err) { document.getElementById("pfm").innerHTML = `<div class="msg err">${esc(t(err.code === "bad_closes" || err.code === "bad_target" ? "admc.err_" + err.code : "admc.pickErr"))}</div>`; }
       });
       box.querySelectorAll("button[data-del]").forEach((b) => b.addEventListener("click", async () => {
         if (!confirm(t("admc.confirm"))) return;

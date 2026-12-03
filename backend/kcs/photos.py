@@ -67,6 +67,22 @@ def put_avatar(sub, data):
     return key
 
 
+def put_recap_image(data):
+    """Recap link-preview image (drawn by the owner's browser): public, unguessable key."""
+    raw, ctype, ext = decode(data)
+    if ext == "webp":
+        raise BadImage("bad_type")  # some link-preview crawlers skip webp
+    key = f"media/recaps/{hashlib.sha256(os.urandom(16)).hexdigest()[:24]}.{ext}"
+    s3().put_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key, Body=raw, ContentType=ctype,
+                    CacheControl="public, max-age=31536000, immutable")
+    return key
+
+
+def site_index_html():
+    """The SPA's index.html from the site bucket (for /recap/* pages with Open Graph tags)."""
+    return s3().get_object(Bucket=os.environ["MEDIA_BUCKET"], Key="index.html")["Body"].read().decode("utf-8")
+
+
 def delete_avatar(key):
     if key and key.startswith("media/avatars/"):
         try:

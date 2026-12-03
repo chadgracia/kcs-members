@@ -51,6 +51,24 @@ def load_rows(path):
     return rows
 
 
+def load_additions(path, rows):
+    """Screenings created in Admin from a poll winner (dumped by scripts/candidate_overrides.py in CI). A screening
+    already in screenings.csv (same date + slug) is skipped: the CSV wins once Chad adds the row there."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            adds = json.load(f)
+    except (OSError, ValueError):
+        return []
+    have = {(r["date"], r["letterboxd_slug"]) for r in rows}
+    out = []
+    for a in adds:
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", a.get("date", "")) and a.get("slug") and (a["date"], a["slug"]) not in have:
+            out.append({"date": a["date"], "weekday": "", "series": "KCS", "title": a.get("title") or a["slug"], "year": a.get("year", ""),
+                        "director": "", "letterboxd_slug": a["slug"], "letterboxd_rating": "", "runtime_min": "",
+                        "note": a.get("note", ""), "venue": "", "event": "", "silent": "", "bw": ""})
+    return out
+
+
 def build(rows, films):
     screenings, out = [], {}
     for r in sorted(rows, key=lambda r: r["date"]):
@@ -250,6 +268,7 @@ def main():
     ap.add_argument("--today", default="")
     a = ap.parse_args()
     rows = load_rows(os.path.join(ROOT, "data", "screenings.csv"))
+    rows += load_additions(os.path.join(ROOT, "data", "screening_additions.json"), rows)
     try:
         with open(os.path.join(ROOT, "data", "films.json"), encoding="utf-8") as f:
             films = json.load(f)

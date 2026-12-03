@@ -111,6 +111,22 @@ Resources:
             DomainName: !GetAtt SiteBucket.RegionalDomainName
             OriginAccessControlId: !GetAtt SiteOAC.Id
             S3OriginConfig: { OriginAccessIdentity: "" }
+          # Recap pages go to the API so link previews (Telegram, WhatsApp, Instagram) get Open Graph tags: the Lambda
+          # returns the SPA's index.html with the member's recap title / image added (GET /recap/{proxy+}, no sign-in).
+          - Id: api
+            DomainName: !Sub ${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols: [TLSv1.2]
+        CacheBehaviors:
+          - PathPattern: /recap/*
+            TargetOriginId: api
+            ViewerProtocolPolicy: redirect-to-https
+            Compress: true
+            AllowedMethods: [GET, HEAD]
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            ResponseHeadersPolicyId: !Ref SecurityHeaders
         DefaultCacheBehavior:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
@@ -340,6 +356,10 @@ Resources:
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub ${SiteBucket.Arn}/media/*
+              # /recap/* share pages: the SPA's index.html with Open Graph tags added (link previews)
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${SiteBucket.Arn}/index.html
               - Effect: Allow
                 Action: s3:DeleteObject
                 Resource: !Sub ${SiteBucket.Arn}/media/avatars/*
@@ -431,6 +451,12 @@ Resources:
       Target: !Sub integrations/${ApiIntegration}
   # Signed-out ticket purchase (guest checkout) and releasing a guest's unpaid hold: no sign-in by design; the Lambda
   # rate-limits checkouts per IP and only releases guest holds. (test_infra: every public POST handler needs a route.)
+  RouteRecapPage:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: GET /recap/{proxy+}
+      Target: !Sub integrations/${ApiIntegration}
   RouteGuestCheckout:
     Type: AWS::ApiGatewayV2::Route
     Properties:

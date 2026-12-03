@@ -407,11 +407,15 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn("results", pv)  # no results before voting
         self.assertEqual(self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "bicycle-thieves"})[1]["error"], "bad_option")
         r = self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "tokyo-story"})[1]["poll"]
-        self.assertEqual((r["myVote"], r["results"]["tokyo-story"], r["total"]), ("tokyo-story", 1, 1))
+        self.assertEqual(r["myVote"], "tokyo-story")
+        self.assertNotIn("results", r)  # hidden from members until the poll closes, even after voting
         r = self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "la-strada"})[1]["poll"]  # changeable
-        self.assertEqual((r["results"]["tokyo-story"], r["results"]["la-strada"], r["total"]), (0, 1, 1))
+        self.assertEqual((r["myVote"], "results" in r), ("la-strada", False))
+        adm = self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]  # admins always see the counts
+        self.assertEqual((adm["results"]["tokyo-story"], adm["results"]["la-strada"], adm["total"]), (0, 1, 1))
         self.call("POST", "/me/vote", other, {"pollId": pid, "slug": "la-strada"})
-        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-06"):
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-06"), \
+                mock.patch.object(lf.tickets, "now_kyiv", return_value="2026-12-06T00:00"):
             self.assertEqual(self.call("POST", "/me/vote", MEMBER, {"pollId": pid, "slug": "tokyo-story"})[1]["error"], "poll_closed")
             b = self.call("GET", "/me/polls", {"sub": "sub-x", "email": "x@example.com", "token_use": "id"})[1]
             self.assertIsNone(b["open"])
@@ -465,7 +469,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["tier"]["en"], "Regular")
         self.assertIsNone(r["tierBefore"])
         self.assertIn("countryside", [a["id"] for a in r["achievements"]])
-        self.assertEqual(b["share"], {"public": False, "token": None})
+        self.assertEqual(b["share"], {"public": False, "token": None, "image": False, "hidden": False})
         # private by default; public only when switched on, via an unguessable token
         tok = self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": False})[1]["share"]["token"]
         self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
@@ -601,7 +605,8 @@ class ApiTests(unittest.TestCase):
         self.call("POST", "/me/claims", newbie, {"screeningId": third})
         self.assertTrue(self.call("GET", "/me", newbie)[1]["credits"]["voting"]["eligible"])
         self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[1]["count"], 1)
-        self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[1]["poll"]["total"], 1)
+        self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[1]["poll"]["myVote"], "la-strada")
+        self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 1)
         lf._elig_cache["data"] = None
         self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {"tokyo-story": 1, "la-strada": 1})
         # losing eligibility drops their hearts / votes from the counts; removing a heart is always allowed
@@ -2110,3 +2115,274 @@ class GoogleSignInTests(AdminMemberEditTests):
             with self.assertRaises(RuntimeError):
                 auth_trigger.handler(ev)
         self.assertEqual(cg.list_users(UserPoolId=pool, Filter='email = "brand.new@example.com"')["Users"], [])
+
+
+class EngagementTests(TicketSalesTests):
+    """(A) Cinephile heads-up before a public announcement, (B) recap sharing + recap email, (C) members' vote."""
+    locals().update({n: None for n in dir(TicketSalesTests) if n.startswith("test_")})
+
+    def setUp(self):
+        super().setUp()
+        lf._tick_state["at"] = 1e18
+
+    @staticmethod
+    def kyiv_in(hours):
+        from datetime import datetime as _dt, timedelta
+        from zoneinfo import ZoneInfo
+        return (_dt.now(ZoneInfo("Europe/Kyiv")) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M")
+
+    def cinephile(self, n, credits=10, news=True):
+        c = self.member(n)
+        self.call("POST", "/admin/credits", BOSS, {"sub": c["sub"], "n": credits, "note": "test"})
+        if not news:
+            self.call("PUT", "/me", c, {"newsEmails": False})
+        return c
+
+    # ---------- (A) ----------
+    def test_headsup_sent_once_to_opted_in_cinephiles(self):
+        self.setup_sales()
+        fans = [self.cinephile(1), self.cinephile(2), self.cinephile(3, news=False)]
+        self.cinephile(4, credits=9)  # Regular: not Cinephile
+        base = {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3, "time": "19:30", "venue": "Kyiv Cinema"}
+        r = self.call("POST", "/admin/tickets/config", BOSS, dict(base, announceAt=self.kyiv_in(30)))[1]
+        self.assertEqual((r["warning"], r["headsUp"]["sentAt"]), ("", ""))
+        self.sent.clear()
+        lf.announce_tick()
+        self.assertEqual(self.sent, [])  # 30 h away: not yet
+        # move the announcement to 23 h from now via the stored conf (as if time passed)
+        self.tk.put_conf(self.SID, dict(self.tk.get_conf(self.SID), announceAt=self.kyiv_in(23)), "test")
+        lf.announce_tick()
+        lf.announce_tick()  # once only
+        to = sorted(m[0] for m in self.sent if m[3] == "headsup")
+        self.assertEqual(to, sorted([fans[0]["email"], fans[1]["email"]]))
+        m = next(m for m in self.sent if m[3] == "headsup")
+        self.assertIn("You get first pick: In the Mood for Love", m[1])
+        self.assertIn("Tickets are on sale now", m[2])
+        self.assertIn("/film/in-the-mood-for-love#tickets", m[2])
+        self.assertEqual(self.call("GET", "/admin/tickets", BOSS)[0], 200)
+        st = lf.headsup_view(self.SID)
+        self.assertEqual(st["sent"], 2)
+        self.assertTrue(st["sentAt"])
+        from boto3.dynamodb.conditions import Key
+        logged = store.table().query(KeyConditionExpression=Key("PK").eq(f"HEADSUPLOG#{self.SID}"))["Items"]
+        self.assertEqual(sorted(x["SK"] for x in logged), sorted([fans[0]["sub"], fans[1]["sub"]]))
+
+    def test_headsup_too_late_warns_and_never_sends(self):
+        self.setup_sales()
+        self.cinephile(1)
+        base = {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3, "time": "19:30", "venue": "Kyiv Cinema"}
+        r = self.call("POST", "/admin/tickets/config", BOSS, dict(base, announceAt=self.kyiv_in(5)))[1]
+        self.assertEqual(r["warning"], "headsup_too_late")
+        self.sent.clear()
+        lf.announce_tick()
+        self.assertEqual([m for m in self.sent if m[3] == "headsup"], [])
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, announceAt="tomorrow"))[1]["error"], "bad_announce")
+        # an announcement already past never sends a late "first pick"
+        self.tk.put_conf(self.SID, dict(self.tk.get_conf(self.SID), announceAt=self.kyiv_in(-1)), "test")
+        lf.announce_tick()
+        self.assertEqual([m for m in self.sent if m[3] == "headsup"], [])
+
+    def test_headsup_sales_closed_no_send(self):
+        self.setup_sales()
+        self.cinephile(1)
+        base = {"screeningId": self.SID, "on": False, "price": "300", "currency": "UAH", "capacity": 3, "time": "19:30", "venue": "Kyiv Cinema"}
+        self.call("POST", "/admin/tickets/config", BOSS, dict(base, announceAt=self.kyiv_in(30)))
+        self.tk.put_conf(self.SID, dict(self.tk.get_conf(self.SID), announceAt=self.kyiv_in(23)), "test")
+        self.sent.clear()
+        lf.announce_tick()
+        self.assertEqual([m for m in self.sent if m[3] == "headsup"], [])
+
+    def test_cinephile_csv_threshold_and_lines(self):
+        self.setup_sales()
+        a, b = self.cinephile(1), self.cinephile(2, news=False)
+        self.cinephile(3, credits=4)
+        self.assertEqual(self.call("GET", "/admin/cinephiles/csv", MEMBER)[0], 403)
+        r = self.call("GET", "/admin/cinephiles/csv", BOSS)[1]
+        rows = r["csv"].strip().splitlines()
+        self.assertEqual(rows[0], "Email,Name,Credits,Heads-up emails")
+        self.assertEqual(sorted(x.split(",")[0] for x in rows[1:]), sorted([a["email"], b["email"]]))
+        self.assertIn(",off", next(x for x in rows if x.startswith(b["email"])))
+        self.assertEqual((r["min"], self.call("GET", "/public/tickets")[1]["cinephileMin"]), (10, 10))
+        # the threshold follows the admin badge config
+        tiers = [dict(t) for t in store.DEFAULT_TIERS]
+        tiers[2]["min"] = 4
+        self.call("PUT", "/admin/badges", BOSS, {"tiers": tiers})
+        self.assertEqual(len(self.call("GET", "/admin/cinephiles/csv", BOSS)[1]["csv"].strip().splitlines()), 4)
+        self.assertIn("Cinephiles (4+ screenings) hear about new screenings 24 hours early.", lf.cinephile_line("en"))
+        # profile toggle round trip
+        self.assertFalse(self.call("GET", "/me", b)[1]["member"]["newsEmails"])
+        self.call("PUT", "/me", b, {"newsEmails": True})
+        self.assertTrue(self.call("GET", "/me", b)[1]["member"]["newsEmails"])
+
+    def test_ticket_email_has_cinephile_line(self):
+        self.setup_sales()
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+        buyer = self.member(7)
+        store.add_admin(buyer["email"], "test")  # test mode: admins only
+        s, r = self.call("POST", "/me/tickets/checkout", buyer, {"screeningId": self.SID, "qty": 1})
+        self.assertEqual(s, 200, r)
+        self.assertEqual(self.webhook(self.paid_event(1, amount=30000))[0], 200)
+        mail = next(m for m in self.sent if "In the Mood for Love" in m[1] and m[3] != "headsup")
+        self.assertIn("Cinephiles (10+ screenings) hear about new screenings 24 hours early.", mail[2])
+        self.assertIn("Кінофіли (10+ показів)", mail[2])
+
+    # ---------- (B) ----------
+    def recap_member(self):
+        self.call("PUT", "/me", MEMBER, {"name": "Olena Test"})
+        y25 = [x for x in screenings.all_screenings() if x["date"].startswith("2025") and not x.get("event")][:3]
+        for x in y25:
+            self.call("POST", "/me/claims", MEMBER, {"screeningId": x["id"]})
+        return self.call("POST", "/me/recap/share", MEMBER, {"year": 2025, "public": True})[1]["share"]["token"]
+
+    def page(self, path):
+        e = {"rawPath": path, "requestContext": {"http": {"method": "GET"}}}
+        return lf.lambda_handler(e, None)
+
+    def test_recap_page_open_graph_and_hidden_profile(self):
+        os.environ["SITE_URL"] = "https://members.example.org"
+        self.addCleanup(os.environ.pop, "SITE_URL", None)
+        boto3.client("s3").put_object(Bucket="site-test", Key="index.html", Body=b"<html><head><title>KCS</title></head><body></body></html>")
+        lf._index_cache.update(at=-1e9, html="")
+        tok = self.recap_member()
+        png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 200).decode()
+        self.assertEqual(self.call("POST", "/me/recap/image", MEMBER, {"year": 2026, "image": png})[1]["error"], "not_shared")
+        self.assertEqual(self.call("POST", "/me/recap/image", MEMBER, {"year": 2025, "image": "data:text/plain;base64,eA=="})[0], 400)
+        self.assertEqual(self.call("POST", "/me/recap/image", MEMBER, {"year": 2025, "image": png})[0], 200)
+        r = self.page(f"/recap/2025/{tok}")
+        self.assertEqual((r["statusCode"], r["headers"]["content-type"]), (200, "text/html; charset=utf-8"))
+        h = r["body"]
+        self.assertIn('property="og:title" content="Olena Test&#x27;s 2025 at Kyiv Cinema Society"', h)
+        self.assertIn('property="og:image" content="https://members.example.org/media/recaps/', h)
+        self.assertIn(f'property="og:url" content="https://members.example.org/recap/2025/{tok}"', h)
+        self.assertIn("3 screenings", h)
+        self.assertNotIn("member@example.com", h.lower())
+        # hidden profile: public link dead, page shows only generic tags
+        self.call("PUT", "/me", MEMBER, {"profileHidden": True})
+        self.assertEqual(self.call("GET", "/public/recap", None, query={"token": tok})[0], 404)
+        h = self.page(f"/recap/2025/{tok}")["body"]
+        self.assertNotIn("Olena", h)
+        self.assertIn("Kyiv Cinema Society: my year in film", h)
+        self.assertEqual(self.call("GET", "/me/recap", MEMBER, query={"year": "2025"})[1]["recap"]["screenings"], 3)  # own view
+        # bad tokens / unknown paths still get the SPA
+        self.assertEqual(self.page("/recap/2025/<script>")["statusCode"], 200)
+
+    def test_recap_mail_preview_then_all(self):
+        os.environ["SITE_URL"] = "https://members.example.org"
+        self.addCleanup(os.environ.pop, "SITE_URL", None)
+        self.recap_member()
+        a = self.member(1)
+        b = self.member(2)
+        self.call("PUT", "/me", b, {"newsEmails": False})
+        y = 2025
+        self.assertEqual(self.call("POST", "/admin/recap-mail", MEMBER, {"year": y, "mode": "preview"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "all"})[1]["error"], "preview_first")
+        self.sent.clear()
+        r = self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "preview"})[1]
+        self.assertEqual(len(self.sent), 1)
+        self.assertTrue(self.sent[0][1].startswith("[Preview] Your 2025 at Kyiv Cinema Society"))
+        self.assertEqual(self.sent[0][0], lf.settings()["rsvpNotify"])
+        self.sent.clear()
+        r = self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "all"})[1]
+        self.assertIsNone(r["next"])
+        to = [m[0] for m in self.sent]
+        self.assertIn(MEMBER["email"].lower(), to)  # has a 2025 recap
+        self.assertNotIn(b["email"], to)  # opted out
+        self.assertNotIn(a["email"], to)  # nothing in 2025: no empty recap email
+        m = next(m for m in self.sent if m[0] == MEMBER["email"].lower())
+        self.assertIn("Screenings: 3", m[2])
+        self.assertIn("https://members.example.org/recap/2025", m[2])
+        self.sent.clear()
+        self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "all"})
+        self.assertEqual(self.sent, [])  # never twice
+        st = self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "status"})[1]
+        self.assertTrue(st["previewAt"] and st["doneAt"])
+        self.assertEqual(st["sent"], 1)
+
+    # ---------- (C) ----------
+    def voters(self, n):
+        out = []
+        past = [x["id"] for x in screenings.all_screenings() if x["date"] < TODAY and not x.get("event")][:3]
+        for i in range(n):
+            c = {"sub": f"sub-v{i}", "email": f"v{i}@example.com", "token_use": "id"}
+            self.call("GET", "/me", c)
+            for sid in past:
+                self.call("POST", "/me/claims", c, {"screeningId": sid})
+            out.append(c)
+        lf._elig_cache["data"] = None
+        return out
+
+    def test_poll_close_winner_mail_and_screening(self):
+        v = self.voters(3)
+        opts = ["tokyo-story", "la-strada", "sunset-boulevard"]
+        now = "2026-12-01T10:00"
+        with mock.patch.object(lf.tickets, "now_kyiv", side_effect=lambda: now):
+            self.assertEqual(self.call("POST", "/admin/polls", BOSS, {"options": opts, "closesAt": "2026-12-01T09:00"})[1]["error"], "bad_closes")
+            self.assertEqual(self.call("POST", "/admin/polls", BOSS, {"options": opts, "closesAt": "2026-12-05T20:00", "target": "2026-12-01"})[1]["error"], "bad_target")
+            pid = self.call("POST", "/admin/polls", BOSS, {"options": opts, "closesAt": "2026-12-05T20:00", "target": "2027-01-20"})[1]["id"]
+            for c, slug in zip(v, ["la-strada", "la-strada", "tokyo-story"]):
+                self.call("POST", "/me/vote", c, {"pollId": pid, "slug": slug})
+            o = self.call("GET", "/me/polls", v[0])[1]["open"]
+            self.assertEqual((o["closesAt"], o["target"], o["myVote"], "results" in o, "winners" in o), ("2026-12-05T20:00", "2027-01-20", "la-strada", False, False))
+            self.assertEqual(self.call("POST", "/admin/polls/screening", BOSS, {"id": pid})[1]["error"], "poll_open")
+            self.sent.clear()
+            lf.polls_tick()
+            self.assertEqual(self.sent, [])
+            now = "2026-12-05T20:00"
+            self.assertEqual(self.call("POST", "/me/vote", v[2], {"pollId": pid, "slug": "la-strada"})[1]["error"], "poll_closed")
+            lf.polls_tick()
+            lf.polls_tick()
+            self.assertEqual(len(self.sent), 1)  # once
+            self.assertEqual(self.sent[0][1], "Poll closed: Winner: La Strada")
+            self.assertIn("La Strada: 2", self.sent[0][2])
+            c = self.call("GET", "/me/polls", v[2])[1]["closed"]
+            self.assertEqual((c["winners"], c["results"]["la-strada"], c["total"]), (["la-strada"], 2, 3))
+            self.assertEqual(self.call("POST", "/admin/polls/screening", MEMBER, {"id": pid})[0], 403)
+            r = self.call("POST", "/admin/polls/screening", BOSS, {"id": pid})[1]
+            self.assertEqual(r["screeningId"], "2027-01-20_la-strada")
+            add = store.table().get_item(Key={"PK": "SCREENINGADD", "SK": "2027-01-20_la-strada"})["Item"]
+            self.assertEqual((add["slug"], add["date"], add["note"]), ("la-strada", "2027-01-20", "Members' choice"))
+            adm = self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]
+            self.assertEqual(adm["screeningAdded"], "2027-01-20_la-strada")
+            self.assertTrue(adm["closedMailAt"])
+            # Tastemaker: winning-poll votes count once the film is screened (here: not yet screened)
+            self.assertEqual(lf.poll_wins(v[0]["sub"]), {"la-strada"})
+            self.assertEqual(lf.poll_wins(v[2]["sub"]), set())
+
+    def test_poll_tie_needs_pick(self):
+        v = self.voters(2)
+        opts = ["tokyo-story", "la-strada", "sunset-boulevard"]
+        now = "2026-12-01T10:00"
+        with mock.patch.object(lf.tickets, "now_kyiv", side_effect=lambda: now):
+            pid = self.call("POST", "/admin/polls", BOSS, {"options": opts, "closesAt": "2026-12-02T10:00", "target": "2027-02-03"})[1]["id"]
+            self.call("POST", "/me/vote", v[0], {"pollId": pid, "slug": "la-strada"})
+            self.call("POST", "/me/vote", v[1], {"pollId": pid, "slug": "tokyo-story"})
+            now = "2026-12-02T10:01"
+            lf.polls_tick()
+            self.assertTrue(self.sent[-1][1].startswith("Poll closed: Tie:"))
+            r = self.call("POST", "/admin/polls/screening", BOSS, {"id": pid})[1]
+            self.assertEqual((r["error"], sorted(r["winners"])), ("pick_winner", ["la-strada", "tokyo-story"]))
+            self.assertEqual(self.call("POST", "/admin/polls/screening", BOSS, {"id": pid, "slug": "sunset-boulevard"})[1]["error"], "pick_winner")
+            self.assertEqual(self.call("POST", "/admin/polls/screening", BOSS, {"id": pid, "slug": "tokyo-story"})[1]["screeningId"], "2027-02-03_tokyo-story")
+
+    def test_tastemaker_counts_poll_wins_when_screened(self):
+        v = self.voters(1)
+        # a past screened film as a poll option: winning vote counts toward "asked" (Tastemaker) like a heart
+        screened = next(x for x in screenings.all_screenings() if x["date"] < TODAY and not x.get("event"))["slug"]
+        p = {"SK": "p1", "options": [screened, "la-strada", "tokyo-story"], "closes": "2026-11-01", "closesAt": "2026-11-01T10:00"}
+        with mock.patch.object(store, "votes", return_value={v[0]["sub"]: screened}), \
+                mock.patch.object(store, "polls", return_value=[p]):
+            self.assertEqual(lf.poll_wins(v[0]["sub"]), {screened})
+            self.assertEqual(self.call("GET", "/me", v[0])[1]["credits"]["askedFor"], [screened])
+        self.assertEqual(self.call("GET", "/me", v[0])[1]["credits"]["askedFor"], [])  # no poll win, no heart
+
+
+class CatalogAdditionsTests(unittest.TestCase):
+    def test_load_additions_skips_csv_rows(self):
+        rows = [{"date": "2027-01-06", "letterboxd_slug": "the-discreet-charm-of-the-bourgeoisie"}]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump([{"date": "2027-01-20", "slug": "la-strada", "title": "La Strada", "year": "1954", "note": "Members' choice"},
+                       {"date": "2027-01-06", "slug": "the-discreet-charm-of-the-bourgeoisie"}, {"date": "bad", "slug": "x"}], f)
+        self.addCleanup(os.unlink, f.name)
+        out = build_catalog.load_additions(f.name, rows)
+        self.assertEqual([(a["date"], a["letterboxd_slug"], a["note"]) for a in out], [("2027-01-20", "la-strada", "Members' choice")])
+        self.assertEqual(build_catalog.load_additions("/nonexistent.json", rows), [])
