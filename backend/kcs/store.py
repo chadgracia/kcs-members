@@ -639,9 +639,19 @@ def add_pending(email, sid, order_id, line, n, product):
 
 
 def claim_pending(sub, email):
-    items = _query_all(KeyConditionExpression=Key("PK").eq(f"PENDING#{email}"))
+    """Held ticket credits for this address (exact, then Gmail-normalised: guest Stripe purchases are held under
+    email_key) move to the member."""
+    items = []
+    for e in dict.fromkeys([email, email_key(email)]):
+        items += _query_all(KeyConditionExpression=Key("PK").eq(f"PENDING#{e}"))
     for it in items:
-        add_ticket_credit(sub, it["screeningId"], it["orderId"], it["line"], it.get("n", 1), it.get("product", ""))
+        if it.get("ref"):  # Stripe guest purchase: same credit key as a member purchase (refunds find it)
+            table().put_item(Item=_credit_item(sub, it["screeningId"], "ticket", it["ref"], 1,
+                                               {"orderId": it["orderId"], "tickets": int(it.get("tickets", 1)), "product": "Stripe"}))
+            unclaim_honor(sub, it["screeningId"])
+            remove_claim_request(sub, it["screeningId"])
+        else:
+            add_ticket_credit(sub, it["screeningId"], it["orderId"], it["line"], it.get("n", 1), it.get("product", ""))
         table().delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
     return len(items)
 

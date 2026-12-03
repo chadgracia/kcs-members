@@ -1614,6 +1614,375 @@ class TicketSalesTests(RsvpTests):
         self.assertEqual(lf.ticket_conf(self.SID)["price"], 30000)
 
 
+class WaitlistTests(TicketSalesTests):
+    """Waiting list for sold-out public screenings, offers, "I can't come" resale with refund-on-resale."""
+    test_sale_webhook_credit_refund = test_holds_expire_release_and_oversell = test_import_remembers_last_ticket_price = None
+    test_host_field = test_venue_address = None
+
+    def setUp(self):
+        super().setUp()
+        lf._tick_state["at"] = 1e18  # no page-load tick: each test drives the engine explicitly
+        self.setup_sales(capacity=2)
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+        self.g = [self.member(i) for i in range(6)]
+        for x in self.g:
+            store.add_admin(x["email"], "test")  # test mode: admins only (see TICKETS test-mode rule)
+            self.call("GET", "/me", x)
+
+    def n_sessions(self):
+        return len([c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"])
+
+    def buy(self, who, qty=1, offer=False):
+        b = {"screeningId": self.SID, "qty": qty}
+        if offer:
+            b["offer"] = True
+        s, r = self.call("POST", "/me/tickets/checkout", who, b)
+        self.assertEqual(s, 200, r)
+        n = self.n_sessions()
+        self.assertEqual(self.webhook(self.paid_event(n, amount=30000 * qty))[0], 200)
+        return f"cs_test_{n}"
+
+    def seats(self):
+        return self.tk.seats(self.SID)
+
+    def wl(self, who):
+        return self.call("GET", "/me/tickets", who)[1]["waitlist"]
+
+    def admin_row(self):
+        return [x for x in self.raw("GET", "/admin/tickets", BOSS, query={"sid": self.SID})[1]["screenings"] if x["screeningId"] == self.SID][0]
+
+    def test_offer_timing(self):
+        from zoneinfo import ZoneInfo
+        from datetime import datetime as _dt
+        k = ZoneInfo("Europe/Kyiv")
+        conf = {"time": "19:30"}
+        self.assertEqual(self.tk.offer_seconds(self.SID, conf, _dt(2026, 12, 3, 12, 0, tzinfo=k)), 12 * 3600)
+        self.assertEqual(self.tk.offer_seconds(self.SID, conf, _dt(2026, 12, 7, 19, 31, tzinfo=k)), 2 * 3600)  # < 48 h
+        self.assertEqual(self.tk.offer_seconds(self.SID, conf, _dt(2026, 12, 7, 19, 29, tzinfo=k)), 12 * 3600)
+        self.assertEqual(self.tk.offer_seconds(self.SID, conf, _dt(2026, 12, 9, 0, 5, tzinfo=k)), 30 * 60)  # screening day
+
+    def test_join_only_when_sold_out_position_leave(self):
+        g = self.g
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})[1]["error"], "not_sold_out")
+        self.buy(g[0], 2)
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 5})[1]["error"], "bad_qty")
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 2})[1]["waitlist"]["position"], 1)
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})[1]["error"], "already_waiting")
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[3], {"screeningId": self.SID, "qty": 1})[1]["waitlist"]["position"], 2)
+        self.assertEqual(self.call("POST", "/me/tickets/waitlist", g[3], {"screeningId": "2026-12-06_sleuth", "qty": 1})[1]["error"], "bad_screening")
+        w = self.wl(g[3])
+        self.assertEqual((len(w), w[0]["position"], w[0]["qty"], w[0]["status"]), (1, 2, 1, "waiting"))
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "leave": True})
+        self.assertEqual(self.wl(g[3])[0]["position"], 1)
+        self.assertEqual(self.wl(g[2]), [])
+        # rejoining goes to the back
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})
+        self.assertEqual(self.wl(g[2])[0]["position"], 2)
+        a = self.admin_row()
+        self.assertEqual([(r["name"] or r["email"], r["status"]) for r in a["waitlist"]][-1][1], "waiting")
+
+    def test_refund_offers_in_order_expiry_passes_on_and_offer_purchase(self):
+        g = self.g
+        o1 = self.buy(g[0], 1)
+        self.buy(g[1], 1)
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 2})  # too big for 1 free seat
+        self.call("POST", "/me/tickets/waitlist", g[3], {"screeningId": self.SID, "qty": 1})
+        self.call("POST", "/me/tickets/waitlist", g[4], {"screeningId": self.SID, "qty": 1})
+        # a refund frees 1 seat -> offered to the first request that fits (g3), g2 keeps first place
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": o1})
+        self.assertEqual(self.wl(g[3])[0]["status"], "offered")
+        self.assertEqual(self.wl(g[2])[0]["position"], 1)
+        self.assertEqual(self.wl(g[4])[0]["status"], "waiting")
+        self.assertEqual(self.seats()["taken"], 2)  # the offer holds the seat: never more than capacity
+        offer_mail = [m for m in self.sent if m[3] == "waitlist-offer"]
+        self.assertEqual(len(offer_mail), 1)
+        self.assertIn("We're holding it for you until", offer_mail[0][2])
+        self.assertIn("Ми тримаємо його для вас до", offer_mail[0][2])
+        self.assertIn("/film/", offer_mail[0][2])
+        # nobody else can buy the offered seat
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[5], {"screeningId": self.SID, "qty": 1})[1]["error"], "sold_out")
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["soldOut"], True)
+        # g3 lets the offer lapse -> it passes to g4 automatically (tick)
+        import time as _t
+        with mock.patch.object(lf.time, "time", return_value=_t.time() + 13 * 3600), mock.patch.object(self.tk.time, "time", return_value=_t.time() + 13 * 3600):
+            lf.tickets_tick()
+        self.assertEqual(self.wl(g[3]), [])
+        self.assertEqual(self.wl(g[4])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 2)
+        # only the offered member can buy with the offer; more than offered is refused
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[5], {"screeningId": self.SID, "qty": 1, "offer": True})[1]["error"], "offer_gone")
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[4], {"screeningId": self.SID, "qty": 2, "offer": True})[1]["error"], "bad_qty")
+        self.buy(g[4], 1, offer=True)
+        a = self.admin_row()
+        st = {r["sub"]: r["status"] for r in a["waitlist"]}
+        self.assertEqual((st[g[4]["sub"]], st[g[3]["sub"]], st[g[2]["sub"]]), ("bought", "expired", "waiting"))
+        self.assertEqual((self.seats()["taken"], self.seats()["sold"], a["totals"]["tickets"]), (2, 2, 2))
+        self.assertEqual(self.call("GET", "/me/tickets", g[4])[1]["tickets"][0]["status"], "paid")
+
+    def test_offer_checkout_abandoned_keeps_offer_then_capacity_raise_offers(self):
+        g = self.g
+        o1 = self.buy(g[0], 2)
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})
+        self.call("POST", "/me/tickets/waitlist", g[3], {"screeningId": self.SID, "qty": 2})
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": o1})  # 2 free
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")
+        self.assertEqual(self.wl(g[3])[0]["status"], "waiting")  # 1 left, needs 2
+        # g2 opens checkout and abandons it: the offer still holds the seat
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[2], {"screeningId": self.SID, "qty": 1, "offer": True})[0], 200)
+        hold = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
+        self.call("POST", "/me/tickets/release", g[2], {"screeningId": self.SID, "hold": hold})
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 1)
+        # g2 declines -> g3 (2 seats) fits now
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "leave": True})
+        self.assertEqual(self.wl(g[3])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 2)
+        # capacity raise -> offers to the next waiting member
+        self.call("POST", "/me/tickets/waitlist", g[4], {"screeningId": self.SID, "qty": 1})
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})
+        self.assertEqual(self.wl(g[4])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 3)
+        # can't lower capacity below seats taken by offers
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH",
+                                                                          "capacity": 2, "time": "19:30", "venue": "Kyiv Cinema"})[1]["error"], "capacity_below_sold")
+        # g3 buys only 1 of 2 offered: the other seat goes back and is offered on (nobody waiting -> free)
+        self.buy(g[3], 1, offer=True)
+        self.assertEqual(self.seats()["taken"], 2)  # g3's 1 + g4's offer
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 1)
+
+    def test_abandoned_normal_checkout_hold_goes_to_waitlist(self):
+        g = self.g
+        self.buy(g[0], 1)
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", g[1], {"screeningId": self.SID, "qty": 1})[0], 200)  # holds the last seat
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})
+        self.assertEqual(self.wl(g[2])[0]["status"], "waiting")
+        import time as _t
+        with mock.patch.object(self.tk.time, "time", return_value=_t.time() + 16 * 60), mock.patch.object(lf.time, "time", return_value=_t.time() + 16 * 60):
+            lf.tickets_tick()
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 2)
+
+    def test_admin_offer_now_and_remove(self):
+        g = self.g
+        o1 = self.buy(g[0], 2)
+        for x, q in ((g[2], 1), (g[3], 1)):
+            self.call("POST", "/me/tickets/waitlist", x, {"screeningId": self.SID, "qty": q})
+        self.assertEqual(self.call("POST", "/admin/tickets/waitlist", BOSS, {"screeningId": self.SID, "sub": g[3]["sub"], "action": "offer"})[1]["error"], "not_enough_free")
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")  # automatic, in order
+        self.assertEqual(self.call("POST", "/admin/tickets/waitlist", BOSS, {"screeningId": self.SID, "sub": g[2]["sub"], "action": "remove"})[0], 200)
+        self.assertEqual(self.wl(g[3])[0]["status"], "offered")  # removed offer's seat passed on
+        self.assertEqual(self.seats()["taken"], 3)
+        self.assertEqual(self.call("POST", "/admin/tickets/waitlist", BOSS, {"screeningId": self.SID, "sub": g[2]["sub"], "action": "remove"})[1]["error"], "not_active")
+        # manual Offer now: out of queue order, only when a seat is free
+        self.call("POST", "/me/tickets/waitlist", g[4], {"screeningId": self.SID, "qty": 1})
+        self.call("POST", "/me/tickets/waitlist", g[5], {"screeningId": self.SID, "qty": 1})
+        self.tk._add_taken(self.SID, -1)  # a seat frees without the engine running yet
+        self.assertEqual(self.call("POST", "/admin/tickets/waitlist", BOSS, {"screeningId": self.SID, "sub": g[5]["sub"], "action": "offer"})[0], 200)
+        self.assertEqual((self.wl(g[4])[0]["status"], self.wl(g[5])[0]["status"]), ("waiting", "offered"))
+        self.assertEqual(self.call("POST", "/admin/tickets/waitlist", BOSS, {"screeningId": self.SID, "sub": g[4]["sub"], "action": "offer"})[1]["error"], "not_enough_free")
+        self.assertEqual(self.seats()["taken"], 3)
+        # refund of 2 -> g4 offered automatically, 1 seat stays free
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": o1})
+        self.assertEqual(self.wl(g[4])[0]["status"], "offered")
+        self.assertEqual(self.seats()["taken"], 2)
+
+    def test_cant_come_refund_only_when_resold(self):
+        g = self.g
+        o1 = self.buy(g[0], 2)
+        o = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
+        self.assertTrue(o["canRelease"])
+        self.assertEqual(self.call("POST", "/me/tickets/cant-come", g[1], {"screeningId": self.SID, "orderId": o1})[0], 404)  # not theirs
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})
+        r = self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})
+        self.assertEqual((r[0], r[1]["ticket"]["resale"], r[1]["ticket"]["resaleSold"]), (200, "listed", 0))
+        self.assertEqual(self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})[1]["error"], "not_releasable")
+        rel = [m for m in self.sent if m[3] == "ticket-released"][0][2]
+        self.assertIn("only when someone else buys your seat(s)", rel)
+        self.assertIn("If nobody does, there's no refund and the ticket stays yours", rel)
+        self.assertIn("Якщо ніхто не купить, повернення не буде", rel)
+        self.assertEqual(self.seats(), {"taken": 1, "resale": 2, "sold": 0})  # 1 seat offered to g2, 1 free
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")
+        self.assertFalse([c for c in self.calls if c[1] == "/refunds"])  # nothing refunded yet
+        # g2 buys 1 -> g0 refunded for one seat only
+        self.buy(g[2], 1, offer=True)
+        refunds = [c for c in self.calls if c[1] == "/refunds"]
+        self.assertEqual(refunds, [("POST", "/refunds", {"payment_intent": "pi_test_1", "amount": 30000})])
+        t = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
+        self.assertEqual((t["status"], t["resaleSold"], t["resaleRefunded"]), ("paid", 1, 30000))
+        self.assertEqual([m for m in self.sent if m[3] == "ticket-resold"][-1][2][:40], "Someone bought 1 of your 2 released seat")
+        # a normal buyer takes the last seat (the released one) -> rest refunded, order fully refunded, credit gone
+        self.buy(g[3], 1)
+        refunds = [c for c in self.calls if c[1] == "/refunds"]
+        self.assertEqual(refunds[-1], ("POST", "/refunds", {"payment_intent": "pi_test_1", "amount": 30000}))
+        t = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
+        self.assertEqual((t["status"], t["resaleSold"], t["resaleRefunded"]), ("refunded", 2, 60000))
+        self.assertEqual(self.seats(), {"taken": 2, "resale": 0, "sold": 2})
+        # Stripe's charge.refunded for the final refund changes no seats
+        self.webhook({"type": "charge.refunded", "livemode": False, "data": {"object": {"refunded": True, "payment_intent": "pi_test_1"}}})
+        self.assertEqual(self.seats(), {"taken": 2, "resale": 0, "sold": 2})
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 0)
+            self.assertEqual(self.call("GET", "/me", g[3])[1]["credits"]["total"], 1)
+
+    def test_cant_come_free_seats_sell_first_and_unsold_means_no_refund(self):
+        g = self.g
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})
+        o1 = self.buy(g[0], 1)
+        self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})
+        # 2 genuinely free seats: buying them doesn't resell g0's seat
+        self.buy(g[1], 2)
+        self.assertFalse([c for c in self.calls if c[1] == "/refunds"])
+        self.assertEqual(self.seats(), {"taken": 2, "resale": 1, "sold": 2})
+        # nobody buys the last seat: g0 keeps the ticket, no refund, credit stays
+        t = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
+        self.assertEqual((t["status"], t["resale"], t["resaleSold"]), ("paid", "listed", 0))
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
+        # admin refunds the listed order: its unsold seat leaves the resale pool, nothing else changes
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": o1})
+        self.assertEqual(self.seats(), {"taken": 2, "resale": 0, "sold": 2})
+
+    def test_offers_and_resale_under_concurrency(self):
+        from concurrent.futures import ThreadPoolExecutor
+        g = self.g
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})
+        o1 = self.buy(g[0], 3)
+        for x in g[1:6]:
+            self.call("POST", "/me/tickets/waitlist", x, {"screeningId": self.SID, "qty": 1})
+        # free 3 seats while 8 workers run the engine at once: exactly 3 offers, never above capacity
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 3,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})
+        self.tk.list_resale(self.SID, o1, g[0]["sub"])
+        conf = lf.ticket_conf(self.SID)
+        with ThreadPoolExecutor(8) as ex:
+            list(ex.map(lambda _: lf.process_waitlist(self.SID, conf), range(16)))
+        offered = [w for w in self.tk.wait_entries(self.SID) if w["status"] == "offered"]
+        self.assertEqual(len(offered), 3)
+        self.assertEqual([w["SK"] for w in offered], [x["sub"] for x in g[1:4]])  # first three in queue order
+        self.assertEqual(self.seats()["taken"], 3)
+        # concurrent seat grabs: only free seats are ever given out
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": True, "price": "300", "currency": "UAH", "capacity": 5,
+                                                         "time": "19:30", "venue": "Kyiv Cinema"})  # offers g4, g5
+        with ThreadPoolExecutor(8) as ex:
+            got = list(ex.map(lambda _: self.tk._add_taken(self.SID, 1, 5), range(10)))
+        self.assertEqual(sum(got), 0)
+        self.assertEqual(self.seats()["taken"], 5)
+        # concurrent resale settlement: 3 consumed seats are allocated exactly once
+        self.tk.ensure_sold(self.SID)
+        self.tk.add_sold(self.SID, 3)  # as if the three offered members paid
+        with ThreadPoolExecutor(8) as ex:
+            ns = list(ex.map(lambda _: self.tk.take_resale(self.SID, 3), range(8)))
+        self.assertEqual(sum(ns), 3)
+        self.assertEqual(self.seats()["resale"], 0)
+
+
+class GuestCheckoutTests(TicketSalesTests):
+    """Signed-out purchase: Stripe collects the email; matched to a member (Gmail-normalised) or held until sign-up."""
+    test_sale_webhook_credit_refund = test_holds_expire_release_and_oversell = test_import_remembers_last_ticket_price = None
+    test_host_field = test_venue_address = None
+
+    def setUp(self):
+        super().setUp()
+        lf._tick_state["at"] = 1e18
+        self.setup_sales(capacity=3)
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+
+    def go_live(self):
+        self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "b" * 24})
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+
+    def guest_buy(self, qty=1, ip="1.2.3.4"):
+        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": ip}, "domainName": "api.example.com"},
+             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": qty})}
+        r = lf.lambda_handler(e, None)
+        return r["statusCode"], json.loads(r["body"])
+
+    def paid_guest(self, n, email, qty=1):
+        ev = self.paid_event(n, amount=30000 * qty)
+        ev["data"]["object"]["customer_details"] = {"email": email}
+        return self.webhook(ev)
+
+    def test_test_mode_refuses_guests(self):
+        self.assertEqual(self.guest_buy()[1]["error"], "test_mode_admin_only")
+
+    def test_guest_without_account_then_signs_up(self):
+        self.go_live()
+        s, b = self.guest_buy(2)
+        self.assertEqual(s, 200, b)
+        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
+        self.assertNotIn("customer_email", sess)  # Stripe asks for it
+        self.assertEqual((sess["metadata"]["guest"], sess["metadata"]["sub"]), ("1", ""))
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 1)  # same seat holds
+        self.assertEqual(self.paid_guest(1, "New.Comer+kcs@Gmail.com", qty=2)[0], 200)
+        mail = [m for m in self.sent if m[3] == "ticket"][-1]
+        self.assertIn("See your badges and screening history: sign in at members.kyivcinemasociety.org with this email or Google.", mail[2])
+        self.assertIn("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.", mail[2])
+        a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
+        self.assertEqual((a["orders"][0]["guest"], a["orders"][0]["email"], a["orders"][0]["name"]), (True, "new.comer+kcs@gmail.com", ""))
+        self.assertEqual(self.tk.seats(self.SID)["sold"], 2)
+        # later signs up with the plain Gmail address: credit + order attach to the new account
+        nc = {"sub": "sub-newcomer", "email": "newcomer@gmail.com", "token_use": "id"}
+        self.call("GET", "/me", nc)
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", nc)[1]["credits"]["total"], 1)
+        mine = self.call("GET", "/me/tickets", nc)[1]["tickets"]
+        self.assertEqual((len(mine), mine[0]["qty"], mine[0]["canRelease"]), (1, 2, True))
+        self.assertEqual(self.call("POST", "/me/tickets/cant-come", nc, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)
+
+    def test_guest_matches_existing_member_and_refund(self):
+        self.go_live()
+        self.call("GET", "/me", MEMBER)  # member@example.com
+        self.guest_buy(1)
+        self.paid_guest(1, "MEMBER@example.com")
+        mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
+        self.assertEqual((len(mine), mine[0]["status"]), (1, "paid"))
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["total"], 1)
+        # a guest with no account is refunded: the held credit goes too
+        self.guest_buy(1)
+        self.paid_guest(2, "someone@example.org")
+        self.assertTrue(store._query_all(KeyConditionExpression=store.Key("PK").eq("PENDING#someone@example.org")))
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_2"})
+        self.assertFalse(store._query_all(KeyConditionExpression=store.Key("PK").eq("PENDING#someone@example.org")))
+        self.assertEqual(self.tk.seats(self.SID), {"taken": 1, "resale": 0, "sold": 1})
+
+    def test_guest_release_and_rate_limit_and_no_offers(self):
+        self.go_live()
+        self.guest_buy(3)
+        hold = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
+        r = lf.lambda_handler({"rawPath": "/public/tickets/release", "requestContext": {"http": {"method": "POST"}},
+                               "body": json.dumps({"screeningId": self.SID, "hold": hold})}, None)
+        self.assertTrue(json.loads(r["body"])["released"])
+        self.assertEqual(self.tk.taken(self.SID), 0)
+        # a member's hold can't be released through the public route
+        self.call("GET", "/me", MEMBER)
+        self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1})
+        mh = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
+        r = lf.lambda_handler({"rawPath": "/public/tickets/release", "requestContext": {"http": {"method": "POST"}},
+                               "body": json.dumps({"screeningId": self.SID, "hold": mh})}, None)
+        self.assertEqual(r["statusCode"], 404)
+        # waiting-list offers need an account
+        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "9.9.9.9"}},
+             "body": json.dumps({"screeningId": self.SID, "qty": 1, "offer": True})}
+        self.assertEqual(lf.lambda_handler(e, None)["statusCode"], 401)
+        # at most 6 signed-out checkouts per IP per hour
+        codes = []
+        for _ in range(6):
+            s, b = self.guest_buy(1, ip="5.6.7.8")
+            codes.append(b.get("error") or s)
+            if s == 200:
+                h = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
+                lf.lambda_handler({"rawPath": "/public/tickets/release", "requestContext": {"http": {"method": "POST"}},
+                                   "body": json.dumps({"screeningId": self.SID, "hold": h})}, None)
+        self.assertEqual(codes, [200] * 6)
+        self.assertEqual(self.guest_buy(1, ip="5.6.7.8")[1]["error"], "rate_limited")
+
+
 class TicketsLiveTests(TicketSalesTests):
     """Go-live (2026-12-03): live key = everyone can buy; settings.json ticketDefaults for public screenings from 2027."""
     test_sale_webhook_credit_refund = test_holds_expire_release_and_oversell = test_import_remembers_last_ticket_price = None

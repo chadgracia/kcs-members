@@ -10,6 +10,7 @@ import os
 import re
 import time
 import traceback
+from datetime import datetime
 
 from kcs import achievements, badges, mailer, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
@@ -1637,7 +1638,7 @@ def money(minor, currency):
     return (f"{v:,.2f}" if isinstance(v, float) else f"{v:,}") + " " + currency.upper()
 
 
-def sweep_holds(sid):
+def sweep_holds(sid, process=True):
     """Holds older than 15 min: expire their Checkout Session, then give the seats back. A session Stripe already
     completed keeps its seats ('completing') until the webhook arrives."""
     for h in tickets.expired_holds(sid):
@@ -1656,6 +1657,263 @@ def sweep_holds(sid):
                 if st == "open":
                     continue
         tickets.release(sid, h["SK"], from_status=("held",))
+    if process:
+        process_waitlist(sid)
+
+
+# ---------------- waiting list (sold-out public screenings) ----------------
+
+def kyiv_clock(epoch, lang):
+    from zoneinfo import ZoneInfo
+    d = datetime.fromtimestamp(int(epoch), ZoneInfo("Europe/Kyiv"))
+    if lang == "uk":
+        months = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+        return f"{d.day} {months[d.month - 1]}, {d.strftime('%H:%M')} (за Києвом)"
+    return d.strftime("%a %-d %b, %H:%M") + " (Kyiv time)"
+
+
+def mail_offer(sid, w, conf):
+    p = store.get_profile(w["sub"]) or {}
+    s = screenings.get(sid) or {}
+    film, n = rsvp_film_line(sid), int(w["offerQty"])
+    link = f"{os.environ.get('SITE_URL', '')}/film/{s.get('slug', '')}#tickets"
+    sd = dict(s, id=sid)
+    text = (f"Good news: {'a seat has' if n == 1 else f'{n} seats have'} opened up for {film}.\n\n"
+            + ticket_where_lines(conf, sd, "en")
+            + f"\nWe're holding {'it' if n == 1 else 'them'} for you until {kyiv_clock(w['offerExpires'], 'en')}.\n"
+            f"Buy here (sign in with this email address): {link}\n\n"
+            "If you don't buy by then, the seats go to the next person on the waiting list. If you no longer need them, "
+            "open the link and click \"I don't need them\" so the next person gets them sooner.\n\nKyiv Cinema Society\n\n---\n\n"
+            f"Добра новина: на фільм {film} звільнил{'ося місце' if n == 1 else f'ося місць: {n}'}.\n\n"
+            + ticket_where_lines(conf, sd, "uk")
+            + f"\nМи тримаємо {'його' if n == 1 else 'їх'} для вас до {kyiv_clock(w['offerExpires'], 'uk')}.\n"
+            f"Купити (увійдіть з цією адресою): {link}\n\n"
+            "Якщо ви не купите до цього часу, місця перейдуть до наступної людини в черзі. Якщо вони вам більше не потрібні, "
+            "відкрийте посилання й натисніть «Мені не потрібно», щоб наступна людина отримала їх швидше.\n\nKyiv Cinema Society\n")
+    return mailer.send(p.get("email", ""), f"Seats for you: {film} / Місця для вас", text, "waitlist-offer")
+
+
+def make_offer(sid, w, conf):
+    """Reserve the entry's seats (atomic, never above capacity) and move it waiting -> offered. True if offered."""
+    qty = int(w["qty"])
+    if not tickets._add_taken(sid, qty, conf["capacity"]):
+        return False
+    new = tickets.wait_set(sid, w["SK"], "waiting", offerQty=qty, offerAt=store.now_iso(), offerExpires=tickets.offer_deadline(sid, conf),
+                           holdId="", **{"status": "offered"})
+    if not new:
+        tickets._add_taken(sid, -qty)  # left / removed / offered meanwhile: give the seats back
+        return False
+    mail_offer(sid, new, conf)
+    return True
+
+
+def end_offer(sid, sub, to_status, from_status=("offered",)):
+    """offered -> to_status, seats back to the pool. Returns the old offer qty (0 if it wasn't offered)."""
+    new = tickets.wait_set(sid, sub, from_status, endedAt=store.now_iso(), **{"status": to_status})
+    if not new:
+        return 0
+    n = int(new.get("offerQty", 0)) if "offered" in from_status else 0
+    if n:
+        tickets._add_taken(sid, -n)
+    return n
+
+
+def offer_busy(sid, w, now):
+    """An offer whose checkout is in progress keeps its seats past the deadline until that checkout ends."""
+    h = tickets.get_hold(sid, w["holdId"]) if w.get("holdId") else None
+    return bool(h and (h.get("status") == "completing" or (h.get("status") == "held" and int(h.get("expires", 0)) > now)))
+
+
+def process_waitlist(sid, conf=None):
+    """Expire overdue offers, then offer free seats to waiting members in queue order (skipping a request larger than
+    what is free, so it keeps its place for the next big enough block). Returns the number of offers made."""
+    if not tickets.sellable(sid):
+        return 0
+    conf = conf or ticket_conf(sid)
+    entries = tickets.wait_entries(sid)
+    if not any(w.get("status") in tickets.WAIT_ACTIVE for w in entries):
+        return 0
+    now = int(time.time())
+    for w in entries:
+        if w.get("status") == "offered" and int(w.get("offerExpires", 0)) <= now and not offer_busy(sid, w, now):
+            end_offer(sid, w["SK"], "expired")
+    if conf.get("capacity") is None or not tickets.is_open(conf, sid):
+        return 0
+    made = 0
+    for w in tickets.wait_entries(sid):
+        if w.get("status") != "waiting":
+            continue
+        free = int(conf["capacity"]) - tickets.taken(sid)
+        if free <= 0:
+            break
+        if int(w["qty"]) <= free and make_offer(sid, w, conf):
+            made += 1
+    return made
+
+
+def tickets_tick(event=None):
+    """Every 5 min from .github/workflows/ticket-tick.yml (aws lambda invoke {"kcsTick": true}) and at most once a minute
+    per container on page loads (maybe_tick): end abandoned checkouts, expire offers, pass seats on. Safe any time."""
+    today = screenings.today_kyiv()
+    confs = tickets.all_confs()
+    dflt = ticket_defaults()
+    sids = set(confs) | ({x["id"] for x in screenings.all_screenings() if x["date"] >= dflt.get("from", "9999")} if dflt else set())
+    n = 0
+    for sid in sorted(sids):
+        s = screenings.get(sid)
+        if not s or s["date"] < today or not tickets.sellable(sid):
+            continue
+        try:
+            sweep_holds(sid)
+            n += process_waitlist(sid)
+        except Exception as e:  # noqa: BLE001 - one screening's problem must not stop the others
+            print("tickets tick:", sid, type(e).__name__, str(e)[:200])
+    if n:
+        print("tickets tick: offers made", n)
+    return {"ok": True, "offers": n}
+
+
+def wait_view(sid, w, entries=None):
+    s = screenings.get(sid) or {}
+    out = {"screeningId": sid, "title": s.get("title", ""), "slug": s.get("slug", ""), "date": s.get("date", sid[:10]),
+           "qty": int(w.get("qty", 1)), "status": w.get("status", ""), "at": w.get("at", "")}
+    if w.get("status") == "waiting":
+        out["position"] = tickets.wait_position(sid, w["SK"], entries)
+    if w.get("status") == "offered":
+        out.update({"offerQty": int(w.get("offerQty", 0)), "offerExpires": int(w.get("offerExpires", 0))})
+    return out
+
+
+def h_ticket_waitlist(event, ctx):
+    """POST /me/tickets/waitlist {screeningId, qty 1-4} join | {screeningId, leave: true} leave (also declines an offer)."""
+    c, b = ctx["claims"], ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    conf = ticket_conf(sid)
+    if b.get("leave"):
+        n = end_offer(sid, c["sub"], "left")
+        if not n:
+            tickets.wait_set(sid, c["sub"], "waiting", endedAt=store.now_iso(), **{"status": "left"})
+        process_waitlist(sid, conf)
+        return resp(200, {"waitlist": None})
+    if not conf["on"] or not tickets.is_open(conf, sid):
+        return resp(400, {"error": "sales_closed"})
+    if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
+        return resp(403, {"error": "test_mode_admin_only"})
+    try:
+        qty = int(b.get("qty", 1))
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_qty"})
+    if not 1 <= qty <= tickets.MAX_QTY:
+        return resp(400, {"error": "bad_qty"})
+    sweep_holds(sid)
+    process_waitlist(sid, conf)
+    left = tickets.seats_left(sid, conf)
+    if left is None or left >= qty:
+        return resp(409, {"error": "not_sold_out", "left": left})  # seats are free: buy them instead
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    if not tickets.wait_join(sid, c["sub"], qty):
+        return resp(409, {"error": "already_waiting"})
+    process_waitlist(sid, conf)  # seats may have freed up in between
+    w = tickets.wait_get(sid, c["sub"])
+    return resp(200, {"waitlist": wait_view(sid, w)})
+
+
+def resale_refund(sid, o, k, conf):
+    """k seats of listed order o (already updated: resaleSold includes them) were bought by someone else: refund them."""
+    qty, amount = int(o["qty"]), int(o.get("amount", 0))
+    sold, done = int(o.get("resaleSold", 0)), int(o.get("resaleRefunded", 0))
+    final = sold >= qty
+    refund = amount - done if final else (amount // qty) * k
+    film = rsvp_film_line(sid)
+    if final:
+        tickets.mark_refunded(sid, o["SK"], "resale")  # first, so Stripe's charge.refunded event changes no seats
+        if not any(x["SK"] != o["SK"] and x.get("sub") == o["sub"] and x.get("status") == "paid" for x in tickets.orders(sid)):
+            tickets.remove_credit(o["sub"], sid, o["SK"])
+        _elig_cache["data"] = None
+    err = ""
+    if refund > 0:
+        try:
+            stripe_api.request("POST", "/refunds", {"payment_intent": o["paymentIntent"], "amount": refund},
+                               idempotency_key=f"resale-{o['SK']}-{sold}")
+        except stripe_api.StripeError as e:
+            err = e.code or "stripe_error"
+            print("tickets: resale refund failed:", err)
+    store.table().update_item(Key={"PK": f"TORDER#{sid}", "SK": o["SK"]}, UpdateExpression="SET resaleRefunded = :r, resaleError = :e",
+                              ExpressionAttributeValues={":r": done + (0 if err else refund), ":e": err})
+    m = money(refund, o.get("currency", ""))
+    if final:
+        en = f"Someone on the waiting list bought your released ticket{'s' if qty > 1 else ''} for {film}, so we've refunded you: {m}."
+        uk = f"Хтось із черги купив ваш{'і' if qty > 1 else ''} звільнен{'і квитки' if qty > 1 else 'ий квиток'} на {film}, тож ми повернули кошти: {m}."
+    else:
+        en = f"Someone bought {k} of your {qty} released seats for {film}, so we've refunded {m}. Your other {qty - sold} seat{'s are' if qty - sold > 1 else ' is'} still on offer; until someone buys {'them' if qty - sold > 1 else 'it'}, {'they stay' if qty - sold > 1 else 'it stays'} yours."
+        uk = f"Хтось купив {k} з ваших {qty} звільнених місць на {film}, тож ми повернули {m}. Решта ({qty - sold}) ще пропонується черзі; доки їх не куплять, вони залишаються вашими."
+    mailer.send(o.get("email", ""), f"Refund: {film} / Повернення коштів",
+                en + " It can take a few days to reach your card.\n\n" + uk + " Кошти надійдуть на картку протягом кількох днів.\n\nKyiv Cinema Society\n",
+                "ticket-resold")
+
+
+def settle_resale(sid, conf):
+    n = tickets.take_resale(sid, conf["capacity"]) if conf.get("capacity") is not None else 0
+    for o, k in tickets.allocate_resale(sid, n):
+        resale_refund(sid, o, k, conf)
+
+
+def h_ticket_cant_come(event, ctx):
+    """POST /me/tickets/cant-come {screeningId, orderId}: release a paid ticket to the waiting list. The buyer is refunded
+    only when someone else buys the seat(s) (per seat); if nobody does, no refund and the ticket stays theirs."""
+    c, b = ctx["claims"], ctx["body"]
+    sid, oid = str(b.get("screeningId") or ""), str(b.get("orderId") or "")
+    o = tickets.get_order(sid, oid) if valid_sid(sid) and tickets.sellable(sid) else None
+    if not o or o.get("sub") != c["sub"]:
+        return resp(404, {"error": "not_found"})
+    conf = ticket_conf(sid)
+    if o.get("status") != "paid" or o.get("resale"):
+        return resp(409, {"error": "not_releasable"})
+    if (screenings.get(sid) or {}).get("date", "") < screenings.today_kyiv() or tickets.now_kyiv() >= conf["closes"]:
+        return resp(400, {"error": "sales_closed"})
+    tickets.ensure_sold(sid)
+    o = tickets.list_resale(sid, oid, c["sub"])
+    if not o:
+        return resp(409, {"error": "not_releasable"})
+    qty, film = int(o["qty"]), rsvp_film_line(sid)
+    mailer.send(o.get("email", ""), f"Ticket released: {film} / Квиток звільнено",
+                f"You've released your {qty} ticket{'s' if qty > 1 else ''} for {film} to the waiting list.\n\n"
+                "You'll be refunded automatically, per seat, only when someone else buys your seat(s). "
+                "If nobody does, there's no refund and the ticket stays yours: you can still come.\n\n"
+                f"Ви звільнили {qty} квит{'ки' if qty > 1 else 'ок'} на {film} для черги.\n\n"
+                "Кошти повернуться автоматично (за кожне місце) лише тоді, коли хтось інший купить ваше місце. "
+                "Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим: ви все ще можете прийти.\n\nKyiv Cinema Society\n",
+                "ticket-released")
+    process_waitlist(sid, conf)
+    return resp(200, {"ticket": ticket_order_view(o)})
+
+
+def h_admin_ticket_waitlist(event, ctx):
+    """POST /admin/tickets/waitlist {screeningId, sub, action: offer | remove}."""
+    b = ctx["body"]
+    sid, sub, act = str(b.get("screeningId") or ""), str(b.get("sub") or ""), b.get("action")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    w = tickets.wait_get(sid, sub)
+    if not w:
+        return resp(404, {"error": "not_found"})
+    conf = ticket_conf(sid)
+    if act == "remove":
+        if not end_offer(sid, sub, "removed"):
+            if not tickets.wait_set(sid, sub, "waiting", endedAt=store.now_iso(), **{"status": "removed"}):
+                return resp(409, {"error": "not_active"})
+        process_waitlist(sid, conf)
+        return resp(200, {"ok": True})
+    if act == "offer":
+        if w.get("status") != "waiting":
+            return resp(409, {"error": "not_waiting"})
+        sweep_holds(sid, process=False)  # free abandoned seats, but let the admin's choice take them
+        if not make_offer(sid, w, conf):
+            return resp(409, {"error": "not_enough_free", "free": tickets.seats_left(sid, conf)})
+        return resp(200, {"ok": True})
+    return resp(400, {"error": "bad_action"})
 
 
 def ticket_public_view(sid, conf):
@@ -1665,8 +1923,24 @@ def ticket_public_view(sid, conf):
             "open": tickets.is_open(conf, sid), "left": left, "soldOut": left == 0, "closes": conf["closes"]}
 
 
+_tick_state = {"at": 0.0}
+
+
+def maybe_tick():
+    """Run the waiting-list tick at most once a minute per container (page loads keep offers moving between the
+    scheduled GitHub runs)."""
+    if time.time() - _tick_state["at"] < 60:
+        return
+    _tick_state["at"] = time.time()
+    try:
+        tickets_tick()
+    except Exception as e:  # noqa: BLE001
+        print("tickets tick (page load):", type(e).__name__, str(e)[:200])
+
+
 def h_public_tickets(event, ctx):
     """GET /public/tickets: screenings selling tickets now (price, seats left, open). Buying needs sign-in."""
+    maybe_tick()
     out = {}
     today = screenings.today_kyiv()
     lp = tickets.last_import_price()
@@ -1690,9 +1964,12 @@ def h_ticket_checkout(event, ctx):
     """POST /me/tickets/checkout {screeningId, qty 1-4, guests: [name, ...]} -> {url} (Stripe Checkout, hosted).
     Seats are held for 15 minutes; the webhook turns a paid session into tickets."""
     c, b = ctx["claims"], ctx["body"]
+    guest = bool(ctx.get("guest"))
     sid = b.get("screeningId")
     if not valid_sid(sid) or not tickets.sellable(sid):
         return resp(400, {"error": "bad_screening"})
+    if guest and b.get("offer"):
+        return resp(401, {"error": "sign_in_required"})  # waiting-list offers belong to a member account
     conf = ticket_conf(sid)
     if not tickets.is_open(conf, sid):
         return resp(400, {"error": "sales_closed"})
@@ -1711,18 +1988,37 @@ def h_ticket_checkout(event, ctx):
         return resp(503, {"error": err})
     if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
         return resp(403, {"error": "test_mode_admin_only"})  # members must never pay with a real card on a test checkout
-    profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    if guest:
+        profile = {}
+        if not guest_rate_ok(event):
+            return resp(429, {"error": "rate_limited"})
+    else:
+        profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
     sweep_holds(sid)
-    hold = tickets.reserve(sid, c["sub"], qty, conf["capacity"])
+    offer = None
+    if b.get("offer"):
+        # waiting-list offer: the offer already holds the seats; buy up to the offered number
+        offer = tickets.wait_get(sid, c["sub"])
+        if not offer or offer.get("status") != "offered":
+            return resp(409, {"error": "offer_gone"})
+        if qty > int(offer["offerQty"]):
+            return resp(400, {"error": "bad_qty"})
+    hold = tickets.reserve(sid, "" if guest else c["sub"], qty, conf["capacity"], offer=bool(offer))
     if not hold:
         return resp(409, {"error": "sold_out", "left": tickets.seats_left(sid, conf)})
+    if offer:
+        tickets.wait_set(sid, c["sub"], "offered", holdId=hold)
     s = screenings.get(sid)
     site = os.environ.get("SITE_URL", "")
     when = rsvp_label_date(sid, conf.get("time", ""), "en")
-    meta = {"sid": sid, "sub": c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
+    meta = {"sid": sid, "sub": "" if guest else c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
+    if guest:
+        meta["guest"] = "1"
+    if offer:
+        meta["offer"] = "1"
     try:
         sess = stripe_api.request("POST", "/checkout/sessions", {
-            "mode": "payment", "locale": "auto", "customer_email": profile.get("email") or c["email"],
+            "mode": "payment", "locale": "auto", **({} if guest else {"customer_email": profile.get("email") or c["email"]}),
             "client_reference_id": hold, "metadata": meta, "payment_intent_data": {"metadata": {"sid": sid, "hold": hold}},
             "line_items": [{"quantity": qty, "price_data": {"currency": conf["currency"], "unit_amount": conf["price"],
                                                             "product_data": {"name": f"{s['title']} - {when}"[:250]}}}],
@@ -1736,6 +2032,33 @@ def h_ticket_checkout(event, ctx):
         return resp(502, {"error": "stripe_error"})
     tickets.set_hold(sid, hold, sessionId=sess["id"])
     return resp(200, {"url": sess["url"]})
+
+
+def guest_rate_ok(event, limit=6):
+    """Signed-out checkouts hold seats too: at most `limit` per IP per hour (hashed IP, never stored raw)."""
+    ip = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "")
+    key = f"tkguest#{hashlib.sha256(ip.encode()).hexdigest()[:16]}#{time.strftime('%Y%m%d%H', time.gmtime())}"
+    try:
+        store.table().update_item(Key={"PK": "RATE", "SK": key}, UpdateExpression="ADD n :one SET expiresAt = :exp",
+                                  ConditionExpression="attribute_not_exists(n) OR n < :lim",
+                                  ExpressionAttributeValues={":one": 1, ":lim": limit, ":exp": int(time.time()) + 7200})
+        return True
+    except Exception as e:
+        if store._is_conditional_fail(e):
+            return False
+        raise
+
+
+def h_public_ticket_checkout(event, ctx):
+    """POST /public/tickets/checkout {screeningId, qty, guests}: signed-out purchase. Stripe collects the email; the
+    order is matched to a member by that email (sign-in or linked, Gmail-normalised) or held until it signs up."""
+    return h_ticket_checkout(event, dict(ctx, guest=True, claims={}, admin=False))
+
+
+def h_public_ticket_release(event, ctx):
+    """POST /public/tickets/release {screeningId, hold}: a signed-out buyer back from Checkout without paying.
+    Only guest holds (no member); the 16-hex hold id from the cancel URL is the capability."""
+    return h_ticket_release(event, dict(ctx, claims={"sub": ""}))
 
 
 def h_ticket_release(event, ctx):
@@ -1762,9 +2085,13 @@ def ticket_order_view(o, admin=False):
            "date": s.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "guests": list(o.get("guests") or []),
            "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""),
            "status": o.get("status", "paid"), "at": o.get("at", ""), "time": o.get("time", ""), "venue": o.get("venue", "")}
+    if o.get("resale"):
+        out.update({"resale": o["resale"], "resaleSold": int(o.get("resaleSold", 0)), "resaleRefunded": int(o.get("resaleRefunded", 0))})
     # current screening settings win (time / venue / address may be set or corrected after the purchase)
     if tickets.sellable(o["screeningId"]):
         cf = ticket_conf(o["screeningId"])
+        out["canRelease"] = (out["status"] == "paid" and not o.get("resale") and out["date"] >= screenings.today_kyiv()
+                             and tickets.now_kyiv() < cf["closes"])
         out.update({"time": cf.get("time") or out["time"], "venue": cf.get("venue") or out["venue"], "address": cf.get("address", ""),
                     "addressUk": cf.get("addressUk", ""), "mapUrl": cf.get("mapUrl", "")})
     if admin:
@@ -1776,8 +2103,18 @@ def ticket_order_view(o, admin=False):
 
 
 def h_my_tickets(event, ctx):
-    items = sorted(tickets.my_orders(ctx["claims"]["sub"]), key=lambda o: o.get("at", ""), reverse=True)
-    return resp(200, {"tickets": [ticket_order_view(o) for o in items]})
+    sub = ctx["claims"]["sub"]
+    maybe_tick()
+    p = store.get_profile(sub) or {}
+    for e in {store.email_key(x) for x in [p.get("email") or ctx["claims"]["email"], *store.linked_emails(sub)] if x}:
+        tickets.attach_guest_orders(e, sub)
+    items = sorted(tickets.my_orders(sub), key=lambda o: o.get("at", ""), reverse=True)
+    today, waits = screenings.today_kyiv(), []
+    for w in tickets.my_waits(sub):
+        sid = w["PK"].split("#", 1)[1]
+        if w.get("status") in tickets.WAIT_ACTIVE and sid >= today:
+            waits.append(wait_view(sid, tickets.wait_get(sid, sub) or w))
+    return resp(200, {"tickets": [ticket_order_view(o) for o in items], "waitlist": sorted(waits, key=lambda x: x["date"])})
 
 
 def rsvp_label_date(sid, time_, lang):
@@ -1804,12 +2141,18 @@ def mail_ticket(order, sid, conf):
             + (f"Hosted by {conf['host']}\n" if conf.get("host") else "")
             + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
             "Your attendance credit appears in your profile after the screening.\n\n"
-            f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n\nKyiv Cinema Society\n\n---\n\n"
+            f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n"
+            + ("See your badges and screening history: sign in at members.kyivcinemasociety.org with this email or Google.\n"
+               if order.get("guest") else "")
+            + "\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
             + ticket_where_lines(conf, s, "uk")
             + (f"Веде показ: {conf['host']}\n" if conf.get("host") else "")
             + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
-            "Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
+            "Зарахування відвідування зʼявиться у профілі після показу.\n"
+            + ("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.\n"
+               if order.get("guest") else "")
+            + "\nKyiv Cinema Society\n")
     return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
 
 
@@ -1817,27 +2160,44 @@ def fulfil_session(sess):
     """Paid Checkout Session -> order, attendance credit (counts after the date), ticket email. Idempotent."""
     meta = sess.get("metadata") or {}
     sid, sub, hold = meta.get("sid", ""), meta.get("sub", ""), meta.get("hold", "")
-    if not valid_sid(sid) or not sub:
+    guest = meta.get("guest") == "1"
+    if not valid_sid(sid) or not (sub or guest):
         print("stripe webhook: session without our metadata")
         return
+    buyer_email = ((sess.get("customer_details") or {}).get("email") or "").strip().lower()
+    if guest:
+        m = store.member_by_email(buyer_email) if buyer_email else None
+        sub = m["sub"] if m else ""
     if tickets.get_order(sid, sess["id"]):
         return
     conf = ticket_conf(sid)
     qty = int(meta.get("qty") or 1)
+    tickets.ensure_sold(sid)
     state = tickets.mark_paid(sid, hold) if hold else "missing"
-    oversold = False
-    if state != "paid":
+    oversold, extra = False, 0
+    if meta.get("offer") and sub:
+        # waiting-list purchase: the offer holds the seats (whatever the 15-min checkout hold did)
+        w = tickets.wait_set(sid, sub, "offered", boughtAt=store.now_iso(), boughtQty=qty, **{"status": "bought"})
+        if w:
+            extra = max(0, int(w.get("offerQty", qty)) - qty)  # offered more than bought: the rest goes back
+        else:
+            oversold = not tickets._add_taken(sid, qty, conf["capacity"])  # the offer had expired: seats again, or refund
+    elif state != "paid":
         # the hold had already been released (paid after the 15 min): take the seats again, or refund
         oversold = not tickets._add_taken(sid, qty, conf["capacity"])
     try:
         guests = json.loads(meta.get("guests") or "[]")
     except ValueError:
         guests = []
-    p = store.get_profile(sub) or {}
-    order = {"sub": sub, "email": (sess.get("customer_details") or {}).get("email") or p.get("email", ""), "qty": qty, "guests": guests,
+    p = (store.get_profile(sub) or {}) if sub else {}
+    order = {"sub": sub, "email": buyer_email or p.get("email", ""), "qty": qty, "guests": guests,
              "amount": int(sess.get("amount_total") or 0), "currency": sess.get("currency", ""), "paymentIntent": sess.get("payment_intent") or "",
              "code": tickets.new_code(), "time": conf.get("time", ""), "venue": conf.get("venue", ""),
              "mode": "live" if sess.get("livemode") else "test"}
+    if guest:
+        order["guest"] = True
+        if not sub:  # no account yet: "My tickets" finds it by email once they sign in
+            order["guestKey"] = store.email_key(order["email"])
     if not tickets.create_order(sid, sess["id"], order):
         return
     store.table().put_item(Item={"PK": "TPI", "SK": order["paymentIntent"] or sess["id"], "sid": sid, "session": sess["id"]})
@@ -1852,18 +2212,36 @@ def fulfil_session(sess):
                     "Sorry: the screening sold out while your payment was being completed, so we've refunded you in full.\n\n"
                     "Вибачте: поки ви оплачували, квитки на цей показ закінчилися, тому ми повністю повернули кошти.\n\nKyiv Cinema Society\n", "ticket-soldout")
         return
-    tickets.add_credit(sub, sid, sess["id"], qty, order["amount"], order["currency"])
+    tickets.add_sold(sid, qty)
+    if sub:
+        tickets.add_credit(sub, sid, sess["id"], qty, order["amount"], order["currency"])
+    elif order["email"]:
+        tickets.add_pending_credit(order["guestKey"], sid, sess["id"], qty)  # attaches when that email signs up
     _elig_cache["data"] = None
     mail_ticket(order, sid, conf)
+    # a member who bought normally no longer waits
+    if sub and not meta.get("offer"):
+        tickets.wait_set(sid, sub, "waiting", endedAt=store.now_iso(), **{"status": "bought"})
+    settle_resale(sid, conf)  # released seats bought by someone: refund their owners
+    if extra:
+        tickets._add_taken(sid, -extra)
+    process_waitlist(sid, conf)
 
 
 def refund_bookkeeping(sid, session_id, by):
     """After Stripe refunded: order -> refunded, seats back, credit removed (unless another paid order covers it)."""
+    tickets.ensure_sold(sid)
     o = tickets.mark_refunded(sid, session_id, by)
     if not o:
         return None
-    tickets._add_taken(sid, -int(o.get("qty", 0)))
-    if not any(x["SK"] != session_id and x.get("sub") == o["sub"] and x.get("status") == "paid" for x in tickets.orders(sid)):
+    if o.get("resale") == "listed":
+        tickets.drop_resale(sid, int(o.get("qty", 0)) - int(o.get("resaleSold", 0)))  # its seats already left taken / sold
+    else:
+        tickets._add_taken(sid, -int(o.get("qty", 0)))
+        tickets.add_sold(sid, -int(o.get("qty", 0)))
+    if not o.get("sub"):
+        tickets.remove_pending_credit(o.get("guestKey", ""), sid, session_id)
+    elif not any(x["SK"] != session_id and x.get("sub") == o["sub"] and x.get("status") == "paid" for x in tickets.orders(sid)):
         tickets.remove_credit(o["sub"], sid, session_id)
     _elig_cache["data"] = None
     mailer.send(o.get("email", ""), f"Refund: {rsvp_film_line(sid)} / Повернення коштів",
@@ -1871,6 +2249,7 @@ def refund_bookkeeping(sid, session_id, by):
                 "It can take a few days to reach your card.\n\n"
                 f"Ваш квиток на {rsvp_film_line(sid)} скасовано, кошти повернуто: {money(o['amount'], o['currency'])}. "
                 "Вони надійдуть на картку протягом кількох днів.\n\nKyiv Cinema Society\n", "ticket-refund")
+    process_waitlist(sid)
     return o
 
 
@@ -1931,13 +2310,25 @@ def h_admin_tickets(event, ctx):
         for o in orders_:
             r = ticket_order_view(o, admin=True)
             p = profs.get(o["sub"]) or {}
-            r.update({"name": p.get("name", ""), "internalName": p.get("internalName", ""), "pid": public_id(o["sub"])})
+            r.update({"name": p.get("name", ""), "internalName": p.get("internalName", ""), "pid": public_id(o["sub"]) if o.get("sub") else "",
+                      "guest": bool(o.get("guest")), "email": o.get("email", "")})
             rows.append(r)
         paid = [r for r in rows if r["status"] == "paid"]
+        wl = tickets.wait_entries(sid)
+        wprofs = store.profiles([w["SK"] for w in wl])
+        wrows = []
+        for w in wl:
+            p = wprofs.get(w["SK"]) or {}
+            v = wait_view(sid, w, wl)
+            v.update({"sub": w["SK"], "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
+                      "pid": public_id(w["SK"]), "boughtQty": int(w.get("boughtQty", 0)), "endedAt": w.get("endedAt", "") or w.get("boughtAt", "")})
+            wrows.append(v)
+        st = tickets.seats(sid)
         out.append({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
                     "past": s["date"] < today, "conf": conf, "open": tickets.is_open(conf, sid), "taken": tickets.taken(sid),
                     "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
-                    "orders": rows, "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
+                    "orders": rows, "waitlist": wrows, "resale": st["resale"], "sold": st["sold"],
+                    "offered": sum(int(w.get("offerQty", 0)) for w in wl if w.get("status") == "offered"), "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
                                                "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
     host = (event.get("requestContext") or {}).get("domainName", "")
     return resp(200, {"stripe": dict(stripe_api.status(), liveAllowed=live_allowed(),
@@ -1990,7 +2381,9 @@ def h_admin_ticket_config(event, ctx):
     tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
                            "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host,
                            "mapUrl": map_url, **addr}, ctx["claims"]["email"])
-    return resp(200, {"conf": ticket_conf(sid)})
+    conf = ticket_conf(sid)
+    process_waitlist(sid, conf)  # more capacity (or sales reopened): offer the new seats to the waiting list
+    return resp(200, {"conf": conf})
 
 
 def h_admin_ticket_refund(event, ctx):
@@ -2460,8 +2853,13 @@ ROUTES = {
     ("POST", "/admin/google"): (h_admin_google_save, "admin"),
     ("POST", "/public/stripe/webhook"): (h_stripe_webhook, "public"),
     ("POST", "/me/tickets/checkout"): (h_ticket_checkout, "member"),
+    ("POST", "/public/tickets/checkout"): (h_public_ticket_checkout, "public"),
+    ("POST", "/public/tickets/release"): (h_public_ticket_release, "public"),
     ("POST", "/me/tickets/release"): (h_ticket_release, "member"),
     ("GET", "/me/tickets"): (h_my_tickets, "member"),
+    ("POST", "/me/tickets/waitlist"): (h_ticket_waitlist, "member"),
+    ("POST", "/me/tickets/cant-come"): (h_ticket_cant_come, "member"),
+    ("POST", "/admin/tickets/waitlist"): (h_admin_ticket_waitlist, "admin"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
     ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
     ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),
@@ -2524,6 +2922,8 @@ ROUTES = {
 
 
 def lambda_handler(event, context):
+    if isinstance(event, dict) and event.get("kcsTick") is True and "requestContext" not in event:
+        return tickets_tick(event)  # direct invoke by ticket-tick.yml (never reachable through the HTTP API: no requestContext)
     method = (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper()
     path = event.get("rawPath") or "/"
     route = ROUTES.get((method, path))

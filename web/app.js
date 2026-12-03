@@ -231,7 +231,7 @@
       "ta.url": "Webhook URL", "ta.liveOff": "Live payments are switched off: only test keys are accepted.", "ta.defaults": "Default price (last Squarespace ticket): {p}",
       "ta.noDefaults": "No Squarespace price on record yet: re-upload the latest orders CSV in Ticket import to set the default.",
       "ta.on": "Selling tickets", "ta.price": "Price per ticket", "ta.currency": "Currency (ISO, e.g. UAH)", "ta.capacity": "Capacity (seats)",
-      "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
+      "tk.soldOutWl": "Sold out · waiting list", "tk.guestHint": "No account needed: Stripe asks for your email. Have an account?", "tk.signInShort": "Sign in", "wl.title": "Sold out: join the waiting list", "wl.help": "If seats free up, we offer them in waiting-list order by email and hold them for you for a while (12 hours; 2 hours in the last 2 days; 30 minutes on the day).", "wl.seats": "Seats wanted", "wl.join": "Join waiting list", "wl.signIn": "Sign in to join the waiting list", "wl.waiting": "You're #{p} on the waiting list ({n} seat(s)).", "wl.leave": "Leave the waiting list", "wl.offerTitle": "Seats are held for you", "wl.offer": "{n} seat(s) held for you until {d}. If you don't buy by then, they go to the next person.", "wl.decline": "I don't need them", "wl.confirmLeave": "Leave the waiting list?", "wl.inList": "Waiting list", "wl.offeredShort": "Seats held for you until {d}", "wl.err_not_sold_out": "Seats are available: buy them above.", "wl.err_already_waiting": "You're already on the waiting list.", "tk.cantCome": "I can't come", "tk.cantComeConfirm": "Release your ticket(s) to the waiting list?\n\nYou'll be refunded automatically, per seat, ONLY when someone else buys your seat(s). If nobody does, there's no refund and the ticket stays yours (you can still come).", "tk.cantComeRule": "Can't come? Release your seat(s) to the waiting list. You're refunded only if someone else buys them; if nobody does, you keep your ticket and there's no refund.", "tk.released": "Released to the waiting list · {s} of {n} resold", "tk.releasedHint": "You're refunded per seat when someone buys it. Unsold seats stay yours, with no refund.", "tk.cantComeSignIn": "Bought without an account? Sign in with the same email to release your ticket.", "tk.paidGuest": "Payment received. Your ticket email is on its way.", "ta.waitlist": "Waiting list", "ta.wlNone": "Nobody on the waiting list.", "ta.wlWaiting": "waiting (#{p})", "ta.wlOffered": "offered until {d}", "ta.wlBought": "bought {n}", "ta.wlExpired": "expired", "ta.wlLeft": "left", "ta.wlRemoved": "removed", "ta.wlOffer": "Offer now", "ta.wlRemove": "Remove", "ta.wlSeats": "{n} seat(s)", "ta.wlConfirmRemove": "Remove {b} from the waiting list?", "ta.guest": "Guest", "ta.seatsLine": "Offers holding {o} seat(s) · released, not yet resold: {r}", "ta.err_not_enough_free": "Not enough free seats for this request.", "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
       "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
@@ -493,7 +493,7 @@
       "ta.url": "URL вебхука", "ta.liveOff": "Реальні платежі вимкнено: приймаються лише тестові ключі.", "ta.defaults": "Ціна за замовчуванням (останній квиток Squarespace): {p}",
       "ta.noDefaults": "Ціни зі Squarespace ще немає: повторно завантажте останній CSV замовлень в «Імпорт квитків».",
       "ta.on": "Продаж увімкнено", "ta.price": "Ціна квитка", "ta.currency": "Валюта (ISO, напр. UAH)", "ta.capacity": "Місткість (місць)",
-      "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
+      "tk.soldOutWl": "Розпродано · черга", "tk.guestHint": "Обліковий запис не потрібен: Stripe попросить вашу адресу. Маєте обліковий запис?", "tk.signInShort": "Увійти", "wl.title": "Розпродано: станьте в чергу", "wl.help": "Якщо місця звільняться, ми запропонуємо їх за порядком черги листом і потримаємо для вас якийсь час (12 годин; 2 години в останні 2 дні; 30 хвилин у день показу).", "wl.seats": "Скільки місць", "wl.join": "Стати в чергу", "wl.signIn": "Увійдіть, щоб стати в чергу", "wl.waiting": "Ви №{p} у черзі (місць: {n}).", "wl.leave": "Вийти з черги", "wl.offerTitle": "Місця тримаємо для вас", "wl.offer": "Місць: {n}, тримаємо для вас до {d}. Якщо ви не купите до цього часу, вони перейдуть до наступної людини.", "wl.decline": "Мені не потрібно", "wl.confirmLeave": "Вийти з черги?", "wl.inList": "Черга", "wl.offeredShort": "Місця тримаємо для вас до {d}", "wl.err_not_sold_out": "Місця є: купіть їх вище.", "wl.err_already_waiting": "Ви вже в черзі.", "tk.cantCome": "Не зможу прийти", "tk.cantComeConfirm": "Звільнити квиток(и) для черги?\n\nКошти повернуться автоматично (за кожне місце) ЛИШЕ тоді, коли хтось інший купить ваше місце. Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим (ви все ще можете прийти).", "tk.cantComeRule": "Не зможете прийти? Звільніть місця для черги. Кошти повернуться, лише якщо їх хтось купить; якщо ні, квиток залишиться вашим, без повернення.", "tk.released": "Звільнено для черги · продано {s} з {n}", "tk.releasedHint": "Кошти повертаються за кожне місце, яке хтось купить. Непродані місця залишаються вашими, без повернення.", "tk.cantComeSignIn": "Купили без облікового запису? Увійдіть з тією ж адресою, щоб звільнити квиток.", "tk.paidGuest": "Оплату отримано. Лист із квитком уже в дорозі.", "ta.waitlist": "Черга", "ta.wlNone": "У черзі нікого.", "ta.wlWaiting": "чекає (№{p})", "ta.wlOffered": "запропоновано до {d}", "ta.wlBought": "купив(ла) {n}", "ta.wlExpired": "час минув", "ta.wlLeft": "вийшов(ла)", "ta.wlRemoved": "видалено", "ta.wlOffer": "Запропонувати", "ta.wlRemove": "Видалити", "ta.wlSeats": "місць: {n}", "ta.wlConfirmRemove": "Видалити {b} з черги?", "ta.guest": "Гість", "ta.seatsLine": "Пропозиції тримають місць: {o} · звільнено, ще не продано: {r}", "ta.err_not_enough_free": "Недостатньо вільних місць для цього запиту.", "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
       "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
@@ -1307,10 +1307,12 @@
     }
     const tk = tkFor(s.id);
     if (tk && !s.invitation && s.date >= todayKyiv()) {
+      const href = "/film/" + encodeURIComponent(s.slug) + "#tickets";
+      if (tk.soldOut && tk.open) return `<a class="badge badge-special" href="${href}" data-link>${esc(t("tk.soldOutWl"))}</a>`;
       if (tk.soldOut) return `<span class="badge badge-special">${esc(t("tk.soldOut"))}</span>`;
       if (!tk.open) return `<span class="badge badge-special">${esc(t("tk.closed"))}</span>`;
-      const href = "/film/" + encodeURIComponent(s.slug) + "#tickets";
-      return `<a class="btn${small ? " btn-small" : ""}" href="${ME ? href : "/signin?next=" + encodeURIComponent(href)}" data-link>${esc(t("tk.buy"))}</a>`;
+      // signed out too: straight to the ticket box (guest checkout)
+      return `<a class="btn${small ? " btn-small" : ""}" href="${href}" data-link>${esc(t("tk.buy"))}</a>`;
     }
     if (TICKETS[s.id] && !s.invitation && s.date >= todayKyiv()) return "";  // sells via Stripe (test mode): never the Squarespace link
     if (s.invitation && !ME && s.date >= todayKyiv()) return `<a class="btn${small ? " btn-small" : ""}" href="/signin?next=${encodeURIComponent("/film/" + s.slug + "#rsvp")}" data-link>${esc(t("rv.request"))}</a>`;
@@ -1352,17 +1354,27 @@
     const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when"><strong>${esc(fmtWhenShort(s.date, tk.time))}</strong>${whereHtml(tk) ? "<br>" + whereHtml(tk) : ""}</p>
       <p><strong>${esc(t("tk.price", { p: fmtMoney(tk.price, tk.currency) }))}</strong>${tk.left != null && tk.left <= 20 && !tk.soldOut ? ` · <span class="hint">${esc(t("tk.left", { n: tk.left }))}</span>` : ""}</p>`;
     let body;
-    if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
+    const next = "/film/" + s.slug + "#tickets";
+    const qtySel = (max) => `<select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select>`;
+    if (tk.soldOut && tk.open) {
+      // waiting list (signed-in members; drawn in bindTickets once /me/tickets says where they stand)
+      body = ME ? `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p><div class="tk-wait"></div>`
+        : `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p><h3>${esc(t("wl.title"))}</h3><p class="hint">${esc(t("wl.help"))}</p>
+          <div class="signin-choices"><a class="btn" href="/signin?next=${encodeURIComponent(next)}" data-link>${esc(t("wl.signIn"))}</a>${googleBtn(next)}</div>`;
+    } else if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
     else if (!tk.open) body = `<p class="hint">${esc(t("tk.closed"))}</p>`;
-    else if (!ME) body = `<div class="signin-choices"><a class="btn" href="/signin" data-link>${esc(t("tk.signIn"))}</a>${googleBtn("/film/" + s.slug + "#tickets")}</div>`;
     else {
+      // signed in: prefilled member checkout; signed out: guest checkout (Stripe collects the email)
       const max = Math.max(1, Math.min(4, tk.left == null ? 4 : tk.left));
-      body = `<div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} <select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select></label>
+      body = `<div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} ${qtySel(max)}</label>
         <div class="tk-guests"></div>
         <div class="row-actions"><button class="btn" type="submit">${esc(t("tk.buy"))}</button></div>
-        <p class="hint">${esc(t("tk.pay"))}</p></div>`;
+        <p class="hint">${esc(t("tk.pay"))}</p>
+        ${ME ? "" : `<p class="hint">${esc(t("tk.guestHint"))} <a href="/signin?next=${encodeURIComponent(next)}" data-link>${esc(t("tk.signInShort"))}</a></p>`}</div>`;
     }
-    return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" novalidate>${head}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div>${body}</form>`;
+    if (ME) body = `<div class="tk-offer"></div>` + body;
+    else if (tk.open) body += `<p class="hint">${esc(t("tk.cantComeSignIn"))}</p>`;
+    return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" data-slug="${esc(s.slug)}" novalidate>${head}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div>${body}</form>`;
   }
   async function bindTickets(slug) {
     const f = view.querySelector("form.tickets");
@@ -1371,14 +1383,17 @@
       // back from Stripe Checkout: clean the URL, release the hold on cancel
       history.replaceState(null, "", location.pathname + "#tickets");
       if (q.get("ticket") === "cancelled" && q.get("hold") && f) {
-        try { await api("POST", "/me/tickets/release", { screeningId: f.dataset.sid, hold: q.get("hold") }); } catch (e) { /* the 15-minute sweep releases it anyway */ }
+        try { await api("POST", ME ? "/me/tickets/release" : "/public/tickets/release", { screeningId: f.dataset.sid, hold: q.get("hold") }); } catch (e) { /* the 15-minute sweep releases it anyway */ }
         await loadRatings(); render(); setTimeout(() => { const m = view.querySelector(".tk-msg"); if (m) m.innerHTML = `<div class="msg">${esc(t("tk.cancelled"))}</div>`; }, 0);
         return;
       }
     }
     if (!f) return;
+    let offer = null;
+    if (!ME && q.get("ticket") === "paid") { f.querySelector(".tk-msg").innerHTML = `<div class="msg ok">${esc(t("tk.paidGuest"))}</div>`; f.scrollIntoView(); }
     if (ME) {
-      const load = async () => { try { return (await api("GET", "/me/tickets")).tickets.filter((x) => x.screeningId === f.dataset.sid); } catch (e) { return []; } };
+      let wl = [];
+      const load = async () => { try { const r = await api("GET", "/me/tickets"); wl = (r.waitlist || []).filter((x) => x.screeningId === f.dataset.sid); return r.tickets.filter((x) => x.screeningId === f.dataset.sid); } catch (e) { return []; } };
       let mine = await load();
       // just back from Stripe: the ticket appears when the webhook lands (usually within seconds)
       for (let i = 0; q.get("ticket") === "paid" && i < 8 && !mine.some((x) => x.status === "paid"); i++) { await new Promise((r) => setTimeout(r, 1500)); mine = await load(); }
@@ -1393,6 +1408,41 @@
       }
       if (q.get("ticket") === "paid") f.querySelector(".tk-msg").innerHTML = `<div class="msg ok">${esc(t(paid.length ? "tk.paid" : "tk.paidWait"))}</div>`;
       if (q.get("ticket")) f.scrollIntoView();
+      const w = wl[0];
+      const msg = (h) => { f.querySelector(".tk-msg").innerHTML = h; };
+      const leave = async () => {
+        if (!confirm(t("wl.confirmLeave"))) return;
+        try { await api("POST", "/me/tickets/waitlist", { screeningId: f.dataset.sid, leave: true }); await loadRatings(); render(); } catch (err) { msg(errMsg(err)); }
+      };
+      if (w && w.status === "offered") {
+        // seats held for this member: buy up to the offered number, or pass them on
+        offer = w;
+        const ob = f.querySelector(".tk-offer");
+        const buy = f.querySelector(".tk-buy"); if (buy) buy.remove();
+        const wb = f.querySelector(".tk-wait"); if (wb) wb.remove();
+        ob.innerHTML = `<h3>${esc(t("wl.offerTitle"))}</h3><p><strong>${esc(t("wl.offer", { n: w.offerQty, d: fmtEpoch(w.offerExpires) }))}</strong></p>
+          <div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} <select name="qty">${Array.from({ length: w.offerQty }, (_, i) => `<option value="${i + 1}"${i + 1 === w.offerQty ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>
+          <div class="tk-guests"></div><div class="row-actions"><button class="btn" type="submit">${esc(t("tk.buy"))}</button>
+          <button type="button" class="btn btn-ghost" data-decline>${esc(t("wl.decline"))}</button></div><p class="hint">${esc(t("tk.pay"))}</p></div>`;
+        ob.querySelector("[data-decline]").onclick = leave;
+        if (location.hash === "#tickets") f.scrollIntoView();
+      } else {
+        const wb = f.querySelector(".tk-wait");
+        if (wb && w) {
+          wb.innerHTML = `<p><strong>${esc(t("wl.waiting", { p: w.position, n: w.qty }))}</strong></p><p class="hint">${esc(t("wl.help"))}</p>
+            <p><button type="button" class="btn btn-small btn-ghost" data-leave>${esc(t("wl.leave"))}</button></p>`;
+          wb.querySelector("[data-leave]").onclick = leave;
+        } else if (wb) {
+          wb.innerHTML = `<h3>${esc(t("wl.title"))}</h3><p class="hint">${esc(t("wl.help"))}</p>
+            <div class="row-actions"><label class="tk-qty">${esc(t("wl.seats"))} <select name="wlqty">${[1, 2, 3, 4].map((n) => `<option>${n}</option>`).join("")}</select></label>
+            <button type="button" class="btn" data-join>${esc(t("wl.join"))}</button></div>`;
+          wb.querySelector("[data-join]").onclick = async (e) => {
+            e.target.disabled = true;
+            try { await api("POST", "/me/tickets/waitlist", { screeningId: f.dataset.sid, qty: Number(wb.querySelector("select").value) }); await loadRatings(); render(); }
+            catch (err) { e.target.disabled = false; msg(`<div class="msg err">${esc(t(STR.en["wl.err_" + err.code] ? "wl.err_" + err.code : "tk.err"))}</div>`); }
+          };
+        }
+      }
     }
     const sel = f.querySelector("select[name=qty]");
     if (!sel) return;
@@ -1407,7 +1457,9 @@
       e.preventDefault();
       const btn = f.querySelector("button[type=submit]"); btn.disabled = true;
       try {
-        const r = await api("POST", "/me/tickets/checkout", { screeningId: f.dataset.sid, qty: Number(sel.value), guests: [...f.querySelectorAll("input[name=guest]")].map((x) => x.value) });
+        const body = { screeningId: f.dataset.sid, qty: Number(sel.value), guests: [...f.querySelectorAll("input[name=guest]")].map((x) => x.value) };
+        if (offer) body.offer = true;
+        const r = await api("POST", ME ? "/me/tickets/checkout" : "/public/tickets/checkout", body);
         location.href = r.url;  // Stripe Checkout (hosted)
       } catch (err) {
         btn.disabled = false;
@@ -1416,12 +1468,37 @@
       }
     });
   }
-  function myTicketList(items) {
-    return `<ul class="am-list tk-list">${items.map((x) => `<li><a href="/film/${esc(x.slug)}" data-link><strong>${esc(x.title)}</strong></a> · ${esc(fmtWhenShort(x.date, x.time))}${whereHtml(x) ? "<br>" + whereHtml(x) : ""}<br>
+  const fmtEpoch = (sec) => { try { return new Intl.DateTimeFormat(locale(), { timeZone: "Europe/Kyiv", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(sec * 1000)); } catch (e) { return ""; } };
+  function myTicketList(items, waits) {
+    const rows = items.map((x) => `<li><a href="/film/${esc(x.slug)}" data-link><strong>${esc(x.title)}</strong></a> · ${esc(fmtWhenShort(x.date, x.time))}${whereHtml(x) ? "<br>" + whereHtml(x) : ""}<br>
       ${esc(x.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: x.qty }))} · ${esc(fmtMoney(x.amount, x.currency))} ·
       <span class="badge ${x.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(x.status === "paid" ? "tk.paidBadge" : "tk.refunded"))}</span>
-      ${x.guests.length ? `<br><span class="hint">${esc(t("tk.guests", { g: x.guests.join(", ") }))}</span>` : ""}</li>`).join("")}</ul>`;
+      ${x.guests.length ? `<br><span class="hint">${esc(t("tk.guests", { g: x.guests.join(", ") }))}</span>` : ""}
+      ${x.resale === "listed" && x.status === "paid" ? `<br><span class="badge badge-pending">${esc(t("tk.released", { s: x.resaleSold, n: x.qty }))}</span> <span class="hint">${esc(t("tk.releasedHint"))}</span>` : ""}
+      ${x.canRelease ? `<br><span class="hint">${esc(t("tk.cantComeRule"))}</span> <button type="button" class="linkish" data-cantcome="${esc(x.orderId)}" data-sid="${esc(x.screeningId)}">${esc(t("tk.cantCome"))}</button>` : ""}</li>`);
+    const wrows = (waits || []).map((w) => `<li><a href="/film/${esc(w.slug)}#tickets" data-link><strong>${esc(w.title)}</strong></a> · ${esc(fmtWhenShort(w.date, ""))}<br>
+      <span class="badge badge-pending">${esc(t("wl.inList"))}</span> ${esc(w.status === "offered" ? t("wl.offeredShort", { d: fmtEpoch(w.offerExpires) }) : t("wl.waiting", { p: w.position, n: w.qty }))}
+      <button type="button" class="linkish" data-wleave="${esc(w.screeningId)}">${esc(t(w.status === "offered" ? "wl.decline" : "wl.leave"))}</button></li>`);
+    return `<ul class="am-list tk-list">${wrows.join("")}${rows.join("")}</ul>`;
   }
+  // "I can't come" + leave the waiting list, wherever a ticket list is shown (film page, Profile -> My tickets)
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-cantcome], button[data-wleave]");
+    if (!b) return;
+    e.preventDefault();
+    if (b.dataset.cantcome) {
+      if (!confirm(t("tk.cantComeConfirm"))) return;
+      b.disabled = true;
+      try { await api("POST", "/me/tickets/cant-come", { screeningId: b.dataset.sid, orderId: b.dataset.cantcome }); }
+      catch (err) { b.disabled = false; alert(t("tk.err")); return; }
+    } else {
+      if (!confirm(t("wl.confirmLeave"))) return;
+      b.disabled = true;
+      try { await api("POST", "/me/tickets/waitlist", { screeningId: b.dataset.wleave, leave: true }); }
+      catch (err) { b.disabled = false; alert(t("tk.err")); return; }
+    }
+    await loadRatings(); render();
+  });
 
   // ---------------- RSVPs (private screenings) ----------------
   const fmtKyiv = (v) => { const [d, tm] = String(v || "").split("T"); return d ? fmtLong(d) + (tm ? ", " + tm : "") : ""; };
@@ -2514,7 +2591,7 @@
         ${achGrid(ACH)}
         <h2>${esc(t("prof.attended"))}</h2>
         ${myTiles(await catalog(), MYC)}`;
-      api("GET", "/me/tickets").then((r) => { const el = document.getElementById("mytk"); if (el) el.innerHTML = r.tickets.length ? myTicketList(r.tickets) : `<p class="hint">${esc(t("tk.none"))}</p>`;
+      api("GET", "/me/tickets").then((r) => { const el = document.getElementById("mytk"); if (el) el.innerHTML = r.tickets.length || (r.waitlist || []).length ? myTicketList(r.tickets, r.waitlist) : `<p class="hint">${esc(t("tk.none"))}</p>`;
         if (location.hash === "#tickets") document.getElementById("tickets").scrollIntoView(); }).catch(() => { const el = document.getElementById("mytk"); if (el) el.innerHTML = ""; });
       const avmsg = (k, ok) => { document.getElementById("avmsg").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(t(k))}</div>`; };
       const avDone = async (r) => { ME = r.member; await VIEWS.profile(); avmsg("av.saved", true); };
@@ -2780,14 +2857,28 @@
           </form></details>
           ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order">
               <div class="ra-x"></div>
-              <div class="ra-who"><div class="ra-who-t"><a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.email)}</a>${o.internalName ? `<span class="hint">${esc(o.internalName)}</span>` : ""}
+              <div class="ra-who"><div class="ra-who-t">${o.pid ? `<a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.email)}</a>` : `<span class="ra-name">${esc(o.email)}</span>`}${o.guest ? ` <span class="badge badge-pending">${esc(t("ta.guest"))}</span>` : ""}${o.internalName ? `<span class="hint">${esc(o.internalName)}</span>` : ""}
                 <span class="hint am-one" title="${esc(o.email)}">${esc(o.email)}</span></div></div>
               <div class="ra-contact"><span>${esc(o.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: o.qty }))} · <strong>${esc(fmtMoney(o.amount, o.currency))}</strong></span>
-                <span class="hint">${esc(t("tk.code"))}: ${esc(o.code)}</span>${o.guests.length ? `<span class="hint">${esc(t("tk.guests", { g: o.guests.join(", ") }))}</span>` : ""}</div>
+                <span class="hint">${esc(t("tk.code"))}: ${esc(o.code)}</span>${o.resale === "listed" ? `<span class="badge badge-pending">${esc(t("tk.released", { s: o.resaleSold, n: o.qty }))}</span>` : ""}${o.guests.length ? `<span class="hint">${esc(t("tk.guests", { g: o.guests.join(", ") }))}</span>` : ""}</div>
               <div class="ra-note">${o.stripeUrl ? `<a href="${esc(o.stripeUrl)}" target="_blank" rel="noopener">${esc(t("ta.stripeLink"))} ↗</a>` : ""}</div>
               <div class="ra-st"><span class="badge ${o.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(o.status === "paid" ? "tk.paidBadge" : "ta.refunded"))}</span>${o.mode !== "live" ? `<span class="badge badge-pending">${esc(t("ta.testOrder"))}</span>` : ""}<span class="hint">${esc(fmtWhen(o.at))}</span></div>
               <div class="ra-act">${o.status === "paid" ? `<button type="button" class="btn btn-small btn-ghost" data-refund="${esc(o.orderId)}" data-a="${esc(fmtMoney(o.amount, o.currency))}" data-b="${esc(o.name || o.email)}" data-n="${o.qty}">${esc(t("ta.refund"))}</button>` : ""}</div></li>`).join("")}</ul>`
             : `<p class="hint">${esc(t("ta.noSales"))}</p>`}
+          <h3>${esc(t("ta.waitlist"))}</h3>
+          ${x.offered || x.resale ? `<p class="hint">${esc(t("ta.seatsLine", { o: x.offered || 0, r: x.resale || 0 }))}</p>` : ""}
+          ${(x.waitlist || []).length ? `<ul class="ra-list">${x.waitlist.map((w) => {
+              const st = w.status === "waiting" ? t("ta.wlWaiting", { p: w.position }) : w.status === "offered" ? t("ta.wlOffered", { d: fmtEpoch(w.offerExpires) })
+                : w.status === "bought" ? t("ta.wlBought", { n: w.boughtQty || w.qty }) : t("ta.wl" + w.status.charAt(0).toUpperCase() + w.status.slice(1));
+              return `<li class="ra-req ta-order"><div class="ra-x"></div>
+              <div class="ra-who"><div class="ra-who-t"><a class="ra-name" href="/member/${esc(w.pid)}" data-link>${esc(w.name || w.email)}</a>${w.internalName ? `<span class="hint">${esc(w.internalName)}</span>` : ""}
+                <span class="hint am-one" title="${esc(w.email)}">${esc(w.email)}</span></div></div>
+              <div class="ra-contact"><span>${esc(t("ta.wlSeats", { n: w.qty }))}</span><span class="hint">${esc(fmtWhen(w.at))}</span></div>
+              <div class="ra-note"></div>
+              <div class="ra-st"><span class="badge ${w.status === "offered" ? "badge-ok" : w.status === "waiting" ? "badge-pending" : "badge-special"}">${esc(st)}</span></div>
+              <div class="ra-act">${w.status === "waiting" ? `<button type="button" class="btn btn-small" data-woffer="${esc(w.sub)}">${esc(t("ta.wlOffer"))}</button>` : ""}
+                ${w.status === "waiting" || w.status === "offered" ? `<button type="button" class="btn btn-small btn-ghost" data-wremove="${esc(w.sub)}" data-b="${esc(w.name || w.email)}">${esc(t("ta.wlRemove"))}</button>` : ""}</div></li>`; }).join("")}</ul>`
+            : `<p class="hint">${esc(t("ta.wlNone"))}</p>`}
           <div class="ta-msg" aria-live="polite"></div>`;
         const m = (h) => { el.querySelector(".ta-msg").innerHTML = h; };
         const reload = async (note) => { const rr = await api("GET", "/admin/tickets?sid=" + encodeURIComponent(x.screeningId)); draw(el, rr.screenings[0]); if (note) el.querySelector(".ta-msg").innerHTML = note; };
@@ -2804,6 +2895,13 @@
             const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.csv], { type: "text/csv" })); a.download = c.filename; a.click(); }
           catch (err) { m(errMsg(err)); }
         };
+        el.querySelectorAll("button[data-woffer], button[data-wremove]").forEach((b) => { b.onclick = async () => {
+          const remove = !!b.dataset.wremove;
+          if (remove && !confirm(t("ta.wlConfirmRemove", { b: b.dataset.b }))) return;
+          b.disabled = true;
+          try { await api("POST", "/admin/tickets/waitlist", { screeningId: x.screeningId, sub: b.dataset.wremove || b.dataset.woffer, action: remove ? "remove" : "offer" }); await reload(okMsg("ta.saved")); }
+          catch (err) { b.disabled = false; m(err.code === "not_enough_free" ? `<div class="msg err">${esc(t("ta.err_not_enough_free"))}</div>` : errMsg(err)); }
+        }; });
         el.querySelectorAll("button[data-refund]").forEach((b) => { b.onclick = async () => {
           if (!confirm(t("ta.confirmRefund", { a: b.dataset.a, b: b.dataset.b, n: b.dataset.n }))) return;
           b.disabled = true;

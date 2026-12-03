@@ -1,0 +1,27 @@
+name: Ticket waiting-list tick
+# Backup clock for the ticket waiting list: ends abandoned checkouts, expires overdue offers and offers freed seats
+# (lambda_function.tickets_tick). The site also runs it on page loads (at most once a minute per container).
+# GitHub may delay or skip scheduled runs; that only delays an offer hand-over, never over-offers seats.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: ticket-tick
+  cancel-in-progress: false
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Tick
+        run: |
+          aws lambda invoke --function-name kcs-members-api --cli-binary-format raw-in-base64-out \
+            --payload '{"kcsTick": true}' /tmp/tick.json > /dev/null
+          python3 -c 'import json; r = json.load(open("/tmp/tick.json")); print("ok:", r.get("ok"), "| offers made:", r.get("offers"))'

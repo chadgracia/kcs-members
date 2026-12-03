@@ -412,6 +412,33 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   Мапа). The 4 Jan/Feb 2027 Kino42 screenings were saved with it via ops-ticket-setup MODE=address. Where Stripe sells, the Squarespace Reserve link is
   never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + "2 tickets · US$10.00 · Paid" + guests (no codes)
   first and a small "Buy more tickets" link (form hidden until clicked). Admin sales list labels test-mode orders.
+- WAITING LIST (2026-12-03, public ticketed screenings; `kcs/tickets.py` docstring has the items). ONE seat counter
+  SEATS/<sid> {taken, sold, resale}: taken = paid + checkout holds + waiting-list offers (atomic, never > capacity);
+  sold = paid unreleased seats; resale = released, not yet resold. Join (`POST /me/tickets/waitlist {screeningId, qty 1-4}`,
+  signed in, only when fewer seats are free than wanted; `{leave: true}` leaves / declines an offer) -> WAIT#<sid>/<sub>
+  waiting|offered|bought|expired|left|removed. `process_waitlist` (after refunds, capacity saves, released holds, leaving,
+  "I can't come", and the tick) expires overdue offers and offers free seats in queue order to the first request that fits
+  (a bigger request keeps its place): seats reserved first (`_add_taken` with capacity), then waiting -> offered + email EN/UK
+  (link = film page #tickets, sign-in required). Offer hold = 12 h, 2 h within 48 h of the start, 30 min on screening day,
+  capped at sales close. Offer checkout (`offer: true`, qty <= offered): the OFFER holds the seats (hold item `offer`,
+  releasing it frees nothing); an offer in an open checkout isn't expired. Unbought offered seats go back on purchase.
+  Admin -> Tickets per screening: waiting list rows, Offer now (out of order, only if free; no auto-run first) / Remove.
+- Tick: `tickets_tick` = sweep holds + process_waitlist for every upcoming ticketed screening. Runs from
+  `.github/workflows/ticket-tick.yml` (cron */5, `aws lambda invoke {"kcsTick": true}`; the HTTP API can't send that event)
+  and on page loads (`maybe_tick`, once a minute per container). An EventBridge rule would be more punctual but the deploy
+  role has no events:* permission (granting it from CI was refused as self-escalation); Chad can add it in IAM if wanted.
+- "I can't come" (`POST /me/tickets/cant-come {screeningId, orderId}`, paid, own, before sales close): order resale=listed,
+  seats move taken/sold -> resale and are offered on. A purchase that makes sold + resale > capacity consumes resale seats
+  (oldest listing first; `take_resale` + `allocate_resale`, conditional updates) and refunds the lister per seat (Stripe
+  partial refund; last seat = the remainder; full = order refunded "resale" BEFORE Stripe so charge.refunded changes no
+  seats; credit removed). Genuinely free seats sell first. Unsold = no refund, ticket and credit stay. No undo.
+- GUEST CHECKOUT (2026-12-03): `POST /public/tickets/checkout` (signed out; live key only; 6/IP/hour, `RATE` items) -> Stripe
+  Checkout without customer_email, metadata guest=1. Webhook: buyer email -> `store.member_by_email` (sign-in or linked,
+  Gmail-normalised) -> normal member order + credit; else order sub "" (GSI1 GUESTTICKETS#<email_key>) + PENDING#<email_key>
+  credit (ref stripe-<session>; `claim_pending` now checks exact + email_key). GET /me/tickets attaches GUESTTICKETS orders of the
+  member's emails. Cancel = `POST /public/tickets/release` (guest holds only). Ticket email adds the "See your badges ...
+  sign in ... with this email or Google." line (EN/UK) for guest purchases. Waiting list and "I can't come" need sign-in.
+  Admin sales rows: "Guest" badge + email.
 - TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,
   the site shows ticket boxes / Buy only to admins (`tkFor`), and `POST /me/tickets/checkout` refuses non-admins (403
   `test_mode_admin_only`). Members see the screening and the old Squarespace Reserve link as before.
