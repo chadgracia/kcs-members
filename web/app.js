@@ -542,7 +542,7 @@
   const fmtDay = (ymd, opts) => { try { return asDate(ymd).toLocaleDateString(locale(), Object.assign({ timeZone: "UTC" }, opts)); } catch (e) { return ymd; } };
   const fmtLong = (ymd) => fmtDay(ymd, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   // "Wed 6 Jan 2027, 19:30" / "ср, 6 січ. 2027 р., 19:30"
-  const fmtWhenShort = (ymd, tm) => fmtDay(ymd, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) + (tm ? ", " + tm : "");
+  const fmtWhenShort = (ymd, tm) => fmtDay(ymd, { weekday: "short", year: "numeric", month: "short", day: "numeric" }).replace(/^([A-Za-z]{3}),/, "$1") + (tm ? ", " + tm : "");
   // Venue + address (address already names the venue) with a Google Maps link; public screenings only (tickets).
   const whereHtml = (x) => {
     const a = (lang === "uk" && x.addressUk) || x.address || x.venue || "";
