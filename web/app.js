@@ -43,6 +43,8 @@
       "adm.denied": "This page is for KCS admins.",
       "adm.soon": "Admin tools arrive in the next update.",
       "in.title": "Sign in", "in.lead": "No password. We'll email you a one-time code.",
+      "in.google": "Continue with Google", "in.or": "or use your email", "in.googleErr": "Google sign-in didn't work. Please try again, or use your email.",
+      "in.googleUnverified": "Google hasn't confirmed this email address. Please use your email instead.", "in.signingIn": "Signing you in…",
       "in.email": "Email", "in.send": "Email me a code", "in.code": "Code from the email",
       "in.codeSent": "We sent a code to {email}. It's valid for a few minutes.",
       "in.verify": "Sign in", "in.other": "Use a different email",
@@ -233,6 +235,11 @@
       "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
+      "adm.tab.signin": "Sign-in", "gs.on": "On", "gs.off": "Not set up", "gs.origin": "Authorised JavaScript origin", "gs.redirect": "Authorised redirect URI",
+      "gs.help": "\"Continue with Google\" on the sign-in page. Paste these two values into the Google OAuth client, then save its Client ID and secret here.",
+      "gs.clientId": "Client ID", "gs.secret": "Client secret", "gs.secretHelp": "Saved to AWS Secrets Manager and Cognito only; never shown again.",
+      "gs.save": "Save and turn on", "gs.saved": "Saved: Continue with Google is on.", "gs.err_bad_client_id": "That doesn't look like a Google Client ID (…apps.googleusercontent.com).",
+      "gs.err_bad_client_secret": "That doesn't look like a Google client secret.",
       "ame.title": "Edit member details", "ame.edit": "Edit details", "ame.email": "Sign-in email",
       "ame.emailWarn": "Changing this changes how they sign in: their one-time codes go to the new address. The old address stays linked for ticket imports.",
       "ame.confirmEmail": "Change the sign-in email from {old} to {new}? They will sign in with the new address from now on.",
@@ -298,6 +305,8 @@
       "adm.denied": "Ця сторінка для адміністраторів KCS.",
       "adm.soon": "Інструменти адміністратора з’являться в наступному оновленні.",
       "in.title": "Вхід", "in.lead": "Без пароля. Ми надішлемо одноразовий код на вашу пошту.",
+      "in.google": "Продовжити з Google", "in.or": "або через email", "in.googleErr": "Вхід через Google не вдався. Спробуйте ще раз або увійдіть через email.",
+      "in.googleUnverified": "Google не підтвердив цю адресу. Будь ласка, увійдіть через email.", "in.signingIn": "Вхід…",
       "in.email": "Email", "in.send": "Надіслати код", "in.code": "Код із листа",
       "in.codeSent": "Ми надіслали код на {email}. Він дійсний кілька хвилин.",
       "in.verify": "Увійти", "in.other": "Інша адреса",
@@ -488,6 +497,11 @@
       "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
+      "adm.tab.signin": "Вхід", "gs.on": "Увімкнено", "gs.off": "Не налаштовано", "gs.origin": "Дозволене джерело JavaScript", "gs.redirect": "Дозволений URI переспрямування",
+      "gs.help": "«Продовжити з Google» на сторінці входу. Вставте ці два значення в OAuth-клієнт Google, потім збережіть тут його Client ID і секрет.",
+      "gs.clientId": "Client ID", "gs.secret": "Секрет клієнта", "gs.secretHelp": "Зберігається лише в AWS Secrets Manager і Cognito; більше не показується.",
+      "gs.save": "Зберегти й увімкнути", "gs.saved": "Збережено: вхід через Google увімкнено.", "gs.err_bad_client_id": "Це не схоже на Google Client ID (…apps.googleusercontent.com).",
+      "gs.err_bad_client_secret": "Це не схоже на секрет клієнта Google.",
       "ame.title": "Редагувати дані учасника", "ame.edit": "Редагувати", "ame.email": "Email для входу",
       "ame.emailWarn": "Це змінює спосіб входу: одноразові коди надходитимуть на нову адресу. Стара адреса залишиться привʼязаною для імпорту квитків.",
       "ame.confirmEmail": "Змінити email для входу з {old} на {new}? Відтепер учасник входитиме з новою адресою.",
@@ -543,10 +557,12 @@
 
   // ---------------- config + catalog ----------------
   let CFG = null;
+  let AUTHCFG = {};  // {google, clientId, domain, redirectUri} from GET /public/auth
   async function loadConfig() {
     const r = await fetch("/config.json", { cache: "no-store" });
     CFG = await r.json();
     if (CFG.build) document.getElementById("build").textContent = CFG.build;
+    try { AUTHCFG = await (await fetch(CFG.apiUrl + "/public/auth")).json(); } catch (e) { AUTHCFG = {}; }
   }
 
   let CAT = null;
@@ -601,17 +617,22 @@
 
   // ---------------- auth (Cognito, passwordless email code) ----------------
   const auth = (function () {
-    const KEY = "kcs.auth";
+    const KEY = "kcs.auth", LAST = "kcs.lastEmail";
     let mem = null;
     const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { mem = null; } return mem; };
     const write = (v) => { mem = v; try { v ? localStorage.setItem(KEY, JSON.stringify(v)) : localStorage.removeItem(KEY); } catch (e) { /* ignore */ } };
+    const lastEmail = () => { try { return localStorage.getItem(LAST) || ""; } catch (e) { return ""; } };
+    const setLast = (e) => { try { e ? localStorage.setItem(LAST, e) : localStorage.removeItem(LAST); } catch (x) { /* ignore */ } };
 
     async function call(target, body) {
-      const r = await fetch("https://cognito-idp." + CFG.region + ".amazonaws.com/", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService." + target },
-        body: JSON.stringify(body),
-      });
+      let r;
+      try {
+        r = await fetch("https://cognito-idp." + CFG.region + ".amazonaws.com/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService." + target },
+          body: JSON.stringify(body),
+        });
+      } catch (e) { throw Object.assign(new Error("network"), { type: "Network" }); }  // offline / phone waking up: NOT signed out
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
         const type = String(data.__type || "Error").split("#").pop();
@@ -622,8 +643,12 @@
       return data;
     }
     const jwtExp = (tok) => { try { return JSON.parse(atob(tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp; } catch (e) { return 0; } };
-    function store(res, email, prevRefresh) {
-      write({ email: email, idToken: res.IdToken, refreshToken: res.RefreshToken || prevRefresh, exp: jwtExp(res.IdToken) });
+    function store(res, email, prevRefresh, clientId) {
+      const cur = read();
+      write({ email: email, idToken: res.IdToken, refreshToken: res.RefreshToken || prevRefresh, exp: jwtExp(res.IdToken),
+        clientId: clientId || (prevRefresh && cur && cur.clientId) || CFG.clientId });
+      if (email) setLast(email);
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignore */ }
     }
 
     let pending = null; // {email, mode: "signup"|"otp", session}
@@ -670,37 +695,113 @@
       pending = null;
     }
 
-    async function idToken() {
-      const s = read();
-      if (!s) return null;
-      if (s.exp - 120 > Date.now() / 1000) return s.idToken;
-      try {
-        const r = await call("InitiateAuth", { ClientId: CFG.clientId, AuthFlow: "REFRESH_TOKEN_AUTH", AuthParameters: { REFRESH_TOKEN: s.refreshToken } });
-        store(r.AuthenticationResult, s.email, s.refreshToken);
-        return read().idToken;
-      } catch (e) {
-        if (e.type === "NotAuthorizedException") write(null);
-        return null;
+    // ---- "Continue with Google": Cognito OAuth (authorization code + PKCE) through the Cognito domain ----
+    const rnd = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+    async function google(next) {
+      const verifier = rnd(48), state = rnd(16);
+      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      const prev = JSON.parse(sessionStorage.getItem("kcs.oauth") || "{}");
+      sessionStorage.setItem("kcs.oauth", JSON.stringify({ verifier: verifier, state: state, next: next || prev.next || "/", retried: !!prev.retrying }));
+      const q = new URLSearchParams({ identity_provider: "Google", response_type: "code", client_id: AUTHCFG.clientId, redirect_uri: AUTHCFG.redirectUri,
+        scope: "openid email profile", state: state, code_challenge: challenge, code_challenge_method: "S256" });
+      location.href = "https://" + AUTHCFG.domain + "/oauth2/authorize?" + q.toString();
+    }
+    // Back on /auth/callback: returns {next} when signed in, {retry: true} after the one-time account link, or throws.
+    async function googleCallback(params) {
+      const saved = JSON.parse(sessionStorage.getItem("kcs.oauth") || "null");
+      const err = params.get("error_description") || params.get("error");
+      if (err) {
+        // first Google sign-in: the pre-sign-up trigger links Google to the member's account and stops with LINKED; go again once
+        if (/LINKED/.test(err) && saved && !saved.retried) {
+          sessionStorage.setItem("kcs.oauth", JSON.stringify(Object.assign({}, saved, { retrying: true })));
+          return { retry: true, next: saved.next };
+        }
+        sessionStorage.removeItem("kcs.oauth");
+        throw Object.assign(new Error(err), { type: /UNVERIFIED_EMAIL/.test(err) ? "GoogleUnverified" : "GoogleFailed" });
       }
+      if (!saved || params.get("state") !== saved.state || !params.get("code")) throw Object.assign(new Error("state"), { type: "GoogleFailed" });
+      let r;
+      try {
+        r = await fetch("https://" + AUTHCFG.domain + "/oauth2/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ grant_type: "authorization_code", client_id: AUTHCFG.clientId, code: params.get("code"),
+            redirect_uri: AUTHCFG.redirectUri, code_verifier: saved.verifier }).toString() });
+      } catch (e) { throw Object.assign(new Error("network"), { type: "Network" }); }
+      const t = await r.json().catch(() => ({}));
+      sessionStorage.removeItem("kcs.oauth");
+      if (!r.ok || !t.id_token) throw Object.assign(new Error(t.error || "token"), { type: "GoogleFailed" });
+      let email = "";
+      try { email = JSON.parse(atob(t.id_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).email || ""; } catch (e) { /* ignore */ }
+      store({ IdToken: t.id_token, RefreshToken: t.refresh_token }, email, null, AUTHCFG.clientId);
+      return { next: saved.next };
     }
 
-    async function signOut() {
+    // ---- session: one shared refresh; network trouble never signs anyone out ----
+    let inflight = null;
+    function refresh(force) {
+      const s = read();
+      if (!s) return Promise.resolve(null);
+      if (!force && s.exp - 300 > Date.now() / 1000) return Promise.resolve(s.idToken);
+      if (inflight) return inflight;
+      inflight = (async () => {
+        try {
+          const r = await call("InitiateAuth", { ClientId: s.clientId || CFG.clientId, AuthFlow: "REFRESH_TOKEN_AUTH", AuthParameters: { REFRESH_TOKEN: s.refreshToken } });
+          store(r.AuthenticationResult, s.email, s.refreshToken, s.clientId || CFG.clientId);
+          return read().idToken;
+        } catch (e) {
+          // only Cognito saying the refresh token is invalid / revoked / expired ends the session (locally; nothing to revoke)
+          if (e.type === "NotAuthorizedException") { write(null); return null; }
+          throw e;  // Network / throttling / 5xx: keep the session, try again later
+        } finally { inflight = null; }
+      })();
+      return inflight;
+    }
+    const idToken = () => refresh(false);
+
+    async function signOut() {  // the explicit "Sign out" button only
       const s = read();
       write(null);
       if (s && s.refreshToken) {
-        try { await call("RevokeToken", { ClientId: CFG.clientId, Token: s.refreshToken }); } catch (e) { /* ignore */ }
+        try { await call("RevokeToken", { ClientId: s.clientId || CFG.clientId, Token: s.refreshToken }); } catch (e) { /* ignore */ }
       }
     }
 
-    return { start, verify, idToken, signOut, session: read, pending: () => pending, reset: () => { pending = null; } };
+    return { start, verify, idToken, refresh, signOut, forget: () => write(null), session: read, pending: () => pending, reset: () => { pending = null; },
+      lastEmail, setLast, store, google, googleCallback };
   })();
 
+  // "Continue with Google" button (Google sign-in branding: white button, the multicolour G, "Continue with Google").
+  const G_MARK = '<svg class="g-mark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const googleBtn = (next) => (AUTHCFG.google
+    ? `<button type="button" class="btn-google" data-google="${esc(next || "")}">${G_MARK}<span>${esc(t("in.google"))}</span></button>` : "");
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-google]");
+    if (!b) return;
+    e.preventDefault();
+    b.disabled = true;
+    let next = b.dataset.google;
+    if (!next) { try { next = sessionStorage.getItem("kcs.next") || ""; } catch (x) { /* ignore */ } }
+    auth.google(next || (location.pathname.startsWith("/signin") ? "/profile" : location.pathname + location.search + location.hash));
+  });
+
   // ---------------- API ----------------
-  async function api(method, path, body) {
+  const netErr = () => Object.assign(new Error("network"), { status: 0, code: "network" });
+  async function api(method, path, body, retried) {
     const headers = { "content-type": "application/json" };
-    const tok = await auth.idToken();
+    let tok = null;
+    if (auth.session()) {
+      // Never call the API without the token while signed in: a 401 from that is not "signed out" (2026-12-04 fix).
+      try { tok = await auth.idToken(); } catch (e) { throw netErr(); }
+    }
     if (tok) headers.authorization = "Bearer " + tok;
-    const r = await fetch(CFG.apiUrl + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined });
+    let r;
+    try { r = await fetch(CFG.apiUrl + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined }); }
+    catch (e) { throw netErr(); }
+    if (r.status === 401 && tok && !retried) {
+      // token rejected (e.g. device clock off): refresh once and retry; only Cognito rejecting the refresh token ends the session
+      try { await auth.refresh(true); } catch (e) { throw netErr(); }
+      if (auth.session()) return api(method, path, body, true);
+    }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(data.error || "http_" + r.status); e.status = r.status; e.code = data.error; throw e; }
     return data;
@@ -737,7 +838,7 @@
       catch (e) {
         // 401 = the session really is invalid. Anything else (network/CORS failure, 5xx) is NOT "signed out":
         // keep the session and say so, instead of silently showing the signed-out page.
-        if (e.status === 401) await auth.signOut(); else ME_ERR = true;
+        if (e.status === 401) auth.forget(); else ME_ERR = true;  // local only: never revoke the refresh token here
       }
     }
     document.getElementById("nav-admin").hidden = !(ME && ME.isAdmin);
@@ -1237,7 +1338,7 @@
     let body;
     if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
     else if (!tk.open) body = `<p class="hint">${esc(t("tk.closed"))}</p>`;
-    else if (!ME) body = `<div><a class="btn" href="/signin" data-link>${esc(t("tk.signIn"))}</a></div>`;
+    else if (!ME) body = `<div class="signin-choices"><a class="btn" href="/signin" data-link>${esc(t("tk.signIn"))}</a>${googleBtn("/film/" + s.slug + "#tickets")}</div>`;
     else {
       const max = Math.max(1, Math.min(4, tk.left == null ? 4 : tk.left));
       body = `<div class="tk-buy"><label class="tk-qty">${esc(t("tk.qty"))} <select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select></label>
@@ -1313,7 +1414,7 @@
     const when = (rv) => fmtLong(s.date) + (rv && rv.time ? " · " + t("rv.time", { t: rv.time }) : "");
     if (!ME) {
       return `<section class="card rsvp" id="rsvp"><h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when())}</p><p class="hint">${esc(t("rv.help"))}</p>
-        <div><a class="btn" href="/signin" data-link>${esc(t("rv.signedOut"))}</a></div></section>`;
+        <div class="signin-choices"><a class="btn" href="/signin" data-link>${esc(t("rv.signedOut"))}</a>${googleBtn("/film/" + s.slug + "#rsvp")}</div></section>`;
     }
     const rv = c.rsvp[s.id] || {};
     const st = rv.status;
@@ -2358,7 +2459,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "candidates", "badges", "achievements", "admins"];
+      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "candidates", "badges", "achievements", "admins", "signin"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -2371,7 +2472,7 @@
       const p = auth.pending();
       if (!p) {
         view.innerHTML = header("in.title", "in.lead") + `
-          <div class="card"><form class="stack" id="sf" novalidate>
+          <div class="card">${AUTHCFG.google ? `<div class="google-row">${googleBtn("")}</div><p class="or-line"><span>${esc(t("in.or"))}</span></p>` : ""}<form class="stack" id="sf" novalidate>
             <label>${esc(t("in.email"))}<input type="email" name="email" autocomplete="email" required></label>
             <div id="sf-msg" aria-live="polite">${CFG.emailReady ? "" : `<div class="msg err">${esc(t("in.notReady"))}</div>`}</div>
             <div><button class="btn" type="submit">${esc(t("in.send"))}</button></div>
@@ -2430,6 +2531,23 @@
       view.innerHTML = `<h1>${esc(t("rv.title"))}</h1>` + empty("rv.none", "");
     },
 
+    async authCallback() {
+      setTitle(t("in.title"));
+      view.innerHTML = `<p class="hint">${esc(t("in.signingIn"))}</p>`;
+      const params = new URLSearchParams(location.search);
+      history.replaceState(null, "", "/auth/callback");  // the one-time code never stays in the address bar / history
+      try {
+        const r = await auth.googleCallback(params);
+        if (r.retry) { auth.google(r.next); return; }
+        await loadMe();
+        const next = /^\/[a-z]/.test(r.next || "") && !r.next.startsWith("/signin") && !r.next.startsWith("/auth") ? r.next : "/profile";
+        go(next, true);
+      } catch (e) {
+        view.innerHTML = header("in.title", "in.lead") + `<div class="card stack"><div class="msg err">${esc(t(e.type === "GoogleUnverified" ? "in.googleUnverified" : "in.googleErr"))}</div>
+          <div><a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a></div></div>`;
+      }
+    },
+
     async signout() { await auth.signOut(); ME = null; CAT = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
   };
 
@@ -2451,6 +2569,31 @@
   const srcLabel = (s) => t("src." + s);
 
   const ADMIN = {
+    async signin(box) {
+      const g = (await api("GET", "/admin/google")).google;
+      const copy = (v) => `<code class="am-one" title="${esc(v)}">${esc(v)}</code>`;
+      box.innerHTML = `<section class="card am-sec"><h2>${G_MARK} Google ${g.configured ? `<span class="badge badge-ok">${esc(t("gs.on"))}</span>` : `<span class="badge badge-special">${esc(t("gs.off"))}</span>`}</h2>
+        <p class="hint">${esc(t("gs.help"))}</p>
+        <dl class="kv"><dt>${esc(t("gs.origin"))}</dt><dd>${copy(g.origin)}</dd><dt>${esc(t("gs.redirect"))}</dt><dd>${copy(g.redirectUri)}</dd>
+          ${g.saved ? `<dt>${esc(t("gs.clientId"))}</dt><dd>…${esc(g.clientIdEnd)}</dd>` : ""}</dl>
+        <form class="stack" id="gsf" autocomplete="off">
+          <label>${esc(t("gs.clientId"))}<input name="clientId" spellcheck="false" placeholder="1234567890-abc….apps.googleusercontent.com" required></label>
+          <label>${esc(t("gs.secret"))}<input name="clientSecret" type="password" spellcheck="false" placeholder="GOCSPX-…" required></label>
+          <p class="hint">${esc(t("gs.secretHelp"))}</p>
+          <div><button class="btn" type="submit">${esc(t("gs.save"))}</button></div>
+        </form><div id="gsm" aria-live="polite"></div></section>`;
+      document.getElementById("gsf").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = e.target, m = document.getElementById("gsm");
+        try {
+          await api("POST", "/admin/google", { clientId: f.clientId.value, clientSecret: f.clientSecret.value });
+          AUTHCFG = await (await fetch(CFG.apiUrl + "/public/auth")).json();
+          await ADMIN.signin(box);
+          document.getElementById("gsm").innerHTML = okMsg("gs.saved");
+        } catch (err) { m.innerHTML = `<div class="msg err">${esc(STR.en["gs.err_" + err.code] ? t("gs.err_" + err.code) : t("adm.saveErr", { e: err.code || err.message }))}</div>`; }
+      });
+    },
+
     async tickets(box) {
       const r = await api("GET", "/admin/tickets");
       const st = r.stripe;
@@ -2960,6 +3103,7 @@
     const [a, b, c] = parts;
     if (!a) return ["home"];
     if (a === "film" && b) return ["film", b];
+    if (a === "auth" && b === "callback") return ["authCallback"];
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "tag" && b && c) return ["tag", b, c];

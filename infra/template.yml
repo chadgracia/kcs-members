@@ -178,6 +178,9 @@ Resources:
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
       UsernameConfiguration: { CaseSensitive: false }
+      # "Continue with Google": the pre-sign-up trigger links a Google sign-in to the member's existing account by email
+      LambdaConfig:
+        PreSignUp: !GetAtt AuthTriggerFunction.Arn
       AccountRecoverySetting:
         RecoveryMechanisms:
           - { Name: verified_email, Priority: 1 }
@@ -219,6 +222,57 @@ Resources:
         IdToken: hours
         RefreshToken: days
 
+  # Cognito domain for the OAuth redirect from Google (https://kyivcinemasociety.auth.us-east-1.amazoncognito.com)
+  UserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: kyivcinemasociety
+      UserPoolId: !Ref UserPool
+
+  AuthTriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: kcs-members-auth-trigger
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: link-google-to-account
+          PolicyDocument:
+            Statement:
+              - Effect: Allow
+                Action: [cognito-idp:ListUsers, cognito-idp:AdminCreateUser, cognito-idp:AdminSetUserPassword,
+                         cognito-idp:AdminConfirmSignUp, cognito-idp:AdminUpdateUserAttributes, cognito-idp:AdminLinkProviderForUser]
+                # wildcard avoids a template cycle (pool -> trigger -> role -> pool); this account's pools only
+                Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+
+  AuthTriggerFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: kcs-members-auth-trigger
+      Runtime: python3.12
+      Handler: auth_trigger.handler
+      Role: !GetAtt AuthTriggerRole.Arn
+      Timeout: 5
+      MemorySize: 256
+      Architectures: [arm64]
+      Code:
+        ZipFile: |
+          def handler(event, context):
+              return event
+
+  AuthTriggerPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref AuthTriggerFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
   # ---------------- API ----------------
   ApiRole:
     Type: AWS::IAM::Role
@@ -256,7 +310,11 @@ Resources:
                   StringLike:
                     ses:FromAddress: !Sub "*@${MailDomain}"
               - Effect: Allow
-                Action: [cognito-idp:ListUsers, cognito-idp:AdminUpdateUserAttributes]
+                Action: [cognito-idp:ListUsers, cognito-idp:AdminUpdateUserAttributes,
+                         # Admin -> Sign-in: create/update the Google provider and the app client that uses it
+                         cognito-idp:CreateIdentityProvider, cognito-idp:UpdateIdentityProvider, cognito-idp:DescribeIdentityProvider,
+                         cognito-idp:ListUserPoolClients, cognito-idp:CreateUserPoolClient, cognito-idp:UpdateUserPoolClient,
+                         cognito-idp:DescribeUserPoolClient]
                 Resource: !GetAtt UserPool.Arn
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
@@ -264,7 +322,9 @@ Resources:
               # Stripe keys are saved from Admin -> Tickets (write-only form) into kcs-members/stripe only
               - Effect: Allow
                 Action: [secretsmanager:CreateSecret, secretsmanager:PutSecretValue, secretsmanager:DescribeSecret]
-                Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/stripe*
+                Resource:
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/stripe*
+                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/google-oauth*
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub ${SiteBucket.Arn}/media/*
@@ -297,6 +357,7 @@ Resources:
           MEDIA_BUCKET: !Ref SiteBucket
           PRIVATE_BUCKET: !Ref PrivateBucket
           USER_POOL_ID: !Ref UserPool
+          AUTH_DOMAIN: !Sub kyivcinemasociety.auth.${AWS::Region}.amazoncognito.com
       Code:
         ZipFile: |
           def lambda_handler(event, context):

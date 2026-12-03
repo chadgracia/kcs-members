@@ -122,6 +122,10 @@ jobs:
           aws lambda update-function-code --function-name "${{ steps.out.outputs.FunctionName }}" \
             --zip-file fileb://function.zip > /dev/null
           aws lambda wait function-updated --function-name "${{ steps.out.outputs.FunctionName }}" > /dev/null
+          # Cognito pre-sign-up trigger ("Continue with Google" -> same account)
+          (cd backend && zip -q ../auth_trigger.zip auth_trigger.py)
+          aws lambda update-function-code --function-name kcs-members-auth-trigger --zip-file fileb://auth_trigger.zip > /dev/null
+          aws lambda wait function-updated --function-name kcs-members-auth-trigger > /dev/null
 
       - name: Smoke test (CORS preflight for signed-in calls + health)
         run: |

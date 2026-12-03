@@ -40,6 +40,26 @@ This project never handles payments.
   (the 2026-11-29 "sign-in loop"). Guarded by `backend/tests/test_infra.py` and the deploy's live preflight check.
 - If `/me` fails for any reason other than 401, the app keeps the session and shows "couldn't load your account";
   only a 401 signs the member out.
+- Session safety (2026-12-04 fix): the token refresh is single-flight; a network failure while refreshing NEVER signs out
+  (before, `api()` then sent the request without a token, got 401 and `signOut()` revoked the 365-day refresh token).
+  `api()` never calls the API without the token while a session exists; on a 401 it refreshes once and retries. Only
+  Cognito answering NotAuthorizedException to the refresh ends a session, locally (`auth.forget()`); RevokeToken is sent
+  only by the explicit Sign out. (A code on a NEW device / browser / in-app browser is expected: storage is per browser.)
+- "Continue with Google" (2026-12-04; Apple dropped): Cognito federation through the domain
+  `kyivcinemasociety.auth.us-east-1.amazoncognito.com` (UserPoolDomain in infra/template.yml). Admin -> Sign-in
+  (`GET/POST /admin/google {clientId, clientSecret}`): write-only, saved to Secrets Manager `kcs-members/google-oauth`
+  and applied at once: Cognito IdP "Google" (scopes openid email profile; maps email, email_verified, name) + a separate
+  PUBLIC app client `kcs-members-web-google` (code flow + PKCE, callback https://members.kyivcinemasociety.org/auth/callback,
+  1 h tokens, 365-day refresh), created by the API Lambda, id stored in CONFIG/AUTH (CloudFormation never touches it).
+  `GET /public/auth` = {google, clientId, domain, redirectUri}. Frontend: `auth.google(next)` -> /oauth2/authorize
+  (identity_provider=Google) -> /auth/callback -> /oauth2/token -> same session storage as email sign-in (records which
+  client issued it, so refresh / revoke use that client). Buttons on /signin (above the email form), the signed-out
+  ticket box and RSVP box.
+- Same account, always: Cognito pre-sign-up trigger Lambda `kcs-members-auth-trigger` (`backend/auth_trigger.py`, code
+  uploaded by the deploy). On a first Google sign-in with a VERIFIED email it links Google (AdminLinkProviderForUser) to the
+  member's own email user, creating a confirmed one first if none exists (so email-code and Google are one account; same
+  sub = same tickets/credits/badges), then stops with "LINKED"; /auth/callback restarts Google once and lands signed in.
+  Unverified Google email -> refused ("use your email"). Google setup values for Chad are on the Admin -> Sign-in page.
 - `scripts/ops/diagnose_auth.py` (workflow `diagnose.yml`, manual): pool/client settings, user statuses (no addresses),
   API errors, and an end-to-end + real-browser check with a throwaway user that is deleted afterwards.
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH

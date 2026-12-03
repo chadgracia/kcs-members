@@ -1455,6 +1455,98 @@ def h_claim(event, ctx):
     return resp(200, {"result": result, "credits": summary, "achievements": ach})
 
 
+# ---------------- "Continue with Google" (Cognito federation; email code stays the other option) ----------------
+
+GOOGLE_SM_NAME = "kcs-members/google-oauth"
+SOCIAL_CLIENT_NAME = "kcs-members-web-google"
+GOOGLE_ID_RE = re.compile(r"^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$")
+_auth_cache = {"at": -1e9, "data": None}
+
+
+def site_url():
+    return os.environ.get("SITE_URL", "").rstrip("/")
+
+
+def google_saved():
+    """{client_id, client_secret} from Secrets Manager (the copy Chad saved), or {}."""
+    import boto3
+    try:
+        return json.loads(boto3.client("secretsmanager").get_secret_value(SecretId=GOOGLE_SM_NAME)["SecretString"] or "{}")
+    except Exception:  # noqa: BLE001 - not set up yet
+        return {}
+
+
+def social_client_id():
+    it = store.table().get_item(Key={"PK": "CONFIG", "SK": "AUTH"}).get("Item") or {}
+    return it.get("googleClientId", "")
+
+
+def h_public_auth(event, ctx):
+    """GET /public/auth: what the sign-in page needs (no secrets): Google on/off, the app client id and the Cognito domain."""
+    if _auth_cache["data"] is None or time.monotonic() - _auth_cache["at"] > 60:
+        cid = social_client_id()
+        _auth_cache.update(at=time.monotonic(), data={"google": bool(cid), "clientId": cid, "domain": os.environ.get("AUTH_DOMAIN", ""),
+                                                      "redirectUri": site_url() + "/auth/callback"})
+    return resp(200, _auth_cache["data"])
+
+
+def google_setup_info():
+    dom = os.environ.get("AUTH_DOMAIN", "")
+    g = google_saved()
+    return {"configured": bool(social_client_id()), "saved": bool(g.get("client_id")),
+            "clientIdEnd": g.get("client_id", "")[-28:] if g.get("client_id") else "",
+            "redirectUri": f"https://{dom}/oauth2/idpresponse" if dom else "", "origin": site_url(), "authDomain": dom}
+
+
+def h_admin_google(event, ctx):
+    return resp(200, {"google": google_setup_info()})
+
+
+def h_admin_google_save(event, ctx):
+    """POST /admin/google {clientId, clientSecret}: saved to Secrets Manager (write-only: never returned), then applied to
+    Cognito: the Google identity provider (Cognito keeps its own copy to talk to Google) and the app client that offers it."""
+    b = ctx["body"]
+    cid, sec = str(b.get("clientId") or "").strip(), str(b.get("clientSecret") or "").strip()
+    if not GOOGLE_ID_RE.match(cid):
+        return resp(400, {"error": "bad_client_id"})
+    if not re.match(r"^[A-Za-z0-9_\-]{20,100}$", sec):
+        return resp(400, {"error": "bad_client_secret"})
+    import boto3
+    sm = boto3.client("secretsmanager")
+    body = json.dumps({"client_id": cid, "client_secret": sec})
+    try:
+        sm.put_secret_value(SecretId=GOOGLE_SM_NAME, SecretString=body)
+    except Exception as e:  # noqa: BLE001
+        if "ResourceNotFound" not in type(e).__name__ and "ResourceNotFound" not in str(e):
+            raise
+        sm.create_secret(Name=GOOGLE_SM_NAME, SecretString=body, Description="KCS Members: Google OAuth client (Admin -> Sign-in)")
+    pool = os.environ.get("USER_POOL_ID", "")
+    cg = _cognito()
+    details = {"client_id": cid, "client_secret": sec, "authorize_scopes": "openid email profile"}
+    mapping = {"email": "email", "email_verified": "email_verified", "name": "name"}
+    try:
+        cg.describe_identity_provider(UserPoolId=pool, ProviderName="Google")
+        cg.update_identity_provider(UserPoolId=pool, ProviderName="Google", ProviderDetails=details, AttributeMapping=mapping)
+    except cg.exceptions.ResourceNotFoundException:
+        cg.create_identity_provider(UserPoolId=pool, ProviderName="Google", ProviderType="Google", ProviderDetails=details, AttributeMapping=mapping)
+    site = site_url()
+    cfg = dict(ClientName=SOCIAL_CLIENT_NAME, ExplicitAuthFlows=["ALLOW_REFRESH_TOKEN_AUTH"], PreventUserExistenceErrors="ENABLED",
+               EnableTokenRevocation=True, AllowedOAuthFlowsUserPoolClient=True, AllowedOAuthFlows=["code"],
+               AllowedOAuthScopes=["openid", "email", "profile"], SupportedIdentityProviders=["Google"],
+               CallbackURLs=[site + "/auth/callback"], LogoutURLs=[site + "/"],
+               # same session length as email sign-in: 1 h tokens, 365-day refresh
+               AccessTokenValidity=1, IdTokenValidity=1, RefreshTokenValidity=365, AuthSessionValidity=15,
+               TokenValidityUnits={"AccessToken": "hours", "IdToken": "hours", "RefreshToken": "days"})
+    existing = social_client_id()
+    if existing:
+        cg.update_user_pool_client(UserPoolId=pool, ClientId=existing, **cfg)
+    else:
+        existing = cg.create_user_pool_client(UserPoolId=pool, GenerateSecret=False, **cfg)["UserPoolClient"]["ClientId"]
+        store.table().put_item(Item={"PK": "CONFIG", "SK": "AUTH", "googleClientId": existing, "at": store.now_iso(), "by": ctx["claims"]["email"]})
+    _auth_cache["data"] = None
+    return resp(200, {"google": google_setup_info()})
+
+
 # ---------------- ticket sales (Stripe Checkout, test mode until settings.json ticketsLive) ----------------
 
 CURRENCY_RE = re.compile(r"^[a-z]{3}$")
@@ -2284,6 +2376,9 @@ ROUTES = {
     ("POST", "/me/claims"): (h_claim, "member"),
     ("POST", "/me/rsvp"): (h_rsvp, "member"),
     ("GET", "/public/tickets"): (h_public_tickets, "public"),
+    ("GET", "/public/auth"): (h_public_auth, "public"),
+    ("GET", "/admin/google"): (h_admin_google, "admin"),
+    ("POST", "/admin/google"): (h_admin_google_save, "admin"),
     ("POST", "/public/stripe/webhook"): (h_stripe_webhook, "public"),
     ("POST", "/me/tickets/checkout"): (h_ticket_checkout, "member"),
     ("POST", "/me/tickets/release"): (h_ticket_release, "member"),

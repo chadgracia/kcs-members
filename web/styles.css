@@ -560,3 +560,15 @@ details.am-sec summary { cursor: pointer; }
 /* "Buy more tickets": a small text link under the buyer's own tickets */
 .linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--link, #0F64A0); text-decoration: underline; cursor: pointer; }
 .tk-have { margin: 0 0 6px; font-size: 18px; }
+
+/* "Continue with Google" (Google branding: white button, multicolour G, dark text) */
+.btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #747775;
+  border-radius: 4px; padding: 10px 16px; font: 500 15px/1 Roboto, Arial, sans-serif; letter-spacing: .25px; cursor: pointer; min-height: 42px; }
+.btn-google:hover { background: #f8f9fa; } .btn-google:focus-visible { outline: 2px solid #1470AF; outline-offset: 2px; }
+.btn-google[disabled] { opacity: .6; cursor: wait; }
+.g-mark { width: 18px; height: 18px; flex: none; vertical-align: middle; }
+h2 .g-mark { width: 22px; height: 22px; }
+.google-row .btn-google { width: 100%; }
+.or-line { display: flex; align-items: center; gap: 12px; color: var(--text-secondary, #555); font-size: 13px; margin: 16px 0; }
+.or-line::before, .or-line::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.signin-choices { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }

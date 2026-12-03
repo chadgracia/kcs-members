@@ -1597,3 +1597,64 @@ class TicketsLiveTests(TicketSalesTests):
         a = self.raw("GET", "/admin/tickets", BOSS, query={"sid": self.KOYA})[1]["screenings"][0]
         self.assertEqual((a["left"], a["orders"][0]["stripeUrl"]), (44, "https://dashboard.stripe.com/payments/pi_test_1"))
         self.assertTrue(a["conf"]["fromDefaults"])
+
+
+class GoogleSignInTests(AdminMemberEditTests):
+    """'Continue with Google': admin saves the Google client (Secrets Manager + Cognito), public config, account linking."""
+    test_edit_fields_same_validation_and_log = test_email_change_syncs_cognito = None
+
+    def test_admin_save_and_public_config(self):
+        cg, pool, m = self.cognito_member("member.one@example.com")
+        os.environ["AUTH_DOMAIN"] = "kyivcinemasociety.auth.us-east-1.amazoncognito.com"
+        os.environ["SITE_URL"] = "https://members.kyivcinemasociety.org"
+        self.addCleanup(os.environ.pop, "AUTH_DOMAIN", None)
+        lf._auth_cache["data"] = None
+        self.assertFalse(self.call("GET", "/public/auth")[1]["google"])
+        g = self.call("GET", "/admin/google", BOSS)[1]["google"]
+        self.assertEqual((g["configured"], g["redirectUri"], g["origin"]),
+                         (False, "https://kyivcinemasociety.auth.us-east-1.amazoncognito.com/oauth2/idpresponse", "https://members.kyivcinemasociety.org"))
+        fake_id, fake_value = "1234567890-abcdefghijklmnop.apps.googleusercontent.com", "GOCSPX-" + "f" * 28
+        self.assertEqual(self.call("POST", "/admin/google", MEMBER, {"clientId": fake_id, "clientSecret": fake_value})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/google", BOSS, {"clientId": "nope", "clientSecret": fake_value})[1]["error"], "bad_client_id")
+        s, b = self.call("POST", "/admin/google", BOSS, {"clientId": fake_id, "clientSecret": fake_value})
+        self.assertEqual((s, b["google"]["configured"], b["google"]["saved"]), (200, True, True))
+        self.assertNotIn(fake_value, json.dumps(b))  # write-only
+        stored = json.loads(boto3.client("secretsmanager").get_secret_value(SecretId=lf.GOOGLE_SM_NAME)["SecretString"])
+        self.assertEqual(stored["client_id"], fake_id)
+        idp = cg.describe_identity_provider(UserPoolId=pool, ProviderName="Google")["IdentityProvider"]
+        self.assertEqual((idp["ProviderType"], idp["ProviderDetails"]["client_id"]), ("Google", fake_id))
+        pub = self.call("GET", "/public/auth")[1]
+        self.assertTrue(pub["google"])
+        c = cg.describe_user_pool_client(UserPoolId=pool, ClientId=pub["clientId"])["UserPoolClient"]
+        self.assertEqual((c["SupportedIdentityProviders"], c["CallbackURLs"], c["RefreshTokenValidity"], c["AllowedOAuthFlows"]),
+                         (["Google"], ["https://members.kyivcinemasociety.org/auth/callback"], 365, ["code"]))
+        self.assertNotIn("ClientSecret", c)  # public client (PKCE)
+        # saving again updates the same client, never creates a second one
+        self.call("POST", "/admin/google", BOSS, {"clientId": fake_id, "clientSecret": fake_value})
+        lf._auth_cache["data"] = None
+        self.assertEqual(self.call("GET", "/public/auth")[1]["clientId"], pub["clientId"])
+
+    def test_trigger_links_google_to_the_same_account(self):
+        import auth_trigger
+        cg, pool, m = self.cognito_member("member.two@example.com")
+        auth_trigger._idp = None
+        ev = lambda email, verified="true", src="PreSignUp_ExternalProvider": {
+            "triggerSource": src, "userPoolId": pool, "userName": "Google_1122334455",
+            "request": {"userAttributes": {"email": email, "email_verified": verified}}}
+        self.assertEqual(auth_trigger.handler(ev("x@example.com", src="PreSignUp_SignUp")), ev("x@example.com", src="PreSignUp_SignUp"))
+        with self.assertRaises(Exception) as e:
+            auth_trigger.handler(ev("member.two@example.com", verified="false"))
+        self.assertIn("UNVERIFIED_EMAIL", str(e.exception))
+        links = []
+        with mock.patch.object(auth_trigger.idp(), "admin_link_provider_for_user", side_effect=lambda **kw: links.append(kw)):
+            # existing member: Google is linked to their own user (same sub = same tickets, credits, badges)
+            with self.assertRaises(auth_trigger.Linked):
+                auth_trigger.handler(ev("Member.Two@Example.com"))
+            self.assertEqual(links[-1]["DestinationUser"], {"ProviderName": "Cognito", "ProviderAttributeValue": m["sub"]})
+            self.assertEqual(links[-1]["SourceUser"], {"ProviderName": "Google", "ProviderAttributeName": "Cognito_Subject", "ProviderAttributeValue": "1122334455"})
+            # brand-new person: their email user is created first (so email-code sign-in later is the same account), then linked
+            with self.assertRaises(auth_trigger.Linked):
+                auth_trigger.handler(ev("new.person@example.com"))
+        users = cg.list_users(UserPoolId=pool, Filter='email = "new.person@example.com"')["Users"]
+        self.assertEqual((len(users), users[0]["UserStatus"]), (1, "CONFIRMED"))
+        self.assertEqual(links[-1]["DestinationUser"]["ProviderAttributeValue"], users[0]["Username"])
