@@ -231,7 +231,7 @@
       "ta.url": "Webhook URL", "ta.liveOff": "Live payments are switched off: only test keys are accepted.", "ta.defaults": "Default price (last Squarespace ticket): {p}",
       "ta.noDefaults": "No Squarespace price on record yet: re-upload the latest orders CSV in Ticket import to set the default.",
       "ta.on": "Selling tickets", "ta.price": "Price per ticket", "ta.currency": "Currency (ISO, e.g. UAH)", "ta.capacity": "Capacity (seats)",
-      "ta.time": "Start time (Kyiv)", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
+      "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
       "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
@@ -493,7 +493,7 @@
       "ta.url": "URL вебхука", "ta.liveOff": "Реальні платежі вимкнено: приймаються лише тестові ключі.", "ta.defaults": "Ціна за замовчуванням (останній квиток Squarespace): {p}",
       "ta.noDefaults": "Ціни зі Squarespace ще немає: повторно завантажте останній CSV замовлень в «Імпорт квитків».",
       "ta.on": "Продаж увімкнено", "ta.price": "Ціна квитка", "ta.currency": "Валюта (ISO, напр. UAH)", "ta.capacity": "Місткість (місць)",
-      "ta.time": "Початок (Київ)", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
+      "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
       "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
@@ -541,6 +541,15 @@
   const asDate = (ymd) => new Date(ymd + "T12:00:00Z");
   const fmtDay = (ymd, opts) => { try { return asDate(ymd).toLocaleDateString(locale(), Object.assign({ timeZone: "UTC" }, opts)); } catch (e) { return ymd; } };
   const fmtLong = (ymd) => fmtDay(ymd, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  // "Wed 6 Jan 2027, 19:30" / "ср, 6 січ. 2027 р., 19:30"
+  const fmtWhenShort = (ymd, tm) => fmtDay(ymd, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) + (tm ? ", " + tm : "");
+  // Venue + address (address already names the venue) with a Google Maps link; public screenings only (tickets).
+  const whereHtml = (x) => {
+    const a = (lang === "uk" && x.addressUk) || x.address || x.venue || "";
+    if (!a) return "";
+    const m = /^https:\/\//.test(x.mapUrl || "") ? ` · <a href="${esc(x.mapUrl)}" target="_blank" rel="noopener">${esc(t("tk.map"))} ↗</a>` : "";
+    return `<span class="tk-where">${esc(a)}${m}</span>`;
+  };
   const fmtShort = (ymd) => fmtDay(ymd, { year: "numeric", month: "short", day: "numeric" });
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" }); } catch (e) { return iso; } };
   const fmtNum = (n) => Number(n).toLocaleString(locale());
@@ -1340,7 +1349,7 @@
   }
   function ticketBox(s) {
     const tk = tkFor(s.id);
-    const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when">${esc(fmtLong(s.date))}${tk.time ? " · " + esc(t("tk.at", { t: tk.time })) : ""}${tk.venue ? " · " + esc(tk.venue) : ""}</p>
+    const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when"><strong>${esc(fmtWhenShort(s.date, tk.time))}</strong>${whereHtml(tk) ? "<br>" + whereHtml(tk) : ""}</p>
       <p><strong>${esc(t("tk.price", { p: fmtMoney(tk.price, tk.currency) }))}</strong>${tk.left != null && tk.left <= 20 && !tk.soldOut ? ` · <span class="hint">${esc(t("tk.left", { n: tk.left }))}</span>` : ""}</p>`;
     let body;
     if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
@@ -1408,7 +1417,7 @@
     });
   }
   function myTicketList(items) {
-    return `<ul class="am-list tk-list">${items.map((x) => `<li><a href="/film/${esc(x.slug)}" data-link><strong>${esc(x.title)}</strong></a> · ${esc(fmtLong(x.date))}${x.time ? " · " + esc(x.time) : ""}${x.venue ? " · " + esc(x.venue) : ""}<br>
+    return `<ul class="am-list tk-list">${items.map((x) => `<li><a href="/film/${esc(x.slug)}" data-link><strong>${esc(x.title)}</strong></a> · ${esc(fmtWhenShort(x.date, x.time))}${whereHtml(x) ? "<br>" + whereHtml(x) : ""}<br>
       ${esc(x.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: x.qty }))} · ${esc(fmtMoney(x.amount, x.currency))} ·
       <span class="badge ${x.status === "paid" ? "badge-ok" : "badge-special"}">${esc(t(x.status === "paid" ? "tk.paidBadge" : "tk.refunded"))}</span>
       ${x.guests.length ? `<br><span class="hint">${esc(t("tk.guests", { g: x.guests.join(", ") }))}</span>` : ""}</li>`).join("")}</ul>`;
@@ -2760,6 +2769,10 @@
               <label>${esc(t("ta.closes"))}<input name="closes" type="datetime-local" value="${esc(cf.closesSet ? cf.closes : "")}"></label>
             </div>
             <label>${esc(t("ta.venue"))}<input name="venue" maxlength="120" value="${esc(cf.venue || "")}"></label>
+            <fieldset class="ta-addr"><legend>${esc(t("ta.address"))}${cf.addressDefault ? ` <span class="hint">${esc(t("ta.addressDefault"))}</span>` : ""}</legend>
+              <label>EN<input name="address" maxlength="200" value="${esc(cf.address || "")}"></label>
+              <label>UK<input name="addressUk" maxlength="200" value="${esc(cf.addressUk || "")}"></label>
+              <label>${esc(t("ta.mapUrl"))}<input name="mapUrl" type="url" maxlength="500" pattern="https://.*" value="${esc(cf.mapUrl || "")}"></label></fieldset>
             <label>${esc(t("ta.host"))}<input name="host" maxlength="80" value="${esc(cf.host || "")}"></label>
             <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t("ta.save"))}</button>
               ${cf.on ? `<button class="btn btn-small btn-ghost" type="button" data-close>${esc(t("ta.close"))}</button>` : ""}
@@ -2781,7 +2794,7 @@
         const f = el.querySelector(".ta-conf");
         const save = async (on) => {
           try { await api("POST", "/admin/tickets/config", { screeningId: x.screeningId, on: on, price: f.price.value, currency: f.currency.value, capacity: f.capacity.value,
-            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value, host: f.host.value }); await reload(okMsg("ta.saved")); }
+            time: f.time.value, opens: f.opens.value, closes: f.closes.value, venue: f.venue.value, host: f.host.value, address: f.address.value, addressUk: f.addressUk.value, mapUrl: f.mapUrl.value }); await reload(okMsg("ta.saved")); }
           catch (err) { m(errMsg(err)); }
         };
         f.addEventListener("submit", (e) => { e.preventDefault(); save(f.on.checked); });

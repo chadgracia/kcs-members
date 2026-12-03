@@ -52,12 +52,14 @@ def get_conf(sid, default_price=None, default_currency=None, defaults=None):
             "time": it.get("time", ""), "venue": it.get("venue", "") or s.get("venue", ""), "opens": it.get("opens", ""),
             "closes": it.get("closes") or f"{s.get('date', sid[:10])}T{it.get('time') or '23:59'}",
             "closesSet": bool(it.get("closes")), "saved": bool(it) and not it.get("fromDefaults"),
-            "fromDefaults": bool(it.get("fromDefaults")), "host": it.get("host", "")}
+            "fromDefaults": bool(it.get("fromDefaults")), "host": it.get("host", ""),
+            "address": it.get("address", ""), "addressUk": it.get("addressUk", ""), "mapUrl": it.get("mapUrl", "")}
 
 
 def put_conf(sid, conf, by):
     item = {"PK": "TKCONF", "SK": sid, "on": bool(conf["on"]), "currency": conf["currency"], "opens": conf.get("opens", ""),
             "time": conf.get("time", ""), "venue": conf.get("venue", ""), "host": conf.get("host", ""),
+            "address": conf.get("address", ""), "addressUk": conf.get("addressUk", ""), "mapUrl": conf.get("mapUrl", ""),
             "at": store.now_iso(), "by": by}
     for k in ("price", "capacity"):
         if conf.get(k) is not None:

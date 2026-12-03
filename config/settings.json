@@ -19,5 +19,13 @@
     "capacity": 45,
     "venue": "Kino42",
     "time": "19:30"
+  },
+  "_venues": "venues = default address (EN / UK) and Google Maps link per ticket venue name (public screenings only), used when a screening's Admin -> Tickets settings leave the address blank.",
+  "venues": {
+    "Kino42": {
+      "address": "Kino42, Kostiantynivska St 11B, Kyiv (in the basement of the Bursa hotel, Podil)",
+      "addressUk": "Kino42, вул. Костянтинівська, 11Б, Київ (у підвалі готелю Bursa, Поділ)",
+      "mapUrl": "https://www.google.com/maps/search/?api=1&query=Kino42%2C+Kostiantynivska+St+11B%2C+Kyiv"
+    }
   }
 }

@@ -1476,6 +1476,33 @@ class TicketSalesTests(RsvpTests):
         # never on private (Intermission) screenings
         self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, screeningId="2026-12-06_sleuth", host="X"))[1]["error"], "bad_screening")
 
+    def test_venue_address(self):
+        base = {"screeningId": self.SID, "on": True, "price": "5", "currency": "usd", "capacity": 45, "time": "19:30", "venue": "Kino42"}
+        # Kino42 default (settings.json venues) when nothing is saved
+        cf = self.call("POST", "/admin/tickets/config", BOSS, base)[1]["conf"]
+        self.assertTrue(cf["addressDefault"])
+        self.assertTrue(cf["address"].startswith("Kino42, Kostiantynivska St 11B, Kyiv"))
+        self.assertIn("Костянтинівська, 11Б", cf["addressUk"])
+        self.assertTrue(cf["mapUrl"].startswith("https://www.google.com/maps/"))
+        pub = self.call("GET", "/public/tickets")[1]["tickets"][self.SID]
+        self.assertEqual((pub["address"], pub["mapUrl"]), (cf["address"], cf["mapUrl"]))
+        # explicit values win; a save without the fields keeps them; bad map links refused
+        cf = self.call("POST", "/admin/tickets/config", BOSS, dict(base, address="A en", addressUk="A uk", mapUrl="https://maps.example/x"))[1]["conf"]
+        self.assertEqual((cf["address"], cf["addressUk"], cf["mapUrl"], cf["addressDefault"]), ("A en", "A uk", "https://maps.example/x", False))
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, base)[1]["conf"]["address"], "A en")
+        self.assertEqual(self.call("POST", "/admin/tickets/config", BOSS, dict(base, mapUrl="javascript:alert(1)"))[1]["error"], "bad_map_url")
+        # other venues: no default address
+        cf = self.call("POST", "/admin/tickets/config", BOSS, dict(base, venue="Elsewhere", address="", addressUk="", mapUrl=""))[1]["conf"]
+        self.assertEqual((cf["address"], cf["mapUrl"]), ("", ""))
+        # email block
+        conf = dict(lf.ticket_conf(self.SID), venue="Kino42", address="", addressUk="", mapUrl="")
+        conf.update({k: v for k, v in lf.venue_defaults("kino42").items()})
+        with mock.patch.object(lf.mailer, "send") as send:
+            lf.mail_ticket({"qty": 1, "amount": 500, "currency": "usd", "email": "m@example.com"}, self.SID, conf)
+        text = send.call_args[0][2]
+        self.assertIn("When: Wed 9 Dec 2026, 19:30\nWhere: Kino42, Kostiantynivska St 11B, Kyiv (in the basement of the Bursa hotel, Podil)\nMap: https://www.google.com/maps/", text)
+        self.assertIn("Де: Kino42, вул. Костянтинівська, 11Б, Київ (у підвалі готелю Bursa, Поділ)\nМапа: https://www.google.com/maps/", text)
+
     def test_sale_webhook_credit_refund(self):
         self.setup_sales()
         self.call("GET", "/me", MEMBER)
@@ -1508,7 +1535,8 @@ class TicketSalesTests(RsvpTests):
         mails = [m for m in self.sent if m[3] == "ticket"]
         self.assertEqual(len(mails), 1)
         self.assertIn("Tickets: 2 (guests: Anna)", mails[0][2])
-        self.assertIn("Venue: Kyiv Cinema", mails[0][2])
+        self.assertIn("When: Wed 9 Dec 2026, 19:30\nWhere: Kyiv Cinema\n", mails[0][2])
+        self.assertIn("Коли: ср, 9 грудня 2026, 19:30\nДе: Kyiv Cinema\n", mails[0][2])
         self.assertIn("Hosted by Test Host", mails[0][2])
         self.assertIn("Веде показ: Test Host", mails[0][2])
         self.assertIn("19:30", mails[0][2])

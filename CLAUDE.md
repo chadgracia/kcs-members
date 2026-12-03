@@ -403,7 +403,13 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   sellable()); a save without the field keeps it. `GET /public/tickets` `hosts` {sid: name} (past too, sales on or off);
   the SPA appends "Hosted by <name>" / «Веде показ: <name>» to the screening note line (calendar + film page, `showNote`,
   skipped when the CSV note already says "hosted by", e.g. Paris, Texas) and the ticket email has the line in EN + UK.
-  Discreet Charm 2027-01-06 host = Yulia Makogon (ops-ticket-setup MODE=host). Where Stripe sells, the Squarespace Reserve link is
+  Discreet Charm 2027-01-06 host = Yulia Makogon (ops-ticket-setup MODE=host). Venue address (2026-12-03): TKCONF.address / addressUk / mapUrl (https only;
+  a save without the fields keeps them), admin "Venue address" fieldset next to Venue; blank = `settings.json venues`
+  default for the venue name (Kino42 = Kostiantynivska St 11B, Bursa hotel basement, Podil + Google Maps search link;
+  `addressDefault` flags it). Public screenings only (sellable()). Shown in the ticket box head (before and after purchase)
+  and My tickets as "Wed 6 Jan 2027, 19:30" + address + Map link (`fmtWhenShort`, `whereHtml`; My tickets uses the
+  CURRENT screening settings, not the order snapshot), and at the top of the ticket email (When / Where / Map, Коли / Де /
+  Мапа). The 4 Jan/Feb 2027 Kino42 screenings were saved with it via ops-ticket-setup MODE=address. Where Stripe sells, the Squarespace Reserve link is
   never shown (members in test mode see neither). After a purchase the ticket box shows "You have N ticket(s)" + "2 tickets · US$10.00 · Paid" + guests (no codes)
   first and a small "Buy more tickets" link (form hidden until clicked). Admin sales list labels test-mode orders.
 - TEST MODE = ADMINS ONLY (2026-12-03): while the saved Stripe key isn't live, `GET /public/tickets` returns `testMode: true`,

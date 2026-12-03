@@ -4,6 +4,8 @@ MODE=read     stored ticket settings (TKCONF), Stripe status flags, default Squa
 MODE=setup    apply ticket settings to SIDS (comma list) as a temporary extra admin (removed afterwards):
               PRICE, CURRENCY, CAPACITY, TIME (HH:MM, per-sid override TIME_<yyyymmdd>), VENUE, ON (true/false), sales open now.
 MODE=host     set "Hosted by" on SID to HOST, keeping the other settings.
+MODE=address  save the venue address (EN / UK / map link; the venue's default when blank) on every Kino42 screening
+              from 2027-01-01 to 2027-02-28, keeping the other settings.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -72,6 +74,33 @@ def setup():
             print("config", sid, s, b.get("error", ""), {k: c.get(k) for k in ("on", "price", "currency", "capacity", "time", "venue", "closes")})
         s, b = call(CL, "GET", "/public/tickets")
         print("public tickets:", {k: {x: v[x] for x in ("open", "left", "price", "currency")} for k, v in b["tickets"].items()}, "testMode:", b.get("testMode"))
+    with_admin(go)
+
+
+def set_address():
+    """MODE=address: re-save each Kino42 screening dated 2027-01-01..2027-02-28 with its address fields (defaults filled)."""
+    def go():
+        s, b = call(CL, "GET", "/admin/tickets")
+        rows = [r for r in b.get("screenings", []) if "2027-01-01" <= r["date"] <= "2027-02-28"]
+        print("screenings Jan/Feb 2027:", len(rows), "| status", s)
+        for r in rows:
+            c = r["conf"]
+            if (c.get("venue") or "").strip().lower() != "kino42":
+                print("skip (venue not Kino42):", r["screeningId"], c.get("venue"))
+                continue
+            body = {"screeningId": r["screeningId"], "on": bool(c["on"]), "price": f"{int(c['price']) / 100:.2f}", "currency": c["currency"],
+                    "capacity": c["capacity"], "time": c.get("time", ""), "venue": c.get("venue", ""), "opens": c.get("opens", ""),
+                    "closes": c["closes"] if c.get("closesSet") else "", "host": c.get("host", ""),
+                    "address": c.get("address", ""), "addressUk": c.get("addressUk", ""), "mapUrl": c.get("mapUrl", "")}
+            s2, b2 = call(CL, "POST", "/admin/tickets/config", body)
+            nc = b2.get("conf", {})
+            keep = all(nc.get(k) == c.get(k) for k in ("on", "price", "currency", "capacity", "time", "venue", "host"))
+            print(r["screeningId"], s2, b2.get("error", ""), "| other settings unchanged:", keep, "| saved:", nc.get("saved"),
+                  "| default:", nc.get("addressDefault"), "|", nc.get("address"), "|", nc.get("addressUk"), "|", nc.get("mapUrl"))
+        s, b = call(CL, "GET", "/public/tickets")
+        for sid, v in sorted(b.get("tickets", {}).items()):
+            if "2027-01-01" <= sid[:10] <= "2027-02-28":
+                print("public:", sid, v.get("time"), "|", v.get("address"), "|", v.get("mapUrl"))
     with_admin(go)
 
 
@@ -176,5 +205,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address}[os.environ.get("MODE", "read")]()
     sys.exit(0)

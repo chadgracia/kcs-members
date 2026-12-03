@@ -1585,10 +1585,42 @@ def ticket_defaults():
     return None
 
 
+def venue_defaults(venue):
+    """settings.json venues: {"<venue name>": {address, addressUk, mapUrl}} (case-insensitive match), else {}."""
+    v = (venue or "").strip().lower()
+    for name, d in (settings().get("venues") or {}).items():
+        if name.strip().lower() == v:
+            return d
+    return {}
+
+
 def ticket_conf(sid):
     lp = tickets.last_import_price()
-    return tickets.get_conf(sid, defaults=ticket_defaults(), default_price=int(lp["price"]) if lp.get("price") is not None else None,
+    conf = tickets.get_conf(sid, defaults=ticket_defaults(), default_price=int(lp["price"]) if lp.get("price") is not None else None,
                             default_currency=lp.get("currency") or settings().get("ticketCurrency", ""))
+    # Venue address (public screenings only: sellable() refuses Intermission): saved fields, else the venue's defaults.
+    vd = venue_defaults(conf.get("venue"))
+    conf["addressDefault"] = not conf.get("address") and bool(vd.get("address"))
+    for k in ("address", "addressUk", "mapUrl"):
+        conf[k] = conf.get(k) or vd.get(k, "")
+    return conf
+
+
+def short_when(sid, time_, lang):
+    """'Wed 6 Jan 2027, 19:30' / 'ср, 6 січня 2027, 19:30' (time omitted when blank)."""
+    s = screenings.get(sid) or {}
+    from datetime import date as _d
+    try:
+        d = _d.fromisoformat(s.get("date", sid[:10]))
+    except ValueError:
+        return sid[:10]
+    if lang == "uk":
+        days = ["пн", "вт", "ср", "чт", "пт", "сб", "нд"]
+        months = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+        txt = f"{days[d.weekday()]}, {d.day} {months[d.month - 1]} {d.year}"
+    else:
+        txt = d.strftime("%a %-d %b %Y")
+    return txt + (f", {time_}" if time_ else "")
 
 
 def stripe_ready():
@@ -1629,6 +1661,7 @@ def sweep_holds(sid):
 def ticket_public_view(sid, conf):
     left = tickets.seats_left(sid, conf)
     return {"price": conf["price"], "currency": conf["currency"], "time": conf.get("time", ""), "venue": conf.get("venue", ""),
+            "address": conf.get("address", ""), "addressUk": conf.get("addressUk", ""), "mapUrl": conf.get("mapUrl", ""),
             "open": tickets.is_open(conf, sid), "left": left, "soldOut": left == 0, "closes": conf["closes"]}
 
 
@@ -1729,6 +1762,11 @@ def ticket_order_view(o, admin=False):
            "date": s.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "guests": list(o.get("guests") or []),
            "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""),
            "status": o.get("status", "paid"), "at": o.get("at", ""), "time": o.get("time", ""), "venue": o.get("venue", "")}
+    # current screening settings win (time / venue / address may be set or corrected after the purchase)
+    if tickets.sellable(o["screeningId"]):
+        cf = ticket_conf(o["screeningId"])
+        out.update({"time": cf.get("time") or out["time"], "venue": cf.get("venue") or out["venue"], "address": cf.get("address", ""),
+                    "addressUk": cf.get("addressUk", ""), "mapUrl": cf.get("mapUrl", "")})
     if admin:
         pi = o.get("paymentIntent", "")
         out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
@@ -1746,23 +1784,31 @@ def rsvp_label_date(sid, time_, lang):
     return show_label(sid, {"time": time_}, lang)
 
 
-def mail_ticket(order, sid, conf):
-    s = screenings.get(sid) or {}
-    film = rsvp_film_line(sid)
+def ticket_where_lines(conf, s, lang):
+    """When / Where / Map block for the ticket email (address includes the venue name; else just the venue)."""
     venue = conf.get("venue") or s.get("venue") or ""
+    addr = (conf.get("addressUk") if lang == "uk" else "") or conf.get("address") or venue
+    lab = {"en": ("When", "Where", "Map"), "uk": ("Коли", "Де", "Мапа")}[lang]
+    return (f"{lab[0]}: {short_when(s.get('id', ''), conf.get('time', ''), lang)}\n" + (f"{lab[1]}: {addr}\n" if addr else "")
+            + (f"{lab[2]}: {conf['mapUrl']}\n" if conf.get("mapUrl") else ""))
+
+
+def mail_ticket(order, sid, conf):
+    s = dict(screenings.get(sid) or {}, id=sid)
+    film = rsvp_film_line(sid)
     qty = int(order["qty"])
     g = order.get("guests") or []
     paid = money(order["amount"], order["currency"])
     text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
-            f"Date: {rsvp_label_date(sid, conf.get('time', ''), 'en')}\n" + (f"Venue: {venue}\n" if venue else "")
+            + ticket_where_lines(conf, s, "en")
             + (f"Hosted by {conf['host']}\n" if conf.get("host") else "")
-            + f"Tickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
+            + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
             "Your attendance credit appears in your profile after the screening.\n\n"
             f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
-            f"Дата: {rsvp_label_date(sid, conf.get('time', ''), 'uk')}\n" + (f"Місце: {venue}\n" if venue else "")
+            + ticket_where_lines(conf, s, "uk")
             + (f"Веде показ: {conf['host']}\n" if conf.get("host") else "")
-            + f"Квитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
+            + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
             "Зарахування відвідування зʼявиться у профілі після показу.\n\nKyiv Cinema Society\n")
     return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
 
@@ -1902,7 +1948,8 @@ def h_admin_tickets(event, ctx):
 
 
 def h_admin_ticket_config(event, ctx):
-    """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue, host}."""
+    """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue, host,
+    address, addressUk, mapUrl}."""
     b = ctx["body"]
     sid = b.get("screeningId")
     if not valid_sid(sid) or not tickets.sellable(sid):
@@ -1933,8 +1980,16 @@ def h_admin_ticket_config(event, ctx):
     # host: "Hosted by <name>" on the film page, calendar and ticket email (public screenings only; sellable() refuses
     # Intermission). A save without the field (old cached admin page) keeps the stored host.
     host = clean_text(b.get("host"), 80) if "host" in b else ticket_conf(sid).get("host", "")
+    # Venue address EN / UK + map link (https only); blank = the venue's default from settings.json venues.
+    # Fields missing from the body (old cached admin page) keep the stored values.
+    saved = tickets.get_conf(sid)
+    addr = {k: clean_text(b.get(k), 200) if k in b else saved.get(k, "") for k in ("address", "addressUk")}
+    map_url = str(b.get("mapUrl") or "").strip()[:500] if "mapUrl" in b else saved.get("mapUrl", "")
+    if map_url and (not map_url.startswith("https://") or any(ch in map_url for ch in ' "<>')):
+        return resp(400, {"error": "bad_map_url"})
     tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
-                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host}, ctx["claims"]["email"])
+                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host,
+                           "mapUrl": map_url, **addr}, ctx["claims"]["email"])
     return resp(200, {"conf": ticket_conf(sid)})
 
 
