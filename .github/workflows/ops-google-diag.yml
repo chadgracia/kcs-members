@@ -1,0 +1,27 @@
+name: Ops - Google sign-in diagnosis
+# Logs and Cognito user summary with every address masked to a hash prefix. No secrets.
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "ISO UTC start, e.g. 2026-12-04T14:30:00+00:00"
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Diagnose
+        env:
+          SINCE: ${{ github.event.inputs.since }}
+        run: |
+          pip install --quiet boto3
+          export POOL=$(aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)
+          python3 scripts/ops/google_diag.py
