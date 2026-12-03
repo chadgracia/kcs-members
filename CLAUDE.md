@@ -336,8 +336,9 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   write-only key form (`POST /admin/stripe/key`, checked against Stripe, never returned; only type/mode/last 4 shown) and
   "Create webhook endpoint" (`POST /admin/stripe/webhook`: creates the endpoint at https://<API host>/public/stripe/webhook
   for checkout.session.completed / async_payment_succeeded / async_payment_failed / expired and charge.refunded, stores its
-  secret). Lambda IAM: Create/Put/DescribeSecret on kcs-members/stripe*. `settings.json ticketsLive` = false: live keys
-  refused, live webhook events ignored. Switching live = Chad's decision: set it true, save the live key, create the live webhook.
+  secret). Lambda IAM: Create/Put/DescribeSecret on kcs-members/stripe*. `settings.json ticketsLive` (true since go-live):
+  when false, live keys are refused and live webhook events ignored. Saving a key of the other mode clears the stored webhook
+  (test and live have separate endpoints): click "Create webhook endpoint" again after switching keys.
 - Admin per public screening (`POST /admin/tickets/config`): on/off, price (major units -> minor), currency (ISO), capacity,
   start time, venue, sales open/close (Kyiv; close defaults to the start time, else 23:59). Default price/currency = the
   newest paid screening ticket in a Squarespace orders import (`remember_ticket_price`, CONFIG/LASTTICKETPRICE; re-uploading
