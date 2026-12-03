@@ -85,5 +85,33 @@ def main():
         print("linked-email rows for", h(e), ":", len(r["Items"]))
 
 
+def cleanup(pool, want_hash):
+    """Delete ONE stray Cognito user (email hash prefix = want_hash) left by the failed 2026-12-03 Google attempt, only if
+    it has no linked identities and no member profile in the table."""
+    idp = boto3.client("cognito-idp")
+    t = boto3.resource("dynamodb").Table("kcs-members")
+    users, tok = [], None
+    while True:
+        r = idp.list_users(UserPoolId=pool, **({"PaginationToken": tok} if tok else {}))
+        users += r["Users"]
+        tok = r.get("PaginationToken")
+        if not tok:
+            break
+    hits = [u for u in users if h({x["Name"]: x["Value"] for x in u["Attributes"]}.get("email")) == want_hash]
+    if len(hits) != 1:
+        print("cleanup: expected exactly one user with that hash, found", len(hits))
+        return
+    u = hits[0]
+    a = {x["Name"]: x["Value"] for x in u["Attributes"]}
+    prof = t.get_item(Key={"PK": f"MEMBER#{a['sub']}", "SK": "PROFILE"}).get("Item")
+    if a.get("identities") or prof:
+        print("cleanup: refused (has identities or a member profile)", bool(a.get("identities")), bool(prof))
+        return
+    idp.admin_delete_user(UserPoolId=pool, Username=u["Username"])
+    print("cleanup: deleted stray user", want_hash, "created", u["UserCreateDate"].strftime("%Y-%m-%d %H:%M"))
+
+
 if __name__ == "__main__":
+    if os.environ.get("DELETE_HASH"):
+        cleanup(os.environ["POOL"], os.environ["DELETE_HASH"])
     main()

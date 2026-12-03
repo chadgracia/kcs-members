@@ -246,9 +246,13 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: [cognito-idp:ListUsers, cognito-idp:AdminCreateUser, cognito-idp:AdminSetUserPassword,
-                         cognito-idp:AdminConfirmSignUp, cognito-idp:AdminUpdateUserAttributes, cognito-idp:AdminLinkProviderForUser]
+                         cognito-idp:AdminConfirmSignUp, cognito-idp:AdminUpdateUserAttributes, cognito-idp:AdminLinkProviderForUser,
+                         cognito-idp:AdminDeleteUser]
                 # wildcard avoids a template cycle (pool -> trigger -> role -> pool); this account's pools only
                 Resource: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource: [!GetAtt Table.Arn, !Sub "${Table.Arn}/index/GSI1"]
 
   AuthTriggerFunction:
     Type: AWS::Lambda::Function
@@ -258,6 +262,9 @@ Resources:
       Handler: auth_trigger.handler
       Role: !GetAtt AuthTriggerRole.Arn
       Timeout: 5
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
       MemorySize: 256
       Architectures: [arm64]
       Code:

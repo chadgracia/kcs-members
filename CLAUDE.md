@@ -60,6 +60,11 @@ This project never handles payments.
   member's own email user, creating a confirmed one first if none exists (so email-code and Google are one account; same
   sub = same tickets/credits/badges), then stops with "LINKED"; /auth/callback restarts Google once and lands signed in.
   Unverified Google email -> refused ("use your email"). Google setup values for Chad are on the Admin -> Sign-in page.
+- Trigger fixes (2026-12-03, Chad's first try failed): Cognito passes the username LOWERCASED ("google_<id>") but
+  AdminLinkProviderForUser needs the configured provider name "Google" (`PROVIDERS` map). Account match = the site's member
+  records first (sign-in or admin-linked email, GSI1 `EMAIL#`; trigger has dynamodb:Query + env TABLE_NAME), then Cognito
+  emails; both Gmail-normalised (`email_key`: case, dots, +suffix ignored; also used by `store.member_by_email`). A user
+  the trigger created is deleted if the link fails. Workflow `ops-google-diag.yml` = masked trigger/API logs + user summary.
 - `scripts/ops/diagnose_auth.py` (workflow `diagnose.yml`, manual): pool/client settings, user statuses (no addresses),
   API errors, and an end-to-end + real-browser check with a throwaway user that is deleted afterwards.
 - Sign-in page: SignUp (no password) -> new user gets a confirmation code; existing user -> InitiateAuth USER_AUTH

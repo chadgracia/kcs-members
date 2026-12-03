@@ -6,6 +6,9 @@ on:
       since:
         description: "ISO UTC start, e.g. 2026-12-04T14:30:00+00:00"
         default: ""
+      delete_hash:
+        description: "cleanup: email hash prefix of ONE stray Cognito user (no identities, no member profile) to delete"
+        default: ""
 permissions:
   id-token: write
   contents: read
@@ -21,6 +24,7 @@ jobs:
       - name: Diagnose
         env:
           SINCE: ${{ github.event.inputs.since }}
+          DELETE_HASH: ${{ github.event.inputs.delete_hash }}
         run: |
           pip install --quiet boto3
           export POOL=$(aws cloudformation describe-stacks --stack-name kcs-members --query "Stacks[0].Outputs[?OutputKey=='UserPoolId'].OutputValue" --output text)

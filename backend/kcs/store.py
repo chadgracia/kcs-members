@@ -153,9 +153,22 @@ def update_profile(sub, fields):
 def member_by_email(email):
     """The member owning this address: their sign-in email (PROFILE) or an admin-linked email (EMAIL#...).
     An explicit admin link wins if both exist."""
-    items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"EMAIL#{email}") & Key("GSI1SK").eq("MEMBER"))
-    items.sort(key=lambda it: 0 if it["SK"].startswith("EMAIL#") else 1)
-    return items[0] if items else None
+    for e in dict.fromkeys([email, email_key(email)]):  # exact first, then the Gmail-normalised form
+        items = _query_all(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"EMAIL#{e}") & Key("GSI1SK").eq("MEMBER"))
+        items.sort(key=lambda it: 0 if it["SK"].startswith("EMAIL#") else 1)
+        if items:
+            return items[0]
+    return None
+
+
+def email_key(email):
+    """Lowercase; Gmail also ignores dots and +suffix in the local part (Chad.Gracia@gmail.com == chadgracia@gmail.com).
+    Same rule as auth_trigger.email_key."""
+    e = (email or "").strip().lower()
+    local, _, dom = e.partition("@")
+    if dom in ("gmail.com", "googlemail.com"):
+        return local.split("+", 1)[0].replace(".", "") + "@gmail.com"
+    return e
 
 
 def linked_emails(sub):
