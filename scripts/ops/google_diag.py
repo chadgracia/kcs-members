@@ -111,7 +111,37 @@ def cleanup(pool, want_hash):
     print("cleanup: deleted stray user", want_hash, "created", u["UserCreateDate"].strftime("%Y-%m-%d %H:%M"))
 
 
+def check_match(pool, owner_hash):
+    """For the member whose sign-in email hash = owner_hash: build a Google-style spelling of each linked Gmail address
+    (capitals + an extra dot) and run the REAL trigger matcher on it. Prints hashes and yes/no only."""
+    import sys
+    sys.path.insert(0, "backend")
+    import auth_trigger
+    from boto3.dynamodb.conditions import Key
+    idp = boto3.client("cognito-idp")
+    t = boto3.resource("dynamodb").Table("kcs-members")
+    owner = next((u for u in auth_trigger._native_users(pool) if h(auth_trigger._attrs(u).get("email")) == owner_hash), None)
+    if not owner:
+        print("match check: owner not found")
+        return
+    sub = auth_trigger._attrs(owner)["sub"]
+    linked = [it["SK"][6:] for it in t.query(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("EMAIL#"))["Items"]]
+    print("match check: owner", owner_hash, "linked emails", [h(e) for e in linked])
+    for e in linked:
+        local, _, dom = e.partition("@")
+        variant = (local[:4] + "." + local[4:]).title() + "@" + dom if dom in ("gmail.com", "googlemail.com") else e.upper()
+        u, how = auth_trigger.find_account(pool, variant.lower())
+        print("  variant of", h(e), "->", h(auth_trigger._attrs(u).get("email")) if u else None, "by", how or "-",
+              "| lands on the owner's account:", bool(u) and auth_trigger._attrs(u)["sub"] == sub)
+    gp = [p["ProviderName"] for p in idp.list_identity_providers(UserPoolId=pool)["Providers"]]
+    print("providers in pool:", gp, "| trigger maps google ->", auth_trigger.PROVIDERS["google"], "| configured:", auth_trigger.PROVIDERS["google"] in gp)
+    cfg = boto3.client("lambda").get_function_configuration(FunctionName="kcs-members-auth-trigger")
+    print("deployed trigger: TABLE_NAME set:", "TABLE_NAME" in (cfg.get("Environment") or {}).get("Variables", {}), "| code size", cfg["CodeSize"])
+
+
 if __name__ == "__main__":
+    if os.environ.get("OWNER_HASH"):
+        check_match(os.environ["POOL"], os.environ["OWNER_HASH"])
     if os.environ.get("DELETE_HASH"):
         cleanup(os.environ["POOL"], os.environ["DELETE_HASH"])
     main()
