@@ -27,7 +27,7 @@ on:
       venue:
         description: "setup: venue"
         default: ""
-      on:
+      selling:
         description: "setup: selling tickets (true/false)"
         default: "true"
       sid:
@@ -60,7 +60,7 @@ jobs:
           TIME: ${{ github.event.inputs.time }}
           VENUE: ${{ github.event.inputs.venue }}
           SID: ${{ github.event.inputs.sid }}
-          ON: ${{ github.event.inputs.on }}
+          ON: ${{ github.event.inputs.selling }}
           OVERRIDES: ${{ github.event.inputs.time_overrides }}
         run: |
           pip install --quiet boto3
