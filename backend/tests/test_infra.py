@@ -63,6 +63,15 @@ class InfraTests(unittest.TestCase):
             if level != "public":
                 self.assertIn(m, methods, f"{m} {path} has no API Gateway route")
 
+    def test_no_reference_back_to_the_distribution(self):
+        """CloudFront routes /recap/* to the HTTP API, so the API, its Lambda and their routes must never reference the
+        Distribution (2026-12-03: CORS + SITE_URL did -> CreateChangeSet 'Circular dependency', deploy failed)."""
+        text = open(os.path.join(ROOT, "infra", "template.yml"), encoding="utf-8").read()
+        resources = text.split("\nOutputs:")[0]
+        refs = [ln.strip() for ln in resources.splitlines() if "Distribution." in ln or "!Ref Distribution" in ln or "GetAtt Distribution" in ln]
+        allowed = [r for r in refs if "SourceArn" in r or "distribution/${Distribution}" in r]
+        self.assertEqual([r for r in refs if r not in allowed], [], "resource sections must not reference the Distribution")
+
 
 if __name__ == "__main__":
     unittest.main()

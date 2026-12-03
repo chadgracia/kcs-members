@@ -383,7 +383,9 @@ Resources:
       Environment:
         Variables:
           TABLE_NAME: !Ref Table
-          SITE_URL: !If [HasCert, !Sub "https://${SiteDomain}", !Sub "https://${Distribution.DomainName}"]
+          # The custom domain is live; no reference to the Distribution here (it now routes /recap/* to this API,
+          # so a reference back would be a circular dependency).
+          SITE_URL: !Sub "https://${SiteDomain}"
           MAIL_FROM: !Sub "Kyiv Cinema Society <no-reply@${MailDomain}>"
           ADMIN_EMAIL_HASHES: !Ref AdminEmailHashes
           MEDIA_BUCKET: !Ref SiteBucket
@@ -408,8 +410,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins:
-          - !Sub "https://${SiteDomain}"
-          - !Sub "https://${Distribution.DomainName}"
+          - !Sub "https://${SiteDomain}"  # only the site domain: the Distribution routes /recap/* here (no cycle)
         AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
         AllowHeaders: [authorization, content-type]
         MaxAge: 3600
