@@ -64,6 +64,14 @@ def main():
         if not tok:
             break
     print("users in pool:", len(users))
+    for u in users:
+        a = {x["Name"]: x["Value"] for x in u.get("Attributes", [])}
+        if os.environ.get("OWNER_HASH") and h(a.get("email")) == os.environ["OWNER_HASH"]:
+            full = idp.admin_get_user(UserPoolId=pool, Username=u["Username"])
+            fa = {x["Name"]: x["Value"] for x in full.get("UserAttributes", [])}
+            ids = json.loads(fa.get("identities") or "[]")
+            print("owner", h(a.get("email")), "status", full["UserStatus"], "enabled", full["Enabled"], "email_verified", fa.get("email_verified"),
+                  "identities", [(i.get("providerName"), i.get("providerType"), "user id len", len(str(i.get("userId", "")))) for i in ids])
     by_key = {}
     for u in users:
         a = {x["Name"]: x["Value"] for x in u.get("Attributes", [])}
