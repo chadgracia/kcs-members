@@ -41,6 +41,18 @@ class InfraTests(unittest.TestCase):
         self.assertIn('- !Sub "https://${SiteDomain}"', text)
         self.assertRegex(text, r"AllowHeaders: \[authorization, content-type\]")
 
+    def test_public_post_handlers_have_unauthenticated_routes(self):
+        """Regression (2026-12-03): guest checkout was a 'public' handler, but API Gateway only had GET /public/{proxy+}
+        unauthenticated, so the POST fell to the JWT route and signed-out Buy silently failed."""
+        import sys
+        sys.path.insert(0, os.path.join(ROOT, "backend"))
+        src = open(os.path.join(ROOT, "backend", "lambda_function.py"), encoding="utf-8").read()
+        public_posts = re.findall(r'\("(POST|PUT|DELETE)", "(/public/[^"]+)"\): \(\w+, "public"\)', src)
+        self.assertTrue(public_posts)
+        open_keys = {k for k, auth in routes() if auth == "NONE"}
+        for method, path in public_posts:
+            self.assertIn(f"{method} {path}", open_keys, f"{method} {path} is public in the Lambda but would need a token at API Gateway")
+
     def test_every_api_route_has_a_matching_method_route(self):
         import sys
         sys.path.insert(0, os.path.join(ROOT, "backend"))

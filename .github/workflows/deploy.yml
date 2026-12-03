@@ -141,6 +141,10 @@ jobs:
           echo "preflight /me: $pre | /public/health: $health"
           if [ "$pre" != 204 ] && [ "$pre" != 200 ]; then echo "::error::CORS preflight to /me returned $pre: browsers cannot call signed-in API routes"; exit 1; fi
           [ "$health" = 200 ] || { echo "::error::/public/health returned $health"; exit 1; }
+          # signed-out ticket routes must reach the Lambda without a token (404 = no such hold; 401 = route missing)
+          grel=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API/public/tickets/release" -H 'content-type: application/json' -d '{"screeningId":"x","hold":"0000000000000000"}')
+          echo "guest release route (want 404): $grel"
+          [ "$grel" = 404 ] || { echo "::error::POST /public/tickets/release returned $grel"; exit 1; }
           vmin=$(curl -s "$API/public/future" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("voteMinScreenings"))' || true)
           echo "Future Films voteMinScreenings (live): $vmin"
 

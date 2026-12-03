@@ -429,6 +429,20 @@ Resources:
       ApiId: !Ref HttpApi
       RouteKey: POST /public/stripe/webhook
       Target: !Sub integrations/${ApiIntegration}
+  # Signed-out ticket purchase (guest checkout) and releasing a guest's unpaid hold: no sign-in by design; the Lambda
+  # rate-limits checkouts per IP and only releases guest holds. (test_infra: every public POST handler needs a route.)
+  RouteGuestCheckout:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /public/tickets/checkout
+      Target: !Sub integrations/${ApiIntegration}
+  RouteGuestRelease:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /public/tickets/release
+      Target: !Sub integrations/${ApiIntegration}
   # Everything else needs a signed-in member (id token). One route per real method, NEVER "ANY": an ANY route with
   # an authorizer also catches the browser's CORS preflight (OPTIONS, which carries no token) and answers 401, so
   # every signed-in API call fails in the browser. With no OPTIONS route, API Gateway answers preflights itself
