@@ -2,6 +2,13 @@ name: Ops - ticket sales smoke check
 # Public endpoints only: ticket availability and that the Stripe webhook route refuses unsigned calls. No keys involved.
 on:
   workflow_dispatch:
+    inputs:
+      host_slug:
+        description: "optional: film slug whose page / calendar must show Hosted by <host_name>"
+        default: ""
+      host_name:
+        description: "optional: host name to look for"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -17,3 +24,14 @@ jobs:
           echo "unsigned webhook POST: $(curl -s -o /tmp/w.json -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"type":"checkout.session.completed"}' "$API/public/stripe/webhook") $(cat /tmp/w.json)"
           echo "app.js has ticket UI: $(curl -s "$SITE/app.js" | grep -c '"tk.buy"')"
           echo "member ticket list shows codes (want 0): $(curl -s "$SITE/app.js" | grep -c 'class="tk-code"')"
+      - uses: actions/checkout@v4
+        if: github.event.inputs.host_slug != ''
+      - name: Hosted-by line in a real browser
+        if: github.event.inputs.host_slug != ''
+        env:
+          SLUG: ${{ github.event.inputs.host_slug }}
+          HOST_NAME: ${{ github.event.inputs.host_name }}
+        run: |
+          npm install --silent --no-save playwright@1.49.1 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+          node scripts/ops/host_page_check.js
