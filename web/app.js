@@ -711,6 +711,8 @@
     async function googleCallback(params) {
       const saved = JSON.parse(sessionStorage.getItem("kcs.oauth") || "null");
       const err = params.get("error_description") || params.get("error");
+      // diagnostics (never tokens or codes): what came back from Cognito
+      console.info("[kcs google] callback:", err ? "error " + err : "code", "| state ok:", !!saved && params.get("state") === saved.state, "| verifier stored:", !!(saved && saved.verifier));
       if (err) {
         // first Google sign-in: the pre-sign-up trigger links Google to the member's account and stops with LINKED; go again once
         if (/LINKED/.test(err) && saved && !saved.retried) {
@@ -728,6 +730,7 @@
             redirect_uri: AUTHCFG.redirectUri, code_verifier: saved.verifier }).toString() });
       } catch (e) { throw Object.assign(new Error("network"), { type: "Network" }); }
       const t = await r.json().catch(() => ({}));
+      console.info("[kcs google] token exchange:", r.status, t.id_token ? "id token received" : "no id token " + (t.error || ""));
       sessionStorage.removeItem("kcs.oauth");
       if (!r.ok || !t.id_token) throw Object.assign(new Error(t.error || "token"), { type: "GoogleFailed" });
       let email = "";
@@ -2660,6 +2663,7 @@
         try { sessionStorage.removeItem("kcs.gauto"); } catch (x) { /* ignore */ }
         await loadMe();
         // signed in with Google but the site refused the session: say so here instead of bouncing to /signin (and back)
+        console.info("[kcs google] /me:", ME ? "signed in" : ME_ERR ? "network error (session kept)" : "refused (401), session dropped");
         if (!ME) throw Object.assign(new Error("session"), { type: ME_ERR ? "Network" : "GoogleFailed" });
         const next = /^\/[a-z]/.test(r.next || "") && !r.next.startsWith("/signin") && !r.next.startsWith("/auth") ? r.next : "/profile";
         go(next, true);
