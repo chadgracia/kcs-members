@@ -10,3 +10,4 @@ data/candidate_overrides.json
 data/screening_additions.json
 backend/settings.json
 backend/vendor/
+shots-newsletter/

@@ -84,6 +84,8 @@ jobs:
           if-no-files-found: ignore
       - name: Newsletter screenshots (nltest)
         if: github.event.inputs.mode == 'nltest'
+        env:
+          SHOTS_B64: '1'
         run: node scripts/ops/email_shots.js /tmp/newsletter.html shots
       - uses: actions/upload-artifact@v4
         if: github.event.inputs.mode == 'nltest'
