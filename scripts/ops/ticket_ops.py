@@ -446,12 +446,13 @@ def time_fix():
         if o.get("status") not in ("paid", "refunded"):
             continue  # unpaid sessions never got a ticket email
         if o.get("mode") == "test" or o.get("test"):
-            d["test_mode"] += 1
+            d["test_mode"] += 1  # test purchases (ops smoke test to the SES simulator): not counted below
+            continue
         d["emails_1930" if o.get("time") == "19:30" else "emails_other"] += 1
         if o.get("resentAt"):
             d["resent_1930"] += 1  # every resend so far happened before this fix, with the 19:30 setting
     for sid, d in sorted(per.items()):
-        print(f"ORDERS {sid}: ticket emails showing 19:30 = {d['emails_1930']} (+{d['resent_1930']} resend), other time = {d['emails_other']}, test-mode among them = {d['test_mode']}, orders by status {d['by_status']}")
+        print(f"ORDERS {sid}: ticket emails showing 19:30 = {d['emails_1930']} (+{d['resent_1930']} resend), other time = {d['emails_other']}, test-mode orders excluded = {d['test_mode']}, orders by status {d['by_status']}")
     for pk in ("HEADSUPLOG#",):
         n = {}
         kw = {"FilterExpression": "begins_with(PK, :p)", "ExpressionAttributeValues": {":p": pk}}
