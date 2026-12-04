@@ -620,3 +620,19 @@ h2 .g-mark { width: 22px; height: 22px; }
 .rate-join { margin-top: 18px; padding-top: 14px; border-top: 2px solid #8EB6DC; }
 .ta-morning { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ta-morning h3 { margin: 0 0 4px; font-size: 16px; }
+
+/* Ticket purchase, step 1 of 2 (mobile-first: one column, full-width fields, big button) */
+.tk-step1 { display: flex; flex-direction: column; gap: 10px; }
+.tk-step1 > label:not(.check) { display: flex; flex-direction: column; gap: 4px; }
+.tk-step1 input:not([type=checkbox]) { width: 100%; max-width: 100%; box-sizing: border-box; font-size: 16px; }
+.tk-stephead { margin: 4px 0 2px; font-size: 18px; }
+.tk-step1 .tk-qty { flex-direction: row !important; align-items: center; gap: 10px; }
+.btn-big { font-size: 18px; padding: 14px 20px; width: 100%; }
+.tk-typo .msg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ta-oedit { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; width: 100%; }
+.ta-oedit label { flex: 1 1 200px; }
+.ta-only-noacct .ta-order.ta-has-acct { display: none; }
+.ta-noacct { margin: 6px 0 12px; }
+.tk-signin .tk-google .btn-google { width: 100%; justify-content: center; font-size: 17px; padding: 13px 18px; }
+.tk-email { margin: 0; overflow-wrap: anywhere; }
+.in-once { margin: 0 0 12px; }

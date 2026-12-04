@@ -18,6 +18,12 @@ MODE=rsvpaudit  READ-ONLY audit of the RSVPs of SID (HOST = sub prefix of the me
               SES send counts around the focus member's decision. Changes nothing, sends nothing, prints no addresses.
 MODE=previews  [Preview] emails to the admin address (settings rsvpNotify) ONLY, as that admin through the real Lambda:
               the guest ticket email for SID and the morning-after email for each of SIDS. Sends to nobody else.
+MODE=orderfix  fix a buyer's mistyped email on one order of SID and resend the ticket, WITHOUT any address or name in the
+              logs: HOST = "oldhash|newhash|namehash|tghash" (sha256 prefixes, 12 hex, of the lowercased typo email, the
+              right email, the full name and the Telegram handle). The right address is looked up in our own data (member
+              sign-in / linked emails, newsletter contacts); the name among the order / member / Stripe billing names. The
+              order is linked to the member found by that email or Telegram. The resend goes ONLY to the new address
+              (one-address kcsAllow on this invoke). Prints statuses only.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -39,6 +45,7 @@ BUYER_SUB = "ops-ticket-buyer"
 
 def call(claims, method, path, body=None, query=None):
     ev = {"kcsQuiet": True,  # live Lambda emails only the admin address / SES simulator for this request
+          **({"kcsAllow": ALLOW[:1]} if ALLOW else {}),  # + one address approved for this one request (orderfix resend)
           "rawPath": path, "requestContext": {"http": {"method": method}, "domainName": os.environ.get("API_HOST", ""),
                                               "authorizer": {"jwt": {"claims": claims}}}}
     if body is not None:
@@ -304,6 +311,78 @@ def previews():
         print("morning-after", sid, code, b.get("error", "sent"))
 
 
+def order_fix():
+    import hashlib
+    h = lambda v: hashlib.sha256((v or "").strip().lower().encode()).hexdigest()[:12]
+    sid = os.environ["SID"]
+    old, new, nameh, tgh = (os.environ["HOST"].split("|") + ["", "", "", ""])[:4]
+    orders = T.query(KeyConditionExpression=Key("PK").eq(f"TORDER#{sid}"))["Items"]
+    o = next((x for x in orders if h(x.get("email")) == old), None) or next((x for x in orders if h(x.get("email")) == new), None)
+    print("order found:", bool(o), "| already on the new email:", bool(o and h(o.get("email")) == new))
+    if not o:
+        return
+    def scan_all(**a):
+        out, kw = [], {}
+        while True:
+            r = T.scan(**a, **kw)
+            out += r["Items"]
+            if "LastEvaluatedKey" not in r:
+                return out
+            kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    profiles = scan_all(FilterExpression="SK = :p", ExpressionAttributeValues={":p": "PROFILE"})
+    by_mail = [p for p in profiles if h(p.get("email")) == new]
+    by_tg = [p for p in profiles if tgh and h((p.get("telegram") or "").lstrip("@")) == tgh]
+    linked = [x for x in scan_all(FilterExpression="begins_with(SK, :e) AND begins_with(PK, :m)",
+                                  ExpressionAttributeValues={":e": "EMAIL#", ":m": "MEMBER#"}) if h(x.get("email")) == new]
+    contacts = [x for x in T.query(KeyConditionExpression=Key("PK").eq("NLCONTACT"))["Items"] if h(x["SK"]) == new]
+    print(f"member with that sign-in email: {len(by_mail)} | linked email: {len(linked)} | Telegram match: {len(by_tg)} | newsletter contact: {len(contacts)}")
+    email = (by_mail[0]["email"] if by_mail else linked[0]["email"] if linked else contacts[0]["SK"] if contacts else "")
+    if not email or h(email) != new:
+        print("new address not found in our data: nothing changed (use Admin -> Tickets -> Edit buyer name/email)")
+        return
+    member = by_mail[0] if by_mail else None
+    if not member and linked:
+        member = next((p for p in profiles if p["PK"] == "MEMBER#" + linked[0]["sub"]), None)
+    if not member and len(by_tg) == 1:
+        member = by_tg[0]
+    names = [o.get("buyerName"), (member or {}).get("name"), (member or {}).get("internalName")]
+    try:
+        import urllib.request as _u
+        stripe_conf = json.loads(boto3.client("secretsmanager").get_secret_value(SecretId=STRIPE_CONF_ID)["SecretString"])
+        req = _u.Request(f"https://api.stripe.com/v1/payment_intents/{o['paymentIntent']}?expand[]=latest_charge",
+                         headers={"Authorization": "Bearer " + stripe_conf["secret_key"]})
+        pi = json.loads(_u.urlopen(req, timeout=20).read().decode())
+        names.append(((pi.get("latest_charge") or {}).get("billing_details") or {}).get("name"))
+    except Exception as e:  # noqa: BLE001
+        print("stripe lookup:", type(e).__name__)
+    name = next((n for n in names if n and h(n) == nameh), "")
+    print("name matched:", bool(name), "| member to link:", bool(member))
+    body = {"screeningId": sid, "orderId": o["SK"], "email": email}
+    if name:
+        body["buyerName"] = name
+    if member and not o.get("sub"):
+        body["sub"] = member["PK"].split("#", 1)[1]
+    with_admin(lambda: fix_and_resend(body, email))
+
+
+def fix_and_resend(body, email):
+    code, r = call(CL, "POST", "/admin/tickets/order", body)
+    print("edit:", code, r.get("error", ""), "| linked:", r.get("linked"), "| stripe:", r.get("stripe"))
+    if code != 200:
+        return
+    global ALLOW
+    ALLOW = [email]
+    try:
+        code, r = call(CL, "POST", "/admin/tickets/resend", {"screeningId": body["screeningId"], "orderId": body["orderId"]})
+    finally:
+        ALLOW = []
+    print("resend:", code, r.get("error", "sent to the new address only" if code == 200 else ""))
+
+
+ALLOW = []
+STRIPE_CONF_ID = "kcs-members/stripe"  # Secrets Manager entry name (the value is never printed)
+
+
 def rsvp_audit():
     """MODE=rsvpaudit (read-only)."""
     import datetime as dt
@@ -371,5 +450,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix}[os.environ.get("MODE", "read")]()
     sys.exit(0)

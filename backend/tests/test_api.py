@@ -1506,6 +1506,9 @@ class TicketSalesTests(RsvpTests):
         p = mock.patch.object(stripe_api, "request", side_effect=fake)
         p.start()
         self.addCleanup(p.stop)
+        # members always have a display name (the site blocks until they set one); checkout puts it on the ticket
+        store.ensure_profile(MEMBER["sub"], MEMBER["email"].lower(), None)
+        store.update_profile(MEMBER["sub"], {"name": "Member One"})
 
     def raw(self, method, path, claims=None, body=None, headers=None, query=None, host="api.example.com"):
         e = {"rawPath": path, "requestContext": {"http": {"method": method}, "domainName": host}, "headers": headers or {}}
@@ -2030,35 +2033,34 @@ class GuestCheckoutTests(TicketSalesTests):
         self.raw("POST", "/admin/stripe/webhook", BOSS)
 
     def guest_buy(self, qty=1, ip="1.2.3.4"):
-        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": ip}, "domainName": "api.example.com"},
-             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": qty})}
-        r = lf.lambda_handler(e, None)
-        return r["statusCode"], json.loads(r["body"])
+        """A LEGACY guest Checkout Session (guest checkout is off since 2026-12-04; sessions / orders made before must
+        keep working): same hold + metadata the old /public/tickets/checkout created."""
+        hold = self.tk.reserve(self.SID, "", qty, lf.ticket_conf(self.SID)["capacity"])
+        self.n += 1
+        self.calls.append(("POST", "/checkout/sessions", {"metadata": {"sid": self.SID, "sub": "", "hold": hold, "qty": str(qty), "guests": "[]", "guest": "1"}}))
+        self.tk.set_hold(self.SID, hold, sessionId=f"cs_test_{self.n}")
+        return 200, {"url": "legacy"}
 
     def paid_guest(self, n, email, qty=1):
         ev = self.paid_event(n, amount=30000 * qty)
         ev["data"]["object"]["customer_details"] = {"email": email}
         return self.webhook(ev)
 
-    def test_test_mode_refuses_guests(self):
-        self.assertEqual(self.guest_buy()[1]["error"], "test_mode_admin_only")
+    def test_guest_checkout_is_off(self):
+        """Members club (Chad 2026-12-04): buying needs sign-in; the old public route answers sign_in_required."""
+        self.go_live()
+        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "1.2.3.4"}, "domainName": "api.example.com"},
+             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": 1})}
+        r = lf.lambda_handler(e, None)
+        self.assertEqual((r["statusCode"], json.loads(r["body"])["error"]), (401, "sign_in_required"))
+        self.assertEqual(self.tk.taken(self.SID), 0)
 
     def test_guest_without_account_then_signs_up(self):
         self.go_live()
-        s, b = self.guest_buy(2)
-        self.assertEqual(s, 200, b)
-        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
-        self.assertNotIn("customer_email", sess)  # Stripe asks for it
-        self.assertEqual((sess["metadata"]["guest"], sess["metadata"]["sub"]), ("1", ""))
+        self.guest_buy(2)
         self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 1)  # same seat holds
         self.assertEqual(self.paid_guest(1, "New.Comer+kcs@Gmail.com", qty=2)[0], 200)
-        i = [n for n, m in enumerate(self.sent) if m[3] == "ticket"][-1]
-        mail, h = self.sent[i], self.htmls[i]
-        for txt in ("Why join KCS (free)", "Your ticket is already saved to this email, so it shows up when you sign in.",
-                    "Чому варто приєднатися до KCS (безкоштовно)", "/signin?google=1&next=%2Fprofile%23tickets"):
-            self.assertIn(txt, mail[2])
-            self.assertIn(txt.replace("&", "&amp;"), h)
-        self.assertIn("Continue with Google", h)
+        self.assertTrue([m for m in self.sent if m[3] == "ticket" and m[0] == "new.comer+kcs@gmail.com"])
         a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
         self.assertEqual((a["orders"][0]["guest"], a["orders"][0]["email"], a["orders"][0]["name"]), (True, "new.comer+kcs@gmail.com", ""))
         self.assertEqual(self.tk.seats(self.SID)["sold"], 2)
@@ -2071,36 +2073,73 @@ class GuestCheckoutTests(TicketSalesTests):
         self.assertEqual((len(mine), mine[0]["qty"], mine[0]["canRelease"]), (1, 2, True))
         self.assertEqual(self.call("POST", "/me/tickets/cant-come", nc, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)
 
-    def test_name_at_checkout_and_guests_list(self):
+    def test_name_at_checkout(self):
+        """Step 1 of 2 on our page (signed in): name on the ticket, the account email locked on Stripe, optional Telegram /
+        WhatsApp saved to the profile; the confirmation email names the buyer and the address."""
+        self.go_live()
+        self.call("GET", "/me", MEMBER)
+        store.update_profile("sub-member", {"name": "Vero"})
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1, "telegram": "not a handle!"})[1]["error"], "bad_telegram")
+        r = self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1, "buyerName": "Veronika Podosinnikova",
+                                                                "telegram": "@Kvit_test1", "whatsapp": ""})
+        self.assertEqual(r[0], 200, r)
+        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
+        self.assertEqual(sess["customer_email"], "member@example.com")
+        self.assertNotIn("custom_fields", sess)
+        self.assertEqual((sess["metadata"]["buyerName"], sess["metadata"]["contact"]), ("Veronika Podosinnikova", "@kvit_test1"))
+        self.assertEqual(store.get_profile("sub-member")["telegram"], "kvit_test1")  # saved to the profile
+        self.assertEqual(store.get_profile("sub-member")["name"], "Vero")            # display name untouched
+        n = len([c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"])
+        self.webhook(self.paid_event(n, amount=30000))
+        a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
+        self.assertEqual((a["orders"][0]["buyerName"], a["orders"][0]["contact"]), ("Veronika Podosinnikova", "@kvit_test1"))
+        mail = [m for m in self.sent if m[3] == "ticket"][-1]
+        self.assertIn("Ticket for Veronika Podosinnikova, sent to member@example.com.", mail[2])
+        self.assertNotIn("Reply to this email", mail[2])
+        with mock.patch.object(lf, "settings", return_value=dict(lf.settings(), contactTelegram="https://t.me/example")):
+            lf.mail_ticket({"qty": 1, "amount": 500, "currency": "usd", "email": "m@example.com", "buyerName": "M"}, self.SID, lf.ticket_conf(self.SID))
+        self.assertIn("Wrong email or name? Message us on Telegram: https://t.me/example", self.sent[-1][2])
+        # an account without a display name: the name given here becomes it
+        nn = {"sub": "sub-noname", "email": "noname@example.org", "token_use": "id"}
+        self.call("GET", "/me", nn)
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", nn, {"screeningId": self.SID, "qty": 1})[1]["error"], "name_required")
+        self.call("POST", "/me/tickets/checkout", nn, {"screeningId": self.SID, "qty": 1, "buyerName": "Ann Example"})
+        self.assertEqual(store.get_profile("sub-noname")["name"], "Ann Example")
+
+    def test_fix_typo_email_resend_and_link(self):
         self.go_live()
         self.guest_buy(1)
-        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
-        self.assertEqual(sess["custom_fields"][0]["key"], "fullname")
-        self.assertNotIn("optional", sess["custom_fields"][0])  # required
-        ev = self.paid_event(1, amount=30000)
-        ev["data"]["object"]["customer_details"] = {"email": "Guest.One@example.org", "name": "Card Name"}
-        ev["data"]["object"]["custom_fields"] = [{"key": "fullname", "type": "text", "text": {"value": "  Olena Petrenko "}}]
-        self.webhook(ev)
-        a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
-        self.assertEqual(a["orders"][0]["buyerName"], "Olena Petrenko")
-        self.assertEqual(self.raw("GET", "/admin/tickets/guests", MEMBER)[0], 403)
-        g = self.raw("GET", "/admin/tickets/guests", BOSS)[1]["guests"]
-        self.assertEqual((len(g), g[0]["name"], g[0]["email"], g[0]["registeredAt"], g[0]["screenings"][0]["qty"]),
-                         (1, "Olena Petrenko", "guest.one@example.org", "", 1))
-        # registers later -> "registered since"
-        self.call("GET", "/me", {"sub": "sub-olena", "email": "guest.one@example.org", "token_use": "id"})
-        g = self.raw("GET", "/admin/tickets/guests", BOSS)[1]["guests"]
-        self.assertTrue(g[0]["registeredAt"] and g[0]["pid"])
-        # the card name is the fallback when the custom field is missing
-        self.assertEqual(lf.checkout_name({"customer_details": {"name": "Card Name"}}), "Card Name")
+        self.paid_guest(1, "jonatisw@gmail.con")
+        self.assertTrue(store._query_all(KeyConditionExpression=store.Key("PK").eq("PENDING#jonatisw@gmail.con")))
+        self.sent.clear()
+        body = {"screeningId": self.SID, "orderId": "cs_test_1", "buyerName": "Veronika Podosinnikova", "email": "podosinnika@gmail.com"}
+        self.assertEqual(self.raw("POST", "/admin/tickets/order", MEMBER, body)[0], 403)
+        s, b = self.raw("POST", "/admin/tickets/order", BOSS, body)
+        self.assertEqual((s, b["linked"], b["order"]["email"], b["order"]["buyerName"], b["order"]["emailWas"]),
+                         (200, False, "podosinnika@gmail.com", "Veronika Podosinnikova", ["jonatisw@gmail.con"]))
+        self.assertEqual(self.sent, [])  # editing sends nothing
+        self.assertFalse(store._query_all(KeyConditionExpression=store.Key("PK").eq("PENDING#jonatisw@gmail.con")))
+        self.assertTrue(store._query_all(KeyConditionExpression=store.Key("PK").eq(f"PENDING#{store.email_key('podosinnika@gmail.com')}")))
+        s, b = self.raw("POST", "/admin/tickets/resend", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})
+        self.assertEqual((s, b["to"]), (200, "podosinnika@gmail.com"))
+        self.assertEqual([m[0] for m in self.sent], ["podosinnika@gmail.com"])
+        self.assertIn("Ticket for Veronika Podosinnikova, sent to podosinnika@gmail.com.", self.sent[0][2])
+        # link to a member account found another way (e.g. Telegram): order + credit move to the member
+        v = {"sub": "sub-veronika", "email": "vero.other@example.org", "token_use": "id"}
+        self.call("GET", "/me", v)
+        s, b = self.raw("POST", "/admin/tickets/order", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1", "sub": "sub-veronika"})
+        self.assertTrue(b["linked"])
+        self.assertEqual(len(self.call("GET", "/me/tickets", v)[1]["tickets"]), 1)
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", v)[1]["credits"]["total"], 1)
 
     def test_ticket_email_preview_goes_to_clicking_admin(self):
-        s, b = self.raw("POST", "/admin/tickets/preview-email", BOSS, {"screeningId": self.SID, "guest": True})
+        s, b = self.raw("POST", "/admin/tickets/preview-email", BOSS, {"screeningId": self.SID})
         self.assertEqual((s, b["to"]), (200, "boss@example.com"))
         m = self.sent[-1]
         self.assertEqual(m[0], "boss@example.com")
         self.assertTrue(m[1].startswith("[Preview] "))
-        self.assertIn("Why join KCS (free)", m[2])
+        self.assertIn("Ticket for Sample Buyer, sent to boss@example.com.", m[2])
 
     def test_guest_matches_existing_member_and_refund(self):
         self.go_live()
@@ -2119,7 +2158,7 @@ class GuestCheckoutTests(TicketSalesTests):
         self.assertFalse(store._query_all(KeyConditionExpression=store.Key("PK").eq("PENDING#someone@example.org")))
         self.assertEqual(self.tk.seats(self.SID), {"taken": 1, "resale": 0, "sold": 1})
 
-    def test_guest_release_and_rate_limit_and_no_offers(self):
+    def test_guest_release(self):
         self.go_live()
         self.guest_buy(3)
         hold = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
@@ -2129,26 +2168,11 @@ class GuestCheckoutTests(TicketSalesTests):
         self.assertEqual(self.tk.taken(self.SID), 0)
         # a member's hold can't be released through the public route
         self.call("GET", "/me", MEMBER)
-        self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1})
+        self.assertEqual(self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1, "buyerName": "M B"})[0], 200)
         mh = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
         r = lf.lambda_handler({"rawPath": "/public/tickets/release", "requestContext": {"http": {"method": "POST"}},
                                "body": json.dumps({"screeningId": self.SID, "hold": mh})}, None)
         self.assertEqual(r["statusCode"], 404)
-        # waiting-list offers need an account
-        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "9.9.9.9"}},
-             "body": json.dumps({"screeningId": self.SID, "qty": 1, "offer": True})}
-        self.assertEqual(lf.lambda_handler(e, None)["statusCode"], 401)
-        # at most 6 signed-out checkouts per IP per hour
-        codes = []
-        for _ in range(6):
-            s, b = self.guest_buy(1, ip="5.6.7.8")
-            codes.append(b.get("error") or s)
-            if s == 200:
-                h = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]["metadata"]["hold"]
-                lf.lambda_handler({"rawPath": "/public/tickets/release", "requestContext": {"http": {"method": "POST"}},
-                                   "body": json.dumps({"screeningId": self.SID, "hold": h})}, None)
-        self.assertEqual(codes, [200] * 6)
-        self.assertEqual(self.guest_buy(1, ip="5.6.7.8")[1]["error"], "rate_limited")
 
 
 class TicketsLiveTests(TicketSalesTests):
@@ -2282,7 +2306,7 @@ class GoogleSignInTests(AdminMemberEditTests):
 
 class NewsletterTests(GuestCheckoutTests):
     """Our own newsletter on SES (Mailchimp cancelled): export import, suppression, double opt-in, campaigns."""
-    test_test_mode_refuses_guests = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
+    test_guest_checkout_is_off = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
     HEAD = "Email Address,First Name,Last Name,MEMBER_RATING,OPTIN_TIME,OPTIN_IP,CONFIRM_TIME,CONFIRM_IP,LATITUDE,LONGITUDE,GMTOFF,DSTOFF,TIMEZONE,CC,REGION,LAST_CHANGED,LEID,EUID,NOTES,TAGS"
 
     def setUp(self):
@@ -2496,9 +2520,7 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertEqual(self.webhook(self.paid_event(1, amount=30000))[0], 200)
         self.assertEqual(self.nl.get_contact("member@example.com")["status"], "subscribed")
         self.assertTrue(self.call("GET", "/me", MEMBER)[1]["member"]["newsletter"])
-        e = {"rawPath": "/public/tickets/checkout", "requestContext": {"http": {"method": "POST", "sourceIp": "8.8.8.8"}, "domainName": "x"},
-             "headers": {}, "body": json.dumps({"screeningId": self.SID, "qty": 1, "newsletter": False})}
-        lf.lambda_handler(e, None)
+        self.guest_buy(1)  # legacy guest order without the box ticked
         self.paid_guest(2, "nope@example.org")
         self.assertIsNone(self.nl.get_contact("nope@example.org"))
         # unticking on Profile unsubscribes
@@ -2846,7 +2868,7 @@ class MailRuleTests(RsvpTests):
             "mail_decision": "member: Chad approves / declines an RSVP in Admin",
             "mail_headsup": "Cinephiles: only for an announcement time Chad set >= 24 h ahead, never after it passed",
             "mail_offer": "waiting-list member who joined the list themselves (transactional)",
-            "mail_ticket": "buyer's own purchase",
+            "mail_ticket": "buyer's own purchase; Resend = Chad's click in Admin -> Tickets, to the order's current email only",
             "fulfil_session": "buyer: paid after the hold expired and sold out -> refund notice",
             "refund_bookkeeping": "buyer: refund (Chad in Admin / Stripe Dashboard)",
             "resale_refund": "buyer who pressed I can't come: their seat resold",
@@ -2860,10 +2882,11 @@ class MailRuleTests(RsvpTests):
 
 
 class MorningAfterTests(GuestCheckoutTests):
+    test_name_at_checkout = test_fix_typo_email_resend_and_link = None
     """Morning-after email: ON by default (approved by Chad), 10:00 Kyiv the day after, once per person, ticket holders /
     approved private-screening seats, opt-outs excluded; one-tap signed rating link; global off + per-screening skip."""
-    test_test_mode_refuses_guests = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
-    test_guest_release_and_rate_limit_and_no_offers = test_name_at_checkout_and_guests_list = test_ticket_email_preview_goes_to_clicking_admin = None
+    test_guest_checkout_is_off = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
+    test_guest_release = test_name_at_checkout_and_guests_list = test_ticket_email_preview_goes_to_clicking_admin = None
 
     def tick_at(self, now):
         with mock.patch.object(lf.tickets, "now_kyiv", return_value=now), mock.patch.object(screenings, "today_kyiv", return_value=now[:10]):

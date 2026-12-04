@@ -552,15 +552,30 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Hosts set 2026-12-04: Discreet Charm = Yulia Makogon, Metropolis = Dmytro Soloviov, Chungking Express = Asa, High Noon = Alberto,
   The Court Jester = Dasha Kov; The Third Man blank (ops-ticket-setup MODE=hosts / hostfind).
 
-## Checkout name, guests, conversion + morning-after emails (2026-12-04)
-- Stripe Checkout has a required custom field `fullname` ("Full name / Ім'я та прізвище"); `checkout_name` stores it as
-  order `buyerName` (fallback: Stripe's customer name). Admin -> Tickets shows it (guests: instead of the email-only line;
-  members: "Name at checkout" when it differs from the display name).
-- Admin -> Tickets "Guests" (`GET /admin/tickets/guests`): guest-checkout buyers per address: name, email, screenings, newsletter
-  (contact status, else the checkout tick), "registered" date + member link once an account with that email exists.
-- Ticket email for buyers with NO account (guest checkout, no member match): HTML version with "Why join KCS (free)" (EN/UK,
-  `JOIN_POINTS`) + "Continue with Google" button -> `/signin?google=1&next=/profile#tickets` (the SPA starts Google sign-in at
-  once). `POST /admin/tickets/preview-email {screeningId, guest}` = [Preview] to the clicking admin.
+## Sign-in required to buy, two-step checkout, order fixes, morning-after (2026-12-04)
+- SIGN-IN REQUIRED (Chad 2026-12-04, members club): `POST /public/tickets/checkout` = 401 sign_in_required. Signed out, the
+  ticket box shows "Sign in to buy tickets" + "Members only: sign in once, stays signed in for a year" + full-width Continue with
+  Google (next = the film page #tickets) + "or get a code by email" (/signin?next=). Legacy guest orders (sub "") still fulfil,
+  attach to accounts by email (GUESTTICKETS#, PENDING# credits) and appear in My tickets; Admin -> Tickets has an
+  "Orders without an account" filter. The guest "Why join" email section and the Guests view were removed.
+- Step 1 of 2 (`.tk-step1`): full name (prefilled display name, required -> 400 name_required; sets the display name if the
+  account has none), "Ticket goes to your account email", optional Telegram / WhatsApp (validated by `contact_fields`, saved to
+  the profile), quantity, guests, newsletter box, "Continue to payment". Step 2 = Stripe Checkout with `customer_email` = the
+  account email (locked) and metadata buyerName / contact; no Stripe custom fields. Order: `buyerName`, `contact`
+  (`checkout_name` only as a fallback for old sessions). Sign-in page email field has a typo check ("Did you mean ...?",
+  `TYPO_DOMAINS` / `emailTypo` in app.js).
+- Ticket email (plain text) says "Ticket for <name>, sent to <email>." (EN/UK) and "Wrong email or name? Message us on Telegram:
+  <link>" ONLY when `settings.json contactTelegram` is set (empty: no KCS Telegram contact link exists yet). No Reply-To (Chad
+  must approve one). `POST /admin/tickets/preview-email {screeningId}` = [Preview] to the clicking admin.
+- Order fixes (Admin -> Tickets, each order): "Edit buyer name/email" (`POST /admin/tickets/order {screeningId, orderId,
+  buyerName?, email?, sub?}`: keeps `emailWas`; links to the member with that email or the given sub, moving the credit; guest
+  pending credit moved to the new email; Stripe customer email updated when the PaymentIntent has a customer, else
+  "no_customer" (receipt_email is never set: Stripe would send a receipt)) and "Resend ticket email" (`POST
+  /admin/tickets/resend`, only to the order's current email, only on click; `resentAt`).
+- Ops: `ops-ticket-setup` MODE=orderfix (hash inputs only, see ticket_ops.py). Quiet ops invokes may carry `kcsAllow` = ONE
+  extra address Chad approved for that request (used only for that resend).
+- 2026-12-04 typo case: Koyaanisqatsi order bought with a mistyped .con address; fixed and resent to the buyer's own address
+  (Chad approved) via MODE=orderfix.
 - Morning-after (`kcs/morning.py` docstring has the items; `morning_tick` in tickets_tick): ON unless CONFIG/MORNING.off.
   Screenings 1-3 days old (day 1 only from 10:00 Kyiv), not skipped, re-checked hourly so late Squarespace imports still get
   one; MASENT#<sid>/<email_key> = once per person. Recipients (`morning_recipients`): public = members with a ticket credit

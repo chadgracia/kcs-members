@@ -2406,12 +2406,9 @@ def h_ticket_checkout(event, ctx):
     """POST /me/tickets/checkout {screeningId, qty 1-4, guests: [name, ...]} -> {url} (Stripe Checkout, hosted).
     Seats are held for 15 minutes; the webhook turns a paid session into tickets."""
     c, b = ctx["claims"], ctx["body"]
-    guest = bool(ctx.get("guest"))
     sid = b.get("screeningId")
     if not valid_sid(sid) or not tickets.sellable(sid):
         return resp(400, {"error": "bad_screening"})
-    if guest and b.get("offer"):
-        return resp(401, {"error": "sign_in_required"})  # waiting-list offers belong to a member account
     conf = ticket_conf(sid)
     if not tickets.is_open(conf, sid):
         return resp(400, {"error": "sales_closed"})
@@ -2430,12 +2427,21 @@ def h_ticket_checkout(event, ctx):
         return resp(503, {"error": err})
     if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
         return resp(403, {"error": "test_mode_admin_only"})  # members must never pay with a real card on a test checkout
-    if guest:
-        profile = {}
-        if not guest_rate_ok(event):
-            return resp(429, {"error": "rate_limited"})
-    else:
-        profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    # Step 1 of 2 on OUR page: name on the ticket (required; becomes the display name if the account has none), optional
+    # Telegram / WhatsApp saved to the profile (same validation as Profile / RSVP). The email is the account's own.
+    fields, ferr = contact_fields({k: b[k] for k in ("telegram", "whatsapp", "whatsappCountry") if k in b})
+    if ferr:
+        return resp(400, {"error": ferr})
+    buyer_name = clean_text(b.get("buyerName"), 80) or profile.get("name", "")
+    if not buyer_name:
+        return resp(400, {"error": "name_required"})
+    if not (profile.get("name") or "").strip():
+        fields["name"] = buyer_name
+    if fields:
+        profile = store.update_profile(c["sub"], fields)
+    buyer_email = profile.get("email") or c["email"]
+    contact = show_telegram(profile.get("telegram", "")) or profile.get("whatsapp", "")
     sweep_holds(sid)
     offer = None
     if b.get("offer"):
@@ -2445,7 +2451,7 @@ def h_ticket_checkout(event, ctx):
             return resp(409, {"error": "offer_gone"})
         if qty > int(offer["offerQty"]):
             return resp(400, {"error": "bad_qty"})
-    hold = tickets.reserve(sid, "" if guest else c["sub"], qty, conf["capacity"], offer=bool(offer))
+    hold = tickets.reserve(sid, c["sub"], qty, conf["capacity"], offer=bool(offer))
     if not hold:
         return resp(409, {"error": "sold_out", "left": tickets.seats_left(sid, conf)})
     if offer:
@@ -2453,25 +2459,24 @@ def h_ticket_checkout(event, ctx):
     s = screenings.get(sid)
     site = os.environ.get("SITE_URL", "")
     when = rsvp_label_date(sid, conf.get("time", ""), "en")
-    meta = {"sid": sid, "sub": "" if guest else c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
-    if guest:
-        meta["guest"] = "1"
+    meta = {"sid": sid, "sub": c["sub"], "hold": hold, "qty": str(qty), "guests": json.dumps(guests, ensure_ascii=False)[:480]}
+    if buyer_name:
+        meta["buyerName"] = buyer_name
+    if contact:
+        meta["contact"] = contact
     if "newsletter" in b:  # the buyer's newsletter choice next to Buy; acted on only once they've paid
         meta["newsletter"] = "1" if b.get("newsletter") is True else "0"
     if offer:
         meta["offer"] = "1"
     try:
         sess = stripe_api.request("POST", "/checkout/sessions", {
-            "mode": "payment", "locale": "auto", **({} if guest else {"customer_email": profile.get("email") or c["email"]}),
+            "mode": "payment", "locale": "auto", "customer_email": buyer_email,  # shown locked on Stripe
             "client_reference_id": hold, "metadata": meta, "payment_intent_data": {"metadata": {"sid": sid, "hold": hold}},
             "line_items": [{"quantity": qty, "price_data": {"currency": conf["currency"], "unit_amount": conf["price"],
                                                             "product_data": {"name": f"{s['title']} - {when}"[:250]}}}],
             "success_url": f"{site}/film/{s['slug']}?ticket=paid&session={{CHECKOUT_SESSION_ID}}#tickets",
             "cancel_url": f"{site}/film/{s['slug']}?ticket=cancelled&hold={hold}#tickets",
             "expires_at": int(time.time()) + 31 * 60,  # Stripe's minimum is 30 min; our hold sweep expires it at 15
-            # buyer's full name, required (custom fields are required unless marked optional); stored on the order
-            "custom_fields": [{"key": "fullname", "type": "text", "label": {"type": "custom", "custom": "Full name / Ім'я та прізвище"},
-                               "text": {"minimum_length": 2, "maximum_length": 80}}],
         }, idempotency_key=f"checkout-{hold}")
     except stripe_api.StripeError as e:
         tickets.release(sid, hold)
@@ -2481,25 +2486,10 @@ def h_ticket_checkout(event, ctx):
     return resp(200, {"url": sess["url"]})
 
 
-def guest_rate_ok(event, limit=6):
-    """Signed-out checkouts hold seats too: at most `limit` per IP per hour (hashed IP, never stored raw)."""
-    ip = ((event.get("requestContext") or {}).get("http") or {}).get("sourceIp", "")
-    key = f"tkguest#{hashlib.sha256(ip.encode()).hexdigest()[:16]}#{time.strftime('%Y%m%d%H', time.gmtime())}"
-    try:
-        store.table().update_item(Key={"PK": "RATE", "SK": key}, UpdateExpression="ADD n :one SET expiresAt = :exp",
-                                  ConditionExpression="attribute_not_exists(n) OR n < :lim",
-                                  ExpressionAttributeValues={":one": 1, ":lim": limit, ":exp": int(time.time()) + 7200})
-        return True
-    except Exception as e:
-        if store._is_conditional_fail(e):
-            return False
-        raise
-
-
 def h_public_ticket_checkout(event, ctx):
-    """POST /public/tickets/checkout {screeningId, qty, guests}: signed-out purchase. Stripe collects the email; the
-    order is matched to a member by that email (sign-in or linked, Gmail-normalised) or held until it signs up."""
-    return h_ticket_checkout(event, dict(ctx, guest=True, claims={}, admin=False))
+    """POST /public/tickets/checkout: guest checkout is OFF (Chad 2026-12-04: members club, sign in to buy). Old cached pages
+    get a clear answer. Guest orders bought earlier keep working and attach to accounts by email (attach_guest_orders)."""
+    return resp(401, {"error": "sign_in_required"})
 
 
 def h_public_ticket_release(event, ctx):
@@ -2543,7 +2533,8 @@ def ticket_order_view(o, admin=False):
                     "addressUk": cf.get("addressUk", ""), "mapUrl": cf.get("mapUrl", "")})
     if admin:
         pi = o.get("paymentIntent", "")
-        out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "buyerName": o.get("buyerName", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
+        out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "buyerName": o.get("buyerName", ""), "contact": o.get("contact", ""),
+                    "emailWas": list(o.get("emailWas") or []), "resentAt": o.get("resentAt", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
                     "refundedBy": o.get("refundedBy", ""), "mode": o.get("mode", ""),
                     "stripeUrl": f"https://dashboard.stripe.com/{'test/' if o.get('mode') != 'live' else ''}payments/{pi}" if pi else ""})
     return out
@@ -2577,69 +2568,32 @@ def ticket_where_lines(conf, s, lang):
             + (f"{lab[2]}: {conf['mapUrl']}\n" if conf.get("mapUrl") else ""))
 
 
-JOIN_POINTS = {
-    "en": ["Vote on what we screen next", "See upcoming and past films, and rate them", "Members-only private screenings (Intermission)",
-           "Picnics and special events", "Regulars hear about new screenings 24 hours early (they often sell out)",
-           "Badges and your year recap"],
-    "uk": ["Голосуйте за те, що ми покажемо далі", "Переглядайте майбутні й минулі фільми та оцінюйте їх",
-           "Приватні покази лише для учасників (Intermission)", "Пікніки та спеціальні події",
-           "Постійні глядачі дізнаються про нові покази на 24 години раніше (квитки часто розкуповують)", "Значки та ваші підсумки року"],
-}
-JOIN_TEXT = {
-    "en": ("Why join KCS (free)", "Your ticket is already saved to this email, so it shows up when you sign in.",
-           "Continue with Google", "or sign in with this email"),
-    "uk": ("Чому варто приєднатися до KCS (безкоштовно)", "Ваш квиток уже збережено за цією адресою, тож він зʼявиться, коли ви увійдете.",
-           "Увійти через Google", "або увійдіть з цією адресою"),
-}
-
-
-def join_links():
-    site = os.environ.get("SITE_URL", "")
-    return f"{site}/signin?google=1&next=%2Fprofile%23tickets", f"{site}/signin?next=%2Fprofile%23tickets"
-
-
-def join_section(lang):
-    """(html, text) "Why join KCS (free)" block for buyers without an account (guest checkout)."""
-    head, saved, g, other = JOIN_TEXT[lang]
-    gl, el = join_links()
-    h = mailhtml.box(f'<p style="margin:0 0 4px;font-weight:700;font-size:17px">{mailhtml.esc(head)}</p>'
-                     + mailhtml.bullets(JOIN_POINTS[lang])
-                     + f'<p style="margin:0 0 10px">{mailhtml.esc(saved)}</p>'
-                     + mailhtml.button(g, gl, light=True)
-                     + f'<p style="margin:8px 0 0;font-size:13px"><a href="{mailhtml.esc(el)}" style="color:#0F64A0">{mailhtml.esc(other)}</a></p>')
-    t = f"{head}\n" + "".join(f"- {x}\n" for x in JOIN_POINTS[lang]) + f"{saved}\n{g}: {gl}\n{other}: {el}\n"
-    return h, t
-
-
 def mail_ticket(order, sid, conf, to=None, prefix=""):
-    """Ticket email (plain text; buyers without an account get an HTML version with "Why join KCS (free)").
-    to / prefix: [Preview] copy to the clicking admin."""
+    """Ticket email (plain text). to / prefix: [Preview] copy to the clicking admin."""
     s = dict(screenings.get(sid) or {}, id=sid)
     film = rsvp_film_line(sid)
     qty = int(order["qty"])
     g = order.get("guests") or []
     paid = money(order["amount"], order["currency"])
     site = os.environ.get("SITE_URL", "")
-    join = bool(order.get("guest")) and not order.get("sub")  # bought signed out and no account with that email
     host_en = (f"Hosted by {conf['host']}" + (f" ({site}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
     host_uk = (f"Веде показ: {conf['host']}" + (f" ({site}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
+    tg = settings().get("contactTelegram", "")  # KCS Telegram contact link (none on the site yet: Chad to provide)
+    sent_en = (f"Ticket for {order['buyerName']}, sent to {to or order['email']}.\n" if order.get("buyerName") else f"Sent to {to or order['email']}.\n") \
+        + (f"Wrong email or name? Message us on Telegram: {tg}\n" if tg else "")
+    sent_uk = (f"Квиток для {order['buyerName']}, надіслано на {to or order['email']}.\n" if order.get("buyerName") else f"Надіслано на {to or order['email']}.\n") \
+        + (f"Неправильний email чи імʼя? Напишіть нам у Telegram: {tg}\n" if tg else "")
     en = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
           + ticket_where_lines(conf, s, "en") + host_en
           + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
           "Your attendance credit appears in your profile after the screening.\n\n"
-          f"My tickets: {site}/profile#tickets\n" + cinephile_line("en") + "\n")
+          f"My tickets: {site}/profile#tickets\n" + cinephile_line("en") + "\n\n" + sent_en)
     uk = (f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
           + ticket_where_lines(conf, s, "uk") + host_uk
           + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
-          "Зарахування відвідування зʼявиться у профілі після показу.\n" + cinephile_line("uk") + "\n")
+          "Зарахування відвідування зʼявиться у профілі після показу.\n" + cinephile_line("uk") + "\n\n" + sent_uk)
     subject = f"{prefix}Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток"
-    if not join:
-        return mailer.send(to or order["email"], subject, en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\nKyiv Cinema Society\n", "ticket")
-    jh_en, jt_en = join_section("en")
-    jh_uk, jt_uk = join_section("uk")
-    text = en + "\n" + jt_en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\n" + jt_uk + "\nKyiv Cinema Society\n"
-    h = mailhtml.shell(subject, [mailhtml.para(en) + jh_en, mailhtml.para(uk) + jh_uk], site)
-    return mailer.send(to or order["email"], subject, text, "ticket", html=h)
+    return mailer.send(to or order["email"], subject, en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\nKyiv Cinema Society\n", "ticket")
 
 
 def checkout_name(sess):
@@ -2686,7 +2640,8 @@ def fulfil_session(sess):
     except ValueError:
         guests = []
     p = (store.get_profile(sub) or {}) if sub else {}
-    order = {"sub": sub, "email": buyer_email or p.get("email", ""), "buyerName": checkout_name(sess), "qty": qty, "guests": guests,
+    order = {"sub": sub, "email": buyer_email or p.get("email", ""), "buyerName": clean_text(meta.get("buyerName"), 80) or checkout_name(sess),
+             "contact": clean_text(meta.get("contact"), 60), "qty": qty, "guests": guests,
              "amount": int(sess.get("amount_total") or 0), "currency": sess.get("currency", ""), "paymentIntent": sess.get("payment_intent") or "",
              "code": tickets.new_code(), "time": conf.get("time", ""), "venue": conf.get("venue", ""),
              "mode": "live" if sess.get("livemode") else "test"}
@@ -2838,53 +2793,15 @@ def h_admin_tickets(event, ctx):
                       "screenings": out})
 
 
-# ---------------- guests (bought without an account) ----------------
-
-def h_admin_ticket_guests(event, ctx):
-    """GET /admin/tickets/guests: everyone who bought through guest checkout, one row per address: name at checkout,
-    email, screenings bought, newsletter choice, and "registered since" once an account with that email exists."""
-    from boto3.dynamodb.conditions import Attr
-    items, kw = [], {}
-    while True:
-        r = store.table().scan(FilterExpression=Attr("PK").begins_with("TORDER#") & Attr("guest").eq(True), **kw)
-        items += r["Items"]
-        if not r.get("LastEvaluatedKey"):
-            break
-        kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
-    by = {}
-    for o in sorted(items, key=lambda x: x.get("at", "")):
-        if not o.get("email"):
-            continue
-        g = by.setdefault(store.email_key(o["email"]), {"email": o["email"], "name": "", "screenings": [], "newsletterChoice": None, "lastAt": ""})
-        g["name"] = o.get("buyerName") or g["name"]
-        g["lastAt"] = o.get("at", "")
-        if "newsletter" in o:
-            g["newsletterChoice"] = bool(o["newsletter"])
-        sc = screenings.get(o["screeningId"]) or {}
-        g["screenings"].append({"screeningId": o["screeningId"], "title": sc.get("title", ""), "slug": sc.get("slug", ""),
-                                "date": sc.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "status": o.get("status", "paid")})
-    out = []
-    for g in by.values():
-        m = store.member_by_email(g["email"])
-        p = (store.get_profile(m["sub"]) or {}) if m else {}
-        c = newsletter.get_contact(g["email"]) or {}
-        out.append(dict(g, newsletterStatus=c.get("status", ""), registeredAt=p.get("createdAt", "") if m else "",
-                        pid=public_id(m["sub"]) if m else "", memberName=p.get("name", "")))
-    out.sort(key=lambda g: g["lastAt"], reverse=True)
-    return resp(200, {"guests": out})
-
-
 def h_admin_ticket_preview(event, ctx):
-    """POST /admin/tickets/preview-email {screeningId, guest: bool}: a "[Preview]" ticket email (sample order) to the
-    clicking admin only."""
+    """POST /admin/tickets/preview-email {screeningId}: a "[Preview]" ticket email (sample order) to the clicking admin only."""
     b = ctx["body"]
     sid = b.get("screeningId")
     if not valid_sid(sid) or not tickets.sellable(sid):
         return resp(400, {"error": "bad_screening"})
     conf = ticket_conf(sid)
-    guest = b.get("guest") is not False
     order = {"qty": 2, "guests": ["Guest Name"], "amount": int(conf.get("price") or 500) * 2, "currency": conf.get("currency") or "usd",
-             "email": ctx["claims"]["email"], "sub": "" if guest else ctx["claims"]["sub"], "guest": guest}
+             "email": ctx["claims"]["email"], "sub": ctx["claims"]["sub"], "buyerName": "Sample Buyer"}
     to = ctx["claims"]["email"]
     if not mail_ticket(order, sid, conf, to=to, prefix="[Preview] "):
         return resp(502, {"error": "send_failed"})
@@ -3197,6 +3114,91 @@ def h_admin_ticket_refund(event, ctx):
             return resp(502, {"error": "stripe_error", "code": e.code})
     refund_bookkeeping(sid, oid, ctx["claims"]["email"])
     return resp(200, {"ok": True})
+
+
+def h_admin_ticket_order(event, ctx):
+    """POST /admin/tickets/order {screeningId, orderId, buyerName?, email?, sub?}: correct a buyer's name / email (typos).
+    A guest order moves to the new address (held credit too) or, when an account has that email (or `sub` is given),
+    becomes that member's order + attendance credit. Also updates the Stripe customer's email when there is one.
+    Sends nothing (Resend is a separate click)."""
+    b = ctx["body"]
+    sid, oid = str(b.get("screeningId") or ""), str(b.get("orderId") or "")
+    o = tickets.get_order(sid, oid) if valid_sid(sid) else None
+    if not o:
+        return resp(404, {"error": "not_found"})
+    upd = {}
+    if "buyerName" in b:
+        upd["buyerName"] = clean_text(b.get("buyerName"), 80)
+    if "email" in b:
+        e = clean_text(b.get("email"), 254).lower()
+        if not EMAIL_RE.match(e):
+            return resp(400, {"error": "bad_email"})
+        if e != o.get("email", ""):
+            upd["email"] = e
+            upd["emailWas"] = list(o.get("emailWas") or []) + [o.get("email", "")]
+    link = str(b.get("sub") or "")
+    if link and not store.get_profile(link):
+        return resp(400, {"error": "bad_member"})
+    if o.get("sub"):
+        if link and link != o["sub"]:
+            return resp(409, {"error": "already_linked"})
+        link = ""
+    elif not link and upd.get("email"):
+        m = store.member_by_email(upd["email"])
+        link = m["sub"] if m else ""
+    paid = o.get("status") == "paid"
+    if not o.get("sub"):
+        oldk = o.get("guestKey", "")
+        if link:
+            upd.update({"sub": link, "GSI1PK": f"MYTICKETS#{link}"})
+            if paid:
+                tickets.remove_pending_credit(oldk, sid, oid)
+                tickets.add_credit(link, sid, oid, int(o.get("qty", 1)), int(o.get("amount", 0)), o.get("currency", ""))
+                _elig_cache["data"] = None
+        elif upd.get("email"):
+            newk = store.email_key(upd["email"])
+            upd.update({"guestKey": newk, "GSI1PK": f"GUESTTICKETS#{newk}"})
+            if paid and newk != oldk:
+                tickets.remove_pending_credit(oldk, sid, oid)
+                tickets.add_pending_credit(newk, sid, oid, int(o.get("qty", 1)))
+    if not upd:
+        return resp(200, {"order": ticket_order_view(o, admin=True), "linked": False, "stripe": ""})
+    upd.update({"editedAt": store.now_iso(), "editedBy": ctx["claims"]["email"]})
+    names = {f"#k{i}": k for i, k in enumerate(upd)}
+    store.table().update_item(Key={"PK": o["PK"], "SK": o["SK"]},
+                              UpdateExpression="SET " + ", ".join(f"#k{i} = :v{i}" for i in range(len(upd))),
+                              ExpressionAttributeNames=names, ExpressionAttributeValues={f":v{i}": v for i, v in enumerate(upd.values())})
+    stripe_note = ""
+    if upd.get("email") and o.get("paymentIntent"):
+        try:  # receipts: only a real Stripe Customer carries an email we can change without Stripe emailing anyone
+            pi = stripe_api.request("GET", f"/payment_intents/{o['paymentIntent']}")
+            cust = pi.get("customer") or ""
+            if cust:
+                stripe_api.request("POST", f"/customers/{cust}", {"email": upd["email"]})
+                stripe_note = "customer_updated"
+            else:
+                stripe_note = "no_customer"
+        except stripe_api.StripeError as e:
+            stripe_note = "stripe_error:" + e.code
+    return resp(200, {"order": ticket_order_view(tickets.get_order(sid, oid), admin=True), "linked": bool(link), "stripe": stripe_note})
+
+
+def h_admin_ticket_resend(event, ctx):
+    """POST /admin/tickets/resend {screeningId, orderId}: the ticket email again, ONLY to the order's current email, on
+    Chad's click."""
+    b = ctx["body"]
+    sid, oid = str(b.get("screeningId") or ""), str(b.get("orderId") or "")
+    o = tickets.get_order(sid, oid) if valid_sid(sid) else None
+    if not o:
+        return resp(404, {"error": "not_found"})
+    if o.get("status") != "paid" or not o.get("email"):
+        return resp(409, {"error": "not_paid"})
+    order = dict(o, qty=int(o.get("qty", 1)), amount=int(o.get("amount", 0)), guests=list(o.get("guests") or []))
+    if not mail_ticket(order, sid, ticket_conf(sid)):
+        return resp(502, {"error": "send_failed"})
+    store.table().update_item(Key={"PK": o["PK"], "SK": o["SK"]}, UpdateExpression="SET resentAt = :t, resentBy = :b",
+                              ExpressionAttributeValues={":t": store.now_iso(), ":b": ctx["claims"]["email"]})
+    return resp(200, {"to": o["email"]})
 
 
 def h_admin_ticket_csv(event, ctx):
@@ -4091,7 +4093,6 @@ ROUTES = {
     ("POST", "/public/newsletter/unsubscribe"): (h_newsletter_unsubscribe, "public"),
     ("POST", "/public/newsletter/confirm"): (h_newsletter_confirm, "public"),
     ("POST", "/public/rate"): (h_public_rate, "public"),
-    ("GET", "/admin/tickets/guests"): (h_admin_ticket_guests, "admin"),
     ("POST", "/admin/tickets/preview-email"): (h_admin_ticket_preview, "admin"),
     ("POST", "/admin/morning"): (h_admin_morning, "admin"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
@@ -4100,6 +4101,8 @@ ROUTES = {
     ("GET", "/public/host"): (h_public_host, "public"),
     ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
     ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),
+    ("POST", "/admin/tickets/order"): (h_admin_ticket_order, "admin"),
+    ("POST", "/admin/tickets/resend"): (h_admin_ticket_resend, "admin"),
     ("GET", "/admin/tickets/csv"): (h_admin_ticket_csv, "admin"),
     ("POST", "/admin/stripe/key"): (h_admin_stripe_key, "admin"),
     ("POST", "/admin/stripe/webhook"): (h_admin_stripe_webhook, "admin"),
@@ -4168,7 +4171,10 @@ def lambda_handler(event, context):
     # never produces that key, so members' own requests are unaffected. Quiet = no email to anyone but the admin address.
     quiet = isinstance(event, dict) and event.get("kcsQuiet") is True
     if quiet or os.environ.get("KCS_OPS") == "1":
-        mailer.restrict(ops_mail_only())
+        # kcsAllow: ONE extra address Chad approved for this ops request (e.g. resending a ticket after a typo fix);
+        # only a direct invoke can carry it (the HTTP API never produces top-level keys)
+        allow = event.get("kcsAllow") if quiet and isinstance(event.get("kcsAllow"), list) and len(event["kcsAllow"]) <= 1 else []
+        mailer.restrict(ops_mail_only() + [str(x) for x in allow])
     try:
         return _handle(event, context)
     finally:
