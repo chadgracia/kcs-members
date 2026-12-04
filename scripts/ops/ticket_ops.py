@@ -8,11 +8,14 @@ MODE=address  save the venue address (EN / UK / map link; the venue's default wh
               from 2027-01-01 to 2027-02-28, keeping the other settings.
 MODE=newsletter  Admin -> Newsletter status through the real Lambda (connected, audience, warnings, backfill count;
               counts only, no addresses). Read-only: never adds anyone to Mailchimp.
+MODE=rsvpseats  set the seat count of Intermission SID to CAPACITY (RSVPCONF.seats only; time, closing time and private
+              details untouched). Approves nobody and sends nothing: Chad approves waitlisted requests himself.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -211,6 +214,14 @@ def newsletter():
     T.delete_item(Key={"PK": f"MEMBER#{BUYER_SUB}", "SK": "PROFILE"})
 
 
+def rsvp_seats():
+    sid, n = os.environ["SID"], int(os.environ["CAPACITY"])
+    assert re.match(r"^\d{4}-\d{2}-\d{2}_[a-z0-9-]+$", sid) and 1 <= n <= 500, sid
+    old = (T.get_item(Key={"PK": "RSVPCONF", "SK": sid}).get("Item") or {}).get("seats")
+    T.update_item(Key={"PK": "RSVPCONF", "SK": sid}, UpdateExpression="SET seats = :n", ExpressionAttributeValues={":n": n})
+    print(f"RSVPCONF {sid} seats: {old} -> {n}")
+
+
 def reconcile(sid):
     """SEATS.taken = paid orders + open holds (fixes the counter if a test left seats taken)."""
     paid = sum(int(o.get("qty", 0)) for o in T.query(KeyConditionExpression=Key("PK").eq(f"TORDER#{sid}"))["Items"] if o.get("status") == "paid")
@@ -224,5 +235,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "rsvpseats": rsvp_seats}[os.environ.get("MODE", "read")]()
     sys.exit(0)

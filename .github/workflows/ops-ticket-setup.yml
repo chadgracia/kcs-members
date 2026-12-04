@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | address | newsletter"
+        description: "read | setup | purchase | host | address | newsletter | rsvpseats"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids"
