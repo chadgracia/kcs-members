@@ -1,5 +1,5 @@
 name: Ops - live site check (signed out)
-# Real browser against the public site: "Hosted by" links, host view, unsubscribe page. Public page text only.
+# Real browser against the public site at phone width: signed-out ticket buy flow. Public page text only.
 on:
   workflow_dispatch:
 permissions:
