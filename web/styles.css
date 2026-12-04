@@ -611,3 +611,12 @@ h2 .g-mark { width: 22px; height: 22px; }
 .hosted-by a { font-weight: 500; }
 .host-unlink { background: none; border: 0; padding: 0; color: var(--link, #0F64A0); text-decoration: underline; cursor: pointer; font: inherit; }
 .member-bio { white-space: pre-line; }
+
+/* Morning-after rating page + admin block */
+.rate-card h1 { font-size: 28px; margin: 0 0 12px; }
+.rate-stars { display: flex; gap: 6px; margin: 8px 0 10px; }
+.rate-star { font-size: 34px; line-height: 1; padding: 6px 8px; background: none; border: 1px solid var(--line); color: #b9b9c3; cursor: pointer; }
+.rate-star.on { color: #1470AF; border-color: #1470AF; }
+.rate-join { margin-top: 18px; padding-top: 14px; border-top: 2px solid #8EB6DC; }
+.ta-morning { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ta-morning h3 { margin: 0 0 4px; font-size: 16px; }

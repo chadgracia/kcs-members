@@ -356,6 +356,10 @@ This project never handles payments.
   function that calls mailer.send with its trigger: a new sender fails it until reviewed against this rule.
 - Ops output: member emails / internal names never in public workflow logs; email them to the admin address instead
   (e.g. ops-leaderboard-audit.yml).
+- EXCEPTION approved by Chad (2026-12-04): the MORNING-AFTER email ("How was <film>?") sends AUTOMATICALLY, 10:00 Kyiv the
+  day after every screening (public ticket holders; Intermission = approved seats), once per person, opt-outs excluded.
+  Admin -> Tickets has a global off switch and a per-screening "skip" (also in the RSVP admin box).
+- "[Preview]" emails go to the email of the admin who clicks (Chad 2026-12-04: Anya handles the newsletter), not only rsvpNotify.
 
 ## SECURITY RULES — MANDATORY (read before any change)
 
@@ -547,3 +551,23 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - About me: `bio` + optional `bioUk` (600 chars each, paragraphs kept), Profile (`/profile#about`) and admin "Edit member details".
 - Hosts set 2026-12-04: Discreet Charm = Yulia Makogon, Metropolis = Dmytro Soloviov, Chungking Express = Asa, High Noon = Alberto,
   The Court Jester = Dasha Kov; The Third Man blank (ops-ticket-setup MODE=hosts / hostfind).
+
+## Checkout name, guests, conversion + morning-after emails (2026-12-04)
+- Stripe Checkout has a required custom field `fullname` ("Full name / Ім'я та прізвище"); `checkout_name` stores it as
+  order `buyerName` (fallback: Stripe's customer name). Admin -> Tickets shows it (guests: instead of the email-only line;
+  members: "Name at checkout" when it differs from the display name).
+- Admin -> Tickets "Guests" (`GET /admin/tickets/guests`): guest-checkout buyers per address: name, email, screenings, newsletter
+  (contact status, else the checkout tick), "registered" date + member link once an account with that email exists.
+- Ticket email for buyers with NO account (guest checkout, no member match): HTML version with "Why join KCS (free)" (EN/UK,
+  `JOIN_POINTS`) + "Continue with Google" button -> `/signin?google=1&next=/profile#tickets` (the SPA starts Google sign-in at
+  once). `POST /admin/tickets/preview-email {screeningId, guest}` = [Preview] to the clicking admin.
+- Morning-after (`kcs/morning.py` docstring has the items; `morning_tick` in tickets_tick): ON unless CONFIG/MORNING.off.
+  Screenings 1-3 days old (day 1 only from 10:00 Kyiv), not skipped, re-checked hourly so late Squarespace imports still get
+  one; MASENT#<sid>/<email_key> = once per person. Recipients (`morning_recipients`): public = members with a ticket credit
+  (Stripe or Squarespace), guest Stripe buyers without an account, PENDING# imported tickets; Intermission = approved RSVPs
+  (not no-show), worded only as "private screening". Excluded: newsletter unsubscribed/cleaned/bounced/complained, newsOff.
+  Email: 1-5 star links `/rate?t=<token>&s=N` (MATOKEN, 45 days, random token: no secret needed) + "Help choose what we watch
+  next" -> /future (+ the open poll for eligible voters). `POST /public/rate {t, stars}`: member -> their rating (no attended
+  check: the ticket proves it); no account -> PENDING#<email_key>/RATING#<slug>, moved by store.claim_pending on sign-up
+  (never overwrites their own). Preview tokens never save. Admin: `POST /admin/morning {off}` | `{screeningId, skip}` |
+  `{screeningId, action: preview}` (clicking admin) | `{..., action: send, confirm, count}` (past, after a preview, once).

@@ -1,6 +1,7 @@
 """End-to-end API tests against an in-memory DynamoDB (moto) shaped like infra/template.yml."""
 import base64
 import json
+import re
 import os
 import sys
 import tempfile
@@ -1108,8 +1109,8 @@ class RsvpTests(unittest.TestCase):
         ApiTests.setUp(self)
         from kcs import mailer, rsvp
         self.rsvp = rsvp
-        self.sent = []
-        p = mock.patch.object(mailer, "send", side_effect=lambda to, subj, text, kind="mail": self.sent.append((to, subj, text, kind)) or True)
+        self.sent, self.htmls = [], []
+        p = mock.patch.object(mailer, "send", side_effect=lambda to, subj, text, kind="mail", html=None: self.sent.append((to, subj, text, kind)) or self.htmls.append(html) or True)
         p.start()
         self.addCleanup(p.stop)
         self.now = "2026-11-28T10:00"
@@ -2051,9 +2052,13 @@ class GuestCheckoutTests(TicketSalesTests):
         self.assertEqual((sess["metadata"]["guest"], sess["metadata"]["sub"]), ("1", ""))
         self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"][self.SID]["left"], 1)  # same seat holds
         self.assertEqual(self.paid_guest(1, "New.Comer+kcs@Gmail.com", qty=2)[0], 200)
-        mail = [m for m in self.sent if m[3] == "ticket"][-1]
-        self.assertIn("See your badges and screening history: sign in at members.kyivcinemasociety.org with this email or Google.", mail[2])
-        self.assertIn("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.", mail[2])
+        i = [n for n, m in enumerate(self.sent) if m[3] == "ticket"][-1]
+        mail, h = self.sent[i], self.htmls[i]
+        for txt in ("Why join KCS (free)", "Your ticket is already saved to this email, so it shows up when you sign in.",
+                    "Чому варто приєднатися до KCS (безкоштовно)", "/signin?google=1&next=%2Fprofile%23tickets"):
+            self.assertIn(txt, mail[2])
+            self.assertIn(txt.replace("&", "&amp;"), h)
+        self.assertIn("Continue with Google", h)
         a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
         self.assertEqual((a["orders"][0]["guest"], a["orders"][0]["email"], a["orders"][0]["name"]), (True, "new.comer+kcs@gmail.com", ""))
         self.assertEqual(self.tk.seats(self.SID)["sold"], 2)
@@ -2065,6 +2070,37 @@ class GuestCheckoutTests(TicketSalesTests):
         mine = self.call("GET", "/me/tickets", nc)[1]["tickets"]
         self.assertEqual((len(mine), mine[0]["qty"], mine[0]["canRelease"]), (1, 2, True))
         self.assertEqual(self.call("POST", "/me/tickets/cant-come", nc, {"screeningId": self.SID, "orderId": "cs_test_1"})[0], 200)
+
+    def test_name_at_checkout_and_guests_list(self):
+        self.go_live()
+        self.guest_buy(1)
+        sess = [c for c in self.calls if c[1] == "/checkout/sessions" and c[0] == "POST"][-1][2]
+        self.assertEqual(sess["custom_fields"][0]["key"], "fullname")
+        self.assertNotIn("optional", sess["custom_fields"][0])  # required
+        ev = self.paid_event(1, amount=30000)
+        ev["data"]["object"]["customer_details"] = {"email": "Guest.One@example.org", "name": "Card Name"}
+        ev["data"]["object"]["custom_fields"] = [{"key": "fullname", "type": "text", "text": {"value": "  Olena Petrenko "}}]
+        self.webhook(ev)
+        a = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]
+        self.assertEqual(a["orders"][0]["buyerName"], "Olena Petrenko")
+        self.assertEqual(self.raw("GET", "/admin/tickets/guests", MEMBER)[0], 403)
+        g = self.raw("GET", "/admin/tickets/guests", BOSS)[1]["guests"]
+        self.assertEqual((len(g), g[0]["name"], g[0]["email"], g[0]["registeredAt"], g[0]["screenings"][0]["qty"]),
+                         (1, "Olena Petrenko", "guest.one@example.org", "", 1))
+        # registers later -> "registered since"
+        self.call("GET", "/me", {"sub": "sub-olena", "email": "guest.one@example.org", "token_use": "id"})
+        g = self.raw("GET", "/admin/tickets/guests", BOSS)[1]["guests"]
+        self.assertTrue(g[0]["registeredAt"] and g[0]["pid"])
+        # the card name is the fallback when the custom field is missing
+        self.assertEqual(lf.checkout_name({"customer_details": {"name": "Card Name"}}), "Card Name")
+
+    def test_ticket_email_preview_goes_to_clicking_admin(self):
+        s, b = self.raw("POST", "/admin/tickets/preview-email", BOSS, {"screeningId": self.SID, "guest": True})
+        self.assertEqual((s, b["to"]), (200, "boss@example.com"))
+        m = self.sent[-1]
+        self.assertEqual(m[0], "boss@example.com")
+        self.assertTrue(m[1].startswith("[Preview] "))
+        self.assertIn("Why join KCS (free)", m[2])
 
     def test_guest_matches_existing_member_and_refund(self):
         self.go_live()
@@ -2359,7 +2395,7 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertEqual(self.call("POST", "/admin/newsletter/campaign", MEMBER, {"subject": "x", "bodyEn": "y"})[0], 403)
         self.assertEqual(self.call("POST", "/admin/newsletter/send", BOSS, {"id": cid, "confirm": True, "count": 3})[1]["error"], "preview_first")
         pv = self.call("POST", "/admin/newsletter/preview", BOSS, {"id": cid})[1]
-        self.assertEqual([x[0] for x in self.raw_sent], ["chad@graciafilms.com"])
+        self.assertEqual([x[0] for x in self.raw_sent], ["boss@example.com"])  # the clicking admin
         self.assertIn(b"[Preview]", self.raw_sent[0][1])
         self.assertNotIn("<script>", pv["html"])
         self.assertNotIn("javascript:", pv["html"])
@@ -2634,7 +2670,7 @@ class EngagementTests(TicketSalesTests):
         r = self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "preview"})[1]
         self.assertEqual(len(self.sent), 1)
         self.assertTrue(self.sent[0][1].startswith("[Preview] Your 2025 at Kyiv Cinema Society"))
-        self.assertEqual(self.sent[0][0], lf.settings()["rsvpNotify"])
+        self.assertEqual(self.sent[0][0], "boss@example.com")  # the clicking admin
         self.sent.clear()
         r = self.call("POST", "/admin/recap-mail", BOSS, {"year": y, "mode": "all"})[1]
         self.assertIsNone(r["next"])
@@ -2804,7 +2840,7 @@ class MailRuleTests(RsvpTests):
         self.assertEqual({re.findall(r"\ndef (\w+)\(", nl[:m.start()])[-1] for m in re.finditer(r"(?<!def )\bsend_one\(", nl)}, {"send_chunk"})
         reviewed = {
             "poll_close_mail": "admin address only (poll totals)",
-            "h_admin_recap_mail": "preview = admin address; all = Chad's second click + confirm, after a preview",
+            "h_admin_recap_mail": "preview = the clicking admin; all = Chad's second click + confirm, after a preview",
             "mail_new_request": "admin address (a member's own seat request)",
             "h_rsvp": "admin address (an approved member cancels)",
             "mail_decision": "member: Chad approves / declines an RSVP in Admin",
@@ -2816,7 +2852,117 @@ class MailRuleTests(RsvpTests):
             "resale_refund": "buyer who pressed I can't come: their seat resold",
             "h_ticket_cant_come": "buyer's own I can't come",
             "mail_newsletter_confirm": "a suppressed person who ticked the newsletter box themselves (double opt-in link, max 1/day)",
-            "h_admin_newsletter_preview": "admin address only ([Preview])",
+            "h_admin_newsletter_preview": "the clicking admin only ([Preview])",
+            "morning_mail": "morning-after: approved by Chad to send automatically (10:00 Kyiv the day after, once per person; global off + per-screening skip); [Preview] to the clicking admin",
             "nl_send_step": "subscribers: only after Chad's preview + Send to N with N confirmed (or a schedule he confirmed)",
         }
         self.assertEqual(found, set(reviewed))
+
+
+class MorningAfterTests(GuestCheckoutTests):
+    """Morning-after email: ON by default (approved by Chad), 10:00 Kyiv the day after, once per person, ticket holders /
+    approved private-screening seats, opt-outs excluded; one-tap signed rating link; global off + per-screening skip."""
+    test_test_mode_refuses_guests = test_guest_without_account_then_signs_up = test_guest_matches_existing_member_and_refund = None
+    test_guest_release_and_rate_limit_and_no_offers = test_name_at_checkout_and_guests_list = test_ticket_email_preview_goes_to_clicking_admin = None
+
+    def tick_at(self, now):
+        with mock.patch.object(lf.tickets, "now_kyiv", return_value=now), mock.patch.object(screenings, "today_kyiv", return_value=now[:10]):
+            lf.morning_tick()
+
+    def morning(self):
+        return [(n, m) for n, m in enumerate(self.sent) if m[3] == "morning"]
+
+    def test_morning_after_flow(self):
+        from kcs import morning, newsletter
+        self.go_live()
+        self.call("GET", "/me", MEMBER)
+        self.guest_buy(1)
+        self.paid_guest(1, "member@example.com")          # member
+        self.guest_buy(1)
+        self.paid_guest(2, "guest.two@example.org")       # guest, no account
+        self.guest_buy(1)
+        self.paid_guest(3, "gone@example.org")            # unsubscribed from the newsletter -> excluded
+        newsletter.subscribe("gone@example.org", source="test")
+        newsletter.unsubscribe("gone@example.org")
+        store.table().put_item(Item={"PK": "PENDING#imported@example.org", "SK": f"CREDIT#sq1#0#{self.SID}", "screeningId": self.SID,
+                                     "orderId": "sq1", "line": 0, "n": 1})  # Squarespace import, no account yet
+        self.tick_at("2026-12-10T09:55")
+        self.assertEqual(self.morning(), [])
+        self.tick_at("2026-12-10T10:00")
+        got = sorted(m[0] for _, m in self.morning())
+        self.assertEqual(got, ["guest.two@example.org", "imported@example.org", "member@example.com"])
+        n, m = self.morning()[0]
+        self.assertIn("How was In the Mood for Love?", m[1])
+        self.assertIn("/rate?t=", self.htmls[n])
+        # once per person: later ticks (even after the hourly re-check) send nothing new
+        store.table().update_item(Key={"PK": "MORNING", "SK": self.SID}, UpdateExpression="SET checkedEpoch = :z", ExpressionAttributeValues={":z": 0})
+        self.tick_at("2026-12-10T12:00")
+        self.assertEqual(len(self.morning()), 3)
+        # one-tap rating: guest with no account -> held, attached when they register
+        tok = [re.search(r"/rate\?t=([^&]+)&s=4", m[2]).group(1) for _, m in self.morning() if m[0] == "guest.two@example.org"][0]
+        r = self.raw("POST", "/public/rate", None, {"t": tok, "stars": 4})[1]
+        self.assertEqual((r["stars"], r["member"], r["title"]), (4, False, "In the Mood for Love"))
+        self.assertEqual(self.raw("POST", "/public/rate", None, {"t": tok, "stars": 9})[1]["error"], "bad_rating")
+        self.assertEqual(self.raw("POST", "/public/rate", None, {"t": "nope", "stars": 3})[1]["error"], "link_expired")
+        two = {"sub": "sub-two", "email": "guest.two@example.org", "token_use": "id"}
+        self.call("GET", "/me", two)
+        self.assertEqual(self.call("GET", "/me", two)[1]["credits"]["myRatings"], {"in-the-mood-for-love": 4})
+        # member's link rates straight into their account
+        tok = [re.search(r"/rate\?t=([^&]+)&s=5", m[2]).group(1) for _, m in self.morning() if m[0] == "member@example.com"][0]
+        self.assertTrue(self.raw("POST", "/public/rate", None, {"t": tok, "stars": 5})[1]["member"])
+        self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["myRatings"]["in-the-mood-for-love"], 5)
+        # nothing for screenings more than 3 days old, never before 10:00 the day after
+        self.sent.clear()
+        morning.set_state(self.SID, checkedEpoch=0)
+        self.tick_at("2026-12-14T10:00")
+        self.assertEqual(self.morning(), [])
+
+    def test_off_switch_skip_preview_and_manual_send(self):
+        self.go_live()
+        self.call("GET", "/me", MEMBER)
+        self.guest_buy(1)
+        self.paid_guest(1, "member@example.com")
+        self.assertEqual(self.raw("POST", "/admin/morning", MEMBER, {"off": True})[0], 403)
+        self.raw("POST", "/admin/morning", BOSS, {"off": True})
+        self.tick_at("2026-12-10T10:00")
+        self.assertEqual(self.morning(), [])
+        self.raw("POST", "/admin/morning", BOSS, {"off": False})
+        self.raw("POST", "/admin/morning", BOSS, {"screeningId": self.SID, "skip": True})
+        self.tick_at("2026-12-10T10:30")
+        self.assertEqual(self.morning(), [])
+        # preview -> clicking admin only, rating link not saved
+        s, b = self.raw("POST", "/admin/morning", BOSS, {"screeningId": self.SID, "action": "preview"})
+        self.assertEqual((s, b["to"]), (200, "boss@example.com"))
+        prev = [m for m in self.sent if m[3] == "morning-preview"][-1]
+        self.assertTrue(prev[1].startswith("[Preview] How was"))
+        tok = re.search(r"/rate\?t=([^&]+)&s=3", prev[2]).group(1)
+        self.assertTrue(self.raw("POST", "/public/rate", None, {"t": tok, "stars": 3})[1]["preview"])
+        # manual send: past screening, after a preview, with the confirmed count
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            mo = [x for x in self.raw("GET", "/admin/tickets", BOSS)[1]["screenings"] if x["screeningId"] == self.SID][0]["morning"]
+            self.assertEqual((mo["recipients"], mo["skip"]), (1, True))
+            self.assertEqual(self.raw("POST", "/admin/morning", BOSS, {"screeningId": self.SID, "action": "send", "confirm": True, "count": 5})[1]["error"], "count_changed")
+            self.assertEqual(self.raw("POST", "/admin/morning", BOSS, {"screeningId": self.SID, "action": "send", "confirm": True, "count": 1})[1]["sent"], 1)
+            self.assertEqual(self.raw("POST", "/admin/morning", BOSS, {"screeningId": self.SID, "action": "send", "confirm": True, "count": 1})[1]["error"], "already_sent")
+
+    def test_private_screening_goes_to_approved_seats(self):
+        sleuth = "2026-12-06_sleuth"
+        self.call("GET", "/me", MEMBER)
+        other = {"sub": "sub-other", "email": "other@example.org", "token_use": "id"}
+        self.call("GET", "/me", other)
+        self.rsvp.request(MEMBER["sub"], sleuth, "")
+        self.rsvp.request(other["sub"], sleuth, "")
+        self.rsvp.decide(MEMBER["sub"], sleuth, "approved", "boss@example.com")
+        self.rsvp.decide(other["sub"], sleuth, "declined", "boss@example.com")
+        self.tick_at("2026-12-07T10:00")
+        got = self.morning()
+        self.assertEqual([m[0] for _, m in got], ["member@example.com"])
+        n, m = got[0]
+        self.assertIn("private screening", m[2])
+        self.assertIn("How was Sleuth?", m[1])
+        # privacy: no venue / address / RSVP details in the email
+        self.assertNotIn("Where", m[2])
+        conf = self.rsvp.get_conf(sleuth, lf.rsvp_defaults())
+        if conf.get("details"):
+            self.assertNotIn(conf["details"], m[2])
+        # newsletter preview / recap preview also go to the clicking admin (tested elsewhere for newsletter)

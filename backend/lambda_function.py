@@ -14,7 +14,7 @@ import time
 import traceback
 from datetime import datetime
 
-from kcs import achievements, badges, mailer, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, badges, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -1420,7 +1420,7 @@ def recap_mail_text(sub, year):
 
 def h_admin_recap_mail(event, ctx):
     """POST /admin/recap-mail {year, mode: "status" | "preview" | "all", start}.
-    preview = one "[Preview]" copy to settings.json rsvpNotify (Chad), built from HIS recap. "all" works only after a preview
+    preview = one "[Preview]" copy to the clicking admin, built from their own recap. "all" works only after a preview
     of the same year and is a separate confirmed click in the UI; sends in chunks (start cursor), once per member (log)."""
     b = ctx["body"]
     y = valid_year(b.get("year"))
@@ -1434,11 +1434,8 @@ def h_admin_recap_mail(event, ctx):
     if mode == "status":
         return resp(200, {"previewAt": st.get("previewAt", ""), "sent": int(st.get("sent", 0)), "doneAt": st.get("doneAt", ""), "members": len(eligible)})
     if mode == "preview":
-        to = settings().get("rsvpNotify", "")
-        me = store.member_by_email(to)
-        text = recap_mail_text(me["sub"], y) if me else None
-        if not text:
-            text = recap_mail_text(ctx["claims"]["sub"], y) or "(No screenings in this recap for the preview account.)"
+        to = ctx["claims"]["email"]
+        text = recap_mail_text(ctx["claims"]["sub"], y) or "(No screenings in this recap for the preview account.)"
         mailer.send(to, f"[Preview] Your {y} at Kyiv Cinema Society / Ваш {y} у KCS", text, "recap-preview")
         store.table().update_item(Key=key, UpdateExpression="SET previewAt = :t", ExpressionAttributeValues={":t": store.now_iso()})
         return resp(200, {"previewAt": store.now_iso(), "to": to})
@@ -1677,7 +1674,8 @@ def rsvp_admin_screening(sid):
     # undecided first (oldest first), then waitlist, approved, declined
     rows.sort(key=lambda r: (RSVP_ORDER.get(r["shown"], 9), r["at"]))
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
-            "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows}
+            "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows,
+            "morning": morning_view(sid, True if past else None)}
 
 
 def h_admin_rsvps(event, ctx):
@@ -2206,6 +2204,10 @@ def tickets_tick(event=None):
         newsletter_tick()
     except Exception as e:  # noqa: BLE001
         print("tick (newsletter):", type(e).__name__, str(e)[:200])
+    try:
+        morning_tick()
+    except Exception as e:  # noqa: BLE001
+        print("tick (morning-after):", type(e).__name__, str(e)[:200])
     if n:
         print("tickets tick: offers made", n)
     return {"ok": True, "offers": n}
@@ -2467,6 +2469,9 @@ def h_ticket_checkout(event, ctx):
             "success_url": f"{site}/film/{s['slug']}?ticket=paid&session={{CHECKOUT_SESSION_ID}}#tickets",
             "cancel_url": f"{site}/film/{s['slug']}?ticket=cancelled&hold={hold}#tickets",
             "expires_at": int(time.time()) + 31 * 60,  # Stripe's minimum is 30 min; our hold sweep expires it at 15
+            # buyer's full name, required (custom fields are required unless marked optional); stored on the order
+            "custom_fields": [{"key": "fullname", "type": "text", "label": {"type": "custom", "custom": "Full name / Ім'я та прізвище"},
+                               "text": {"minimum_length": 2, "maximum_length": 80}}],
         }, idempotency_key=f"checkout-{hold}")
     except stripe_api.StripeError as e:
         tickets.release(sid, hold)
@@ -2538,7 +2543,7 @@ def ticket_order_view(o, admin=False):
                     "addressUk": cf.get("addressUk", ""), "mapUrl": cf.get("mapUrl", "")})
     if admin:
         pi = o.get("paymentIntent", "")
-        out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
+        out.update({"code": o.get("code", ""), "sub": o.get("sub", ""), "email": o.get("email", ""), "buyerName": o.get("buyerName", ""), "paymentIntent": pi, "refundedAt": o.get("refundedAt", ""),
                     "refundedBy": o.get("refundedBy", ""), "mode": o.get("mode", ""),
                     "stripeUrl": f"https://dashboard.stripe.com/{'test/' if o.get('mode') != 'live' else ''}payments/{pi}" if pi else ""})
     return out
@@ -2572,32 +2577,79 @@ def ticket_where_lines(conf, s, lang):
             + (f"{lab[2]}: {conf['mapUrl']}\n" if conf.get("mapUrl") else ""))
 
 
-def mail_ticket(order, sid, conf):
+JOIN_POINTS = {
+    "en": ["Vote on what we screen next", "See upcoming and past films, and rate them", "Members-only private screenings (Intermission)",
+           "Picnics and special events", "Regulars hear about new screenings 24 hours early (they often sell out)",
+           "Badges and your year recap"],
+    "uk": ["Голосуйте за те, що ми покажемо далі", "Переглядайте майбутні й минулі фільми та оцінюйте їх",
+           "Приватні покази лише для учасників (Intermission)", "Пікніки та спеціальні події",
+           "Постійні глядачі дізнаються про нові покази на 24 години раніше (квитки часто розкуповують)", "Значки та ваші підсумки року"],
+}
+JOIN_TEXT = {
+    "en": ("Why join KCS (free)", "Your ticket is already saved to this email, so it shows up when you sign in.",
+           "Continue with Google", "or sign in with this email"),
+    "uk": ("Чому варто приєднатися до KCS (безкоштовно)", "Ваш квиток уже збережено за цією адресою, тож він зʼявиться, коли ви увійдете.",
+           "Увійти через Google", "або увійдіть з цією адресою"),
+}
+
+
+def join_links():
+    site = os.environ.get("SITE_URL", "")
+    return f"{site}/signin?google=1&next=%2Fprofile%23tickets", f"{site}/signin?next=%2Fprofile%23tickets"
+
+
+def join_section(lang):
+    """(html, text) "Why join KCS (free)" block for buyers without an account (guest checkout)."""
+    head, saved, g, other = JOIN_TEXT[lang]
+    gl, el = join_links()
+    h = mailhtml.box(f'<p style="margin:0 0 4px;font-weight:700;font-size:17px">{mailhtml.esc(head)}</p>'
+                     + mailhtml.bullets(JOIN_POINTS[lang])
+                     + f'<p style="margin:0 0 10px">{mailhtml.esc(saved)}</p>'
+                     + mailhtml.button(g, gl, light=True)
+                     + f'<p style="margin:8px 0 0;font-size:13px"><a href="{mailhtml.esc(el)}" style="color:#0F64A0">{mailhtml.esc(other)}</a></p>')
+    t = f"{head}\n" + "".join(f"- {x}\n" for x in JOIN_POINTS[lang]) + f"{saved}\n{g}: {gl}\n{other}: {el}\n"
+    return h, t
+
+
+def mail_ticket(order, sid, conf, to=None, prefix=""):
+    """Ticket email (plain text; buyers without an account get an HTML version with "Why join KCS (free)").
+    to / prefix: [Preview] copy to the clicking admin."""
     s = dict(screenings.get(sid) or {}, id=sid)
     film = rsvp_film_line(sid)
     qty = int(order["qty"])
     g = order.get("guests") or []
     paid = money(order["amount"], order["currency"])
-    text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
-            + ticket_where_lines(conf, s, "en")
-            + (f"Hosted by {conf['host']}" + (f" ({os.environ.get('SITE_URL', '')}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
-            + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
-            "Your attendance credit appears in your profile after the screening.\n\n"
-            f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n"
-            + ("See your badges and screening history: sign in at members.kyivcinemasociety.org with this email or Google.\n"
-               if order.get("guest") else "")
-            + cinephile_line("en") + "\n"
-            + "\nKyiv Cinema Society\n\n---\n\n"
-            f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
-            + ticket_where_lines(conf, s, "uk")
-            + (f"Веде показ: {conf['host']}" + (f" ({os.environ.get('SITE_URL', '')}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
-            + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
-            "Зарахування відвідування зʼявиться у профілі після показу.\n"
-            + ("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.\n"
-               if order.get("guest") else "")
-            + cinephile_line("uk") + "\n"
-            + "\nKyiv Cinema Society\n")
-    return mailer.send(order["email"], f"Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток", text, "ticket")
+    site = os.environ.get("SITE_URL", "")
+    join = bool(order.get("guest")) and not order.get("sub")  # bought signed out and no account with that email
+    host_en = (f"Hosted by {conf['host']}" + (f" ({site}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
+    host_uk = (f"Веде показ: {conf['host']}" + (f" ({site}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
+    en = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
+          + ticket_where_lines(conf, s, "en") + host_en
+          + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
+          "Your attendance credit appears in your profile after the screening.\n\n"
+          f"My tickets: {site}/profile#tickets\n" + cinephile_line("en") + "\n")
+    uk = (f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
+          + ticket_where_lines(conf, s, "uk") + host_uk
+          + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
+          "Зарахування відвідування зʼявиться у профілі після показу.\n" + cinephile_line("uk") + "\n")
+    subject = f"{prefix}Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток"
+    if not join:
+        return mailer.send(to or order["email"], subject, en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\nKyiv Cinema Society\n", "ticket")
+    jh_en, jt_en = join_section("en")
+    jh_uk, jt_uk = join_section("uk")
+    text = en + "\n" + jt_en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\n" + jt_uk + "\nKyiv Cinema Society\n"
+    h = mailhtml.shell(subject, [mailhtml.para(en) + jh_en, mailhtml.para(uk) + jh_uk], site)
+    return mailer.send(to or order["email"], subject, text, "ticket", html=h)
+
+
+def checkout_name(sess):
+    """The required "Full name" custom field of the Checkout Session (else the card / billing name Stripe collected)."""
+    for f in sess.get("custom_fields") or []:
+        if f.get("key") == "fullname":
+            v = clean_text(((f.get("text") or {}).get("value") or ""), 80)
+            if v:
+                return v
+    return clean_text((sess.get("customer_details") or {}).get("name") or "", 80)
 
 
 def fulfil_session(sess):
@@ -2634,7 +2686,7 @@ def fulfil_session(sess):
     except ValueError:
         guests = []
     p = (store.get_profile(sub) or {}) if sub else {}
-    order = {"sub": sub, "email": buyer_email or p.get("email", ""), "qty": qty, "guests": guests,
+    order = {"sub": sub, "email": buyer_email or p.get("email", ""), "buyerName": checkout_name(sess), "qty": qty, "guests": guests,
              "amount": int(sess.get("amount_total") or 0), "currency": sess.get("currency", ""), "paymentIntent": sess.get("payment_intent") or "",
              "code": tickets.new_code(), "time": conf.get("time", ""), "venue": conf.get("venue", ""),
              "mode": "live" if sess.get("livemode") else "test"}
@@ -2774,6 +2826,7 @@ def h_admin_tickets(event, ctx):
                     "past": s["date"] < today, "conf": conf, "open": tickets.is_open(conf, sid), "taken": tickets.taken(sid),
                     "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
                     "orders": rows, "waitlist": wrows, "headsUp": headsup_view(sid), "resale": st["resale"], "sold": st["sold"],
+                    "morning": morning_view(sid, paid if s["date"] >= since else None),
                     "offered": sum(int(w.get("offerQty", 0)) for w in wl if w.get("status") == "offered"), "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
                                                "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
     host = (event.get("requestContext") or {}).get("domainName", "")
@@ -2781,7 +2834,265 @@ def h_admin_tickets(event, ctx):
                                      webhookUrl=f"https://{host}/public/stripe/webhook" if host else ""),
                       "defaults": {k: (int(v) if k == "price" else v) for k, v in tickets.last_import_price().items()
                                    if k in ("price", "currency", "paidAt", "product")},
+                      "morningOff": bool(morning.conf().get("off")), "previewTo": ctx["claims"].get("email", ""),
                       "screenings": out})
+
+
+# ---------------- guests (bought without an account) ----------------
+
+def h_admin_ticket_guests(event, ctx):
+    """GET /admin/tickets/guests: everyone who bought through guest checkout, one row per address: name at checkout,
+    email, screenings bought, newsletter choice, and "registered since" once an account with that email exists."""
+    from boto3.dynamodb.conditions import Attr
+    items, kw = [], {}
+    while True:
+        r = store.table().scan(FilterExpression=Attr("PK").begins_with("TORDER#") & Attr("guest").eq(True), **kw)
+        items += r["Items"]
+        if not r.get("LastEvaluatedKey"):
+            break
+        kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    by = {}
+    for o in sorted(items, key=lambda x: x.get("at", "")):
+        if not o.get("email"):
+            continue
+        g = by.setdefault(store.email_key(o["email"]), {"email": o["email"], "name": "", "screenings": [], "newsletterChoice": None, "lastAt": ""})
+        g["name"] = o.get("buyerName") or g["name"]
+        g["lastAt"] = o.get("at", "")
+        if "newsletter" in o:
+            g["newsletterChoice"] = bool(o["newsletter"])
+        sc = screenings.get(o["screeningId"]) or {}
+        g["screenings"].append({"screeningId": o["screeningId"], "title": sc.get("title", ""), "slug": sc.get("slug", ""),
+                                "date": sc.get("date", o["screeningId"][:10]), "qty": int(o.get("qty", 1)), "status": o.get("status", "paid")})
+    out = []
+    for g in by.values():
+        m = store.member_by_email(g["email"])
+        p = (store.get_profile(m["sub"]) or {}) if m else {}
+        c = newsletter.get_contact(g["email"]) or {}
+        out.append(dict(g, newsletterStatus=c.get("status", ""), registeredAt=p.get("createdAt", "") if m else "",
+                        pid=public_id(m["sub"]) if m else "", memberName=p.get("name", "")))
+    out.sort(key=lambda g: g["lastAt"], reverse=True)
+    return resp(200, {"guests": out})
+
+
+def h_admin_ticket_preview(event, ctx):
+    """POST /admin/tickets/preview-email {screeningId, guest: bool}: a "[Preview]" ticket email (sample order) to the
+    clicking admin only."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    conf = ticket_conf(sid)
+    guest = b.get("guest") is not False
+    order = {"qty": 2, "guests": ["Guest Name"], "amount": int(conf.get("price") or 500) * 2, "currency": conf.get("currency") or "usd",
+             "email": ctx["claims"]["email"], "sub": "" if guest else ctx["claims"]["sub"], "guest": guest}
+    to = ctx["claims"]["email"]
+    if not mail_ticket(order, sid, conf, to=to, prefix="[Preview] "):
+        return resp(502, {"error": "send_failed"})
+    return resp(200, {"to": to})
+
+
+# ---------------- morning-after email ("How was <film>?") ----------------
+# APPROVED BY CHAD (2026-12-04) to send automatically: 10:00 Kyiv the day after EVERY screening (public: ticket holders;
+# Intermission: approved seats), once per person per screening. Admin -> Tickets has a global off switch and a per-screening
+# "skip"; a manual "Send now" exists after a [Preview] to the clicking admin.
+
+def morning_recipients(sid, paid=None):
+    """[(email, sub)] one per address. Public screening: members with a ticket credit (Stripe or Squarespace import),
+    guest Stripe buyers with no account, and imported tickets still held for an address. Intermission: approved seats
+    (not marked no-show). Excluded: newsletter unsubscribed / suppressed addresses and members with KCS news off."""
+    from boto3.dynamodb.conditions import Attr
+    subs, emails = [], []
+    if rsvp.is_rsvp_screening(sid):
+        subs = [it["PK"].split("#", 1)[1] for it in rsvp.for_screening(sid) if it.get("status") == "approved" and not it.get("noShow")]
+    else:
+        subs = [it["PK"].split("#", 1)[1] for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq(f"SCREENING#{sid}"))
+                if it.get("source") == "ticket"]
+        emails = [o["email"] for o in tickets.orders(sid) if o.get("status") == "paid" and not o.get("sub") and o.get("email")]
+        kw = {}
+        while True:  # imported (Squarespace) tickets held for an address that has no account yet
+            r = store.table().scan(FilterExpression=Attr("PK").begins_with("PENDING#") & Attr("screeningId").eq(sid)
+                                   & Attr("SK").begins_with("CREDIT#"), **kw)
+            emails += [it["PK"].split("#", 1)[1] for it in r["Items"] if "@" in it["PK"]]
+            if not r.get("LastEvaluatedKey"):
+                break
+            kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    profs = store.profiles(subs)
+    cand = [((profs.get(x) or {}).get("email", ""), x) for x in dict.fromkeys(subs)]
+    for e in emails:
+        m = store.member_by_email(e)
+        if m:
+            cand.append(((store.get_profile(m["sub"]) or {}).get("email", "") or e, m["sub"]))
+        else:
+            cand.append((e, ""))
+    out = {}
+    for email, sub in cand:
+        if not email or (sub and (profs.get(sub) or store.get_profile(sub) or {}).get("newsOff")):
+            continue
+        c = newsletter.get_contact(email)
+        if c and c.get("status") in newsletter.SUPPRESSED:
+            continue
+        out.setdefault(store.email_key(email), (email, sub))
+    return list(out.values())
+
+
+def morning_view(sid, paid_rows=None):
+    s = screenings.get(sid) or {}
+    st = morning.state(sid)
+    v = {"past": screenings.is_past(sid), "previewAt": st.get("previewAt", ""), "sentAt": st.get("sentAt", ""),
+         "sent": int(st.get("sent", 0)), "mode": st.get("mode", ""), "skip": bool(st.get("skip"))}
+    if v["past"] and paid_rows is not None:
+        v["recipients"] = len(morning_recipients(sid))
+    v["date"] = s.get("date", "")
+    return v
+
+
+def open_poll():
+    return next((p for p in store.polls() if poll_open(p)), None)
+
+
+def morning_mail(sid, email, sub, poll=None, preview=False):
+    s = screenings.get(sid) or {}
+    site = os.environ.get("SITE_URL", "")
+    title = s.get("title", "")
+    private = rsvp.is_rsvp_screening(sid)  # Intermission: only ever "Private screening" (no host, place or area)
+    tok = morning.new_token(sid, s.get("slug", ""), sub, email, preview)
+    stars = lambda: "".join(
+        f'<a href="{mailhtml.esc(f"{site}/rate?t={tok}&s={n}")}" style="display:inline-block;width:44px;height:44px;line-height:44px;'
+        f'text-align:center;margin:0 4px 6px 0;background:#000;color:#8EB6DC;text-decoration:none;font-size:20px;font-weight:700"'
+        f' title="{n}">{n}★</a>' for n in range(1, 6))
+    poll_line = {"en": "", "uk": ""}
+    if poll:
+        names = " · ".join(film_title(x) for x in poll["options"])
+        poll_line = {"en": f"There's an open poll: {names}. Your vote counts.", "uk": f"Зараз триває голосування: {names}. Ваш голос важливий."}
+    T = {"en": (f"How was {title}?", "Tap a star to rate it. One tap, no sign-in needed.",
+                "Help choose what we watch next", "Heart the films you want to see on Future Films.", "Open Future Films",
+                "Thank you for coming to the private screening!" if private else "Thank you for coming!"),
+         "uk": (f"Як вам «{title}»?", "Торкніться зірки, щоб оцінити. Один дотик, без входу.",
+                "Допоможіть обрати, що дивимося далі", "Позначайте сердечком фільми, які хочете побачити, у розділі «Майбутні фільми».",
+                "Відкрити «Майбутні фільми»", "Дякуємо, що прийшли на приватний показ!" if private else "Дякуємо, що прийшли!")}
+    parts, texts = [], []
+    for lang in ("en", "uk"):
+        q, help_, h2, hearts, btn, thanks = T[lang]
+        parts.append(f'<p style="margin:0 0 4px;font-size:20px;font-weight:700">{mailhtml.esc(q)}</p>'
+                     f'<p style="margin:0 0 10px">{mailhtml.esc(thanks)} {mailhtml.esc(help_)}</p>' + stars()
+                     + mailhtml.box(f'<p style="margin:0 0 4px;font-weight:700">{mailhtml.esc(h2)}</p>'
+                                    f'<p style="margin:0 0 8px">{mailhtml.esc(hearts)}' + (f" {mailhtml.esc(poll_line[lang])}" if poll else "") + "</p>"
+                                    + mailhtml.button(btn, f"{site}/future")))
+        texts.append(f"{q}\n{thanks} {help_}\n" + "".join(f"{n}★ {site}/rate?t={tok}&s={n}\n" for n in range(1, 6))
+                     + f"\n{h2}\n{hearts}" + (f" {poll_line[lang]}" if poll else "") + f"\n{site}/future\n")
+    subject = f"{'[Preview] ' if preview else ''}How was {title}? / Як вам «{title}»?"
+    foot = ("You get this because you had a seat at this private screening. / Ви отримали цей лист, бо мали місце на цьому приватному показі."
+            if private else "You get this because you had a ticket for this screening. / Ви отримали цей лист, бо мали квиток на цей показ.")
+    h = mailhtml.shell(subject, parts, site, footer=mailhtml.esc(foot))
+    text = "\n---\n\n".join(texts) + f"\n--\nKyiv Cinema Society {site}\n{foot}\n"
+    return mailer.send(email, subject, text, "morning-preview" if preview else "morning", html=h)
+
+
+def morning_send(sid, by, mode):
+    """Once per address per screening (MASENT claim). Returns the number sent."""
+    poll = open_poll()
+    elig = eligible_voters() if poll else set()
+    n = 0
+    for email, sub in morning_recipients(sid):
+        if not morning.claim_send(sid, email):
+            continue
+        if morning_mail(sid, email, sub, poll=poll if sub and sub in elig else None):
+            n += 1
+        else:
+            morning.unclaim_send(sid, email)
+    if n or mode != "auto":
+        morning.set_state(sid, add_sent=n, sentAt=store.now_iso(), sentBy=by, mode=mode)
+    return n
+
+
+def morning_screening(sid):
+    return tickets.sellable(sid) or rsvp.is_rsvp_screening(sid)
+
+
+def morning_tick():
+    """ON unless Admin's global switch is off: from 10:00 Kyiv the day after each screening (public or Intermission), not
+    skipped. Re-checked at most hourly for 3 days so tickets imported late still get one; once per person (MASENT)."""
+    if morning.conf().get("off"):
+        return
+    now = tickets.now_kyiv()
+    from datetime import date as _d
+    today = _d.fromisoformat(now[:10])
+    for s in screenings.all_screenings():
+        try:
+            d = _d.fromisoformat(s["date"])
+        except ValueError:
+            continue
+        age = (today - d).days
+        if not 1 <= age <= 3 or (age == 1 and now[11:16] < "10:00") or not morning_screening(s["id"]):
+            continue
+        st = morning.state(s["id"])
+        if st.get("skip") or time.time() - float(st.get("checkedEpoch", 0)) < 3600:
+            continue
+        morning.set_state(s["id"], checkedEpoch=int(time.time()))
+        morning_send(s["id"], "auto", "auto")
+
+
+def h_admin_morning(event, ctx):
+    """POST /admin/morning {off: bool} (global) | {screeningId, skip: bool} | {screeningId, action: "preview"} |
+    {screeningId, action: "send", confirm: true, count: N}.
+    preview = one "[Preview]" to the clicking admin; send = only after a preview, past screening, N = recipients confirmed."""
+    b = ctx["body"]
+    by = ctx["claims"]["email"]
+    if "off" in b:
+        morning.set_off(b.get("off") is True, by)
+        return resp(200, {"off": b.get("off") is True})
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not morning_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    if "skip" in b:
+        morning.set_state(sid, skip=b.get("skip") is True, skipBy=by)
+        return resp(200, {"morning": morning_view(sid, True)})
+    if b.get("action") == "preview":
+        if not morning_mail(sid, by, ctx["claims"]["sub"], poll=open_poll(), preview=True):
+            return resp(502, {"error": "send_failed"})
+        morning.set_state(sid, previewAt=store.now_iso(), previewBy=by)
+        return resp(200, {"to": by, "morning": morning_view(sid, True)})
+    if b.get("action") != "send" or b.get("confirm") is not True:
+        return resp(400, {"error": "bad_request"})
+    st = morning.state(sid)
+    if not screenings.is_past(sid):
+        return resp(409, {"error": "not_past"})
+    if not st.get("previewAt"):
+        return resp(409, {"error": "preview_first"})
+    if st.get("sentAt"):
+        return resp(409, {"error": "already_sent"})
+    if b.get("count") != len(morning_recipients(sid)):
+        return resp(409, {"error": "count_changed"})
+    n = morning_send(sid, by, "manual")
+    return resp(200, {"sent": n, "morning": morning_view(sid, True)})
+
+
+def h_public_rate(event, ctx):
+    """POST /public/rate {t, stars 1-5}: one-tap rating from the morning-after email (no sign-in). Member (token sub, or an
+    account registered with that email since) -> their rating; otherwise held for that address until it registers."""
+    b = ctx["body"]
+    tok = morning.get_token(str(b.get("t") or ""))
+    if not tok:
+        return resp(404, {"error": "link_expired"})
+    try:
+        n = int(b.get("stars"))
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_rating"})
+    if not 1 <= n <= 5:
+        return resp(400, {"error": "bad_rating"})
+    sc = screenings.get(tok["sid"]) or {}
+    out = {"title": sc.get("title", ""), "slug": tok["slug"], "stars": n, "preview": bool(tok.get("preview"))}
+    if tok.get("preview"):
+        return resp(200, out)
+    sub = tok.get("sub") or ((store.member_by_email(tok["email"]) or {}).get("sub", ""))
+    if sub:
+        store.set_rating(sub, tok["slug"], n * 2)
+        _twin_cache.clear()
+        _ratings_cache["data"] = None
+    else:
+        morning.pending_rating(tok["email"], tok["slug"], tok["sid"], n * 2)
+    out["member"] = bool(sub)
+    return resp(200, out)
 
 
 def h_admin_screening_host(event, ctx):
@@ -3482,7 +3793,7 @@ def h_admin_newsletter(event, ctx):
     return resp(200, {"counts": newsletter.counts(contacts), "subscribers": sum(1 for c in contacts if c.get("status") == "subscribed"),
                       "campaigns": [nl_campaign_view(c) for c in newsletter.campaigns()], "ses": ses_account(),
                       "sender": os.environ.get("NEWS_FROM", ""), "conf": plain({k: v for k, v in nl_conf().items() if k not in ("PK", "SK")}),
-                      "previewTo": settings().get("rsvpNotify", "")})
+                      "previewTo": ctx["claims"].get("email", "")})
 
 
 def nl_files(b):
@@ -3604,12 +3915,12 @@ def nl_render(c):
 
 
 def h_admin_newsletter_preview(event, ctx):
-    """POST /admin/newsletter/preview {id}: one "[Preview]" copy to settings rsvpNotify only. Also returns the HTML so the
+    """POST /admin/newsletter/preview {id}: one "[Preview]" copy to the clicking admin only. Also returns the HTML so the
     page can show it."""
     c = newsletter.get_campaign(str(ctx["body"].get("id") or ""))
     if not c:
         return resp(404, {"error": "not_found"})
-    to = settings().get("rsvpNotify", "")
+    to = ctx["claims"]["email"]
     h, t = nl_render(c)
     pc = dict(c, subject="[Preview] " + c.get("subject", ""), apiBase=nl_api_base(event))
     mid = newsletter.send_one(pc, {"email": to, "token": "preview"}, h, t, os.environ.get("SITE_URL", ""), nl_api_base(event), "newsletter-preview")
@@ -3779,6 +4090,10 @@ ROUTES = {
     ("GET", "/admin/newsletter/csv"): (h_admin_newsletter_csv, "admin"),
     ("POST", "/public/newsletter/unsubscribe"): (h_newsletter_unsubscribe, "public"),
     ("POST", "/public/newsletter/confirm"): (h_newsletter_confirm, "public"),
+    ("POST", "/public/rate"): (h_public_rate, "public"),
+    ("GET", "/admin/tickets/guests"): (h_admin_ticket_guests, "admin"),
+    ("POST", "/admin/tickets/preview-email"): (h_admin_ticket_preview, "admin"),
+    ("POST", "/admin/morning"): (h_admin_morning, "admin"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
     ("POST", "/admin/screening-host"): (h_admin_screening_host, "admin"),
     ("GET", "/admin/member-search"): (h_admin_member_search, "admin"),

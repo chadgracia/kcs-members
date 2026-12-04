@@ -16,6 +16,8 @@ MODE=rsvpseats  set the seat count of Intermission SID to CAPACITY (RSVPCONF.sea
 MODE=rsvpaudit  READ-ONLY audit of the RSVPs of SID (HOST = sub prefix of the member to focus on): status, request /
               decision times, decision-note fingerprint per row, the admin attendance credit, Lambda "mail:" log lines and
               SES send counts around the focus member's decision. Changes nothing, sends nothing, prints no addresses.
+MODE=previews  [Preview] emails to the admin address (settings rsvpNotify) ONLY, as that admin through the real Lambda:
+              the guest ticket email for SID and the morning-after email for each of SIDS. Sends to nobody else.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -292,6 +294,16 @@ def reconcile(sid):
     print(f"seats reconciled for {sid}: taken {old} -> {paid + held} (paid {paid}, held {held})")
 
 
+def previews():
+    """MODE=previews (see the docstring). The ops request is kcsQuiet, so the Lambda can only email rsvpNotify anyway."""
+    to = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "settings.json")))["rsvpNotify"]
+    cl = {"sub": "ops-preview", "email": to, "token_use": "id", "iat": int(time.time())}
+    print("ticket email (guest):", call(cl, "POST", "/admin/tickets/preview-email", {"screeningId": os.environ["SID"], "guest": True})[0])
+    for sid in [x.strip() for x in os.environ.get("SIDS", "").split(",") if x.strip()]:
+        code, b = call(cl, "POST", "/admin/morning", {"screeningId": sid, "action": "preview"})
+        print("morning-after", sid, code, b.get("error", "sent"))
+
+
 def rsvp_audit():
     """MODE=rsvpaudit (read-only)."""
     import datetime as dt
@@ -359,5 +371,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews}[os.environ.get("MODE", "read")]()
     sys.exit(0)

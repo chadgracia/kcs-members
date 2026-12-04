@@ -679,6 +679,12 @@ def claim_pending(sub, email):
     for e in dict.fromkeys([email, email_key(email)]):
         items += _query_all(KeyConditionExpression=Key("PK").eq(f"PENDING#{e}"))
     for it in items:
+        if it["SK"].startswith("RATING#"):  # morning-after rating given before the account existed (kcs.morning)
+            slug = it["SK"][7:]
+            if slug not in my_ratings(sub):
+                set_rating(sub, slug, int(it["h"]))
+            table().delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+            continue
         if it.get("ref"):  # Stripe guest purchase: same credit key as a member purchase (refunds find it)
             table().put_item(Item=_credit_item(sub, it["screeningId"], "ticket", it["ref"], 1,
                                                {"orderId": it["orderId"], "tickets": int(it.get("tickets", 1)), "product": "Stripe"}))
@@ -693,7 +699,7 @@ def claim_pending(sub, email):
 def pending_count():
     n, start = 0, None
     while True:
-        kw = {"FilterExpression": Attr("PK").begins_with("PENDING#"), "Select": "COUNT"}
+        kw = {"FilterExpression": Attr("PK").begins_with("PENDING#") & ~Attr("SK").begins_with("RATING#"), "Select": "COUNT"}
         if start:
             kw["ExclusiveStartKey"] = start
         r = table().scan(**kw)
