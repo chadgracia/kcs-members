@@ -3,8 +3,10 @@
 Routes under /public/* are anonymous (GET only). Everything else arrives with a Cognito
 id token already verified by the API Gateway JWT authorizer; claims are in the event.
 """
+import base64
 import csv
 import hashlib
+import io
 import json
 import os
 import re
@@ -12,7 +14,7 @@ import time
 import traceback
 from datetime import datetime
 
-from kcs import achievements, badges, mailchimp, mailer, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, badges, mailer, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -150,9 +152,10 @@ def public_view(profile, admin):
         "profileHidden": bool(profile.get("profileHidden")),
         "twinOptIn": bool(profile.get("twinOptIn")),
         "newsEmails": not profile.get("newsOff"),
-        "newsletter": profile.get("newsletter") is True,  # weekly Mailchimp newsletter (explicit opt-in only)
-        "newsletterStatus": profile.get("mcStatus", ""),
+        "newsletter": profile.get("newsletter") is True,  # weekly KCS newsletter (explicit opt-in only; kcs/newsletter.py)
+        "newsletterStatus": nl_member_status(profile),
         "bio": profile.get("bio", ""),
+        "bioUk": profile.get("bioUk", ""),
         "favourites": list(profile.get("favourites") or []),
         "pid": public_id(profile.get("sub", "")),
     }
@@ -266,18 +269,19 @@ def profile_fields(body):
             fields[flag] = body.get(flag) is True  # both default OFF
             _board_cache.clear()
             _twin_cache.clear()
-    if "bio" in body:
-        bio = re.sub(r"\s+", " ", body.get("bio") if isinstance(body.get("bio"), str) else "")
-        if len(bio.strip()) > MAX_BIO:
-            return fields, "bio_too_long"
-        fields["bio"] = clean_text(bio, MAX_BIO)
+    for k in ("bio", "bioUk"):  # "About me" (EN, optional UK): paragraphs kept, other whitespace collapsed
+        if k in body:
+            bio = clean_bio(body.get(k))
+            if len(bio) > MAX_BIO:
+                return fields, "bio_too_long"
+            fields[k] = bio
     if "favourites" in body:
         favs = body.get("favourites")
         if not isinstance(favs, list) or len(favs) > 4 or len(set(favs)) != len(favs) \
                 or not all(isinstance(x, str) and (screenings.has_film(x) or cand(x) or screenings.catalog_candidate(x)) for x in favs):
             return fields, "bad_favourites"
         fields["favourites"] = favs
-    if "newsletter" in body:  # weekly KCS newsletter on Mailchimp (synced in h_me_put)
+    if "newsletter" in body:  # weekly KCS newsletter (our list on SES; applied in h_me_put)
         fields["newsletter"] = body.get("newsletter") is True
     if "newsEmails" in body:  # screening heads-ups + recap emails (default ON); ticket / RSVP emails are always sent
         fields["newsOff"] = body.get("newsEmails") is False
@@ -307,7 +311,7 @@ def h_me_put(event, ctx):
     else:
         profile = store.update_profile(c["sub"], fields)
     if "newsletter" in fields:
-        profile = newsletter_member_change(c["sub"], old, profile)
+        newsletter_member_change(c["sub"], old, profile)
     return resp(200, {"member": public_view(profile, ctx["admin"])})
 
 
@@ -428,7 +432,13 @@ def h_leaderboard(event, ctx):
 
 # ---------------- member profiles (opt-in, signed-in members only) ----------------
 
-MAX_BIO = 160
+MAX_BIO = 600
+
+
+def clean_bio(v):
+    v = (v if isinstance(v, str) else "").replace("\r\n", "\n")
+    lines = [clean_text(re.sub(r"[ \t\f\v]+", " ", x), MAX_BIO + 1).strip() for x in v.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 MAX_ADMIN_NOTES = 4000
 
 
@@ -453,6 +463,60 @@ def sub_for_pid(pid):
     return _pid_cache["data"].get(pid)
 
 
+# ---------------- "Hosted by" (TKCONF host = name shown; hostSub = linked member account, optional) ----------------
+
+def host_index():
+    """{sid: {"name", "sub"}} for every public screening with a host (past and upcoming)."""
+    return {sid: {"name": c["host"], "sub": c.get("hostSub", "")} for sid, c in tickets.all_confs().items()
+            if c.get("host") and tickets.sellable(sid)}
+
+
+def host_screenings(sub, idx=None):
+    """Screenings this member hosted / will host, newest first: [{id, slug, title, date}]."""
+    out = []
+    for sid, h in (host_index() if idx is None else idx).items():
+        if h["sub"] == sub:
+            sc = screenings.get(sid) or {}
+            out.append({"id": sid, "slug": sc.get("slug", ""), "title": sc.get("title", ""), "date": sc.get("date", sid[:10])})
+    return sorted(out, key=lambda x: x["id"], reverse=True)
+
+
+def host_link(sid, conf=None):
+    """Public profile path of the screening's linked host, or ""."""
+    sub = (conf or ticket_conf(sid)).get("hostSub", "")
+    return f"/member/{public_id(sub)}" if sub else ""
+
+
+def h_public_host(event, ctx):
+    """GET /public/host?id=<pid>: the minimal host view (anyone, signed in or not; also for hidden profiles): name, photo /
+    avatar, About me and the screenings they hosted. Only for members linked as host of at least one screening."""
+    pid = str((event.get("queryStringParameters") or {}).get("id") or "")
+    sub = sub_for_pid(pid) if re.match(r"^[0-9a-f]{12}$", pid) else None
+    idx = host_index()
+    hosted = host_screenings(sub, idx) if sub else []
+    p = store.get_profile(sub) if hosted else None
+    if not p:
+        return resp(404, {"error": "not_found"})
+    name = (p.get("name") or "").strip() or idx[hosted[0]["id"]]["name"]
+    return resp(200, {"host": {"pid": pid, "name": name, "avatar": photos.avatar_view(p), "bio": p.get("bio", ""), "bioUk": p.get("bioUk", ""),
+                               "hosted": hosted}})
+
+
+def h_admin_member_search(event, ctx):
+    """GET /admin/member-search?q=: up to 10 members whose display / internal name, email or Telegram contains q."""
+    q = str((event.get("queryStringParameters") or {}).get("q") or "").strip().lower().lstrip("@")
+    if len(q) < 2:
+        return resp(200, {"members": []})
+    out = []
+    for sub, v in store.all_members_with_totals().items():
+        p = v["profile"]
+        hay = " ".join(str(p.get(k) or "") for k in ("name", "internalName", "email", "telegram")).lower()
+        if q in hay:
+            out.append({"sub": sub, "pid": public_id(sub), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
+                        "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), "avatar": photos.avatar_view(p)})
+    return resp(200, {"members": sorted(out, key=lambda x: (x["name"] or x["internalName"] or x["email"]).lower())[:10]})
+
+
 def h_member_profile(event, ctx):
     """GET /me/member?id=<pid>: a member's profile (visible to signed-in members unless they chose "Hide my profile"; the
     owner can always see their own). Name,
@@ -470,8 +534,9 @@ def h_member_profile(event, ctx):
         "pid": pid, "own": own, "public": not p.get("profileHidden"), "name": (p.get("name") or "").strip() or None,
         "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
         "badges": [{k: a[k] for k in ("id", "icon", "en", "uk", "desc_en", "desc_uk")} for a in ach["items"] if a["earned"]],
-        "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
+        "bio": p.get("bio", ""), "bioUk": p.get("bioUk", ""), "favourites": list(p.get("favourites") or []),
         "hearts": [w for w in summary["myWants"] if w in idx],
+        "hosted": host_screenings(sub),
         # every credited (past) screening, newest first, one poster per film; slugs only (no dates, no venues)
         "films": list(dict.fromkeys(a["slug"] for a in summary["attended"])),
     }}
@@ -601,7 +666,7 @@ def h_admin_member_profile(event, ctx):
     return resp(200, {"member": {"sub": sub, "internalName": p.get("internalName", ""), "adminNotes": p.get("adminNotes", "")}})
 
 
-EDITABLE = ("name", "email", "telegram", "whatsapp", "bio", "favourites", "profileHidden", "leaderboard", "twinOptIn", "avatarPreset", "newsEmails")
+EDITABLE = ("name", "email", "telegram", "whatsapp", "bio", "bioUk", "favourites", "profileHidden", "leaderboard", "twinOptIn", "avatarPreset", "newsEmails")
 
 
 def _cognito():
@@ -654,7 +719,7 @@ def h_admin_member_edit(event, ctx):
     fields, err = profile_fields(body)
     if err:
         return resp(400, {"error": err})
-    defaults = {"leaderboard": True, "profileHidden": False, "twinOptIn": False, "whatsapp": "", "telegram": "", "bio": "", "favourites": []}
+    defaults = {"leaderboard": True, "profileHidden": False, "twinOptIn": False, "whatsapp": "", "telegram": "", "bio": "", "bioUk": "", "favourites": []}
     cur = lambda k: p.get(k, defaults.get(k)) if p.get(k) is not None else defaults.get(k)
     changes = [(k, cur(k), v) for k, v in fields.items() if cur(k) != v]
     new_email = None
@@ -2137,6 +2202,10 @@ def tickets_tick(event=None):
         announce_tick()
     except Exception as e:  # noqa: BLE001
         print("tick (polls / heads-up):", type(e).__name__, str(e)[:200])
+    try:
+        newsletter_tick()
+    except Exception as e:  # noqa: BLE001
+        print("tick (newsletter):", type(e).__name__, str(e)[:200])
     if n:
         print("tickets tick: offers made", n)
     return {"ok": True, "offers": n}
@@ -2324,9 +2393,11 @@ def h_public_tickets(event, ctx):
         if conf["on"]:
             out[sid] = ticket_public_view(sid, conf)
     # hosts: {sid: name} for every public screening with a host set (past too, whether or not tickets are on sale)
-    hosts = {sid: c["host"] for sid, c in confs.items() if c.get("host") and tickets.sellable(sid)}
+    hi = host_index()
+    hosts = {sid: h["name"] for sid, h in hi.items()}
+    host_pids = {sid: public_id(h["sub"]) for sid, h in hi.items() if h["sub"]}  # name links to /member/<pid>
     # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
-    return resp(200, {"tickets": out, "hosts": hosts, "testMode": stripe_api.status()["mode"] != "live", "cinephileMin": cinephile_min()})
+    return resp(200, {"tickets": out, "hosts": hosts, "hostPids": host_pids, "testMode": stripe_api.status()["mode"] != "live", "cinephileMin": cinephile_min()})
 
 
 def h_ticket_checkout(event, ctx):
@@ -2509,7 +2580,7 @@ def mail_ticket(order, sid, conf):
     paid = money(order["amount"], order["currency"])
     text = (f"Thank you! Your ticket{'s' if qty > 1 else ''} for {film}.\n\n"
             + ticket_where_lines(conf, s, "en")
-            + (f"Hosted by {conf['host']}\n" if conf.get("host") else "")
+            + (f"Hosted by {conf['host']}" + (f" ({os.environ.get('SITE_URL', '')}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
             + f"\nTickets: {qty}" + (f" (guests: {', '.join(g)})" if g else "") + f"\nPaid: {paid}\n\n"
             "Your attendance credit appears in your profile after the screening.\n\n"
             f"My tickets: {os.environ.get('SITE_URL', '')}/profile#tickets\n"
@@ -2519,7 +2590,7 @@ def mail_ticket(order, sid, conf):
             + "\nKyiv Cinema Society\n\n---\n\n"
             f"Дякуємо! Ваш{'і' if qty > 1 else ''} квит{'ки' if qty > 1 else 'ок'} на фільм {film}.\n\n"
             + ticket_where_lines(conf, s, "uk")
-            + (f"Веде показ: {conf['host']}\n" if conf.get("host") else "")
+            + (f"Веде показ: {conf['host']}" + (f" ({os.environ.get('SITE_URL', '')}{host_link(sid, conf)})" if conf.get("hostSub") else "") + "\n" if conf.get("host") else "")
             + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
             "Зарахування відвідування зʼявиться у профілі після показу.\n"
             + ("Ваші значки та історія показів: увійдіть на members.kyivcinemasociety.org з цією адресою або через Google.\n"
@@ -2713,6 +2784,28 @@ def h_admin_tickets(event, ctx):
                       "screenings": out})
 
 
+def h_admin_screening_host(event, ctx):
+    """POST /admin/screening-host {screeningId, host}: "Hosted by" for any public screening, past or upcoming (the admin
+    box on the film page). Blank clears. Ticket settings are untouched; sends nothing."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(400, {"error": "bad_screening"})
+    host, sub = clean_text(b.get("host"), 80), str(b.get("sub") or "")
+    cur = ticket_conf(sid)
+    if not sub and not b.get("unlink") and host and host == cur.get("host"):
+        sub = cur.get("hostSub", "")  # same name saved again: keep the link (renaming or Unlink drops it)
+    if sub:
+        p = store.get_profile(sub)
+        if not p:
+            return resp(400, {"error": "bad_member"})
+        host = host or (p.get("name") or "").strip()  # never the internal (admin-only) name
+        if not host:
+            return resp(400, {"error": "host_name_required"})
+    tickets.set_host(sid, host, ctx["claims"]["email"], sub if host else "")
+    return resp(200, {"screeningId": sid, "host": host, "pid": public_id(sub) if sub and host else ""})
+
+
 def h_admin_ticket_config(event, ctx):
     """POST /admin/tickets/config {screeningId, on, price ("300" or "300.50", major units), currency, capacity, time, opens, closes, venue, host,
     address, addressUk, mapUrl}."""
@@ -2746,6 +2839,7 @@ def h_admin_ticket_config(event, ctx):
     # host: "Hosted by <name>" on the film page, calendar and ticket email (public screenings only; sellable() refuses
     # Intermission). A save without the field (old cached admin page) keeps the stored host.
     host = clean_text(b.get("host"), 80) if "host" in b else ticket_conf(sid).get("host", "")
+    host_sub = ticket_conf(sid).get("hostSub", "") if host == ticket_conf(sid).get("host", "") else ""  # renamed = unlinked
     # Venue address EN / UK + map link (https only); blank = the venue's default from settings.json venues.
     # Fields missing from the body (old cached admin page) keep the stored values.
     saved = tickets.get_conf(sid)
@@ -2764,7 +2858,7 @@ def h_admin_ticket_config(event, ctx):
             warning = "headsup_too_late"
             store.table().put_item(Item={"PK": "HEADSUP", "SK": sid, "skipped": announce, "at": store.now_iso()})
     tickets.put_conf(sid, {"on": b.get("on") is True, "price": price, "currency": cur, "capacity": cap, "time": time_,
-                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host,
+                           "opens": opens, "closes": closes, "venue": clean_text(b.get("venue"), 120), "host": host, "hostSub": host_sub,
                            "mapUrl": map_url, "announceAt": announce, **addr}, ctx["claims"]["email"])
     conf = ticket_conf(sid)
     process_waitlist(sid, conf)  # more capacity (or sales reopened): offer the new seats to the waiting list
@@ -2895,7 +2989,7 @@ def h_admin_member(event, ctx):
     idx = cand_index()
     return resp(200, {"member": {"sub": sub, "pid": public_id(sub), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
                                  "adminNotes": p.get("adminNotes", ""), "lastSeenAt": p.get("lastSeenAt", ""),
-                                 "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
+                                 "bio": p.get("bio", ""), "bioUk": p.get("bioUk", ""), "favourites": list(p.get("favourites") or []),
                                  "profileHidden": bool(p.get("profileHidden")), "hearts": [w for w in summary["myWants"] if w in idx],
                                  "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
                                  **whatsapp_fields(p), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p),
@@ -3240,210 +3334,417 @@ def h_admin_orders_import(event, ctx):
                       "unmapped": [{"label": k, "lines": v} for k, v in sorted(unmapped.items())], "problems": problems[:50]})
 
 
-# ---------------- weekly newsletter (Mailchimp) ----------------
-# The site only feeds sign-ups into Chad's Mailchimp audience; it never sends the newsletter. Opt-in is explicit
-# (profile `newsletter` true: sign-up prompt, Profile toggle, or ticked next to Buy and then paid). Unset = never chose:
-# never added, never unsubscribed. Mailchimp result per member: mcStatus (subscribed / unsubscribed / cleaned /
-# pending = waiting for the key or audience / error), mcAt, mcErr. See kcs/mailchimp.py for the add / remove rules.
-MC_DONE = ("subscribed", "unsubscribed", "cleaned")
+# ---------------- weekly newsletter (our own list on SES; Mailchimp cancelled 2026-12-04) ----------------
+# kcs/newsletter.py has the data model. Opt-in is explicit (the box on the name prompt, Profile, or next to Buy and then
+# paid). A suppressed address (Mailchimp unsubscribed / cleaned, our unsubscribe, bounce, complaint) is never emailed;
+# ticking the box again only sends that person a double-opt-in confirm link (their own action, at most once a day).
+# Campaigns go out ONLY from Chad's click in Admin -> Newsletter: Preview to rsvpNotify first, then "Send to N" with N
+# confirmed (or a scheduled time he confirmed the same way).
+NL_CONF = {"PK": "CONFIG", "SK": "NEWSLETTER"}
 
 
-def mc_conf():
-    return store.table().get_item(Key={"PK": "CONFIG", "SK": "MAILCHIMP"}).get("Item") or {}
+def nl_conf():
+    return store.table().get_item(Key=NL_CONF).get("Item") or {}
 
 
-def mc_update_conf(**fields):
-    names = {f"#k{i}": k for i, k in enumerate(fields)}
-    values = {f":v{i}": v for i, v in enumerate(fields.values())}
-    store.table().update_item(Key={"PK": "CONFIG", "SK": "MAILCHIMP"}, UpdateExpression="SET " + ", ".join(f"#k{i} = :v{i}" for i in range(len(fields))),
-                              ExpressionAttributeNames=names, ExpressionAttributeValues=values)
+def nl_set_conf(**fields):
+    store.table().update_item(Key=NL_CONF, UpdateExpression="SET " + ", ".join(f"#k{i} = :v{i}" for i in range(len(fields))),
+                              ExpressionAttributeNames={f"#k{i}": k for i, k in enumerate(fields)},
+                              ExpressionAttributeValues={f":v{i}": v for i, v in enumerate(fields.values())})
 
 
-def mc_first_name(name):
-    return (name or "").strip().split(" ")[0][:50] if name else ""
+def mail_newsletter_confirm(email, token):
+    """Double-opt-in link for an address that was unsubscribed / cleaned / bounced and ticked the box again (their own
+    action). Plain text EN + UK from MAIL_FROM."""
+    link = f"{os.environ.get('SITE_URL', '')}/newsletter/confirm?t={token}"
+    mailer.send(email, "Confirm: Kyiv Cinema Society newsletter / Підтвердіть підписку",
+                "You asked to get the Kyiv Cinema Society newsletter again. Please confirm by opening this link:\n"
+                f"{link}\n\nIf it wasn't you, ignore this email: nothing changes.\n\n"
+                "Ви попросили знову отримувати розсилку Kyiv Cinema Society. Підтвердіть, будь ласка, за посиланням:\n"
+                f"{link}\n\nЯкщо це були не ви, просто проігноруйте цей лист.\n\nKyiv Cinema Society\n", "newsletter-confirm")
 
 
-def newsletter_sync(email, name, want, source="member"):
-    """Add (want=True) or unsubscribe (want=False) one address. Returns (status, error). Best effort: never raises.
-    Records the audience's last sync result (no addresses) for Admin -> Newsletter."""
-    lid = mc_conf().get("listId", "")
-    if not email:
-        return "", "no_email"
-    if not mailchimp.configured() or not lid:
-        return ("pending" if want else ""), ""
+def nl_join(email, first="", sub="", source="site"):
+    """Someone ticked the box: subscribe, or (suppressed earlier) send them the confirm link. Returns the contact status
+    as the member sees it: subscribed | pending | invalid. Never raises."""
     try:
-        st = mailchimp.subscribe(lid, email, mc_first_name(name)) if want else mailchimp.unsubscribe(lid, email)
-        err = ""
-    except mailchimp.MailchimpError as e:
-        st, err = "error", (e.title or str(e.status))[:120]
-        print("newsletter: mailchimp", "add" if want else "remove", "failed:", e.status, e.title)
-    action = "add" if want else "remove"
-    msg = (f"{source} {action}: {st or 'not in audience'}" + (f" ({err})" if err else ""))[:200]
-    try:
-        mc_update_conf(lastSync={"at": store.now_iso(), "ok": not err, "msg": msg})
-    except Exception:  # noqa: BLE001
-        pass
-    return st, err
+        r = newsletter.subscribe(email, first=first, source=source, sub=sub)
+        if r == "confirm":
+            tok = newsletter.request_confirm(email)
+            if tok:
+                mail_newsletter_confirm(newsletter.norm(email), tok)
+            return "pending"
+        return r
+    except Exception as e:  # noqa: BLE001 - never fail a profile save or a fulfilment over the newsletter
+        print("newsletter: join failed:", type(e).__name__)
+        return "error"
 
 
-def newsletter_member(sub, want, profile=None):
-    """Sync one member's choice to Mailchimp and store the result on the profile."""
-    p = profile or store.get_profile(sub) or {}
-    st, err = newsletter_sync(p.get("email", ""), p.get("name", ""), want)
-    fields = {"mcStatus": st, "mcAt": store.now_iso(), "mcErr": err}
-    try:
-        return store.update_profile(sub, fields)
-    except Exception:  # noqa: BLE001
-        return dict(p, **fields)
+def nl_member_status(profile):
+    c = newsletter.get_contact(profile.get("email", "")) if profile.get("email") else None
+    return (c or {}).get("status", "")
 
 
 def newsletter_member_change(sub, old, profile):
-    """After PUT /me: ticked -> add (unless Mailchimp already has them subscribed / kept them out); unticked after
-    being ticked -> unsubscribe. Unset -> unticked never touches Mailchimp."""
-    want, was = profile.get("newsletter") is True, old.get("newsletter") is True
-    if want and (not was or profile.get("mcStatus") not in MC_DONE):
-        return newsletter_member(sub, True, profile)
-    if not want and was:
-        return newsletter_member(sub, False, profile)
-    return profile
+    """After PUT /me with `newsletter`: ticked -> our list (or the confirm link); unticked -> unsubscribed."""
+    want = profile.get("newsletter") is True
+    email = profile.get("email", "")
+    if not email:
+        return
+    if want:
+        nl_join(email, first=(profile.get("name") or "").split(" ")[0], sub=sub)
+    elif old.get("newsletter") is True or nl_member_status(profile) in ("subscribed", "pending"):
+        try:
+            newsletter.unsubscribe(email=email, by="profile")
+        except Exception as e:  # noqa: BLE001
+            print("newsletter: unsubscribe failed:", type(e).__name__)
 
 
 def newsletter_from_order(sid, session_id, sub, email):
-    """A paid order whose buyer ticked the newsletter box: a member opts in on their profile; a guest's address is
-    added directly. The result is kept on the order."""
+    """A paid order whose buyer ticked the newsletter box: a member opts in on their profile too; a guest's address goes
+    on the list (or gets the confirm link if it was suppressed)."""
+    if sub:
+        p = store.get_profile(sub) or {}
+        if p.get("newsletter") is not True:
+            store.update_profile(sub, {"newsletter": True})
+        email = p.get("email") or email
+    nl_join(email, sub=sub, source="ticket")
+
+
+def nl_upcoming():
+    """Next public screenings (not Intermission / special) for the optional block, with ticket links where on sale."""
+    today, site, out = screenings.today_kyiv(), os.environ.get("SITE_URL", ""), []
+    for s in sorted(screenings.all_screenings(), key=lambda x: x["id"]):
+        if s["date"] < today or not tickets.sellable(s["id"]):
+            continue
+        conf = ticket_conf(s["id"])
+        on = bool(conf.get("on")) and stripe_api.status()["mode"] == "live"
+        out.append({"title": s.get("title", ""), "year": s.get("year", ""), "tickets": on,
+                    "url": f"{site}/film/{s['slug']}" + ("#tickets" if on else ""),
+                    "when_en": short_when(s["id"], conf.get("time", ""), "en"), "when_uk": short_when(s["id"], conf.get("time", ""), "uk")})
+        if len(out) >= 6:
+            break
+    return out
+
+
+def nl_api_base(event):
+    host = (event.get("requestContext") or {}).get("domainName", "")
+    return f"https://{host}" if host else ""
+
+
+_quota = {"at": -1e9, "data": None}
+
+
+def ses_account():
+    """SES production status + quota (cached 5 min)."""
+    if _quota["data"] is not None and time.monotonic() - _quota["at"] < 300:
+        return _quota["data"]
     try:
-        if sub:
-            p = store.get_profile(sub) or {}
-            if p.get("newsletter") is True and p.get("mcStatus") in MC_DONE:
-                st = p.get("mcStatus")
-            else:
-                p = store.update_profile(sub, {"newsletter": True})
-                st = newsletter_member(sub, True, p).get("mcStatus", "")
-        else:
-            st, _ = newsletter_sync(email, "", True, source="ticket buyer")
-        store.table().update_item(Key={"PK": f"TORDER#{sid}", "SK": session_id}, UpdateExpression="SET mcStatus = :s, mcAt = :t",
-                                  ExpressionAttributeValues={":s": st, ":t": store.now_iso()})
-    except Exception as e:  # noqa: BLE001 - never fail a fulfilment over the newsletter
-        print("newsletter: order sync failed:", type(e).__name__)
+        import boto3
+        a = boto3.client("sesv2").get_account()
+        q = a.get("SendQuota") or {}
+        data = {"production": bool(a.get("ProductionAccessEnabled")), "sending": bool(a.get("SendingEnabled")),
+                "max24h": int(q.get("Max24HourSend", 0)), "rate": float(q.get("MaxSendRate", 0)), "sent24h": int(q.get("SentLast24Hours", 0)),
+                "status": a.get("EnforcementStatus", "")}
+    except Exception as e:  # noqa: BLE001
+        print("newsletter: SES account read failed:", type(e).__name__)
+        data = {}
+    _quota.update(at=time.monotonic(), data=data)
+    return data
+
+
+def nl_rate():
+    r = (ses_account() or {}).get("rate") or 1.0
+    return max(1.0, min(10.0, r * 0.7))
+
+
+def plain(v):
+    """DynamoDB numbers (Decimal) -> int / float for JSON, recursively."""
+    from decimal import Decimal
+    if isinstance(v, Decimal):
+        return int(v) if v == v.to_integral_value() else float(v)
+    if isinstance(v, dict):
+        return {k: plain(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [plain(x) for x in v]
+    return v
+
+
+def nl_campaign_view(c):
+    keys = ("subject", "bodyEn", "bodyUk", "screenings", "status", "previewAt", "sendAt", "startedAt", "finishedAt", "createdAt", "updatedAt",
+            "total", "sent", "failed", "bounces", "complaints", "unsubs", "scheduledBy", "sentBy")
+    return plain({"id": c["SK"], **{k: c.get(k) for k in keys if c.get(k) is not None}})
 
 
 def h_admin_newsletter(event, ctx):
-    """GET /admin/newsletter: connection status, audiences, saved audience, welcome-automation warning, last sync."""
-    conf = mc_conf()
-    out = {"configured": mailchimp.configured(), "keyEnd": mailchimp.key_end(), "listId": conf.get("listId", ""),
-           "listName": conf.get("listName", ""), "lastSync": conf.get("lastSync"), "keySavedAt": conf.get("keySavedAt", ""),
-           "pending": len(newsletter_backlog())}
-    if out["configured"]:
+    """GET /admin/newsletter: list counts, campaigns with stats, SES status / quota, last import."""
+    contacts = newsletter.all_contacts()
+    return resp(200, {"counts": newsletter.counts(contacts), "subscribers": sum(1 for c in contacts if c.get("status") == "subscribed"),
+                      "campaigns": [nl_campaign_view(c) for c in newsletter.campaigns()], "ses": ses_account(),
+                      "sender": os.environ.get("NEWS_FROM", ""), "conf": plain({k: v for k, v in nl_conf().items() if k not in ("PK", "SK")}),
+                      "previewTo": settings().get("rsvpNotify", "")})
+
+
+def nl_files(b):
+    files = []
+    for f in (b.get("files") or [])[:12]:
+        if not isinstance(f, dict) or not isinstance(f.get("data"), str):
+            continue
+        data = f["data"].split(",", 1)[-1] if f["data"].startswith("data:") else f["data"]
+        if len(data) > newsletter.MAX_IMPORT_BYTES * 4 // 3 + 16:
+            raise HttpError(413, "too_large")
         try:
-            out["account"] = mailchimp.account()["name"]
-            out["lists"] = mailchimp.lists()
-            out["connected"] = True
-        except mailchimp.MailchimpError as e:
-            out.update(connected=False, error=e.title or str(e.status))
-        if out.get("connected") and out["listId"]:
-            out["automations"] = mailchimp.active_automations(out["listId"])
-            out["doubleOptin"] = next((x["doubleOptin"] for x in out.get("lists", []) if x["id"] == out["listId"]), None)
-    return resp(200, out)
+            files.append((str(f.get("name") or "export.csv")[:200], base64.b64decode(data, validate=True)))
+        except ValueError:
+            raise HttpError(400, "bad_file")
+    if not files:
+        raise HttpError(400, "no_files")
+    return files
 
 
-def h_admin_newsletter_key(event, ctx):
-    """POST /admin/newsletter/key {apiKey}: checked against Mailchimp, then saved to Secrets Manager only (never returned)."""
-    key = str(ctx["body"].get("apiKey") or "").strip()
-    if not mailchimp.KEY_RE.match(key):
-        return resp(400, {"error": "bad_key"})
-    try:
-        acct = mailchimp.account(key=key)
-    except mailchimp.MailchimpError as e:
-        return resp(400, {"error": "key_rejected", "code": e.title or str(e.status)})
-    mailchimp.save_key(key)
-    mc_update_conf(keySavedAt=store.now_iso(), keyBy=ctx["claims"]["email"])
-    return resp(200, {"ok": True, "account": acct["name"], "keyEnd": key[-4:]})
-
-
-def h_admin_newsletter_list(event, ctx):
-    """POST /admin/newsletter/list {listId}: the audience sign-ups go to."""
-    lid = str(ctx["body"].get("listId") or "")
-    try:
-        found = next((x for x in mailchimp.lists() if x["id"] == lid), None)
-    except mailchimp.MailchimpError as e:
-        return resp(502, {"error": "mailchimp_error", "code": e.title or str(e.status)})
-    if not found:
-        return resp(400, {"error": "bad_list"})
-    mc_update_conf(listId=lid, listName=found["name"], listBy=ctx["claims"]["email"], listAt=store.now_iso())
-    return resp(200, {"ok": True, "listId": lid, "listName": found["name"]})
-
-
-def newsletter_backlog(run=""):
-    """Opted in but not yet in Mailchimp: members with newsletter on and no final Mailchimp status, plus guest ticket
-    buyers who ticked the box. `run` skips entries already tried in this backfill run."""
-    out, seen = [], set()
-    for sub, e in store.members_with_credits().items():
-        p = e["profile"]
-        if p.get("newsletter") is True and p.get("mcStatus") not in MC_DONE and p.get("email") and (not run or p.get("mcTry") != run):
-            out.append({"kind": "member", "sub": sub, "email": p["email"], "name": p.get("name", "") or p.get("internalName", "")})
-            seen.add(store.email_key(p["email"]))
-    start = None
+def nl_site_optins(rows):
+    """Members who ticked the box on the site before the switch, and guest ticket buyers who did: emails to add."""
+    out = {}
+    for sub, v in store.all_members_with_totals().items():
+        p = v["profile"]
+        if p.get("newsletter") is True and p.get("email"):
+            out[newsletter.norm(p["email"])] = {"sub": sub, "first": (p.get("name") or "").split(" ")[0]}
+    kw = {"FilterExpression": store.Attr("PK").begins_with("TORDER#") & store.Attr("newsletter").eq(True)}
     while True:
-        kw = {"FilterExpression": store.Attr("PK").begins_with("TORDER#") & store.Attr("newsletter").eq(True)}
-        if start:
-            kw["ExclusiveStartKey"] = start
         r = store.table().scan(**kw)
-        for o in r.get("Items", []):
-            k = store.email_key(o.get("email", ""))
-            if o.get("sub") or not o.get("email") or k in seen or o.get("mcStatus") in MC_DONE or (run and o.get("mcTry") == run):
-                continue
-            seen.add(k)
-            out.append({"kind": "buyer", "sid": o["screeningId"], "session": o["SK"], "email": o["email"], "name": ""})
-        start = r.get("LastEvaluatedKey")
-        if not start:
+        for o in r["Items"]:
+            if o.get("email") and o.get("status") == "paid":
+                out.setdefault(newsletter.norm(o["email"]), {"sub": o.get("sub", ""), "first": ""})
+        if "LastEvaluatedKey" not in r:
             break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
     return out
 
 
-def h_admin_newsletter_backfill(event, ctx):
-    """POST /admin/newsletter/backfill {mode: preview} -> count + list; {mode: run, confirm: true, run: <id>} adds them
-    (12 s per call; the browser repeats while `remaining` > 0). Never runs without the confirm click."""
+def h_admin_newsletter_import(event, ctx):
+    """POST /admin/newsletter/import {files: [{name, data base64}], mode: preview | commit, digest, confirm}.
+    preview = dry run (counts per status, member matches, conflicts, digest). commit needs confirm: true and the same
+    digest (the files Chad saw in the preview). Sends nothing."""
     b = ctx["body"]
-    if b.get("mode") == "preview":
-        items = newsletter_backlog()
-        return resp(200, {"count": len(items), "items": [{k: it[k] for k in ("kind", "email", "name")} for it in items]})
-    if b.get("mode") != "run" or b.get("confirm") is not True:
-        return resp(400, {"error": "confirm_required"})
-    if not mailchimp.configured() or not mc_conf().get("listId"):
-        return resp(400, {"error": "not_configured"})
-    run = re.sub(r"[^0-9A-Za-z:._-]", "", str(b.get("run") or ""))[:40] or store.now_iso()
-    t0, done, results = time.monotonic(), 0, {}
-    items = newsletter_backlog(run)
-    for it in items:
-        if time.monotonic() - t0 > 12:
+    rows, report = newsletter.parse_export(nl_files(b))
+    if not rows:
+        return resp(400, {"error": "no_contacts", "report": report})
+    dg = newsletter.digest(rows)
+    idx = newsletter.member_index()
+    existing = {c["SK"]: c for c in newsletter.all_contacts()}
+    optins = nl_site_optins(rows)
+    per = {}
+    for r in rows.values():
+        per[r["status"]] = per.get(r["status"], 0) + 1
+    matched = {}
+    for e, r in rows.items():
+        if idx.get(e) or idx.get(store.email_key(e)):
+            matched[r["status"]] = matched.get(r["status"], 0) + 1
+    conflicts = []
+    for e, r in rows.items():
+        cur = existing.get(e, {}).get("status")
+        if r["status"] in newsletter.SUPPRESSED and (optins.get(e) or cur == "subscribed"):
+            conflicts.append({"email": e, "mailchimp": r["status"], "site": cur or "ticked the box", "result": r["status"]})
+        elif r["status"] == "subscribed" and cur in newsletter.SUPPRESSED:
+            conflicts.append({"email": e, "mailchimp": "subscribed", "site": cur, "result": cur})
+    for d in report["duplicates"]:
+        conflicts.append({"email": d["email"], "mailchimp": " + ".join(d["statuses"]), "site": "", "result": rows[d["email"]]["status"]})
+    new_optins = [e for e in optins if e not in rows and e not in existing]
+    summary = {"digest": dg, "total": len(rows), "perStatus": per, "matchedMembers": matched, "matchedTotal": sum(matched.values()),
+               "conflicts": conflicts[:200], "conflictCount": len(conflicts), "files": report["files"], "ignoredFiles": report["ignoredFiles"],
+               "invalid": report["invalid"], "alreadyOnList": sum(1 for e in rows if e in existing), "siteOptins": len(new_optins)}
+    if b.get("mode") != "commit":
+        return resp(200, summary)
+    if b.get("confirm") is not True or b.get("digest") != dg:
+        return resp(409, {"error": "preview_first", **summary})
+    out = newsletter.commit_import(rows, idx)
+    added = 0
+    for e in new_optins:  # site sign-ups from before the switch (their own opt-in), unless now suppressed
+        if newsletter.subscribe(e, first=optins[e]["first"], source="site", sub=optins[e]["sub"]) == "subscribed":
+            added += 1
+    nl_set_conf(lastImport={"at": store.now_iso(), "by": ctx["claims"]["email"], "total": len(rows), "perStatus": per, "siteOptins": added})
+    print(f"newsletter import: {len(rows)} contacts {json.dumps(per)} site opt-ins added {added}")
+    return resp(200, {**summary, "written": out["written"], "siteOptinsAdded": added, "counts": newsletter.counts()})
+
+
+def nl_clean_body(v, n=20000):
+    return str(v or "").replace("\r\n", "\n")[:n]
+
+
+def h_admin_newsletter_campaign(event, ctx):
+    """POST /admin/newsletter/campaign {id?, subject, bodyEn, bodyUk, screenings} -> saves a draft (any edit clears the
+    preview, so the final text is always previewed). {id, action: "delete"} removes a draft; {id, action: "unschedule"}."""
+    b = ctx["body"]
+    cid = str(b.get("id") or "")
+    if b.get("action") in ("delete", "unschedule"):
+        c = newsletter.get_campaign(cid)
+        if not c or c.get("status") not in ("draft", "scheduled"):
+            return resp(409, {"error": "not_editable"})
+        if b["action"] == "delete":
+            store.table().delete_item(Key={"PK": newsletter.PK_CAMP, "SK": cid})
+            return resp(200, {"deleted": cid})
+        newsletter.set_campaign(cid, status="draft", sendAt="")
+        return resp(200, {"campaign": nl_campaign_view(newsletter.get_campaign(cid))})
+    subject = clean_text(str(b.get("subject") or ""), 200)
+    if not subject:
+        return resp(400, {"error": "subject_required"})
+    en, uk = nl_clean_body(b.get("bodyEn")), nl_clean_body(b.get("bodyUk"))
+    if not en.strip() and not uk.strip():
+        return resp(400, {"error": "body_required"})
+    try:
+        c = newsletter.save_campaign(cid, {"subject": subject, "bodyEn": en, "bodyUk": uk, "screenings": b.get("screenings") is True,
+                                           "previewAt": "", "status": "draft", "sendAt": ""}, ctx["claims"]["email"])
+    except ValueError:
+        return resp(409, {"error": "not_editable"})
+    return resp(200, {"campaign": nl_campaign_view(c)})
+
+
+def nl_render(c):
+    return newsletter.render(c, nl_upcoming() if c.get("screenings") else [], os.environ.get("SITE_URL", ""))
+
+
+def h_admin_newsletter_preview(event, ctx):
+    """POST /admin/newsletter/preview {id}: one "[Preview]" copy to settings rsvpNotify only. Also returns the HTML so the
+    page can show it."""
+    c = newsletter.get_campaign(str(ctx["body"].get("id") or ""))
+    if not c:
+        return resp(404, {"error": "not_found"})
+    to = settings().get("rsvpNotify", "")
+    h, t = nl_render(c)
+    pc = dict(c, subject="[Preview] " + c.get("subject", ""), apiBase=nl_api_base(event))
+    mid = newsletter.send_one(pc, {"email": to, "token": "preview"}, h, t, os.environ.get("SITE_URL", ""), nl_api_base(event), "newsletter-preview")
+    if not mid:
+        return resp(502, {"error": "send_failed"})
+    if c.get("status") == "draft":
+        newsletter.set_campaign(c["SK"], previewAt=store.now_iso())
+    return resp(200, {"to": to, "html": h.replace(newsletter.UNSUB, "#")})
+
+
+def h_admin_newsletter_send(event, ctx):
+    """POST /admin/newsletter/send {id, confirm: true, count: N} (N = the subscriber count Chad confirmed; refused if it
+    changed) -> starts sending and sends one chunk; then {id, action: "continue"} per chunk until remaining = 0.
+    {id, confirm: true, count: N, sendAt: "YYYY-MM-DDTHH:MM" Kyiv} schedules it instead (the tick sends it)."""
+    b = ctx["body"]
+    c = newsletter.get_campaign(str(b.get("id") or ""))
+    if not c:
+        return resp(404, {"error": "not_found"})
+    if b.get("action") == "continue":
+        if c.get("status") != "sending":
+            return resp(200, {"campaign": nl_campaign_view(c), "remaining": 0})
+        return nl_send_step(c, 12.0)
+    if c.get("status") not in ("draft", "scheduled"):
+        return resp(409, {"error": "not_editable"})
+    if not c.get("previewAt"):
+        return resp(409, {"error": "preview_first"})
+    n = len(newsletter.subscribers())
+    if b.get("confirm") is not True or str(b.get("count")) != str(n):
+        return resp(409, {"error": "confirm_count", "count": n})
+    if n == 0:
+        return resp(409, {"error": "no_subscribers"})
+    fields = {"total": n, "apiBase": nl_api_base(event)}
+    if b.get("sendAt"):
+        if not CLOSES_RE.match(str(b["sendAt"])):
+            return resp(400, {"error": "bad_time"})
+        at = kyiv_to_utc_iso(b["sendAt"])
+        if at <= store.now_iso():
+            return resp(400, {"error": "time_past"})
+        newsletter.set_campaign(c["SK"], status="scheduled", sendAt=at, scheduledBy=ctx["claims"]["email"], **fields)
+        return resp(200, {"campaign": nl_campaign_view(newsletter.get_campaign(c["SK"]))})
+    newsletter.set_campaign(c["SK"], status="sending", startedAt=store.now_iso(), sentBy=ctx["claims"]["email"], **fields)
+    print(f"newsletter: campaign {c['SK']} sending to {n}")
+    return nl_send_step(newsletter.get_campaign(c["SK"]), 12.0)
+
+
+def nl_send_step(c, budget):
+    if not newsletter.lease(c["SK"], budget + 8):
+        return resp(200, {"campaign": nl_campaign_view(c), "remaining": max(0, int(c.get("total", 0)) - int(c.get("sent", 0))), "busy": True})
+    h, t = nl_render(c)
+    done, remaining = newsletter.send_chunk(c, h, t, os.environ.get("SITE_URL", ""), budget, nl_rate())
+    newsletter.release(c["SK"])
+    return resp(200, {"campaign": nl_campaign_view(newsletter.get_campaign(c["SK"])), "sentNow": done, "remaining": remaining})
+
+
+def h_admin_newsletter_image(event, ctx):
+    """POST /admin/newsletter/image {image: base64 jpeg/png} -> {url} (public, site bucket media/news/)."""
+    try:
+        raw, ctype, ext = photos.decode(ctx["body"].get("image"))
+    except photos.BadImage as e:
+        return resp(400, {"error": str(e)})
+    if ext == "webp":
+        return resp(400, {"error": "bad_type"})  # Outlook can't show webp: the page converts to JPEG first
+    key = f"media/news/{hashlib.sha256(os.urandom(16)).hexdigest()[:24]}.{ext}"
+    photos.s3().put_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key, Body=raw, ContentType=ctype, CacheControl="public, max-age=31536000, immutable")
+    return resp(200, {"url": f"{os.environ.get('SITE_URL', '')}/{key}"})
+
+
+def h_admin_newsletter_csv(event, ctx):
+    """GET /admin/newsletter/csv: every contact (email, status, names, tags, dates, member yes/no)."""
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["email", "status", "first_name", "last_name", "tags", "source", "member", "signup", "optin", "updated"])
+    for c in sorted(newsletter.all_contacts(), key=lambda c: c["SK"]):
+        w.writerow([c["SK"], c.get("status", ""), c.get("first", ""), c.get("last", ""), ";".join(c.get("tags") or []), c.get("source", ""),
+                    "yes" if c.get("sub") else "", c.get("signupAt", ""), c.get("optinAt", ""), c.get("updatedAt", "")])
+    return resp(200, {"csv": buf.getvalue(), "filename": "kcs-newsletter-contacts.csv"})
+
+
+def kyiv_to_utc_iso(v):
+    from datetime import timezone
+    return datetime.fromtimestamp(kyiv_epoch(v), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000000Z")
+
+
+def nl_query(event):
+    return event.get("queryStringParameters") or {}
+
+
+def h_newsletter_unsubscribe(event, ctx):
+    """POST /public/newsletter/unsubscribe?t=<token>&c=<campaign> (the page's button, or a mail client's one-click
+    List-Unsubscribe-Post). Always 200 so tokens can't be probed."""
+    q = nl_query(event)
+    tok = str(q.get("t") or ctx["body"].get("t") or "")[:64]
+    cid = str(q.get("c") or ctx["body"].get("c") or "")[:40]
+    ok = bool(tok) and tok != "preview" and bool(newsletter.unsubscribe(token=tok, cid=cid, by="link"))
+    return resp(200, {"ok": ok})
+
+
+def h_newsletter_confirm(event, ctx):
+    """POST /public/newsletter/confirm {t}: the person's own double-opt-in click: back on the list."""
+    email = newsletter.confirm(str(ctx["body"].get("t") or "")[:64])
+    if email:
+        c = newsletter.get_contact(email) or {}
+        if c.get("sub"):
+            store.update_profile(c["sub"], {"newsletter": True})
+    return resp(200, {"ok": bool(email)})
+
+
+def newsletter_tick():
+    """Scheduled campaigns that are due, campaigns whose sending page was closed, and the SES suppression list."""
+    now = store.now_iso()
+    for c in newsletter.campaigns():
+        if c.get("status") == "scheduled" and c.get("sendAt") and c["sendAt"] <= now:
+            newsletter.set_campaign(c["SK"], status="sending", startedAt=now, total=len(newsletter.subscribers()))
+            c = newsletter.get_campaign(c["SK"])
+            print(f"newsletter: scheduled campaign {c['SK']} started")
+        if c.get("status") == "sending":
+            nl_send_step(c, 10.0)
             break
-        if it["kind"] == "member":
-            p = store.update_profile(it["sub"], {"mcTry": run})
-            st = newsletter_member(it["sub"], True, p).get("mcStatus", "")
-        else:
-            st, _ = newsletter_sync(it["email"], "", True, source="ticket buyer")
-            store.table().update_item(Key={"PK": f"TORDER#{it['sid']}", "SK": it["session"]},
-                                      UpdateExpression="SET mcStatus = :s, mcAt = :t, mcTry = :r",
-                                      ExpressionAttributeValues={":s": st, ":t": store.now_iso(), ":r": run})
-        results[st or "none"] = results.get(st or "none", 0) + 1
-        done += 1
-    remaining = len(items) - done
-    print(f"newsletter backfill: run={run} done={done} remaining={remaining} {json.dumps(results)}")
-    return resp(200, {"run": run, "done": done, "remaining": remaining, "results": results})
+    conf = nl_conf()
+    if time.time() - newsletter._epoch(conf.get("suppressionSyncAt") or "1970-01-01T00:00:00Z") > 600:
+        try:
+            n = newsletter.sync_suppressions(conf.get("suppressionSince", ""))
+            nl_set_conf(suppressionSyncAt=now, suppressionSince=n["since"])
+            if n["marked"]:
+                print("newsletter: suppressed from SES", n["marked"])
+        except Exception as e:  # noqa: BLE001
+            print("newsletter: suppression sync failed:", type(e).__name__)
 
 
 def admin_newsletter_view(p):
-    """Admin member page: the member's choice, what the site last recorded, and Mailchimp's live status."""
-    out = {"optIn": p.get("newsletter") if isinstance(p.get("newsletter"), bool) else None, "status": p.get("mcStatus", ""),
-           "at": p.get("mcAt", ""), "error": p.get("mcErr", ""), "live": None}
-    lid = mc_conf().get("listId", "")
-    if mailchimp.configured() and lid and p.get("email"):
-        try:
-            m = mailchimp.get_member(lid, p["email"])
-            out["live"] = m["status"] if m else "not_in_audience"
-        except mailchimp.MailchimpError as e:
-            out["liveError"] = e.title or str(e.status)
-    return out
+    c = newsletter.get_contact(p.get("email", "")) if p.get("email") else None
+    return {"optIn": p.get("newsletter") if isinstance(p.get("newsletter"), bool) else None,
+            "status": (c or {}).get("status", ""), "source": (c or {}).get("source", ""), "mcStatus": (c or {}).get("mcStatus", ""),
+            "updatedAt": (c or {}).get("updatedAt", "")}
+
 
 
 ROUTES = {
@@ -3470,10 +3771,18 @@ ROUTES = {
     ("POST", "/admin/recap-mail"): (h_admin_recap_mail, "admin"),
     ("POST", "/me/recap/image"): (h_recap_image, "member"),
     ("GET", "/admin/newsletter"): (h_admin_newsletter, "admin"),
-    ("POST", "/admin/newsletter/key"): (h_admin_newsletter_key, "admin"),
-    ("POST", "/admin/newsletter/list"): (h_admin_newsletter_list, "admin"),
-    ("POST", "/admin/newsletter/backfill"): (h_admin_newsletter_backfill, "admin"),
+    ("POST", "/admin/newsletter/import"): (h_admin_newsletter_import, "admin"),
+    ("POST", "/admin/newsletter/campaign"): (h_admin_newsletter_campaign, "admin"),
+    ("POST", "/admin/newsletter/preview"): (h_admin_newsletter_preview, "admin"),
+    ("POST", "/admin/newsletter/send"): (h_admin_newsletter_send, "admin"),
+    ("POST", "/admin/newsletter/image"): (h_admin_newsletter_image, "admin"),
+    ("GET", "/admin/newsletter/csv"): (h_admin_newsletter_csv, "admin"),
+    ("POST", "/public/newsletter/unsubscribe"): (h_newsletter_unsubscribe, "public"),
+    ("POST", "/public/newsletter/confirm"): (h_newsletter_confirm, "public"),
     ("GET", "/admin/tickets"): (h_admin_tickets, "admin"),
+    ("POST", "/admin/screening-host"): (h_admin_screening_host, "admin"),
+    ("GET", "/admin/member-search"): (h_admin_member_search, "admin"),
+    ("GET", "/public/host"): (h_public_host, "public"),
     ("POST", "/admin/tickets/config"): (h_admin_ticket_config, "admin"),
     ("POST", "/admin/tickets/refund"): (h_admin_ticket_refund, "admin"),
     ("GET", "/admin/tickets/csv"): (h_admin_ticket_csv, "admin"),
@@ -3587,7 +3896,9 @@ def _handle(event, context):
             try:
                 ctx["body"] = json.loads(raw) if raw else {}
             except ValueError:
-                return resp(400, {"error": "bad_json"})
+                if path != "/public/newsletter/unsubscribe":  # mail clients POST "List-Unsubscribe=One-Click" (form-encoded)
+                    return resp(400, {"error": "bad_json"})
+                ctx["body"] = {}
             if not isinstance(ctx["body"], dict):
                 return resp(400, {"error": "bad_json"})
         return fn(event, ctx)

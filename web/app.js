@@ -147,23 +147,31 @@
       "admc.closesAt": "Voting closes (Kyiv time)", "admc.target": "Target screening date for the winner", "admc.createScreening": "Create screening: {f} on {d}", "admc.screeningAdded": "Screening added ({s}). It appears on the site after the next deploy (nightly, or run Deploy).", "admc.mailSent": "Results emailed {d}", "admc.winner": "Winner: {f}", "admc.tiePick": "Tie: create the screening for", "admc.date": "Date", "admc.err_bad_closes": "Pick a closing time in the future.", "admc.err_bad_target": "The target date must be on or after the closing date.",
       "ta.announce": "Public announcement (Kyiv; Cinephiles get a heads-up email 24 hours before)", "ta.hsSent": "Cinephile heads-up sent {d} to {n} member(s).", "ta.hsSkipped": "No Cinephile heads-up: the announcement was less than 24 hours away when saved.", "ta.hsPending": "Cinephile heads-up goes out {d} (if sales are open then).", "ta.hsSending": "Cinephile heads-up is sending…", "ta.warn_headsup_too_late": "Saved. The announcement is less than 24 hours away, so no Cinephile heads-up will be sent.", "ta.cinephiles": "Export Cinephiles CSV (Mailchimp)",
       "nl.label": "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.",
-      "nl.kept": "This address unsubscribed from the newsletter earlier, so we can't re-add it from here.",
-      "adm.tab.newsletter": "Newsletter", "nla.title": "Mailchimp", "nla.on": "Connected", "nla.off": "Not set up", "nla.bad": "Key not working",
-      "nla.key": "API key", "nla.keyNone": "Not set", "nla.saveKey": "Save key", "nla.keySaved": "Key saved: {a}.",
-      "nla.keyHelp": "In Mailchimp: profile icon → Profile → Extras → API keys → Create A Key, then paste it here. It is stored in AWS Secrets Manager only and never shown again.",
-      "nla.account": "Account", "nla.audience": "Audience", "nla.pick": "Choose an audience", "nla.saveList": "Save audience", "nla.listSaved": "Sign-ups now go to {n}.",
-      "nla.noList": "No audience chosen yet: sign-ups are recorded and wait until you pick one.",
-      "nla.members": "{n} contacts", "nla.doi": "This audience has double opt-in on. Contacts the site adds skip it: no confirmation email is sent.",
-      "nla.autos": "Active automations on this audience (these WILL email new contacts):", "nla.autosNone": "No classic automations are running on this audience.",
-      "nla.journeys": "Customer Journeys can't be read through the API: in Mailchimp, check Automations → Customer Journeys for an active journey that starts with \"Signs up\" (it would email every contact the site adds).",
-      "nla.autosErr": "Couldn't read this audience's automations.", "nla.last": "Last sync", "nla.never": "None yet",
-      "nla.rules": "The site adds people who tick the newsletter box (sign-up, Profile, or next to Buy), tagged members-site, as subscribed with no confirmation email. Contacts who unsubscribed or were cleaned in Mailchimp are never re-added. Unticking on Profile unsubscribes them. The site never sends the newsletter.",
-      "nla.bfTitle": "Add existing opted-in members to Mailchimp", "nla.bfHelp": "People who ticked the box but aren't in Mailchimp yet (for example, before the key or audience was set). Nothing is sent until you confirm.",
-      "nla.bfShow": "Show who would be added", "nla.bfNone": "Nobody is waiting to be added.", "nla.bfCount": "{n} waiting to be added:",
-      "nla.bfRun": "Add {n} to Mailchimp", "nla.bfConfirm": "Add {n} people to the Mailchimp audience now?", "nla.bfProgress": "Added {d}, {r} left…",
-      "nla.bfDone": "Done: {res}", "nla.member": "Member", "nla.buyer": "Ticket buyer (no account)",
-      "amn.title": "Newsletter", "amn.choice": "Choice", "amn.yes": "Opted in", "amn.no": "Opted out", "amn.unset": "Never chose",
-      "amn.site": "Last sync", "amn.live": "Mailchimp now", "amn.notIn": "Not in the audience", "amn.liveOff": "Mailchimp not connected",
+      "nl.kept": "This address was unsubscribed earlier. We've emailed you a link: click it to confirm and you're back on the list.",
+      "adm.tab.newsletter": "Newsletter", "nla.title": "Newsletter list", "nla.empty": "No contacts yet: import the Mailchimp export below.",
+      "nla.st.subscribed": "Subscribed", "nla.st.pending": "Waiting to confirm", "nla.st.unsubscribed": "Unsubscribed", "nla.st.cleaned": "Cleaned (bad address)",
+      "nla.st.bounced": "Bounced", "nla.st.complained": "Marked as spam", "nla.sender": "Sender", "nla.prod": "Production access", "nla.sandbox": "Sandbox",
+      "nla.quota": "Sent in the last 24 h: {s} of {m} · max {r}/s", "nla.lastImport": "Last import", "nla.csv": "Download contacts (CSV)",
+      "nla.rules": "Only people who opted in get the newsletter. Unsubscribed, cleaned, bounced and spam-complaint addresses are never emailed, even if they tick the box again: they get a confirmation link and only come back if they click it. Every email has a one-click unsubscribe link.",
+      "nla.impTitle": "Import Mailchimp export", "nla.impHelp": "Upload Mailchimp's audience export (.zip) or its CSV files (subscribed / unsubscribed / cleaned). You see a dry run first; nothing is saved and nobody is emailed. Only email, names, tags, status and dates are kept (no IP addresses or locations).",
+      "nla.impFiles": "Export .zip or CSV files", "nla.impPreview": "Dry run", "nla.dry": "Dry run (nothing saved yet)", "nla.matched": "{n} match a member account",
+      "nla.dryMore": "Already on our list: {a}. Site sign-ups that will join too: {s}. Invalid rows skipped: {i}.", "nla.ignored": "Ignored files: {f}.",
+      "nla.conflicts": "{n} conflict(s): suppression always wins.", "nla.noConflicts": "No conflicts.", "nla.site": "Site", "nla.result": "Result",
+      "nla.impCommit": "Import {n} contacts", "nla.impConfirm": "Import {n} contacts now? This sends no email.", "nla.imported": "Imported {n} contacts; {s} site sign-ups added.",
+      "nla.newTitle": "New newsletter", "nla.editTitle": "Newsletter draft", "nla.subject": "Subject", "nla.bodyEn": "English", "nla.bodyUk": "Ukrainian",
+      "nla.mdHelp": "Formatting: # Heading, ## Subheading, **bold**, *italic*, [link text](https://...), - list item, ![](https://image) on its own line, [[Button text|https://...]] on its own line for a button.",
+      "nla.image": "Insert image", "nla.uploading": "Uploading…", "nla.imgDone": "Image inserted.", "nla.imgFail": "Couldn't upload that image.",
+      "nla.screenings": "Add the upcoming screenings (with ticket links)", "nla.save": "Save draft", "nla.saved": "Draft saved.", "nla.delete": "Delete draft", "nla.delConfirm": "Delete this draft?",
+      "nla.preview": "Send [Preview] to {to}", "nla.previewSent": "Preview sent to {to}.", "nla.previewed": "Preview sent {d}. Any change needs a new preview.",
+      "nla.previewFirst": "Send yourself a preview first; then you can send it to everyone.", "nla.sendN": "Send to {n} subscribers",
+      "nla.sendConfirm": "Send \"{s}\" to {n} subscribers now? This can't be undone.", "nla.countChanged": "The number of subscribers changed. Check the new number and click Send again.",
+      "nla.at": "or at (Kyiv)", "nla.schedule": "Schedule", "nla.schedConfirm": "Schedule this newsletter for {d} (Kyiv) to the subscribers at that time (now {n})?", "nla.scheduled": "Scheduled.",
+      "nla.scheduledFor": "Scheduled for {d} ({n} subscribers when scheduled).", "nla.unschedule": "Cancel schedule",
+      "nla.progress": "Sending… {s} sent, {r} to go. Keep this page open (if you close it, sending continues every 5 minutes).", "nla.done": "Sent to {n} subscribers.",
+      "nla.sendingNow": "Sending \"{s}\": {n} of {t}.", "nla.resume": "Continue sending", "nla.sending": "sending",
+      "nla.past": "Past newsletters", "nla.when": "Sent", "nla.sent": "Delivered to SES", "nla.bounces": "Bounces", "nla.complaints": "Spam reports", "nla.unsubs": "Unsubscribes",
+      "nla.failed": "{n} failed", "nla.none": "None yet.", "nla.statsHelp": "Bounces and spam reports come from SES's suppression list and are checked every 10 minutes.",
+      "amn.title": "Newsletter", "amn.choice": "Choice", "amn.yes": "Opted in", "amn.no": "Opted out", "amn.unset": "Never chose", "amn.status": "List status", "amn.notIn": "Not on the list", "amn.mc": "Mailchimp export",
       "tk.cinephile": "Cinephiles ({n}+ screenings) hear about new screenings 24 hours early.", "prof.news": "Email me KCS news (Cinephile heads-ups, my yearly recap)",
       "rcc.title": "Your {y} at KCS", "rcc.count": "{n} screenings this year", "rcc.count1": "1 screening this year", "rcc.none": "Your year in film, badges and favourites.", "rcc.btn": "See your year →", "rcc.profile": "Your {y} recap", "rcc.profileTitle": "Your year at KCS",
       "rc.share": "Share", "rc.stories": "Download for Stories (1080×1920)", "rc.shareText": "My {y} at Kyiv Cinema Society", "rc.hiddenNote": "Your profile is hidden, so this link only works for you. Turn off “Hide my profile” in Profile to share it.", "rc.twin": "Cinema Twin", "rc.films2": "films seen", "rc.topBadge": "Top badge",
@@ -211,7 +219,7 @@
       "dn.later": "Not now", "dn.block": "Please choose a display name to continue. You can change it later on your Profile.", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
       "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Your yearly recap is also shareable: anyone with its link can see it. Tick to hide both.", "mp.films": "Films seen at KCS",
-      "mp.bio": "Bio", "mp.bioHelp": "Up to 160 characters.", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
+      "mp.bio": "About me", "mp.bioUk": "About me in Ukrainian (optional)", "mp.bioHelp": "Up to 600 characters. Shown on your member profile (and next to screenings you host).", "mp.hosted": "Screenings hosted", "mp.hostView": "Host", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
       "mp.view": "View my profile", "mp.twin": "Find my Cinema Twin", "mp.twinHelp": "Compares your ratings with other members who also opted in. Only the films are shown, never your star ratings.",
       "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Your profile is hidden: only you can see this (Profile).",
       "mp.notFound": "This profile isn't available.", "mp.bioTooLong": "Bio: 160 characters at most.", "mp.badFavs": "Favourites: up to 4 different films.",
@@ -259,7 +267,11 @@
       "ta.url": "Webhook URL", "ta.liveOff": "Live payments are switched off: only test keys are accepted.", "ta.defaults": "Default price (last Squarespace ticket): {p}",
       "ta.noDefaults": "No Squarespace price on record yet: re-upload the latest orders CSV in Ticket import to set the default.",
       "ta.on": "Selling tickets", "ta.price": "Price per ticket", "ta.currency": "Currency (ISO, e.g. UAH)", "ta.capacity": "Capacity (seats)",
-      "tk.soldOutWl": "Sold out · waiting list", "tk.guestHint": "No account needed: Stripe asks for your email. Have an account?", "tk.signInShort": "Sign in", "wl.title": "Sold out: join the waiting list", "wl.help": "If seats free up, we offer them in waiting-list order by email and hold them for you for a while (12 hours; 2 hours in the last 2 days; 30 minutes on the day).", "wl.seats": "Seats wanted", "wl.join": "Join waiting list", "wl.signIn": "Sign in to join the waiting list", "wl.waiting": "You're #{p} on the waiting list ({n} seat(s)).", "wl.leave": "Leave the waiting list", "wl.offerTitle": "Seats are held for you", "wl.offer": "{n} seat(s) held for you until {d}. If you don't buy by then, they go to the next person.", "wl.decline": "I don't need them", "wl.confirmLeave": "Leave the waiting list?", "wl.inList": "Waiting list", "wl.offeredShort": "Seats held for you until {d}", "wl.err_not_sold_out": "Seats are available: buy them above.", "wl.err_already_waiting": "You're already on the waiting list.", "tk.cantCome": "I can't come", "tk.cantComeConfirm": "Release your ticket(s) to the waiting list?\n\nYou'll be refunded automatically, per seat, ONLY when someone else buys your seat(s). If nobody does, there's no refund and the ticket stays yours (you can still come).", "tk.cantComeRule": "Can't come? Release your seat(s) to the waiting list. You're refunded only if someone else buys them; if nobody does, you keep your ticket and there's no refund.", "tk.released": "Released to the waiting list · {s} of {n} resold", "tk.releasedHint": "You're refunded per seat when someone buys it. Unsold seats stay yours, with no refund.", "tk.cantComeSignIn": "Bought without an account? Sign in with the same email to release your ticket.", "tk.paidGuest": "Payment received. Your ticket email is on its way.", "ta.waitlist": "Waiting list", "ta.wlNone": "Nobody on the waiting list.", "ta.wlWaiting": "waiting (#{p})", "ta.wlOffered": "offered until {d}", "ta.wlBought": "bought {n}", "ta.wlExpired": "expired", "ta.wlLeft": "left", "ta.wlRemoved": "removed", "ta.wlOffer": "Offer now", "ta.wlRemove": "Remove", "ta.wlSeats": "{n} seat(s)", "ta.wlConfirmRemove": "Remove {b} from the waiting list?", "ta.guest": "Guest", "ta.seatsLine": "Offers holding {o} seat(s) · released, not yet resold: {r}", "ta.err_not_enough_free": "Not enough free seats for this request.", "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
+      "tk.soldOutWl": "Sold out · waiting list", "tk.guestHint": "No account needed: Stripe asks for your email. Have an account?", "tk.signInShort": "Sign in", "wl.title": "Sold out: join the waiting list", "wl.help": "If seats free up, we offer them in waiting-list order by email and hold them for you for a while (12 hours; 2 hours in the last 2 days; 30 minutes on the day).", "wl.seats": "Seats wanted", "wl.join": "Join waiting list", "wl.signIn": "Sign in to join the waiting list", "wl.waiting": "You're #{p} on the waiting list ({n} seat(s)).", "wl.leave": "Leave the waiting list", "wl.offerTitle": "Seats are held for you", "wl.offer": "{n} seat(s) held for you until {d}. If you don't buy by then, they go to the next person.", "wl.decline": "I don't need them", "wl.confirmLeave": "Leave the waiting list?", "wl.inList": "Waiting list", "wl.offeredShort": "Seats held for you until {d}", "wl.err_not_sold_out": "Seats are available: buy them above.", "wl.err_already_waiting": "You're already on the waiting list.", "tk.cantCome": "I can't come", "tk.cantComeConfirm": "Release your ticket(s) to the waiting list?\n\nYou'll be refunded automatically, per seat, ONLY when someone else buys your seat(s). If nobody does, there's no refund and the ticket stays yours (you can still come).", "tk.cantComeRule": "Can't come? Release your seat(s) to the waiting list. You're refunded only if someone else buys them; if nobody does, you keep your ticket and there's no refund.", "tk.released": "Released to the waiting list · {s} of {n} resold", "tk.releasedHint": "You're refunded per seat when someone buys it. Unsold seats stay yours, with no refund.", "tk.cantComeSignIn": "Bought without an account? Sign in with the same email to release your ticket.", "tk.paidGuest": "Payment received. Your ticket email is on its way.", "ta.waitlist": "Waiting list", "ta.wlNone": "Nobody on the waiting list.", "ta.wlWaiting": "waiting (#{p})", "ta.wlOffered": "offered until {d}", "ta.wlBought": "bought {n}", "ta.wlExpired": "expired", "ta.wlLeft": "left", "ta.wlRemoved": "removed", "ta.wlOffer": "Offer now", "ta.wlRemove": "Remove", "ta.wlSeats": "{n} seat(s)", "ta.wlConfirmRemove": "Remove {b} from the waiting list?", "ta.guest": "Guest", "ta.seatsLine": "Offers holding {o} seat(s) · released, not yet resold: {r}", "ta.err_not_enough_free": "Not enough free seats for this request.", "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.hostShort": "Hosted by",
+      "nlu.title": "Unsubscribe", "nlu.ask": "Stop getting the Kyiv Cinema Society newsletter at this address?", "nlu.btn": "Unsubscribe", "nlu.done": "Done: you won't get the newsletter any more.", "nlu.bad": "This link isn't valid (or was already used).",
+      "nlc.title": "Confirm newsletter", "nlc.ask": "Get the Kyiv Cinema Society newsletter again at this address?", "nlc.btn": "Yes, subscribe me", "nlc.done": "Confirmed: you're back on the list.", "nlc.bad": "This link isn't valid (or was already used).",
+      "ha.linked": "Linked to a member account.", "ha.plain": "Plain name (no account linked).", "ha.unlink": "Unlink", "ha.find": "Link a member:",
+      "ha.findPh": "Name, email or Telegram", "ha.none": "No member found.", "ha.needName": "This member has no display name yet: type the name to show first.", "ha.useName": "Show the name as \"{n}\"? (Cancel keeps the name you typed.)", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
       "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
@@ -437,23 +449,31 @@
       "admc.closesAt": "Голосування закривається (за Києвом)", "admc.target": "Дата показу переможця", "admc.createScreening": "Створити показ: {f}, {d}", "admc.screeningAdded": "Показ додано ({s}). Він зʼявиться на сайті після наступного деплою (вночі або запустіть Deploy).", "admc.mailSent": "Результати надіслано {d}", "admc.winner": "Переможець: {f}", "admc.tiePick": "Нічия: створити показ для", "admc.date": "Дата", "admc.err_bad_closes": "Оберіть час закриття в майбутньому.", "admc.err_bad_target": "Дата показу має бути не раніше дати закриття.",
       "ta.announce": "Публічний анонс (Київ; Кінофіли отримають лист за 24 години до нього)", "ta.hsSent": "Лист для Кінофілів надіслано {d}, отримувачів: {n}.", "ta.hsSkipped": "Листа для Кінофілів не буде: на момент збереження до анонсу було менше 24 годин.", "ta.hsPending": "Лист для Кінофілів піде {d} (якщо продаж буде відкритий).", "ta.hsSending": "Лист для Кінофілів надсилається…", "ta.warn_headsup_too_late": "Збережено. До анонсу менше 24 годин, тож листа для Кінофілів не буде.", "ta.cinephiles": "Експорт Кінофілів CSV (Mailchimp)",
       "nl.label": "Надсилайте мені щотижневу розсилку KCS (покази та події). Відписатися можна будь-коли.",
-      "nl.kept": "Ця адреса раніше відписалася від розсилки, тому ми не можемо знову додати її звідси.",
-      "adm.tab.newsletter": "Розсилка", "nla.title": "Mailchimp", "nla.on": "Підключено", "nla.off": "Не налаштовано", "nla.bad": "Ключ не працює",
-      "nla.key": "API-ключ", "nla.keyNone": "Не задано", "nla.saveKey": "Зберегти ключ", "nla.keySaved": "Ключ збережено: {a}.",
-      "nla.keyHelp": "У Mailchimp: значок профілю → Profile → Extras → API keys → Create A Key, потім вставте його сюди. Він зберігається лише в AWS Secrets Manager і більше ніколи не показується.",
-      "nla.account": "Акаунт", "nla.audience": "Аудиторія", "nla.pick": "Оберіть аудиторію", "nla.saveList": "Зберегти аудиторію", "nla.listSaved": "Підписки тепер ідуть до {n}.",
-      "nla.noList": "Аудиторію ще не обрано: підписки записуються й чекають, доки ви її оберете.",
-      "nla.members": "{n} контактів", "nla.doi": "У цій аудиторії ввімкнено подвійне підтвердження. Контакти, які додає сайт, його оминають: лист-підтвердження не надсилається.",
-      "nla.autos": "Активні автоматизації цієї аудиторії (вони НАДСИЛАТИМУТЬ листи новим контактам):", "nla.autosNone": "У цій аудиторії не працює жодна класична автоматизація.",
-      "nla.journeys": "Customer Journeys неможливо прочитати через API: у Mailchimp перевірте Automations → Customer Journeys, чи немає активного сценарію, що починається з «Signs up» (він надсилав би лист кожному контакту, якого додає сайт).",
-      "nla.autosErr": "Не вдалося прочитати автоматизації цієї аудиторії.", "nla.last": "Остання синхронізація", "nla.never": "Ще не було",
-      "nla.rules": "Сайт додає тих, хто поставив позначку розсилки (реєстрація, Профіль або поруч із «Купити»), з тегом members-site, як підписаних без листа-підтвердження. Контакти, які відписалися або були очищені в Mailchimp, ніколи не додаються знову. Зняття позначки в Профілі відписує. Сайт ніколи не надсилає саму розсилку.",
-      "nla.bfTitle": "Додати до Mailchimp учасників, які вже погодилися", "nla.bfHelp": "Ті, хто поставив позначку, але ще не в Mailchimp (наприклад, до того як було задано ключ чи аудиторію). Нічого не надсилається, доки ви не підтвердите.",
-      "nla.bfShow": "Показати, кого буде додано", "nla.bfNone": "Ніхто не чекає на додавання.", "nla.bfCount": "Чекають на додавання: {n}",
-      "nla.bfRun": "Додати {n} до Mailchimp", "nla.bfConfirm": "Додати {n} осіб до аудиторії Mailchimp зараз?", "nla.bfProgress": "Додано {d}, лишилося {r}…",
-      "nla.bfDone": "Готово: {res}", "nla.member": "Учасник", "nla.buyer": "Покупець квитка (без акаунта)",
-      "amn.title": "Розсилка", "amn.choice": "Вибір", "amn.yes": "Погодився", "amn.no": "Відмовився", "amn.unset": "Ще не обирав",
-      "amn.site": "Остання синхронізація", "amn.live": "Mailchimp зараз", "amn.notIn": "Немає в аудиторії", "amn.liveOff": "Mailchimp не підключено",
+      "nl.kept": "Ця адреса раніше відписалася. Ми надіслали вам посилання: натисніть його, щоб підтвердити, і ви знову в списку.",
+      "adm.tab.newsletter": "Розсилка", "nla.title": "Список розсилки", "nla.empty": "Контактів ще немає: імпортуйте експорт Mailchimp нижче.",
+      "nla.st.subscribed": "Підписані", "nla.st.pending": "Чекають підтвердження", "nla.st.unsubscribed": "Відписалися", "nla.st.cleaned": "Очищені (погана адреса)",
+      "nla.st.bounced": "Повернення", "nla.st.complained": "Позначили як спам", "nla.sender": "Відправник", "nla.prod": "Робочий доступ", "nla.sandbox": "Пісочниця",
+      "nla.quota": "Надіслано за 24 год: {s} з {m} · макс. {r}/с", "nla.lastImport": "Останній імпорт", "nla.csv": "Завантажити контакти (CSV)",
+      "nla.rules": "Розсилку отримують лише ті, хто погодився. Відписані, очищені, повернені адреси та скарги на спам ніколи не отримують листів, навіть якщо знову поставлять позначку: вони отримують посилання для підтвердження й повертаються, лише якщо натиснуть його. У кожному листі є відписка в один клік.",
+      "nla.impTitle": "Імпорт експорту Mailchimp", "nla.impHelp": "Завантажте експорт аудиторії Mailchimp (.zip) або його CSV-файли (subscribed / unsubscribed / cleaned). Спершу побачите пробний прогін; нічого не зберігається й нікому не надсилається. Зберігаються лише email, імена, теги, статус і дати (без IP-адрес і місць).",
+      "nla.impFiles": "Експорт .zip або CSV-файли", "nla.impPreview": "Пробний прогін", "nla.dry": "Пробний прогін (ще нічого не збережено)", "nla.matched": "{n} збігаються з обліковими записами",
+      "nla.dryMore": "Уже в нашому списку: {a}. Підписки з сайту, які теж додадуться: {s}. Пропущено некоректних рядків: {i}.", "nla.ignored": "Пропущені файли: {f}.",
+      "nla.conflicts": "Конфліктів: {n}. Відписка завжди переважає.", "nla.noConflicts": "Конфліктів немає.", "nla.site": "Сайт", "nla.result": "Результат",
+      "nla.impCommit": "Імпортувати {n} контактів", "nla.impConfirm": "Імпортувати {n} контактів зараз? Жодних листів не надсилається.", "nla.imported": "Імпортовано {n} контактів; додано підписок із сайту: {s}.",
+      "nla.newTitle": "Нова розсилка", "nla.editTitle": "Чернетка розсилки", "nla.subject": "Тема", "nla.bodyEn": "Англійською", "nla.bodyUk": "Українською",
+      "nla.mdHelp": "Форматування: # Заголовок, ## Підзаголовок, **жирний**, *курсив*, [текст посилання](https://...), - пункт списку, ![](https://зображення) окремим рядком, [[Текст кнопки|https://...]] окремим рядком для кнопки.",
+      "nla.image": "Вставити зображення", "nla.uploading": "Завантаження…", "nla.imgDone": "Зображення вставлено.", "nla.imgFail": "Не вдалося завантажити зображення.",
+      "nla.screenings": "Додати найближчі покази (з посиланнями на квитки)", "nla.save": "Зберегти чернетку", "nla.saved": "Чернетку збережено.", "nla.delete": "Видалити чернетку", "nla.delConfirm": "Видалити цю чернетку?",
+      "nla.preview": "Надіслати [Preview] на {to}", "nla.previewSent": "Пробний лист надіслано на {to}.", "nla.previewed": "Пробний лист надіслано {d}. Після змін потрібен новий.",
+      "nla.previewFirst": "Спершу надішліть собі пробний лист; потім можна надіслати всім.", "nla.sendN": "Надіслати {n} підписникам",
+      "nla.sendConfirm": "Надіслати «{s}» {n} підписникам зараз? Це не можна скасувати.", "nla.countChanged": "Кількість підписників змінилася. Перевірте нове число й натисніть «Надіслати» ще раз.",
+      "nla.at": "або о (Київ)", "nla.schedule": "Запланувати", "nla.schedConfirm": "Запланувати розсилку на {d} (Київ) для підписників на той момент (зараз {n})?", "nla.scheduled": "Заплановано.",
+      "nla.scheduledFor": "Заплановано на {d} ({n} підписників на момент планування).", "nla.unschedule": "Скасувати план",
+      "nla.progress": "Надсилання… надіслано {s}, лишилось {r}. Не закривайте сторінку (якщо закриєте, надсилання триватиме щоп’ять хвилин).", "nla.done": "Надіслано {n} підписникам.",
+      "nla.sendingNow": "Надсилається «{s}»: {n} з {t}.", "nla.resume": "Продовжити надсилання", "nla.sending": "надсилається",
+      "nla.past": "Минулі розсилки", "nla.when": "Надіслано", "nla.sent": "Передано в SES", "nla.bounces": "Повернення", "nla.complaints": "Скарги на спам", "nla.unsubs": "Відписки",
+      "nla.failed": "помилок: {n}", "nla.none": "Ще немає.", "nla.statsHelp": "Повернення та скарги беруться зі списку блокування SES і перевіряються кожні 10 хвилин.",
+      "amn.title": "Розсилка", "amn.choice": "Вибір", "amn.yes": "Погодився", "amn.no": "Відмовився", "amn.unset": "Ще не обирав", "amn.status": "Статус у списку", "amn.notIn": "Немає у списку", "amn.mc": "Експорт Mailchimp",
       "tk.cinephile": "Кінофіли ({n}+ показів) дізнаються про нові покази на 24 години раніше.", "prof.news": "Надсилати мені новини KCS (раннє сповіщення для Кінофілів, мої річні підсумки)",
       "rcc.title": "Ваш {y} у KCS", "rcc.count": "Показів цього року: {n}", "rcc.count1": "1 показ цього року", "rcc.none": "Ваш рік у кіно, значки й улюблені фільми.", "rcc.btn": "Переглянути свій рік →", "rcc.profile": "Ваші підсумки {y}", "rcc.profileTitle": "Ваш рік у KCS",
       "rc.share": "Поділитися", "rc.stories": "Завантажити для Stories (1080×1920)", "rc.shareText": "Мій {y} у Kyiv Cinema Society", "rc.hiddenNote": "Ваш профіль приховано, тож це посилання працює лише для вас. Щоб поділитися, вимкніть «Приховати мій профіль» у Профілі.", "rc.twin": "Кінодвійник", "rc.films2": "фільмів переглянуто", "rc.topBadge": "Найвищий значок",
@@ -501,7 +521,7 @@
       "dn.later": "Не зараз", "dn.block": "Щоб продовжити, оберіть ім’я для відображення. Змінити його можна пізніше в Профілі.", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
       "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Ваші річні підсумки теж можна поширити: їх побачить кожен, хто має посилання. Позначте, щоб приховати і те, і інше.", "mp.films": "Фільми, переглянуті в KCS",
-      "mp.bio": "Біо", "mp.bioHelp": "До 160 символів.", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
+      "mp.bio": "Про мене", "mp.bioUk": "Про мене українською (необовʼязково)", "mp.bioHelp": "До 600 символів. Видно у вашому профілі (і біля показів, які ви ведете).", "mp.hosted": "Веде покази", "mp.hostView": "Ведучий", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
       "mp.view": "Переглянути мій профіль", "mp.twin": "Знайти мого Кіноблизнюка", "mp.twinHelp": "Порівнює ваші оцінки з іншими учасниками, які теж увімкнули цю опцію. Показуємо лише фільми, а не ваші зірки.",
       "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Ваш профіль приховано: це бачите лише ви (Профіль).",
       "mp.notFound": "Цей профіль недоступний.", "mp.bioTooLong": "Біо: щонайбільше 160 символів.", "mp.badFavs": "Улюблені: до 4 різних фільмів.",
@@ -549,7 +569,11 @@
       "ta.url": "URL вебхука", "ta.liveOff": "Реальні платежі вимкнено: приймаються лише тестові ключі.", "ta.defaults": "Ціна за замовчуванням (останній квиток Squarespace): {p}",
       "ta.noDefaults": "Ціни зі Squarespace ще немає: повторно завантажте останній CSV замовлень в «Імпорт квитків».",
       "ta.on": "Продаж увімкнено", "ta.price": "Ціна квитка", "ta.currency": "Валюта (ISO, напр. UAH)", "ta.capacity": "Місткість (місць)",
-      "tk.soldOutWl": "Розпродано · черга", "tk.guestHint": "Обліковий запис не потрібен: Stripe попросить вашу адресу. Маєте обліковий запис?", "tk.signInShort": "Увійти", "wl.title": "Розпродано: станьте в чергу", "wl.help": "Якщо місця звільняться, ми запропонуємо їх за порядком черги листом і потримаємо для вас якийсь час (12 годин; 2 години в останні 2 дні; 30 хвилин у день показу).", "wl.seats": "Скільки місць", "wl.join": "Стати в чергу", "wl.signIn": "Увійдіть, щоб стати в чергу", "wl.waiting": "Ви №{p} у черзі (місць: {n}).", "wl.leave": "Вийти з черги", "wl.offerTitle": "Місця тримаємо для вас", "wl.offer": "Місць: {n}, тримаємо для вас до {d}. Якщо ви не купите до цього часу, вони перейдуть до наступної людини.", "wl.decline": "Мені не потрібно", "wl.confirmLeave": "Вийти з черги?", "wl.inList": "Черга", "wl.offeredShort": "Місця тримаємо для вас до {d}", "wl.err_not_sold_out": "Місця є: купіть їх вище.", "wl.err_already_waiting": "Ви вже в черзі.", "tk.cantCome": "Не зможу прийти", "tk.cantComeConfirm": "Звільнити квиток(и) для черги?\n\nКошти повернуться автоматично (за кожне місце) ЛИШЕ тоді, коли хтось інший купить ваше місце. Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим (ви все ще можете прийти).", "tk.cantComeRule": "Не зможете прийти? Звільніть місця для черги. Кошти повернуться, лише якщо їх хтось купить; якщо ні, квиток залишиться вашим, без повернення.", "tk.released": "Звільнено для черги · продано {s} з {n}", "tk.releasedHint": "Кошти повертаються за кожне місце, яке хтось купить. Непродані місця залишаються вашими, без повернення.", "tk.cantComeSignIn": "Купили без облікового запису? Увійдіть з тією ж адресою, щоб звільнити квиток.", "tk.paidGuest": "Оплату отримано. Лист із квитком уже в дорозі.", "ta.waitlist": "Черга", "ta.wlNone": "У черзі нікого.", "ta.wlWaiting": "чекає (№{p})", "ta.wlOffered": "запропоновано до {d}", "ta.wlBought": "купив(ла) {n}", "ta.wlExpired": "час минув", "ta.wlLeft": "вийшов(ла)", "ta.wlRemoved": "видалено", "ta.wlOffer": "Запропонувати", "ta.wlRemove": "Видалити", "ta.wlSeats": "місць: {n}", "ta.wlConfirmRemove": "Видалити {b} з черги?", "ta.guest": "Гість", "ta.seatsLine": "Пропозиції тримають місць: {o} · звільнено, ще не продано: {r}", "ta.err_not_enough_free": "Недостатньо вільних місць для цього запиту.", "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
+      "tk.soldOutWl": "Розпродано · черга", "tk.guestHint": "Обліковий запис не потрібен: Stripe попросить вашу адресу. Маєте обліковий запис?", "tk.signInShort": "Увійти", "wl.title": "Розпродано: станьте в чергу", "wl.help": "Якщо місця звільняться, ми запропонуємо їх за порядком черги листом і потримаємо для вас якийсь час (12 годин; 2 години в останні 2 дні; 30 хвилин у день показу).", "wl.seats": "Скільки місць", "wl.join": "Стати в чергу", "wl.signIn": "Увійдіть, щоб стати в чергу", "wl.waiting": "Ви №{p} у черзі (місць: {n}).", "wl.leave": "Вийти з черги", "wl.offerTitle": "Місця тримаємо для вас", "wl.offer": "Місць: {n}, тримаємо для вас до {d}. Якщо ви не купите до цього часу, вони перейдуть до наступної людини.", "wl.decline": "Мені не потрібно", "wl.confirmLeave": "Вийти з черги?", "wl.inList": "Черга", "wl.offeredShort": "Місця тримаємо для вас до {d}", "wl.err_not_sold_out": "Місця є: купіть їх вище.", "wl.err_already_waiting": "Ви вже в черзі.", "tk.cantCome": "Не зможу прийти", "tk.cantComeConfirm": "Звільнити квиток(и) для черги?\n\nКошти повернуться автоматично (за кожне місце) ЛИШЕ тоді, коли хтось інший купить ваше місце. Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим (ви все ще можете прийти).", "tk.cantComeRule": "Не зможете прийти? Звільніть місця для черги. Кошти повернуться, лише якщо їх хтось купить; якщо ні, квиток залишиться вашим, без повернення.", "tk.released": "Звільнено для черги · продано {s} з {n}", "tk.releasedHint": "Кошти повертаються за кожне місце, яке хтось купить. Непродані місця залишаються вашими, без повернення.", "tk.cantComeSignIn": "Купили без облікового запису? Увійдіть з тією ж адресою, щоб звільнити квиток.", "tk.paidGuest": "Оплату отримано. Лист із квитком уже в дорозі.", "ta.waitlist": "Черга", "ta.wlNone": "У черзі нікого.", "ta.wlWaiting": "чекає (№{p})", "ta.wlOffered": "запропоновано до {d}", "ta.wlBought": "купив(ла) {n}", "ta.wlExpired": "час минув", "ta.wlLeft": "вийшов(ла)", "ta.wlRemoved": "видалено", "ta.wlOffer": "Запропонувати", "ta.wlRemove": "Видалити", "ta.wlSeats": "місць: {n}", "ta.wlConfirmRemove": "Видалити {b} з черги?", "ta.guest": "Гість", "ta.seatsLine": "Пропозиції тримають місць: {o} · звільнено, ще не продано: {r}", "ta.err_not_enough_free": "Недостатньо вільних місць для цього запиту.", "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.hostShort": "Веде показ",
+      "nlu.title": "Відписатися", "nlu.ask": "Більше не отримувати розсилку Kyiv Cinema Society на цю адресу?", "nlu.btn": "Відписатися", "nlu.done": "Готово: розсилки більше не буде.", "nlu.bad": "Посилання недійсне (або вже використане).",
+      "nlc.title": "Підтвердження розсилки", "nlc.ask": "Знову отримувати розсилку Kyiv Cinema Society на цю адресу?", "nlc.btn": "Так, підписати мене", "nlc.done": "Підтверджено: ви знову в списку.", "nlc.bad": "Посилання недійсне (або вже використане).",
+      "ha.linked": "Повʼязано з обліковим записом.", "ha.plain": "Лише імʼя (без облікового запису).", "ha.unlink": "Відвʼязати", "ha.find": "Повʼязати з учасником:",
+      "ha.findPh": "Імʼя, email або Telegram", "ha.none": "Нікого не знайдено.", "ha.needName": "У цього учасника ще немає імені на сайті: спершу введіть імʼя для показу.", "ha.useName": "Показувати імʼя «{n}»? (Скасувати = залишити введене.)", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
       "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
@@ -881,9 +905,18 @@
   let WANTS = {};
   let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
   // TICKETS: {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in); HOSTS: {sid: name}
-  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {}, CINE_MIN = 10;
+  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {}, HOST_PIDS = {}, CINE_MIN = 10;
   // The screening's note line: the CSV note (minus the "Upcoming" placeholder) plus "Hosted by <name>" from Admin -> Tickets.
-  const showNote = (s) => [s.note && s.note !== "Upcoming" ? s.note : "", HOSTS[s.id] && !/hosted by/i.test(s.note || "") ? t("film.hostedBy", { n: HOSTS[s.id] }) : ""].filter(Boolean).join("; ");
+  // the screening's note (CSV); "Hosted by" is separate (hostHtml) so a linked host's name can be a link
+  const showNote = (s) => s.note && s.note !== "Upcoming" && !(HOSTS[s.id] && /hosted by/i.test(s.note)) ? s.note : "";
+  const hostName = (s) => HOSTS[s.id] || "";
+  // "Hosted by <name>": the name links to the member's profile (or the minimal host view) when an account is linked
+  const hostHtml = (s, cls) => {
+    const n = hostName(s);
+    if (!n) return "";
+    const who = HOST_PIDS[s.id] ? `<a href="/member/${esc(HOST_PIDS[s.id])}" data-link>${esc(n)}</a>` : esc(n);
+    return `<span class="${cls || "hosted-by"}">${esc(t("film.hostedBy", { n: "\u0001" })).replace("\u0001", who)}</span>`;
+  };
   // While Stripe is in test mode only admins see ticket sales (members must not try a real card on a test checkout).
   const tkFor = (sid) => (TICKETS_TEST && !(ME && ME.isAdmin) ? null : TICKETS[sid]);
   const flagOf = (f, k) => { const o = FLAGS[f.slug] || {}; return k in o ? !!o[k] : !!f[k]; };
@@ -901,6 +934,7 @@
       (async () => { try { return await (await fetch(CFG.apiUrl + "/public/tickets")).json(); } catch (e) { return {}; } })()]);
     TICKETS = tk.tickets || {};
     HOSTS = tk.hosts || {};
+    HOST_PIDS = tk.hostPids || {};
     TICKETS_TEST = tk.testMode !== false;
     if (tk.cinephileMin) CINE_MIN = tk.cinephileMin;
   }
@@ -1371,6 +1405,16 @@
       : `<div class="${cls || "poster"} poster-blank"><span>${esc(f.title)}</span></div>`;
   }
 
+  // "About me": Ukrainian when the site is in Ukrainian and the member wrote one, else English
+  function bioHtml(p) {
+    const b = (lang === "uk" && p.bioUk) ? p.bioUk : (p.bio || p.bioUk || "");
+    return b ? `<p class="lead member-bio">${esc(b)}</p>` : "";
+  }
+  function hostedHtml(c, list) {
+    if (!list || !list.length) return "";
+    return `<h2>${esc(t("mp.hosted"))}</h2><div class="film-grid">${list.map((x) => card(c, c.films[x.slug] || { slug: x.slug, title: x.title }, fmtShort(x.date))).join("")}</div>`;
+  }
+
   function card(c, f, dateLabel, extra) {
     return `<a class="card-film" href="/film/${encodeURIComponent(f.slug)}" data-link>
       ${poster(f)}
@@ -1385,7 +1429,8 @@
       const f = c.films[s];
       const past = (c.byFilm[s] || []).filter((x) => x.date < today);
       const d = lastDate(c, s, today) || lastDate(c, s);
-      const extra = past.length > 1 ? t("arc.screenedTimes", { n: past.length }) : "";
+      const last = past.length ? past[past.length - 1] : (c.byFilm[s] || [])[0];
+      const extra = [past.length > 1 ? t("arc.screenedTimes", { n: past.length }) : "", last && hostName(last) ? t("film.hostedBy", { n: hostName(last) }) : ""].filter(Boolean).join(" · ");
       return ME ? `<div class="cf-wrap">${card(c, f, d ? fmtShort(d) : "", extra)}${seenCtl(s)}</div>` : card(c, f, d ? fmtShort(d) : "", extra);
     }).join("")}</div>`;
   }
@@ -1510,6 +1555,7 @@
           <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${showNote(s) ? `<p class="cal-note">${esc(showNote(s))}</p>` : ""}
+          ${hostName(s) ? `<p class="cal-note">${hostHtml(s)}</p>` : ""}
           ${s.venue ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
           <div class="cal-actions">
             ${reserveCtl(c, s)}
@@ -1575,7 +1621,7 @@
   }
   function ticketBox(s) {
     const tk = tkFor(s.id);
-    const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when"><strong>${esc(fmtWhenShort(s.date, tk.time))}</strong>${whereHtml(tk) ? "<br>" + whereHtml(tk) : ""}</p>
+    const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when"><strong>${esc(fmtWhenShort(s.date, tk.time))}</strong>${whereHtml(tk) ? "<br>" + whereHtml(tk) : ""}${hostName(s) ? "<br>" + hostHtml(s) : ""}</p>
       <p><strong>${esc(t("tk.price", { p: fmtMoney(tk.price, tk.currency) }))}</strong>${tk.left != null && tk.left <= 20 && !tk.soldOut ? ` · <span class="hint">${esc(t("tk.left", { n: tk.left }))}</span>` : ""}</p>`;
     let body;
     const next = "/film/" + s.slug + "#tickets";
@@ -2032,8 +2078,9 @@
                 <label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(r.settings.telegramRaw || "")}"></label>
                 ${waField("amwa", m.whatsapp || "")}
               </div>
-              <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="160" rows="2">${esc(m.bio || "")}</textarea></label>
-              <p class="hint"><span id="ame-bio-n">${(m.bio || "").length}</span>/160</p>
+              <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="600" rows="5">${esc(m.bio || "")}</textarea></label>
+              <p class="hint"><span id="ame-bio-n">${(m.bio || "").length}</span>/600</p>
+              <label>${esc(t("mp.bioUk"))}<textarea name="bioUk" maxlength="600" rows="5">${esc(m.bioUk || "")}</textarea></label>
               <div class="fav-pick"><span class="fav-label">${esc(t("mp.favs"))}</span><ul class="fav-list" id="amfavs"></ul>
                 <label>${esc(t("mp.favAdd"))}<input id="amfav-add" list="amfav-options" autocomplete="off"></label><datalist id="amfav-options"></datalist></div>
               <label class="check"><input type="checkbox" name="profileHidden"${m.profileHidden ? " checked" : ""}> ${esc(t("ame.hidden"))}</label>
@@ -2059,11 +2106,11 @@
               <dt>WhatsApp</dt><dd class="am-one">${m.whatsapp ? link("https://wa.me/" + m.whatsapp.replace(/\D/g, ""), m.whatsappDisplay || m.whatsapp, true)
                 + (m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : "") : "—"}</dd>
             </dl>
-            ${(() => { const n = r.newsletter || {}; const st = (v) => v === "not_in_audience" ? t("amn.notIn") : (v || "—");
+            ${(() => { const n = r.newsletter || {};
               return `<h3>${esc(t("amn.title"))}</h3><dl class="kv am-nl">
               <dt>${esc(t("amn.choice"))}</dt><dd>${esc(t(n.optIn === true ? "amn.yes" : n.optIn === false ? "amn.no" : "amn.unset"))}</dd>
-              <dt>${esc(t("amn.site"))}</dt><dd>${esc(n.status || "—")}${n.at ? ` <span class="hint">${esc(fmtWhen(n.at))}</span>` : ""}${n.error ? ` <span class="badge badge-bad">${esc(n.error)}</span>` : ""}</dd>
-              <dt>${esc(t("amn.live"))}</dt><dd>${n.live ? esc(st(n.live)) : n.liveError ? `<span class="badge badge-bad">${esc(n.liveError)}</span>` : esc(t("amn.liveOff"))}</dd></dl>`; })()}
+              <dt>${esc(t("amn.status"))}</dt><dd>${n.status ? esc(t("nla.st." + n.status)) : esc(t("amn.notIn"))}${n.updatedAt ? ` <span class="hint">${esc(fmtWhen(n.updatedAt))}</span>` : ""}</dd>
+              ${n.mcStatus ? `<dt>${esc(t("amn.mc"))}</dt><dd>${esc(t("nla.st." + n.mcStatus))}</dd>` : ""}</dl>`; })()}
             <form class="inline-form" id="mnf"><label class="grow">${esc(t("in.internal"))}<input name="internalName" maxlength="80" autocomplete="off" value="${esc(m.internalName || "")}"></label>
               <button class="btn btn-small" type="submit">${esc(t("dn.save"))}</button></form><div id="mnm" aria-live="polite"></div>
             <section class="emails"><h3>${esc(t("em.title"))}</h3>
@@ -2140,7 +2187,7 @@
               return `<li><a href="/film/${esc(x.slug)}" data-link>${esc(fl.title)}</a> <strong>★ ${esc(Number(x.rating).toFixed(1))}</strong>${x.review ? `<br><span>“${esc(x.review)}”</span>${x.hidden ? ` <span class="hint">(${esc(t("am.hiddenReview"))})</span>` : ""}` : ""}</li>`; }).join("")}</ul>` : `<p class="hint">${esc(t("am.noRatings"))}</p>`}</section>
           <section class="card am-sec"><h2>${esc(t("am.public"))}</h2>
             <p>${esc(t("ap.hidden"))}: <strong>${esc(t(m.profileHidden ? "ap.hiddenYes" : "ap.no"))}</strong></p>
-            <h3>${esc(t("mp.bio"))}</h3>${m.bio ? `<p>${esc(m.bio)}</p>` : `<p class="hint">—</p>`}
+            <h3>${esc(t("mp.bio"))}</h3>${m.bio ? `<p class="member-bio">${esc(m.bio)}</p>` : `<p class="hint">—</p>`}${m.bioUk ? `<p class="member-bio" lang="uk">${esc(m.bioUk)}</p>` : ""}
             <h3>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h3>${m.favourites.length ? `<div class="film-grid">${m.favourites.map(filmCard).join("")}</div>` : `<p class="hint">—</p>`}
             ${m.hearts.length ? `<h3>${esc(t("mp.hearts"))}</h3><div class="film-grid">${m.hearts.map((slug) => F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : "").join("")}</div>` : ""}</section>
           <details class="card am-sec"><summary><strong>${esc(t("am.history"))}</strong></summary>
@@ -2205,6 +2252,7 @@
           set("telegram", ef.telegram.value.trim(), r.settings.telegramRaw || "");
           set("whatsapp", wa.value, m.whatsapp || "");
           set("bio", ef.bio.value, m.bio || "");
+          set("bioUk", ef.bioUk.value, m.bioUk || "");
           set("favourites", favSel, m.favourites || []);
           set("profileHidden", ef.profileHidden.checked, !!m.profileHidden);
           set("leaderboard", ef.leaderboard.checked, r.settings.leaderboard);
@@ -2563,10 +2611,14 @@
             ${!ME && shows.some((s) => s.date < today) ? `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>` : ""}
             <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}</span>
-              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}
+              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
               ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
+              ${ME && ME.isAdmin && s.event !== "intermission" && s.event !== "special" ? `<form class="host-admin" data-sid="${esc(s.id)}"><label>${esc(t("ta.hostShort"))} <input name="host" maxlength="80" value="${esc(HOSTS[s.id] || "")}"></label>
+                <input type="hidden" name="sub" value=""><span class="host-linked hint">${HOST_PIDS[s.id] ? `${esc(t("ha.linked"))} <button type="button" class="linkish host-unlink">${esc(t("ha.unlink"))}</button>` : esc(t("ha.plain"))}</span>
+                <label class="host-find">${esc(t("ha.find"))} <input name="q" autocomplete="off" placeholder="${esc(t("ha.findPh"))}"></label>
+                <button class="btn-small">${esc(t("prof.save"))}</button><ul class="host-results"></ul></form>` : ""}
               ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> ${reserveCtl(c, s, true)}` : ""}
             </li>`).join("")}</ul>
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
@@ -2679,12 +2731,23 @@
     },
 
     async member(pid) {
-      if (!ME) { go("/signin"); return; }
-      if (ME.isAdmin) return adminMember(pid);  // admins: the one full admin view of this member
+      if (ME && ME.isAdmin) return adminMember(pid);  // admins: the one full admin view of this member
       const c = await catalog(), F = await future();
       let p;
-      try { p = (await api("GET", "/me/member?id=" + encodeURIComponent(pid))).profile; }
-      catch (e) { setTitle(t("mp.notFound")); view.innerHTML = empty("mp.notFound", ""); return; }
+      try {
+        if (!ME) throw new Error("signed out");
+        p = (await api("GET", "/me/member?id=" + encodeURIComponent(pid))).profile;
+      } catch (e) {
+        // signed out, or a hidden profile: the minimal host view (name, photo, About me, hosted screenings) for hosts
+        let h = null;
+        try { h = (await api("GET", "/public/host?id=" + encodeURIComponent(pid))).host; } catch (e2) { /* not a host */ }
+        if (!h) { if (!ME) { go("/signin?next=" + encodeURIComponent(location.pathname)); return; } setTitle(t("mp.notFound")); view.innerHTML = empty("mp.notFound", ""); return; }
+        setTitle(h.name);
+        view.innerHTML = `<article class="member-profile">
+          <header class="recap-head">${avatarImg(h.avatar, "avatar-md")}<div><h1>${esc(h.name)}</h1><p class="hint">${esc(t("mp.hostView"))}</p></div></header>
+          ${bioHtml(h)}${hostedHtml(c, h.hosted)}</article>`;
+        return;
+      }
       setTitle(p.name || t("lb.member"));
       const film = (slug) => c.films[slug] || F.bySlug[slug] || { slug: slug, title: slug };
       const filmCard = (slug) => c.films[slug] ? card(c, c.films[slug]) : F.bySlug[slug] ? candCard(c, F.bySlug[slug]) : card(c, film(slug));
@@ -2692,7 +2755,7 @@
         <article class="member-profile">
           <header class="recap-head">${avatarImg(p.avatar, "avatar-md")}<div><h1>${esc(p.name || t("lb.member"))}</h1>
             <p class="hint">${p.tier ? tierChip(p.tier) + " " : ""}${p.screenings} ${esc(t("mp.screenings"))}</p></div></header>
-          ${p.bio ? `<p class="lead member-bio">${esc(p.bio)}</p>` : ""}
+          ${bioHtml(p)}${hostedHtml(c, p.hosted || [])}
           ${p.favourites.length ? `<h2>${esc(t("mp.favs").replace(/ \(.*\)$/, ""))}</h2><div class="film-grid">${p.favourites.map(filmCard).join("")}</div>` : ""}
           ${p.films.length ? `<h2>${esc(t("mp.films"))} <span class="hint">(${p.films.length})</span></h2><div class="film-grid">${p.films.map((slug) => { const fl = c.films[slug] || { slug: slug, title: slug };
             return `<a class="card-film" href="/film/${encodeURIComponent(slug)}" data-link>${poster(fl)}<span class="cf-title">${esc(fl.title)}</span></a>`; }).join("")}</div>` : ""}
@@ -2829,15 +2892,16 @@
             ${waField("pfwa", ME.whatsapp || "", { describedby: "wa-hint" })}
             <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
             <label class="check"><input type="checkbox" name="newsletter"${ME.newsletter ? " checked" : ""}> ${esc(t("nl.label"))}</label>
-            ${["unsubscribed", "cleaned"].includes(ME.newsletterStatus) ? `<p class="hint field-hint nl-kept">${esc(t("nl.kept"))}</p>` : ""}
+            ${["unsubscribed", "cleaned", "bounced", "complained", "pending"].includes(ME.newsletterStatus) && ME.newsletter ? `<p class="hint field-hint nl-kept">${esc(t("nl.kept"))}</p>` : ""}
             <label class="check"><input type="checkbox" name="newsEmails"${ME.newsEmails === false ? "" : " checked"}> ${esc(t("prof.news"))}</label>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
               <label class="check"><input type="checkbox" name="profileHidden"${ME.profileHidden ? " checked" : ""}> ${esc(t("mp.hide"))}</label>
               <p class="hint field-hint">${esc(t("mp.publicHelp"))}</p>
-              <label>${esc(t("mp.bio"))}<textarea name="bio" maxlength="160" rows="2">${esc(ME.bio || "")}</textarea></label>
-              <p class="hint field-hint"><span id="bio-n">${(ME.bio || "").length}</span>/160 · ${esc(t("mp.bioHelp"))}</p>
+              <label id="about">${esc(t("mp.bio"))}<textarea name="bio" maxlength="600" rows="5">${esc(ME.bio || "")}</textarea></label>
+              <p class="hint field-hint"><span id="bio-n">${(ME.bio || "").length}</span>/600 · ${esc(t("mp.bioHelp"))}</p>
+              <label>${esc(t("mp.bioUk"))}<textarea name="bioUk" maxlength="600" rows="5">${esc(ME.bioUk || "")}</textarea></label>
               <div class="fav-pick"><span class="fav-label">${esc(t("mp.favs"))}</span><ul class="fav-list" id="favs"></ul>
                 <label>${esc(t("mp.favAdd"))}<input id="fav-add" list="fav-options" autocomplete="off"></label><datalist id="fav-options"></datalist></div>
               <label class="check"><input type="checkbox" name="twinOptIn"${ME.twinOptIn ? " checked" : ""}> ${esc(t("mp.twin"))}</label>
@@ -2907,7 +2971,7 @@
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
           ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked, newsEmails: f.newsEmails.checked, newsletter: f.newsletter.checked,
-            profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, favourites: favSel })).member;
+            profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, bioUk: f.bioUk.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           const wb = view.querySelector(".wa-banner"); if (wb && !ME.whatsappInvalid) wb.remove();
           msg.innerHTML = `<div class="msg ok">${esc(t("prof.saved"))}</div>`;
@@ -2992,6 +3056,34 @@
       view.innerHTML = `<h1>${esc(t("rv.title"))}</h1>` + empty("rv.none", "");
     },
 
+    // Newsletter footer link: a button, so link scanners never unsubscribe anyone (mail clients use the one-click header)
+    unsubscribe() {
+      const q = new URLSearchParams(location.search);
+      setTitle(t("nlu.title"));
+      view.innerHTML = `<section class="card narrow"><h1>${esc(t("nlu.title"))}</h1><p>${esc(t("nlu.ask"))}</p>
+        <p><button type="button" class="btn" id="nlu">${esc(t("nlu.btn"))}</button></p><div id="nlum" aria-live="polite"></div></section>`;
+      document.getElementById("nlu").onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+          const r = await api("POST", "/public/newsletter/unsubscribe?t=" + encodeURIComponent(q.get("t") || "") + "&c=" + encodeURIComponent(q.get("c") || ""), {});
+          document.getElementById("nlum").innerHTML = `<div class="msg ${r.ok ? "ok" : "err"}">${esc(t(r.ok ? "nlu.done" : "nlu.bad"))}</div>`;
+        } catch (err) { e.target.disabled = false; document.getElementById("nlum").innerHTML = `<div class="msg err">${esc(t("in.error"))}</div>`; }
+      };
+    },
+    nlConfirm() {
+      const tok = new URLSearchParams(location.search).get("t") || "";
+      setTitle(t("nlc.title"));
+      view.innerHTML = `<section class="card narrow"><h1>${esc(t("nlc.title"))}</h1><p>${esc(t("nlc.ask"))}</p>
+        <p><button type="button" class="btn" id="nlcb">${esc(t("nlc.btn"))}</button></p><div id="nlcm" aria-live="polite"></div></section>`;
+      document.getElementById("nlcb").onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+          const r = await api("POST", "/public/newsletter/confirm", { t: tok });
+          document.getElementById("nlcm").innerHTML = `<div class="msg ${r.ok ? "ok" : "err"}">${esc(t(r.ok ? "nlc.done" : "nlc.bad"))}</div>`;
+        } catch (err) { e.target.disabled = false; document.getElementById("nlcm").innerHTML = `<div class="msg err">${esc(t("in.error"))}</div>`; }
+      };
+    },
+
     privacy() {
       setTitle(t("footer.privacy"));
       view.innerHTML = `<article class="legal">${(LEGAL[lang] || LEGAL.en).privacy}<p class="hint">${esc(legalUpdated())}</p></article>`;
@@ -3061,72 +3153,142 @@
   const ADMIN = {
     async newsletter(box) {
       const r = await api("GET", "/admin/newsletter");
-      const badge = !r.configured ? `<span class="badge badge-special">${esc(t("nla.off"))}</span>`
-        : r.connected ? `<span class="badge badge-ok">${esc(t("nla.on"))}</span>` : `<span class="badge badge-bad">${esc(t("nla.bad"))}</span>`;
-      const lists = r.lists || [];
-      let autos = "";
-      if (r.connected && r.listId) {
-        autos = r.automations == null ? `<p class="hint">${esc(t("nla.autosErr"))}</p>`
-          : r.automations.length ? `<div class="msg err">${esc(t("nla.autos"))}<ul>${r.automations.map((a) => `<li>${esc(a.title || a.type)}</li>`).join("")}</ul></div>`
-          : `<p class="hint">${esc(t("nla.autosNone"))}</p>`;
-        autos += `<p class="hint">${esc(t("nla.journeys"))}</p>` + (r.doubleOptin ? `<p class="hint">${esc(t("nla.doi"))}</p>` : "");
-      }
-      const last = r.lastSync ? `${esc(fmtWhen(r.lastSync.at))} · ${r.lastSync.ok ? "" : `<span class="badge badge-bad">!</span> `}${esc(r.lastSync.msg)}` : esc(t("nla.never"));
-      box.innerHTML = `<section class="card am-sec"><h2>${esc(t("nla.title"))} ${badge}</h2>
-          <dl class="kv"><dt>${esc(t("nla.key"))}</dt><dd>${r.configured ? "…" + esc(r.keyEnd) : esc(t("nla.keyNone"))}</dd>
-            ${r.account ? `<dt>${esc(t("nla.account"))}</dt><dd>${esc(r.account)}</dd>` : ""}
-            ${r.error ? `<dt></dt><dd class="hint">${esc(r.error)}</dd>` : ""}
-            <dt>${esc(t("nla.audience"))}</dt><dd>${r.listName ? esc(r.listName) : esc(t("nla.noList"))}</dd>
-            <dt>${esc(t("nla.last"))}</dt><dd>${last}</dd></dl>
-          <form class="inline-form" id="nlk"><label class="grow">${esc(t("nla.key"))}<input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="…-us21"></label>
-            <button class="btn btn-small" type="submit">${esc(t("nla.saveKey"))}</button></form><p class="hint">${esc(t("nla.keyHelp"))}</p>
-          ${r.connected ? `<form class="inline-form" id="nll"><label class="grow">${esc(t("nla.audience"))}<select name="list"><option value="">${esc(t("nla.pick"))}</option>
-            ${lists.map((x) => `<option value="${esc(x.id)}"${x.id === r.listId ? " selected" : ""}>${esc(x.name)} (${esc(t("nla.members", { n: fmtNum(x.members) }))})</option>`).join("")}</select></label>
-            <button class="btn btn-small" type="submit">${esc(t("nla.saveList"))}</button></form>` : ""}
-          ${autos}
+      const ses = r.ses || {}, cnt = r.counts || {}, li = (r.conf || {}).lastImport;
+      const camps = r.campaigns || [];
+      const draft = camps.find((c) => c.status === "draft" || c.status === "scheduled") || null;
+      const sending = camps.find((c) => c.status === "sending");
+      const stat = ["subscribed", "pending", "unsubscribed", "cleaned", "bounced", "complained"].filter((k) => cnt[k]).map((k) => `${esc(t("nla.st." + k))}: <strong>${fmtNum(cnt[k])}</strong>`).join(" · ");
+      box.innerHTML = `<section class="card am-sec"><h2>${esc(t("nla.title"))}</h2>
+          <p>${stat || esc(t("nla.empty"))}</p>
+          <dl class="kv"><dt>${esc(t("nla.sender"))}</dt><dd>${esc(r.sender || "—")}</dd>
+            <dt>SES</dt><dd>${ses.production ? `<span class="badge badge-ok">${esc(t("nla.prod"))}</span>` : `<span class="badge badge-bad">${esc(t("nla.sandbox"))}</span>`}
+              ${ses.max24h ? ` ${esc(t("nla.quota", { s: fmtNum(ses.sent24h || 0), m: fmtNum(ses.max24h), r: ses.rate }))}` : ""}</dd>
+            ${li ? `<dt>${esc(t("nla.lastImport"))}</dt><dd>${esc(fmtWhen(li.at))} · ${fmtNum(li.total)}</dd>` : ""}</dl>
           <p class="hint">${esc(t("nla.rules"))}</p>
-          <div id="nlm" aria-live="polite"></div></section>
-        <section class="card am-sec"><h2>${esc(t("nla.bfTitle"))}</h2><p class="hint">${esc(t("nla.bfHelp"))}</p>
-          <p><button type="button" class="btn btn-small btn-ghost" id="nlbf">${esc(t("nla.bfShow"))}</button></p><div id="nlbl"></div><div id="nlbm" aria-live="polite"></div></section>`;
+          <p><button type="button" class="btn btn-small btn-ghost" id="nlcsv">${esc(t("nla.csv"))}</button></p></section>
+        <section class="card am-sec"><h2>${esc(t("nla.impTitle"))}</h2><p class="hint">${esc(t("nla.impHelp"))}</p>
+          <form id="nlimp" class="inline-form"><label class="grow">${esc(t("nla.impFiles"))}<input type="file" name="files" accept=".zip,.csv" multiple></label>
+            <button class="btn btn-small" type="submit">${esc(t("nla.impPreview"))}</button></form><div id="nlimpr" aria-live="polite"></div></section>
+        <section class="card am-sec"><h2>${esc(t(draft ? "nla.editTitle" : "nla.newTitle"))}</h2>
+          ${sending ? `<div class="msg">${esc(t("nla.sendingNow", { s: sending.subject, n: sending.sent || 0, t: sending.total || 0 }))} <button type="button" class="btn btn-small" id="nlresume">${esc(t("nla.resume"))}</button></div>` : ""}
+          <form id="nlc" class="stack">
+            <label>${esc(t("nla.subject"))}<input name="subject" maxlength="200" required value="${esc(draft ? draft.subject : "")}"></label>
+            <label>${esc(t("nla.bodyEn"))}<textarea name="bodyEn" rows="12">${esc(draft ? draft.bodyEn || "" : "")}</textarea></label>
+            <label>${esc(t("nla.bodyUk"))}<textarea name="bodyUk" rows="12">${esc(draft ? draft.bodyUk || "" : "")}</textarea></label>
+            <p class="hint">${esc(t("nla.mdHelp"))}</p>
+            <p><label class="btn btn-small btn-ghost">${esc(t("nla.image"))}<input type="file" id="nlimg" accept="image/*" hidden></label> <span id="nlimgm" class="hint"></span></p>
+            <label class="check"><input type="checkbox" name="screenings"${!draft || draft.screenings ? " checked" : ""}> ${esc(t("nla.screenings"))}</label>
+            <div class="row-actions"><button class="btn" type="submit">${esc(t("nla.save"))}</button>
+              ${draft ? `<button type="button" class="btn btn-ghost" id="nlprev">${esc(t("nla.preview", { to: r.previewTo }))}</button>` : ""}
+              ${draft ? `<button type="button" class="btn btn-ghost" id="nldel">${esc(t("nla.delete"))}</button>` : ""}</div>
+          </form>
+          ${draft ? `<div class="nl-send">
+            ${draft.status === "scheduled" ? `<p class="msg">${esc(t("nla.scheduledFor", { d: fmtWhen(draft.sendAt), n: draft.total }))} <button type="button" class="btn btn-small btn-ghost" id="nlunsched">${esc(t("nla.unschedule"))}</button></p>` : ""}
+            ${draft.previewAt ? `<p class="hint">${esc(t("nla.previewed", { d: fmtWhen(draft.previewAt) }))}</p>
+              <div class="row-actions"><button type="button" class="btn" id="nlsend">${esc(t("nla.sendN", { n: fmtNum(r.subscribers) }))}</button>
+              <label>${esc(t("nla.at"))} <input type="datetime-local" id="nlat"></label> <button type="button" class="btn btn-ghost" id="nlsched">${esc(t("nla.schedule"))}</button></div>`
+              : `<p class="hint">${esc(t("nla.previewFirst"))}</p>`}</div>` : ""}
+          <div id="nlm" aria-live="polite"></div><div id="nlview"></div></section>
+        <section class="card am-sec"><h2>${esc(t("nla.past"))}</h2>${camps.filter((c) => !["draft", "scheduled"].includes(c.status)).length ? `<table class="nl-camps"><thead><tr>
+          <th>${esc(t("nla.subject"))}</th><th>${esc(t("nla.when"))}</th><th>${esc(t("nla.sent"))}</th><th>${esc(t("nla.bounces"))}</th><th>${esc(t("nla.complaints"))}</th><th>${esc(t("nla.unsubs"))}</th></tr></thead><tbody>
+          ${camps.filter((c) => !["draft", "scheduled"].includes(c.status)).map((c) => `<tr><td>${esc(c.subject)}${c.status === "sending" ? ` <span class="badge badge-pending">${esc(t("nla.sending"))}</span>` : ""}</td>
+            <td>${esc(fmtWhen(c.finishedAt || c.startedAt || c.createdAt))}</td><td>${fmtNum(c.sent || 0)}${c.failed ? ` <span class="hint">(${esc(t("nla.failed", { n: c.failed }))})</span>` : ""}</td>
+            <td>${fmtNum(c.bounces || 0)}</td><td>${fmtNum(c.complaints || 0)}</td><td>${fmtNum(c.unsubs || 0)}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">${esc(t("nla.none"))}</p>`}
+          <p class="hint">${esc(t("nla.statsHelp"))}</p></section>`;
       const msg = (h) => { document.getElementById("nlm").innerHTML = h; };
-      document.getElementById("nlk").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try { const x = await api("POST", "/admin/newsletter/key", { apiKey: e.target.key.value }); e.target.key.value = ""; await ADMIN.newsletter(box); document.getElementById("nlm").innerHTML = okMsg("nla.keySaved", { a: x.account }); }
+      const reload = async (flash) => { await ADMIN.newsletter(box); if (flash) document.getElementById("nlm").innerHTML = flash; };
+      document.getElementById("nlcsv").onclick = async () => {
+        try { const c = await api("GET", "/admin/newsletter/csv");
+          const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.csv], { type: "text/csv" })); a.download = c.filename; a.click(); }
         catch (err) { msg(errMsg(err)); }
-      });
-      const lf = document.getElementById("nll");
-      if (lf) lf.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        try { const x = await api("POST", "/admin/newsletter/list", { listId: e.target.list.value }); await ADMIN.newsletter(box); document.getElementById("nlm").innerHTML = okMsg("nla.listSaved", { n: x.listName }); }
-        catch (err) { msg(errMsg(err)); }
-      });
-      document.getElementById("nlbf").onclick = async () => {
-        const out = document.getElementById("nlbl"), bm = document.getElementById("nlbm");
-        bm.innerHTML = "";
-        try {
-          const p = await api("POST", "/admin/newsletter/backfill", { mode: "preview" });
-          if (!p.count) { out.innerHTML = `<p class="hint">${esc(t("nla.bfNone"))}</p>`; return; }
-          out.innerHTML = `<p><strong>${esc(t("nla.bfCount", { n: p.count }))}</strong></p>
-            <ul class="nl-list">${p.items.map((x) => `<li><span class="am-one" title="${esc(x.email)}">${esc(x.email)}</span>${x.name ? " · " + esc(x.name) : ""} <span class="hint">${esc(t(x.kind === "member" ? "nla.member" : "nla.buyer"))}</span></li>`).join("")}</ul>
-            ${r.connected && r.listId ? `<p><button type="button" class="btn btn-small" id="nlrun">${esc(t("nla.bfRun", { n: p.count }))}</button></p>` : `<p class="hint">${esc(t("nla.noList"))}</p>`}`;
-          const run = document.getElementById("nlrun");
-          if (run) run.onclick = async () => {
-            if (!confirm(t("nla.bfConfirm", { n: p.count }))) return;
-            run.disabled = true;
-            const id = new Date().toISOString(), res = {};
-            let done = 0;
-            try {
-              for (let i = 0; i < 100; i++) {
-                const x = await api("POST", "/admin/newsletter/backfill", { mode: "run", confirm: true, run: id });
-                done += x.done; Object.entries(x.results || {}).forEach(([k, v]) => { res[k] = (res[k] || 0) + v; });
-                bm.innerHTML = `<p class="hint">${esc(t("nla.bfProgress", { d: done, r: x.remaining }))}</p>`;
-                if (!x.remaining || !x.done) break;
-              }
-              bm.innerHTML = okMsg("nla.bfDone", { res: Object.entries(res).map(([k, v]) => `${k} ${v}`).join(", ") || "0" });
-            } catch (err) { bm.innerHTML = errMsg(err); run.disabled = false; }
-          };
-        } catch (err) { bm.innerHTML = errMsg(err); }
       };
+      const readB64 = (file) => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = bad; fr.readAsDataURL(file); });
+      let impFiles = null;
+      document.getElementById("nlimp").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const out = document.getElementById("nlimpr");
+        const fl = [...e.target.files.files];
+        if (!fl.length) return;
+        try {
+          impFiles = await Promise.all(fl.map(async (f) => ({ name: f.name, data: await readB64(f) })));
+          const p = await api("POST", "/admin/newsletter/import", { files: impFiles });
+          const ps = p.perStatus || {}, mm = p.matchedMembers || {};
+          out.innerHTML = `<h3>${esc(t("nla.dry"))}</h3>
+            <ul>${Object.keys(ps).map((k) => `<li>${esc(t("nla.st." + k))}: <strong>${fmtNum(ps[k])}</strong> · ${esc(t("nla.matched", { n: mm[k] || 0 }))}</li>`).join("")}</ul>
+            <p class="hint">${esc(t("nla.dryMore", { a: p.alreadyOnList, s: p.siteOptins, i: p.invalid }))}${(p.ignoredFiles || []).length ? " " + esc(t("nla.ignored", { f: p.ignoredFiles.join(", ") })) : ""}</p>
+            ${p.conflictCount ? `<p><strong>${esc(t("nla.conflicts", { n: p.conflictCount }))}</strong></p><table class="nl-camps"><thead><tr><th>Email</th><th>Mailchimp</th><th>${esc(t("nla.site"))}</th><th>${esc(t("nla.result"))}</th></tr></thead>
+              <tbody>${p.conflicts.map((c) => `<tr><td>${esc(c.email)}</td><td>${esc(c.mailchimp)}</td><td>${esc(c.site)}</td><td>${esc(t("nla.st." + c.result))}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">${esc(t("nla.noConflicts"))}</p>`}
+            <p><button type="button" class="btn" id="nlimpgo">${esc(t("nla.impCommit", { n: fmtNum(p.total) }))}</button></p>`;
+          document.getElementById("nlimpgo").onclick = async () => {
+            if (!confirm(t("nla.impConfirm", { n: p.total }))) return;
+            try { const x = await api("POST", "/admin/newsletter/import", { files: impFiles, mode: "commit", confirm: true, digest: p.digest });
+              await reload(okMsg("nla.imported", { n: x.written, s: x.siteOptinsAdded })); }
+            catch (err) { out.innerHTML = errMsg(err); }
+          };
+        } catch (err) { out.innerHTML = errMsg(err); }
+      });
+      const f = document.getElementById("nlc");
+      let lastTa = f.bodyEn;
+      [f.bodyEn, f.bodyUk].forEach((ta) => ta.addEventListener("focus", () => { lastTa = ta; }));
+      document.getElementById("nlimg").addEventListener("change", async (e) => {
+        const file = e.target.files[0], m = document.getElementById("nlimgm");
+        if (!file) return;
+        m.textContent = t("nla.uploading");
+        try {
+          const img = new Image();
+          img.src = URL.createObjectURL(file);
+          await img.decode();
+          const w = Math.min(1200, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+          const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+          const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(img, 0, 0, w, h);
+          const x = await api("POST", "/admin/newsletter/image", { image: cv.toDataURL("image/jpeg", 0.85) });
+          const ins = `\n![](${x.url})\n`;
+          const p = lastTa.selectionStart || lastTa.value.length;
+          lastTa.value = lastTa.value.slice(0, p) + ins + lastTa.value.slice(p);
+          m.textContent = t("nla.imgDone");
+        } catch (err) { m.textContent = t("nla.imgFail"); }
+        e.target.value = "";
+      });
+      const body = () => ({ id: draft ? draft.id : undefined, subject: f.subject.value, bodyEn: f.bodyEn.value, bodyUk: f.bodyUk.value, screenings: f.screenings.checked });
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try { await api("POST", "/admin/newsletter/campaign", body()); await reload(okMsg("nla.saved")); } catch (err) { msg(errMsg(err)); }
+      });
+      const on = (id, fn) => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+      on("nlprev", async () => {
+        try {
+          await api("POST", "/admin/newsletter/campaign", body());  // the preview is always of the text on screen
+          const x = await api("POST", "/admin/newsletter/preview", { id: draft.id });
+          await reload(okMsg("nla.previewSent", { to: x.to }));
+          const fr = document.createElement("iframe"); fr.className = "nl-frame"; fr.setAttribute("sandbox", ""); fr.srcdoc = x.html;
+          document.getElementById("nlview").appendChild(fr);
+        } catch (err) { msg(errMsg(err)); }
+      });
+      on("nldel", async () => { if (!confirm(t("nla.delConfirm"))) return; try { await api("POST", "/admin/newsletter/campaign", { id: draft.id, action: "delete" }); await reload(); } catch (err) { msg(errMsg(err)); } });
+      on("nlunsched", async () => { try { await api("POST", "/admin/newsletter/campaign", { id: draft.id, action: "unschedule" }); await reload(); } catch (err) { msg(errMsg(err)); } });
+      const loop = async (id, first) => {
+        let x = first;
+        for (let i = 0; i < 1000 && x.remaining > 0; i++) {
+          msg(`<p class="hint">${esc(t("nla.progress", { s: x.campaign.sent || 0, r: x.remaining }))}</p>`);
+          if (x.busy) await new Promise((ok) => setTimeout(ok, 5000));
+          x = await api("POST", "/admin/newsletter/send", { id: id, action: "continue" });
+        }
+        await reload(okMsg("nla.done", { n: x.campaign.sent || 0 }));
+      };
+      on("nlsend", async () => {
+        const n = r.subscribers;
+        if (!confirm(t("nla.sendConfirm", { n: n, s: draft.subject }))) return;
+        try { await loop(draft.id, await api("POST", "/admin/newsletter/send", { id: draft.id, confirm: true, count: n })); }
+        catch (err) { if (err.code === "confirm_count") await reload(`<div class="msg err">${esc(t("nla.countChanged"))}</div>`); else msg(errMsg(err)); }
+      });
+      on("nlsched", async () => {
+        const at = document.getElementById("nlat").value, n = r.subscribers;
+        if (!at) return;
+        if (!confirm(t("nla.schedConfirm", { n: n, d: at.replace("T", " ") }))) return;
+        try { await api("POST", "/admin/newsletter/send", { id: draft.id, confirm: true, count: n, sendAt: at }); await reload(okMsg("nla.scheduled")); }
+        catch (err) { msg(errMsg(err)); }
+      });
+      on("nlresume", async () => { try { await loop(sending.id, await api("POST", "/admin/newsletter/send", { id: sending.id, action: "continue" })); } catch (err) { msg(errMsg(err)); } });
     },
 
     async signin(box) {
@@ -3602,6 +3764,49 @@
       if (tab) tab.textContent = `${t("fut.mine")} (${myWants().size})`;
     } catch (err) { b.disabled = false; }
   });
+  // Admin: "Hosted by" on any public screening, past or upcoming (film page): a name, optionally linked to a member
+  const saveHost = async (f, extra) => {
+    f.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    try {
+      const body = { screeningId: f.dataset.sid, host: f.host.value, ...extra };
+      if (f.sub.value) body.sub = f.sub.value;
+      const r = await api("POST", "/admin/screening-host", body);
+      if (r.host) HOSTS[f.dataset.sid] = r.host; else delete HOSTS[f.dataset.sid];
+      if (r.pid) HOST_PIDS[f.dataset.sid] = r.pid; else delete HOST_PIDS[f.dataset.sid];
+      render();
+    } catch (err) { f.querySelectorAll("button").forEach((b) => { b.disabled = false; }); alert(t("in.error")); }
+  };
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("form.host-admin");
+    if (!f || !ME || !ME.isAdmin) return;
+    e.preventDefault();
+    saveHost(f, {});
+  });
+  let hostQ = 0;
+  document.addEventListener("input", async (e) => {
+    const x = e.target.closest("form.host-admin input[name=q]");
+    if (!x) return;
+    const f = x.form, q = x.value.trim(), n = ++hostQ;
+    const ul = f.querySelector(".host-results");
+    if (q.length < 2) { ul.innerHTML = ""; return; }
+    try {
+      const r = await api("GET", "/admin/member-search?q=" + encodeURIComponent(q));
+      if (n !== hostQ) return;
+      ul.innerHTML = r.members.length ? r.members.map((m) => `<li><button type="button" class="host-pick" data-sub="${esc(m.sub)}" data-name="${esc(m.name || "")}">
+        ${avatarImg(m.avatar, "avatar-xs")} ${esc(m.name || "—")}${m.internalName && m.internalName !== m.name ? ` <span class="hint">(${esc(m.internalName)})</span>` : ""}
+        <span class="hint">${esc([m.email, m.telegram].filter(Boolean).join(" · "))}</span></button></li>`).join("") : `<li class="hint">${esc(t("ha.none"))}</li>`;
+    } catch (err) { /* ignore */ }
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("form.host-admin .host-pick, form.host-admin .host-unlink");
+    if (!b) return;
+    const f = b.closest("form");
+    if (b.classList.contains("host-unlink")) { saveHost(f, { unlink: true }); return; }
+    f.sub.value = b.dataset.sub;
+    if (b.dataset.name && (!f.host.value.trim() || (f.host.value.trim() !== b.dataset.name && confirm(t("ha.useName", { n: b.dataset.name }))))) f.host.value = b.dataset.name;
+    if (!f.host.value.trim()) { alert(t("ha.needName")); f.host.focus(); return; }
+    saveHost(f, {});
+  });
   // Admin: silent / B&W flag toggles on film pages
   document.addEventListener("change", async (e) => {
     const x = e.target.closest("input.film-flag");
@@ -3720,6 +3925,8 @@
     if (a === "auth" && b === "callback") return ["authCallback"];
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
+    if (a === "unsubscribe") return ["unsubscribe"];
+    if (a === "newsletter" && b === "confirm") return ["nlConfirm"];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
     if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms"].includes(a)) return [a];
@@ -3737,7 +3944,7 @@
   }
   // Display name is required (Chad 2026-12-04): a signed-in member without one sees only this box until they save one.
   // Every route is blocked except sign-in / sign-out; existing nameless accounts get it on their next visit.
-  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/)/.test(location.pathname);
+  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/)/.test(location.pathname);
   function namePrompt() {
     if (!needsName()) return;
     view.innerHTML = `<form class="card name-prompt name-block" id="dnf"><h2>${esc(t("dn.title"))}</h2>

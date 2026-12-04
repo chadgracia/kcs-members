@@ -337,6 +337,11 @@ Resources:
                 Condition:
                   StringLike:
                     ses:FromAddress: !Sub "*@${MailDomain}"
+              # Newsletter: quota / production status in Admin, and the account suppression list (hard bounces and
+              # complaints) polled by the tick to suppress contacts (no SNS: the deploy role can't create topics).
+              - Effect: Allow
+                Action: [ses:GetAccount, ses:GetSendQuota, ses:ListSuppressedDestinations, ses:GetSuppressedDestination]
+                Resource: "*"
               - Effect: Allow
                 Action: [cognito-idp:ListUsers, cognito-idp:AdminUpdateUserAttributes,
                          # Admin -> Sign-in: create/update the Google provider and the app client that uses it
@@ -347,14 +352,12 @@ Resources:
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/*
-              # Stripe keys (Admin -> Tickets), Google OAuth (Admin -> Sign-in), Mailchimp key (Admin -> Newsletter): write-only forms
+              # Stripe keys (Admin -> Tickets), Google OAuth (Admin -> Sign-in): write-only forms
               - Effect: Allow
                 Action: [secretsmanager:CreateSecret, secretsmanager:PutSecretValue, secretsmanager:DescribeSecret]
                 Resource:
                   - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/stripe*
                   - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/google-oauth*
-                  # Admin -> Newsletter: Mailchimp API key (write-only form)
-                  - !Sub arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:kcs-members/mailchimp*
               - Effect: Allow
                 Action: [s3:PutObject, s3:GetObject]
                 Resource: !Sub ${SiteBucket.Arn}/media/*
@@ -389,6 +392,8 @@ Resources:
           # so a reference back would be a circular dependency).
           SITE_URL: !Sub "https://${SiteDomain}"
           MAIL_FROM: !Sub "Kyiv Cinema Society <no-reply@${MailDomain}>"
+          NEWS_FROM: !Sub "Kyiv Cinema Society <news@${MailDomain}>"
+          NEWS_CONFIG_SET: !Ref NewsConfigSet
           ADMIN_EMAIL_HASHES: !Ref AdminEmailHashes
           MEDIA_BUCKET: !Ref SiteBucket
           PRIVATE_BUCKET: !Ref PrivateBucket
@@ -438,6 +443,18 @@ Resources:
       PayloadFormatVersion: "2.0"
       TimeoutInMillis: 29000
 
+  # Newsletter sending: its own configuration set (separate reputation metrics; bounces and complaints suppressed).
+  NewsConfigSet:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: kcs-newsletter
+      SuppressionOptions:
+        SuppressedReasons: [BOUNCE, COMPLAINT]
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+      SendingOptions:
+        SendingEnabled: true
+
   # Public, read-only routes
   RoutePublic:
     Type: AWS::ApiGatewayV2::Route
@@ -471,6 +488,20 @@ Resources:
     Properties:
       ApiId: !Ref HttpApi
       RouteKey: POST /public/tickets/release
+      Target: !Sub integrations/${ApiIntegration}
+  # Newsletter: unsubscribe (link page button and mail clients' one-click List-Unsubscribe-Post) and the re-subscribe
+  # double-opt-in confirm. No sign-in by design; both need the contact's unguessable token.
+  RouteNewsUnsubscribe:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /public/newsletter/unsubscribe
+      Target: !Sub integrations/${ApiIntegration}
+  RouteNewsConfirm:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: POST /public/newsletter/confirm
       Target: !Sub integrations/${ApiIntegration}
   # Everything else needs a signed-in member (id token). One route per real method, NEVER "ANY": an ANY route with
   # an authorizer also catches the browser's CORS preflight (OPTIONS, which carries no token) and answers 401, so

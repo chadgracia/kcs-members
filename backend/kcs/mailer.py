@@ -39,3 +39,23 @@ def send(to, subject, text, kind="mail"):
     except Exception as e:  # noqa: BLE001 - best effort
         print(f"mail: {kind} failed: {type(e).__name__}")
         return False
+
+
+def send_raw(to, raw, kind="newsletter", config_set=""):
+    """A ready-made MIME message (newsletter) from NEWS_FROM through the newsletter configuration set. Same `_only` rule.
+    Returns the SES message id, or "" when held / failed."""
+    sender = os.environ.get("NEWS_FROM", "")
+    if not sender or not to:
+        print(f"mail: {kind} skipped (no sender or recipient)")
+        return ""
+    if _only is not None and to.strip().lower() not in _only:
+        print(f"mail: {kind} held (ops request: only the admin address may be emailed)")
+        return ""
+    kw = {"Source": sender, "Destinations": [to], "RawMessage": {"Data": raw}}
+    if config_set:
+        kw["ConfigurationSetName"] = config_set
+    try:
+        return client().send_raw_email(**kw).get("MessageId", "")
+    except Exception as e:  # noqa: BLE001 - best effort
+        print(f"mail: {kind} failed: {type(e).__name__}")
+        return ""

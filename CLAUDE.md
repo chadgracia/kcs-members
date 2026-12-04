@@ -318,27 +318,30 @@ This project never handles payments.
 - KCS news opt-out: profile checkbox "Email me KCS news" (`newsEmails`, stored as `newsOff`), respected by the Cinephile
   heads-up and the recap email. There was no opt-out before 2026-12-03.
 
-## Weekly newsletter sign-ups -> Mailchimp (2026-12-03)
-- KCS's weekly newsletter stays on Mailchimp; the site only feeds sign-ups into Chad's audience and never sends it.
-  `backend/kcs/mailchimp.py` (standard library). API key ONLY in Secrets Manager `kcs-members/mailchimp` {api_key}
-  (Admin -> Newsletter write-only form, checked with GET / first; only the last 4 chars shown). Audience = CONFIG/MAILCHIMP
-  {listId, listName, lastSync {at, ok, msg (no addresses)}}. Lambda IAM: Create/Put/DescribeSecret on kcs-members/mailchimp*.
-  secret_guard has a Mailchimp key pattern.
-- Checkbox "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime." (`nl.label`, EN/UK), TICKED by
-  default on the first-profile name prompt and next to Buy (member + guest checkout: `newsletter` in the checkout body ->
-  Stripe metadata newsletter=1/0 -> order.newsletter; acted on only once paid); Profile toggle shows the saved choice.
-- Profile `newsletter` (true / false / unset = never chose) + `mcStatus` (subscribed / unsubscribed / cleaned / pending = no
-  key or audience yet / error), `mcAt`, `mcErr`. Ticked -> PUT /lists/{id}/members/{md5} with status_if_new "subscribed"
-  (no double opt-in email), FNAME = first word of the display name (only when the contact has none), tag "members-site".
-  An existing unsubscribed / cleaned contact is never touched (no resubscribe; Profile shows `nl.kept`). Unticked after
-  being ticked -> PATCH unsubscribed. Unset -> unticked never touches Mailchimp. Mailchimp failures never fail a request.
-- Separate from "Email me KCS news" (`newsOff`, site emails: Cinephile heads-up, recap): different consent, different sender.
-- Backfill (Admin -> Newsletter "Add existing opted-in members to Mailchimp"): `POST /admin/newsletter/backfill`
-  {mode: preview} = count + list (members with newsletter true and no final status, guest orders with newsletter true);
-  {mode: run, confirm: true, run} only after the confirm click, chunked 12 s. Nobody who never ticked the box is ever added.
-- Admin -> Newsletter also lists running classic automations on the audience (they WOULD email new contacts) and the
-  double opt-in flag; Customer Journeys can't be read through the API (Chad checks those in Mailchimp). Admin member page
-  shows choice, last sync and Mailchimp's live status. Live check: ops-ticket-setup MODE=newsletter (counts only).
+## Weekly newsletter on our own SES list (2026-12-04; Mailchimp cancelled, its sync code removed)
+- `backend/kcs/newsletter.py` (data model in its docstring): contacts `NLCONTACT/<email>` status subscribed | pending |
+  unsubscribed | cleaned | bounced | complained (+ first/last, tags, signupAt/optinAt, source, sub, unsubscribe token GSI1
+  `NLTOKEN#`). SUPPRESSED (unsubscribed / cleaned / bounced / complained) are NEVER emailed; ticking the box again only sends a
+  double-opt-in confirm link (`mail_newsletter_confirm`, MAIL_FROM, max 1 per 24 h; site page `/newsletter/confirm?t=` with a
+  button -> `POST /public/newsletter/confirm`). Never IPs, locations or other merge fields (identity rule).
+- Checkbox (`nl.label`, ticked by default on the name prompt, Profile and next to Buy; paid orders only) -> `nl_join`. Profile
+  untick = unsubscribed. `/me` newsletterStatus = the contact's status.
+- Admin -> Newsletter: import Mailchimp's export .zip / CSVs (`POST /admin/newsletter/import`: dry run = counts per status, member
+  matches, conflicts, digest; commit needs confirm + the same digest; suppression always wins; also adds members / paid guest
+  buyers who ticked the box earlier). Composer (subject, EN + UK markdown subset: headings, bold/italic, links, `![](https://img)`,
+  `[[Button|https://...]]`, optional upcoming public screenings block with ticket links; images uploaded to site bucket
+  `media/news/`), KCS-branded HTML + text. Send rules: "[Preview]" to settings rsvpNotify first (`/admin/newsletter/preview`;
+  any edit clears it), then `POST /admin/newsletter/send {confirm, count=N}` (refused if N changed) or with `sendAt` (Kyiv) =
+  scheduled; chunked 12 s with a per-campaign lease, once per recipient (`NLSENT#<cid>`), <= min(10, 0.7 x SES max rate)/s.
+  The tick (`newsletter_tick`) starts due schedules, continues sending campaigns, and every 10 min reads the SES account
+  suppression list (`sync_suppressions`: bounces / complaints -> contact suppressed + campaign counters via `NLMSG#<messageId>`).
+  NO SNS: the deploy role has no `sns:*` (real-time bounce events would need it). Contacts CSV: `GET /admin/newsletter/csv`.
+- Sending: SES `send_raw_email` from `NEWS_FROM` (news@kyivcinemasociety.org) through configuration set `kcs-newsletter`
+  (template `NewsConfigSet`, suppression BOUNCE + COMPLAINT), headers List-Unsubscribe (API `POST /public/newsletter/unsubscribe
+  ?t=&c=`, accepts the form-encoded one-click body) + List-Unsubscribe-Post; footer link = site `/unsubscribe?t=&c=` (button page).
+- SES (checked 2026-12-04): production access, 50,000 / 24 h, 14/s, account suppression BOUNCE + COMPLAINT, MailType
+  TRANSACTIONAL, domain DKIM verified, no custom MAIL FROM domain.
+- Separate from "Email me KCS news" (`newsOff`: Cinephile heads-up, recap).
 
 ## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
 - NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This
@@ -531,3 +534,16 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   = never sent. Ticket box + ticket email line "Cinephiles (N+ screenings) hear about new screenings 24 hours early."
   (N from config; /public/tickets `cinephileMin`). `GET /admin/cinephiles/csv` (button in each screening's settings) =
   all Cinephile+ emails, name, credits, heads-up on/off.
+
+## "Hosted by" (2026-12-04)
+- TKCONF `host` (name shown) + optional `hostSub` (linked member). Any public screening, past or upcoming: admin box on the film
+  page (`POST /admin/screening-host {screeningId, host, sub?, unlink?}`; same name saved again keeps the link; renaming in Admin ->
+  Tickets drops it) with member search (`GET /admin/member-search?q=` name / internal name / email / Telegram). A host-only TKCONF
+  item never turns off ticketDefaults. Never shows the internal name (a member with no display name needs a typed name).
+- `/public/tickets` hosts {sid: name} + hostPids {sid: pid}; `hostHtml()` shows "Hosted by <name>" (linked to /member/<pid>)
+  on the calendar (and Home next), film page, ticket box; archive cards show it as text; ticket email adds the profile link.
+- `/member/<pid>`: the profile shows About me + "Screenings hosted"; signed out or hidden profile -> `GET /public/host?id=` minimal
+  host view (name, avatar, About me, hosted screenings) for members linked as a host only.
+- About me: `bio` + optional `bioUk` (600 chars each, paragraphs kept), Profile (`/profile#about`) and admin "Edit member details".
+- Hosts set 2026-12-04: Discreet Charm = Yulia Makogon, Metropolis = Dmytro Soloviov, Chungking Express = Asa, High Noon = Alberto,
+  The Court Jester = Dasha Kov; The Third Man blank (ops-ticket-setup MODE=hosts / hostfind).

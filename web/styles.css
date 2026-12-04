@@ -601,3 +601,11 @@ h2 .g-mark { width: 22px; height: 22px; }
 .poll-voters { list-style: none; padding: 4px 0 6px 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .poll-voters li { display: flex; align-items: center; gap: 6px; }
 .poll-voters .am-real { margin-left: 4px; }
+.host-admin { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; font-size: 13px; }
+.host-admin input { width: 14em; padding: 4px 6px; }
+.host-admin { flex-wrap: wrap; }
+.host-results { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; }
+.host-results button { display: flex; gap: 6px; align-items: center; background: none; border: 0; padding: 4px 0; cursor: pointer; text-align: left; font: inherit; }
+.hosted-by a { font-weight: 500; }
+.host-unlink { background: none; border: 0; padding: 0; color: var(--link, #0F64A0); text-decoration: underline; cursor: pointer; font: inherit; }
+.member-bio { white-space: pre-line; }

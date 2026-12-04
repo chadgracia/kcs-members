@@ -6,8 +6,11 @@ MODE=setup    apply ticket settings to SIDS (comma list) as a temporary extra ad
 MODE=host     set "Hosted by" on SID to HOST, keeping the other settings.
 MODE=address  save the venue address (EN / UK / map link; the venue's default when blank) on every Kino42 screening
               from 2027-01-01 to 2027-02-28, keeping the other settings.
-MODE=newsletter  Admin -> Newsletter status through the real Lambda (connected, audience, warnings, backfill count;
-              counts only, no addresses). Read-only: never adds anyone to Mailchimp.
+MODE=newsletter  Admin -> Newsletter status through the real Lambda (list counts, SES status / quota, campaigns; counts
+              only, no addresses). Read-only: sends nothing.
+MODE=hostfind  search members for SIDS (comma list of search terms) through /admin/member-search; prints display name, sub
+              and which field matched (never the email, Telegram or internal name itself).
+MODE=hosts    HOST = "sid|name|sub;sid|name|" ("Hosted by" name, optionally linked to a member sub); sends nothing.
 MODE=rsvpseats  set the seat count of Intermission SID to CAPACITY (RSVPCONF.seats only; time, closing time and private
               details untouched). Approves nobody and sends nothing: Chad approves waitlisted requests himself.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
@@ -201,15 +204,41 @@ def purchase():
 def newsletter():
     def run():
         s, b = call(CL, "GET", "/admin/newsletter")
-        print("GET /admin/newsletter:", s, {k: b.get(k) for k in ("configured", "connected", "listName", "doubleOptin", "pending", "error")})
-        print("automations running on the audience:", None if b.get("automations") is None else len(b["automations"]))
-        print("last sync:", (b.get("lastSync") or {}).get("msg", "none"))
-        s, p = call(CL, "POST", "/admin/newsletter/backfill", {"mode": "preview"})
-        print("backfill preview:", s, "count", p.get("count"))
-        s, r = call(CL, "POST", "/admin/newsletter/backfill", {"mode": "run"})
-        print("run without confirm refused:", s, r.get("error"))
+        print("GET /admin/newsletter:", s, {"counts": b.get("counts"), "subscribers": b.get("subscribers"), "ses": b.get("ses"),
+                                            "campaigns": [{k: c.get(k) for k in ("status", "sent", "bounces", "complaints", "unsubs")} for c in b.get("campaigns", [])]})
         s, m = call(CL, "GET", "/me")
         print("/me newsletter fields present:", s, "newsletter" in m.get("member", {}), "newsletterStatus" in m.get("member", {}))
+    with_admin(run)
+    T.delete_item(Key={"PK": f"MEMBER#{BUYER_SUB}", "SK": "PROFILE"})
+
+
+def host_find():
+    terms = [x.strip() for x in os.environ.get("SIDS", "").split(",") if x.strip()]
+
+    def run():
+        for q in terms:
+            s, b = call(CL, "GET", "/admin/member-search", query={"q": q})
+            print(f"search {q!r}:", s, len(b.get("members", [])), "match(es)")
+            for m in b.get("members", []):
+                fields = [k for k in ("name", "internalName", "email", "telegram") if q.lower().lstrip("@") in str(m.get(k) or "").lower()]
+                print("   ", {"display name": m.get("name") or "(none)", "sub": m["sub"], "pid": m["pid"], "matched on": fields})
+    with_admin(run)
+    T.delete_item(Key={"PK": f"MEMBER#{BUYER_SUB}", "SK": "PROFILE"})
+
+
+def set_hosts():
+    items = [x.split("|") for x in os.environ.get("HOST", "").split(";") if x.strip()]
+
+    def run():
+        for it in items:
+            sid, name, sub = (it + ["", ""])[:3]
+            body = {"screeningId": sid.strip(), "host": name.strip()}
+            if sub.strip():
+                body["sub"] = sub.strip()
+            s, b = call(CL, "POST", "/admin/screening-host", body)
+            print("host", sid, s, b.get("error", ""), {"host": b.get("host"), "linked": bool(b.get("pid")), "pid": b.get("pid", "")})
+        s, b = call(CL, "GET", "/public/tickets")
+        print("public hosts:", b.get("hosts"), "linked:", sorted((b.get("hostPids") or {}).keys()))
     with_admin(run)
     T.delete_item(Key={"PK": f"MEMBER#{BUYER_SUB}", "SK": "PROFILE"})
 
@@ -264,5 +293,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status}[os.environ.get("MODE", "read")]()
     sys.exit(0)

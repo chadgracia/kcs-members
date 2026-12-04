@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | address | newsletter | rsvpseats | board | ses"
+        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses"
         default: "read"
       sids:
-        description: "setup: comma-separated screening ids"
+        description: "setup: comma-separated screening ids (hostfind: search terms)"
         default: ""
       price:
         description: "setup: price per ticket (major units)"
@@ -34,7 +34,7 @@ on:
         description: "purchase / host: screening id"
         default: ""
       host:
-        description: "host: name shown as Hosted by (blank clears)"
+        description: "host: name shown as Hosted by (blank clears); hosts: sid|name|sub;..."
         default: ""
       hash:
         description: "board: sha256 prefix (8+ chars) of the admin's email"
