@@ -95,6 +95,7 @@
       "adm2.help": "Admins can import tickets, edit badges and adjust credits.",
       "adm2.bootstrap": "{n} built-in admin(s) from the site configuration (can't be removed here).",
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
+      "adm2.board": "Show on leaderboard", "adm2.boardSaved": "Saved. Admins are off the leaderboard unless this is ticked (bootstrap admins always off).",
       "adm.saveErr": "Couldn't save: {e}",
       "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
       "film.invitation": "Private screening", "film.private": "Private screening", "film.credited": "✓ Attended", "src.admin": "Added by admin",
@@ -207,7 +208,7 @@
       "lb.optedOut": "You're hidden from the leaderboard (Profile).", "lb.optIn": "Show me on the leaderboard",
       "lb.optHelp": "Shows your first name, last initial, avatar, badge and screening count to signed-in members.",
       "dn.title": "Choose a display name", "dn.hint": "Shown to other members. A first name or nickname is fine.", "dn.save": "Save",
-      "dn.later": "Not now", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
+      "dn.later": "Not now", "dn.block": "Please choose a display name to continue. You can change it later on your Profile.", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
       "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Your yearly recap is also shareable: anyone with its link can see it. Tick to hide both.", "mp.films": "Films seen at KCS",
       "mp.bio": "Bio", "mp.bioHelp": "Up to 160 characters.", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
@@ -384,6 +385,7 @@
       "adm2.help": "Адміністратори можуть імпортувати квитки, редагувати значки та коригувати зарахування.",
       "adm2.bootstrap": "Вбудованих адміністраторів із конфігурації сайту: {n} (тут їх не можна прибрати).",
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
+      "adm2.board": "Показувати в рейтингу", "adm2.boardSaved": "Збережено. Адміністратори не потрапляють до рейтингу, якщо це не позначено (основні адміністратори — ніколи).",
       "adm.saveErr": "Не вдалося зберегти: {e}",
       "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
       "film.invitation": "Приватний показ", "film.private": "Приватний показ", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
@@ -496,7 +498,7 @@
       "lb.optedOut": "Вас приховано з рейтингу (Профіль).", "lb.optIn": "Показувати мене в рейтингу",
       "lb.optHelp": "Учасники, які увійшли, бачать ваше ім’я, першу літеру прізвища, аватар, значок і кількість показів.",
       "dn.title": "Оберіть ім’я для відображення", "dn.hint": "Видно іншим учасникам. Досить імені або нікнейму.", "dn.save": "Зберегти",
-      "dn.later": "Не зараз", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
+      "dn.later": "Не зараз", "dn.block": "Щоб продовжити, оберіть ім’я для відображення. Змінити його можна пізніше в Профілі.", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
       "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Ваші річні підсумки теж можна поширити: їх побачить кожен, хто має посилання. Позначте, щоб приховати і те, і інше.", "mp.films": "Фільми, переглянуті в KCS",
       "mp.bio": "Біо", "mp.bioHelp": "До 160 символів.", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
@@ -3530,17 +3532,22 @@
 
     async admins(box) {
       const ov = await api("GET", "/admin/overview");
-      let extra = ov.admins.extra;
+      let extra = ov.admins.extra, board = ov.admins.board || [];
       function draw(note) {
         box.innerHTML = `<p class="hint">${esc(t("adm2.help"))}</p>
           <p class="hint">${esc(t("adm2.bootstrap", { n: ov.admins.bootstrapCount }))}</p>
           <ul class="admin-list">${extra.map((e) => `<li><span>${esc(e)}</span>
+            <label class="check inline"><input type="checkbox" data-board="${esc(e)}"${board.includes(e) ? " checked" : ""}> ${esc(t("adm2.board"))}</label>
             <button type="button" class="btn btn-small btn-ghost" data-rm="${esc(e)}">${esc(t("adm2.remove"))}</button></li>`).join("")}</ul>
           <form class="inline-form" id="af2">
             <label class="grow">${esc(t("adm2.email"))}<input type="email" name="email" required autocomplete="off"></label>
             <button class="btn" type="submit">${esc(t("adm2.add"))}</button>
           </form>
           <div id="am" aria-live="polite">${note || ""}</div>`;
+        box.querySelectorAll("input[data-board]").forEach((x) => x.addEventListener("change", async () => {
+          try { const r = await api("POST", "/admin/admins", { email: x.dataset.board, action: "board", on: x.checked }); extra = r.extra; board = r.board; draw(okMsg("adm2.boardSaved")); }
+          catch (e) { draw(errMsg(e)); }
+        }));
         box.querySelectorAll("button[data-rm]").forEach((b) => b.addEventListener("click", async () => {
           try { extra = (await api("POST", "/admin/admins", { email: b.dataset.rm, action: "remove" })).extra; draw(); }
           catch (e) { draw(e.code === "cannot_remove_self" ? `<div class="msg err">${esc(t("adm2.cantSelf"))}</div>` : errMsg(e)); }
@@ -3724,24 +3731,23 @@
     const navName = NAV_FOR[name] || name;
     document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("active", x.dataset.route === navName));
     applyStatic();
+    if (needsName()) { namePrompt(); applyStatic(); return; }  // blocking: nothing else renders until a name is saved
     try { await VIEWS[name](...args); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; }
-    namePrompt();
     applyStatic();
   }
-  // Display name is required: new members must set one; existing members without one are asked once (per browser).
+  // Display name is required (Chad 2026-12-04): a signed-in member without one sees only this box until they save one.
+  // Every route is blocked except sign-in / sign-out; existing nameless accounts get it on their next visit.
+  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/)/.test(location.pathname);
   function namePrompt() {
-    if (!ME || (ME.name || "").trim() || location.pathname.startsWith("/signin")) return;
-    let asked = false;
-    try { asked = localStorage.getItem("kcs.nameAsked") === "1"; } catch (e) { /* ignore */ }
-    if (!NEW_MEMBER && asked) return;
-    view.insertAdjacentHTML("afterbegin", `<form class="card name-prompt" id="dnf"><h2>${esc(t("dn.title"))}</h2>
+    if (!needsName()) return;
+    view.innerHTML = `<form class="card name-prompt name-block" id="dnf"><h2>${esc(t("dn.title"))}</h2>
+      <p class="hint">${esc(t("dn.block"))}</p>
       <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" aria-describedby="dn-hint"></label>
       <p class="hint" id="dn-hint">${esc(t("dn.hint"))}</p>
       ${ME.newsletter ? "" : `<label class="check"><input type="checkbox" name="newsletter" checked> ${esc(t("nl.label"))}</label>`}
       <div class="row-actions"><button class="btn" type="submit">${esc(t("dn.save"))}</button>
-      ${NEW_MEMBER ? "" : `<button class="btn btn-ghost" type="button" id="dnl">${esc(t("dn.later"))}</button>`}</div><div id="dnm" aria-live="polite"></div></form>`);
+      <a class="btn btn-ghost" href="/signout" data-link>${esc(t("nav.signout"))}</a></div><div id="dnm" aria-live="polite"></div></form>`;
     const f = document.getElementById("dnf");
-    if (!NEW_MEMBER) try { localStorage.setItem("kcs.nameAsked", "1"); } catch (e) { /* ignore */ }
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!f.name.value.trim()) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t("dn.required"))}</div>`; return; }
@@ -3750,8 +3756,6 @@
       try { ME = (await api("PUT", "/me", body)).member; NEW_MEMBER = false; render(); }
       catch (err) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t(err.code === "name_required" ? "dn.required" : "in.error"))}</div>`; }
     });
-    const later = document.getElementById("dnl");
-    if (later) later.onclick = () => f.remove();
     f.name.focus();
   }
   function go(path, replace) {

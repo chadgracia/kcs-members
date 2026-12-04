@@ -787,6 +787,17 @@ class ApiTests(unittest.TestCase):
         # this year only
         y = self.call("GET", "/me/leaderboard", people[0], query={"period": "year"})[1]
         self.assertEqual((y["period"], y["top"][0]["name"], y["top"][0]["n"]), ("year", "Yuliia Makagon", 6))
+        # an Admins-list admin is off by default; "Show on leaderboard" (Admin -> Admins) puts them back
+        self.call("POST", "/admin/admins", BOSS, {"email": "l1@example.com"})
+        self.assertNotIn("Oleh Petrenko", [r["name"] for r in self.call("GET", "/me/leaderboard", people[0])[1]["top"]])
+        self.assertEqual(self.call("POST", "/admin/admins", BOSS, {"email": "nobody@example.com", "action": "board", "on": True})[1]["error"], "not_admin")
+        r = self.call("POST", "/admin/admins", BOSS, {"email": "l1@example.com", "action": "board", "on": True})[1]
+        self.assertEqual(r["board"], ["l1@example.com"])
+        self.assertEqual(self.call("GET", "/me/leaderboard", people[0])[1]["top"][0]["name"], "Oleh Petrenko")
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["admins"]["board"], ["l1@example.com"])
+        self.assertFalse(self.call("GET", "/me/leaderboard", BOSS)[1]["ranked"])  # bootstrap admin stays off
+        self.call("POST", "/admin/admins", BOSS, {"email": "l1@example.com", "action": "board", "on": False})
+        self.assertNotIn("Oleh Petrenko", [r["name"] for r in self.call("GET", "/me/leaderboard", people[0])[1]["top"]])
 
     def _member(self, i, name, n_screenings=3):
         m = {"sub": f"sub-t{i}", "email": f"t{i}@example.com", "token_use": "id"}

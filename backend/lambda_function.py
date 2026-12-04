@@ -388,9 +388,11 @@ def leaderboard_rows(period):
     year = screenings.today_kyiv()[:4]
     tiers = store.get_tiers()
     rows = []
+    on_board = store.admins_on_board()  # admins are off unless "Show on leaderboard" is on (Admin -> Admins)
     for sub, e in store.members_with_credits().items():
         p = e["profile"]
-        if p.get("leaderboard", True) is False or is_admin(p.get("email", "")):
+        em = (p.get("email") or "").strip().lower()
+        if p.get("leaderboard", True) is False or (is_admin(em) and em not in on_board):
             continue
         items = e["items"]
         if period == "year":
@@ -2869,7 +2871,8 @@ def h_admin_overview(event, ctx):
                         "avatar": photos.avatar_view(p), "photo": photos.private_url(sub)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
     return resp(200, {"members": members, "pending": store.pending_count(), "tiers": tiers,
-                      "admins": {"extra": sorted(store.list_admins()), "bootstrapCount": len(bootstrap_hashes())}})
+                      "admins": {"extra": sorted(store.list_admins()), "board": sorted(store.admins_on_board()),
+                                 "bootstrapCount": len(bootstrap_hashes())}})
 
 
 def h_admin_member(event, ctx):
@@ -3056,9 +3059,14 @@ def h_admin_admins(event, ctx):
         if email == ctx["claims"]["email"]:
             return resp(400, {"error": "cannot_remove_self"})
         store.remove_admin(email)
+    elif b.get("action") == "board":
+        if email not in store.list_admins():
+            return resp(404, {"error": "not_admin"})
+        store.set_admin_board(email, b.get("on") is True)
     else:
         store.add_admin(email, ctx["claims"]["email"])
-    return resp(200, {"extra": sorted(store.list_admins())})
+    _board_cache.clear()
+    return resp(200, {"extra": sorted(store.list_admins()), "board": sorted(store.admins_on_board())})
 
 
 _seed_cache = None

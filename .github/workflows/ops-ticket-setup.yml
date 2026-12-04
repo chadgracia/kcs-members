@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | address | newsletter | rsvpseats"
+        description: "read | setup | purchase | host | address | newsletter | rsvpseats | board | ses"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids"
@@ -36,6 +36,9 @@ on:
       host:
         description: "host: name shown as Hosted by (blank clears)"
         default: ""
+      hash:
+        description: "board: sha256 prefix (8+ chars) of the admin's email"
+        default: ""
 permissions:
   id-token: write
   contents: read
@@ -64,6 +67,7 @@ jobs:
           VENUE: ${{ github.event.inputs.venue }}
           SID: ${{ github.event.inputs.sid }}
           HOST: ${{ github.event.inputs.host }}
+          HASH: ${{ github.event.inputs.hash }}
           ON: ${{ github.event.inputs.selling }}
           OVERRIDES: ${{ github.event.inputs.time_overrides }}
         run: |

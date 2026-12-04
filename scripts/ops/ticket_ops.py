@@ -222,6 +222,35 @@ def rsvp_seats():
     print(f"RSVPCONF {sid} seats: {old} -> {n}")
 
 
+def admin_board():
+    """MODE=board: "Show on leaderboard" for the Admins-list entry whose sha256(email) starts with HASH (8+ chars); ON=true/false."""
+    import hashlib
+    pre = os.environ.get("HASH", "").strip().lower()
+    assert len(pre) >= 8, "HASH (8+ chars) required"
+    hits = [it for it in T.query(KeyConditionExpression=Key("PK").eq("ADMINS"))["Items"] if hashlib.sha256(it["SK"].encode()).hexdigest().startswith(pre)]
+    assert len(hits) == 1, f"{len(hits)} admins match"
+    on = os.environ.get("ON", "true") == "true"
+    T.update_item(Key={"PK": "ADMINS", "SK": hits[0]["SK"]}, UpdateExpression="SET onBoard = :v", ExpressionAttributeValues={":v": on})
+    print("admin", pre, "onBoard =", on, "| admins on the leaderboard:", sum(1 for it in T.query(KeyConditionExpression=Key("PK").eq("ADMINS"))["Items"] if it.get("onBoard")))
+
+
+def ses_status():
+    """MODE=ses: SES account status for the newsletter (no secrets, no addresses)."""
+    v2 = boto3.client("sesv2")
+    a = v2.get_account()
+    q = a.get("SendQuota", {})
+    print("SES production access:", a.get("ProductionAccessEnabled"), "| sending enabled:", a.get("SendingEnabled"),
+          "| enforcement:", a.get("EnforcementStatus"))
+    print("quota: max 24h", q.get("Max24HourSend"), "| max rate/s", q.get("MaxSendRate"), "| sent last 24h", q.get("SentLast24Hours"))
+    print("account suppression reasons:", (a.get("SuppressionAttributes") or {}).get("SuppressedReasons"))
+    d = (a.get("Details") or {})
+    print("details: mail type", d.get("MailType"), "| review", (d.get("ReviewDetails") or {}).get("Status"))
+    ident = v2.get_email_identity(EmailIdentity="kyivcinemasociety.org")
+    print("domain identity verified:", ident.get("VerifiedForSendingStatus"), "| DKIM:", (ident.get("DkimAttributes") or {}).get("Status"),
+          "| MAIL FROM:", (ident.get("MailFromAttributes") or {}).get("MailFromDomainStatus"))
+    print("configuration sets:", [c for c in v2.list_configuration_sets().get("ConfigurationSets", [])])
+
+
 def reconcile(sid):
     """SEATS.taken = paid orders + open holds (fixes the counter if a test left seats taken)."""
     paid = sum(int(o.get("qty", 0)) for o in T.query(KeyConditionExpression=Key("PK").eq(f"TORDER#{sid}"))["Items"] if o.get("status") == "paid")
@@ -235,5 +264,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "rsvpseats": rsvp_seats}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status}[os.environ.get("MODE", "read")]()
     sys.exit(0)

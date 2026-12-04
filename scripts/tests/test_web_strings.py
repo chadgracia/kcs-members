@@ -54,5 +54,13 @@ class NewsletterCheckboxTests(unittest.TestCase):
         self.assertIn('"newsletter"]', SRC)  # Admin -> Newsletter tab
 
 
+class NameBoxTests(unittest.TestCase):
+    def test_blocking_name_prompt(self):
+        self.assertIn('if (needsName()) { namePrompt(); applyStatic(); return; }', SRC)  # nothing else renders
+        self.assertNotIn('id="dnl"', SRC)  # no "Not now"
+        self.assertIn('href="/signout" data-link>${esc(t("nav.signout"))}</a></div><div id="dnm"', SRC)  # sign out still works
+        self.assertTrue(string("dn.block") and string("dn.block", 1) != string("dn.block"))
+
+
 if __name__ == "__main__":
     unittest.main()

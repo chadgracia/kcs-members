@@ -187,15 +187,17 @@ This project never handles payments.
   "No Telegram" filter (no highlighting). No Telegram sign-in.
 
 ## Display name, internal name, leaderboard
-- Display name is the member's own and REQUIRED: `PUT /me {name: ""}` -> 400 name_required. New members get a required
-  prompt on first sign-in; existing members without one are asked once per browser (localStorage kcs.nameAsked, "Not
-  now"). Hint: "Shown to other members. A first name or nickname is fine." / «Видно іншим учасникам. Досить імені або нікнейму.»
+- Display name is the member's own and REQUIRED: `PUT /me {name: ""}` -> 400 name_required. BLOCKING since 2026-12-04:
+  a signed-in member without one sees only the name box (`needsName()` in render(): no view renders) until they save
+  one; Sign out still works; no "Not now". Hint: "Shown to other members. A first name or nickname is fine." / «Видно іншим учасникам. Досить імені або нікнейму.»
 - Internal name (admin only): `POST /admin/member/profile {sub, internalName}`; shown in Admin member panel + members list
   (searchable); never in /me, public pages, reviews or the leaderboard; never overwrites the display name. Workflow
   `ops-internal-name.yml` sets one by email hash prefix (name read from the event file, masked in logs).
 - Leaderboard (signed-in hub, `GET /me/leaderboard?period=all|year`): top 10 by credited screenings
   (`store.screenings_attended`; year = this calendar year in Kyiv), rank / avatar / display name exactly as written /
-  tier / count, never email or Telegram. Ties share a rank (1,1,3). Admins excluded; Profile checkbox "Show me on the
+  tier / count, never email or Telegram. Ties share a rank (1,1,3). Admins excluded unless their Admin -> Admins row has
+  "Show on leaderboard" (`ADMINS/<email>.onBoard`, default off; `POST /admin/admins {email, action: board, on}`;
+  bootstrap admins = Chad always off; on for Anya since 2026-12-04 via ops-ticket-setup MODE=board). Profile checkbox "Show me on the
   leaderboard" (`leaderboard`, default on) opts out. Viewer outside the top 10 gets their own rank line. Cached 60 s,
   cleared on opt-out/in.
 

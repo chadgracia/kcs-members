@@ -724,6 +724,16 @@ def list_admins():
     return [it["SK"] for it in _query_all(KeyConditionExpression=Key("PK").eq("ADMINS"))]
 
 
+def admins_on_board():
+    """Admins (Admins list) whose "Show on leaderboard" is on. Admins are off the leaderboard by default."""
+    return {it["SK"] for it in _query_all(KeyConditionExpression=Key("PK").eq("ADMINS")) if it.get("onBoard")}
+
+
+def set_admin_board(email, on):
+    table().update_item(Key={"PK": "ADMINS", "SK": email}, UpdateExpression="SET onBoard = :v",
+                        ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":v": bool(on)})
+
+
 def add_admin(email, by):
     table().put_item(Item={"PK": "ADMINS", "SK": email, "by": by, "at": now_iso()})
 
