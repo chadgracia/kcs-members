@@ -156,8 +156,12 @@ This project never handles payments.
 - Avatars: browser crops to a 512 px square (webp/jpeg); API checks magic bytes (jpg/png/webp) and <= 5 MB, stores at
   `media/avatars/<random>.<ext>` in the site bucket (public via CloudFront; key not derived from the member id).
   No upload = illustrated preset (`web/avatars/*.svg`, 8 original characters; default picked from a hash of sub).
-- Private photos: `s3://kcs-members-private-<acct>/members/<sub>/photo` (no CloudFront, public access blocked). Only
-  `GET /admin/member` returns it, as a data: URL. Never add it to /me, /admin/overview or any public response.
+- Private photos: `s3://kcs-members-private-<acct>/members/<sub>/photo` (no CloudFront, public access blocked).
+  `GET /admin/member` returns it as a data: URL. ADMIN SEES REAL IDENTITY (Chad 2026-12-04): every Admin list (RSVPs,
+  Tickets buyers + waiting list, Members, Pending credits, poll voters, admin member header) shows the uploaded photo
+  instead of the cartoon avatar (`admin_ident` -> `photo` = 1-hour presigned S3 link via `photos.private_url`; which subs
+  have one = one ListObjects cached 60 s, cleared on upload) and the internal (real) name next to the display name
+  (`adminPic` / `realName` in app.js). Never in /me, member profiles, leaderboard or any public response.
 
 ## Films seen + "Seen elsewhere"
 - `credits.filmsSeen` {seen,total,kcs,elsewhere,pct} in /me and claim/seen responses (`films_seen`): total = distinct films
@@ -368,6 +372,16 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   declined can't re-request (409 `declined`); repeat = note update. Each new request emails `settings.json rsvpNotify`;
   an approved member cancelling emails it too.
 - Statuses: requested / approved / declined; members see "waitlist" for a requested item while approved >= seats.
+  Admin list order (2026-12-04): undecided first (oldest first), then waitlist, approved, declined (`RSVP_ORDER`).
+- Decision note (2026-12-04): optional "Note to the member" box above the list; applies to the next approve / decline
+  click (one or bulk): `POST /admin/rsvps {..., note}` (<= 600) -> stored as `decisionNote` on the RSVP (shown in Admin
+  only) and added to that email ("A note from us:" / «Наша примітка:») only when the email is sent.
+- Sleuth 2026-12-06 seats = 12 (ops-ticket-setup MODE=rsvpseats, 2026-12-04; nobody auto-approved, no emails).
+- Past Intermission attendance backfill (2026-12-04) from Chad's sheet "Intermission - seat requests": workflow
+  `ops-intermission-backfill.yml` (`scripts/ops/intermission_backfill.py`): MODE=export dumps the member directory
+  ENCRYPTED to a one-off RSA public key (log = ciphertext only; matching done offline), MODE=apply GRANTS="sid:sub,..."
+  adds admin attendance credits (note "Intermission seat sheet") only where none exist. No emails, no accounts, guests
+  never credited.
 - Admin: tab "RSVPs" (`GET /admin/rsvps`: Intermission screenings upcoming + last 60 days) and the same block on the film
   page (`?sid=`). `POST /admin/rsvps {action: approve|decline|noshow|attended, items, email}`;
   `POST /admin/rsvp-config {screeningId, seats, time HH:MM, closes YYYY-MM-DDTHH:MM (Kyiv), details}` -> `RSVPCONF/<sid>`.

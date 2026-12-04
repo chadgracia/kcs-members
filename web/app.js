@@ -236,7 +236,9 @@
       "ra.details": "Private details (admin only)", "ra.detailsHelp": "Address and arrival notes. Never shown on the site; sent only in approval emails.",
       "ra.save": "Save settings", "ra.saved": "Settings saved.", "ra.member": "Member", "ra.credits": "Credits", "ra.telegram": "Telegram", "ra.note": "Note",
       "ra.status": "Status", "ra.asked": "Requested", "ra.approve": "Approve", "ra.decline": "Decline", "ra.approveSel": "Approve selected", "ra.declineSel": "Decline selected",
-      "ra.email": "Email the member about approvals / declines", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
+      "ra.email": "Email the member about approvals / declines",
+      "ra.note": "Note to the member (optional)", "ra.notePh": "e.g. Sorry, we're full this time, you're first in line next week.",
+      "ra.noteHelp": "Added to the approval / decline email for whoever you approve or decline next (one or selected). Only sent when you click.", "ra.noteSent": "Note", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
       "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
       "ra.link": "Share link", "ra.past": "Past",
       "tk.title": "Tickets", "tk.buy": "Buy ticket", "tk.buyN": "Buy {n} tickets", "tk.signIn": "Sign in to buy tickets", "tk.qty": "Tickets",
@@ -523,6 +525,8 @@
       "ra.details": "Приватні деталі (лише адмін)", "ra.detailsHelp": "Адреса та деталі прибуття. Ніколи не показуються на сайті; лише в листах-підтвердженнях.",
       "ra.save": "Зберегти", "ra.saved": "Збережено.", "ra.member": "Учасник", "ra.credits": "Зарахування", "ra.telegram": "Telegram", "ra.note": "Нотатка",
       "ra.status": "Статус", "ra.asked": "Запит", "ra.approve": "Підтвердити", "ra.decline": "Відхилити", "ra.approveSel": "Підтвердити вибрані", "ra.declineSel": "Відхилити вибрані",
+      "ra.note": "Примітка для учасника (необовʼязково)", "ra.notePh": "Напр.: На жаль, цього разу місць немає, наступного тижня ви перші в черзі.",
+      "ra.noteHelp": "Додається до листа про підтвердження / відмову для тих, кого ви підтвердите або відхилите наступними (одного чи вибраних). Надсилається лише після вашого кліку.", "ra.noteSent": "Примітка",
       "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
       "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
       "ra.link": "Посилання", "ra.past": "Минулий",
@@ -1404,6 +1408,9 @@
   const PRESETS = ["projectionist", "usher", "director", "critic", "screenwriter", "starlet", "cinematographer", "popcorn"];
   const avatarSrc = (av) => (av && av.kind === "upload" ? av.url : "/avatars/" + ((av && av.id) || "projectionist") + ".svg");
   const avatarImg = (av, cls, alt) => `<img class="avatar ${cls || ""}" src="${esc(avatarSrc(av))}" alt="${esc(alt || "")}" loading="lazy">`;
+  // Admin views only: the photo Chad uploaded (signed link) instead of the cartoon avatar, and the real (internal) name.
+  const adminPic = (x, cls) => (x && x.photo ? `<img class="avatar avatar-photo ${cls || ""}" src="${esc(x.photo)}" alt="" loading="lazy">` : avatarImg(x && x.avatar, cls));
+  const realName = (x) => (x && x.internalName && x.internalName !== x.name ? `<span class="hint am-real">${esc(x.internalName)}</span>` : "");
 
   // Badge / tier chips: tooltip on hover or keyboard focus, link to /badges#<id> (on touch screens a tap just follows the link).
   const achTip = (a) => `${achName(a)}: ${achDesc(a) || ""}`.replace(/: $/, "");
@@ -1813,14 +1820,15 @@
         r.status !== "declined" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""].join("");
     const rows = d.requests.map((r) => `<li class="ra-req">
       <div class="ra-x">${d.past ? "" : `<input type="checkbox" class="rax" value="${esc(key(r))}" aria-label="${esc(r.name || r.email)}">`}</div>
-      <div class="ra-who">${avatarImg(r.avatar, "avatar-sm")}<div class="ra-who-t">
-        ${r.pid ? `<a class="ra-name" href="/member/${esc(r.pid)}" data-link>${esc(r.name || "—")}</a>` : `<span class="ra-name">${esc(r.name || "—")}</span>`}
-        ${r.internalName ? `<span class="hint">${esc(r.internalName)}</span>` : ""}
+      <div class="ra-who">${adminPic(r, "avatar-sm")}<div class="ra-who-t">
+        ${r.pid ? `<a class="ra-name" href="/member/${esc(r.pid)}" data-link>${esc(r.name || r.internalName || "—")}</a>` : `<span class="ra-name">${esc(r.name || r.internalName || "—")}</span>`}
+        ${realName(r)}
         ${r.guest ? `<strong class="ra-guest">${esc(t("ra.guest", { g: r.guest }))}</strong>` : r.guestDropped ? `<s class="hint">${esc(t("ra.guest", { g: r.guestDropped }))}</s>` : ""}
         <span class="hint">${esc(t("ra.credits"))}: ${r.credits}</span></div></div>
       <div class="ra-contact">${contact(r) || "—"}</div>
       <div class="ra-note">${r.note ? esc(r.note) : `<span class="hint">—</span>`}</div>
-      <div class="ra-st"><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span><span class="hint">${esc(fmtShort(r.at.slice(0, 10)))}</span></div>
+      <div class="ra-st"><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span><span class="hint">${esc(fmtShort(r.at.slice(0, 10)))}</span>
+        ${r.decisionNote ? `<span class="hint ra-dnote" title="${esc(t("ra.noteSent"))}">${esc(t("ra.noteSent"))}: “${esc(r.decisionNote)}”</span>` : ""}</div>
       <div class="ra-act">${actions(r)}</div></li>`).join("");
     box.innerHTML = `<div class="card rsvp-adm">
       <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
@@ -1828,7 +1836,9 @@
       ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : ""}
       ${d.requests.length ? `${d.past ? "" : `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("ra.approveSel"))}</button>
         <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
-        <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>`}
+        <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>
+        <label class="ra-notebox">${esc(t("ra.note"))}<textarea class="ra-dn" rows="2" maxlength="600" placeholder="${esc(t("ra.notePh"))}"></textarea></label>
+        <p class="hint">${esc(t("ra.noteHelp"))}</p>`}
         ${d.past ? "" : `<label class="check inline ra-allrow"><input type="checkbox" class="ra-all"> ${esc(t("ra.selectAll"))}</label>`}
         <ul class="ra-list">${rows}</ul>`
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
@@ -1849,7 +1859,10 @@
       if (!subs.length) return;
       const mail = box.querySelector(".ra-mail");
       try {
-        const r = await api("POST", "/admin/rsvps", { action: action, email: !mail || mail.checked, items: subs.map((sub) => ({ sub: sub, screeningId: d.screeningId })) });
+        const dn = box.querySelector(".ra-dn");
+        const body = { action: action, email: !mail || mail.checked, items: subs.map((sub) => ({ sub: sub, screeningId: d.screeningId })) };
+        if (dn && dn.value.trim() && !["noshow", "attended"].includes(action)) body.note = dn.value.trim();
+        const r = await api("POST", "/admin/rsvps", body);
         await reload(okMsg("ra.done", { n: r.done, e: r.mailed }));
       } catch (e) { msg.innerHTML = errMsg(e); }
     };
@@ -1999,7 +2012,7 @@
         const seen = [...new Set(r.summary.attended.map((a) => a.slug))];
         const link = (href, text, ext) => `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${esc(text)}</a>`;
         md.innerHTML = `<p><a href="/admin?tab=members" data-link class="back">${esc(t("am.back"))}</a></p>
-          <header class="recap-head am-head">${avatarImg(m.avatar, "avatar-md")}<div>
+          <header class="recap-head am-head">${adminPic(m, "avatar-md")}<div>
             <h1>${esc(m.name || m.email)}</h1>
             <p class="hint">${r.summary.tier ? tierChip(r.summary.tier) + " " : ""}${r.summary.voting.have} ${esc(t("mp.screenings"))}${m.profileHidden ? ` <span class="badge badge-special">${esc(t("ap.hidden"))}</span>` : ""}</p>
             <p class="hint">${esc(t("ap.joined"))} ${esc(m.createdAt ? fmtDate(m.createdAt) : "—")} · ${esc(t("ap.lastVisit"))} ${esc(m.lastSeenAt ? fmtWhen(m.lastSeenAt) : t("ap.never"))}</p>
@@ -3194,7 +3207,7 @@
           </form></details>
           ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order">
               <div class="ra-x"></div>
-              <div class="ra-who"><div class="ra-who-t">${o.pid ? `<a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.email)}</a>` : `<span class="ra-name">${esc(o.email)}</span>`}${o.guest ? ` <span class="badge badge-pending">${esc(t("ta.guest"))}</span>` : ""}${o.internalName ? `<span class="hint">${esc(o.internalName)}</span>` : ""}
+              <div class="ra-who">${adminPic(o, "avatar-sm")}<div class="ra-who-t">${o.pid ? `<a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.internalName || o.email)}</a>` : `<span class="ra-name">${esc(o.email)}</span>`}${o.guest ? ` <span class="badge badge-pending">${esc(t("ta.guest"))}</span>` : ""}${realName(o)}
                 <span class="hint am-one" title="${esc(o.email)}">${esc(o.email)}</span></div></div>
               <div class="ra-contact"><span>${esc(o.qty === 1 ? t("tk.qty1") : t("tk.qtyN", { n: o.qty }))} · <strong>${esc(fmtMoney(o.amount, o.currency))}</strong></span>
                 <span class="hint">${esc(t("tk.code"))}: ${esc(o.code)}</span>${o.resale === "listed" ? `<span class="badge badge-pending">${esc(t("tk.released", { s: o.resaleSold, n: o.qty }))}</span>` : ""}${o.guests.length ? `<span class="hint">${esc(t("tk.guests", { g: o.guests.join(", ") }))}</span>` : ""}</div>
@@ -3208,7 +3221,7 @@
               const st = w.status === "waiting" ? t("ta.wlWaiting", { p: w.position }) : w.status === "offered" ? t("ta.wlOffered", { d: fmtEpoch(w.offerExpires) })
                 : w.status === "bought" ? t("ta.wlBought", { n: w.boughtQty || w.qty }) : t("ta.wl" + w.status.charAt(0).toUpperCase() + w.status.slice(1));
               return `<li class="ra-req ta-order"><div class="ra-x"></div>
-              <div class="ra-who"><div class="ra-who-t"><a class="ra-name" href="/member/${esc(w.pid)}" data-link>${esc(w.name || w.email)}</a>${w.internalName ? `<span class="hint">${esc(w.internalName)}</span>` : ""}
+              <div class="ra-who">${adminPic(w, "avatar-sm")}<div class="ra-who-t"><a class="ra-name" href="/member/${esc(w.pid)}" data-link>${esc(w.name || w.internalName || w.email)}</a>${realName(w)}
                 <span class="hint am-one" title="${esc(w.email)}">${esc(w.email)}</span></div></div>
               <div class="ra-contact"><span>${esc(t("ta.wlSeats", { n: w.qty }))}</span><span class="hint">${esc(fmtWhen(w.at))}</span></div>
               <div class="ra-note"></div>
@@ -3269,7 +3282,7 @@
           <button type="button" class="btn btn-small btn-ghost" data-bulk="reject">${esc(t("pc.rejectSel"))}</button></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th><input type="checkbox" id="pcall" aria-label="all"></th><th>${esc(t("pc.member"))}</th><th>${esc(t("pc.screening"))}</th><th>${esc(t("pc.asked"))}</th><th></th></tr></thead>
         <tbody>${r.claims.map((c) => `<tr><td><input type="checkbox" class="pcx" value="${esc(key(c))}"></td>
-          <td>${esc(c.name || c.email)}${c.name ? `<br><span class="hint">${esc(c.email)}</span>` : ""}</td><td>${esc(c.date + " · " + c.title)}</td><td>${esc(fmtDate(c.at))}</td>
+          <td><div class="ra-who">${adminPic(c, "avatar-xs")}<div class="ra-who-t">${c.pid ? `<a class="ra-name" href="/member/${esc(c.pid)}" data-link>${esc(c.name || c.internalName || c.email)}</a>` : esc(c.name || c.email)}${realName(c)}${c.name || c.internalName ? `<span class="hint">${esc(c.email)}</span>` : ""}</div></div></td><td>${esc(c.date + " · " + c.title)}</td><td>${esc(fmtDate(c.at))}</td>
           <td class="nowrap"><button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(c))}">${esc(t("pc.approve"))}</button>
           <button type="button" class="btn btn-small btn-ghost" data-one="reject" data-k="${esc(key(c))}">${esc(t("pc.reject"))}</button></td></tr>`).join("")}</tbody></table></div>
         <div id="pcm" aria-live="polite"></div>` : `<p class="hint">${esc(t("pc.none"))}</p>`;
@@ -3324,7 +3337,7 @@
           return `<div class="card admin-poll"><p><strong>${esc(p.closesAt || p.closes)}</strong> · ${esc(t(p.open ? "admc.open" : "admc.closedLbl"))} · ${esc(t("poll.votes", { n: p.total }))}${p.target ? ` · ${esc(t("admc.target"))}: ${esc(p.target)}` : ""}
           <button type="button" class="btn btn-small btn-ghost" data-del="${esc(p.id)}">${esc(t("admc.delete"))}</button></p>
           ${p.open ? "" : `<p><strong>${esc(pollChose(p))}</strong>${p.closedMailAt ? ` <span class="hint">· ${esc(t("admc.mailSent", { d: fmtWhen(p.closedMailAt) }))}</span>` : ""}</p>`}
-          <ol>${p.options.map((o) => `<li>${esc(o.title)} — ${p.results[o.slug]}</li>`).join("")}</ol>${win}</div>`; }).join("") || `<p class="hint">—</p>`}`;
+          <ol>${p.options.map((o) => `<li>${esc(o.title)} — ${p.results[o.slug]}${(p.voters && p.voters[o.slug] || []).length ? `<ul class="poll-voters">${p.voters[o.slug].map((v) => `<li>${adminPic(v, "avatar-xs")}<a href="/member/${esc(v.pid)}" data-link>${esc(v.name || v.internalName || "—")}</a>${realName(v)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ol>${win}</div>`; }).join("") || `<p class="hint">—</p>`}`;
       box.querySelectorAll("form.poll-scr").forEach((fm) => fm.addEventListener("submit", async (e) => {
         e.preventDefault();
         try { await api("POST", "/admin/polls/screening", { id: fm.dataset.pid, slug: fm.slug.value, date: fm.date.value }); await ADMIN.candidates(box); }
@@ -3437,7 +3450,7 @@
         <div class="table-wrap"><table class="tbl tbl-click"><thead><tr><th></th><th>${esc(t("mem.name"))}</th><th>${esc(t("mem.email"))}</th>
           <th>${esc(t("mem.telegram"))}</th><th>${esc(t("mem.credits"))}</th><th>${esc(t("mem.badge"))}</th></tr></thead>
         <tbody>${ov.members.map((m) => `<tr tabindex="0" data-sub="${esc(m.sub)}" data-pid="${esc(m.pid)}" data-tg="${m.telegram ? 1 : 0}" data-badwa="${m.whatsappInvalid ? 1 : 0}" data-q="${esc((m.name + " " + (m.internalName || "") + " " + m.email + " " + m.telegram).toLowerCase())}">
-          <td>${avatarImg(m.avatar, "avatar-xs")}</td><td>${esc(m.name || "—")}${m.internalName ? `<br><span class="hint">${esc(m.internalName)}</span>` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}${m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : ""}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
+          <td>${adminPic(m, "avatar-xs")}</td><td>${esc(m.name || m.internalName || "—")}${m.internalName && m.internalName !== m.name ? `<br>${realName(m)}` : ""}</td><td>${esc(m.email)}</td><td>${esc(m.telegram)}${m.whatsappInvalid ? ` <span class="badge badge-bad">${esc(t("wa.check"))}</span>` : ""}</td><td>${m.total}</td><td>${esc(tierName(m.tier))}</td></tr>`).join("")}</tbody></table></div>
         `;
       const memFilter = () => {
         const q = document.getElementById("ms").value.trim().toLowerCase(), noTg = document.getElementById("mnotg").checked, badWa = document.getElementById("mbadwa").checked;

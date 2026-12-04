@@ -1016,6 +1016,9 @@ def poll_view(p, sub, admin=False):
             out["winners"] = poll_winners(p, counts)
     if admin:
         out.update(closedMailAt=p.get("closedMailAt", ""), screeningAdded=p.get("screeningAdded", ""))
+        elig = eligible_voters()
+        profs = store.profiles([u for u in v if u in elig])
+        out["voters"] = {sl: [admin_ident(u, profs.get(u) or {}) for u, x in v.items() if x == sl and u in elig] for sl in p["options"]}
     return out
 
 
@@ -1478,7 +1481,19 @@ def mail_new_request(sub, sid, note, profile, guest=""):
     mailer.send(to, f"Seat request: {rsvp_film_line(sid)} - {name}", text, "rsvp-admin")
 
 
-def mail_decision(sub, sid, status):
+def decision_note(text, note):
+    """Chad's optional note goes in both language parts, right after the main message."""
+    if not note:
+        return text
+    en, sep, uk = text.partition("\n\n---\n\n")
+    en = en.replace("\n\nKyiv Cinema Society", f"\n\nA note from us: {note}\n\nKyiv Cinema Society", 1) if "See you there" not in en \
+        else en.replace("\nSee you there,", f"\nA note from us: {note}\n\nSee you there,", 1)
+    uk = uk.replace("\nДо зустрічі,", f"\nНаша примітка: {note}\n\nДо зустрічі,", 1) if "До зустрічі" in uk \
+        else uk.replace("\n\nKyiv Cinema Society", f"\n\nНаша примітка: {note}\n\nKyiv Cinema Society", 1)
+    return en + sep + uk
+
+
+def mail_decision(sub, sid, status, note=""):
     p = store.get_profile(sub) or {}
     to = p.get("email", "")
     conf = rsvp.get_conf(sid, rsvp_defaults())
@@ -1502,12 +1517,14 @@ def mail_decision(sub, sid, status):
                 + "\nБудь ласка, не поширюйте ці деталі. Якщо не зможете прийти, скасуйте запит на сторінці фільму, щоб місце отримав"
                   " хтось зі списку очікування.\n\nДо зустрічі,\nKyiv Cinema Society\n")
         subject = f"Your seat is confirmed: {film} / Місце підтверджено"
+        text = decision_note(text, note)
     else:
         text = (f"{hi_en}\n\nThank you for asking to join the private screening of {film}. Unfortunately we can't offer you a seat"
                 " this time. We hope to see you at another screening soon.\n\nKyiv Cinema Society\n\n---\n\n"
                 f"{hi_uk}\n\nДякуємо за запит на приватний показ фільму {film}. На жаль, цього разу ми не можемо запропонувати"
                 " вам місце. Сподіваємося побачити вас на іншому показі.\n\nKyiv Cinema Society\n")
         subject = f"Private screening: {film} / Приватний показ"
+        text = decision_note(text, note)
     return mailer.send(to, subject, text, "rsvp-" + status)
 
 
@@ -1562,6 +1579,16 @@ def h_rsvp(event, ctx):
     return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
 
 
+def admin_ident(sub, p):
+    """Admin views only: who this really is. The private photo Chad uploaded (signed link, 1 h) when there is one, else
+    the member's public avatar; display name + internal (real) name. Never in member-facing responses."""
+    return {"pid": public_id(sub) if sub else "", "name": p.get("name", ""), "internalName": p.get("internalName", ""),
+            "photo": photos.private_url(sub) if sub else None, "avatar": photos.avatar_view(p) if p else None}
+
+
+RSVP_ORDER = {"requested": 0, "waitlist": 1, "approved": 2, "declined": 3}
+
+
 def rsvp_admin_screening(sid):
     s = screenings.get(sid) or {}
     conf = rsvp.get_conf(sid, rsvp_defaults())
@@ -1574,11 +1601,14 @@ def rsvp_admin_screening(sid):
     for it in sorted(items, key=lambda x: x.get("at", "")):
         sub = it["PK"][7:]
         p = profs.get(sub) or {}
-        rows.append({"sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, taken),
+        rows.append({**admin_ident(sub, p), "sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, taken),
+                     "decisionNote": it.get("decisionNote", ""),
                      "note": it.get("note", ""), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
                      "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
                      "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), **whatsapp_fields(p),
-                     "avatar": photos.avatar_view(p), "credits": store.credit_total(store.credits(sub)), "pid": public_id(sub)})
+                     "credits": store.credit_total(store.credits(sub))})
+    # undecided first (oldest first), then waitlist, approved, declined
+    rows.sort(key=lambda r: (RSVP_ORDER.get(r["shown"], 9), r["at"]))
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
             "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows}
 
@@ -1605,6 +1635,7 @@ def h_admin_rsvp_decide(event, ctx):
     if action not in ("approve", "approve_solo", "decline", "noshow", "attended") or not isinstance(items, list) or not 1 <= len(items) <= 200:
         return resp(400, {"error": "bad_request"})
     send = b.get("email", True) is not False
+    note = clean_text(str(b.get("note") or "").replace("\n", " "), 600)  # optional "Note to the member" (in the email)
     done, mailed = 0, 0
     for x in items:
         sub, sid = str((x or {}).get("sub") or ""), str((x or {}).get("screeningId") or "")
@@ -1620,8 +1651,8 @@ def h_admin_rsvp_decide(event, ctx):
             solo = action == "approve_solo" and bool(it.get("guest"))
             if it.get("status") == status and not solo:
                 continue
-            rsvp.decide(sub, sid, status, ctx["claims"]["email"], drop_guest=solo)
-            if send and not screenings.is_past(sid) and mail_decision(sub, sid, status):
+            rsvp.decide(sub, sid, status, ctx["claims"]["email"], drop_guest=solo, note=note)
+            if send and not screenings.is_past(sid) and mail_decision(sub, sid, status, note):
                 mailed += 1
         done += 1
     _elig_cache["data"] = None
@@ -2654,8 +2685,7 @@ def h_admin_tickets(event, ctx):
         for o in orders_:
             r = ticket_order_view(o, admin=True)
             p = profs.get(o["sub"]) or {}
-            r.update({"name": p.get("name", ""), "internalName": p.get("internalName", ""), "pid": public_id(o["sub"]) if o.get("sub") else "",
-                      "guest": bool(o.get("guest")), "email": o.get("email", "")})
+            r.update({**admin_ident(o.get("sub", ""), p), "guest": bool(o.get("guest")), "email": o.get("email", "")})
             rows.append(r)
         paid = [r for r in rows if r["status"] == "paid"]
         wl = tickets.wait_entries(sid)
@@ -2664,8 +2694,7 @@ def h_admin_tickets(event, ctx):
         for w in wl:
             p = wprofs.get(w["SK"]) or {}
             v = wait_view(sid, w, wl)
-            v.update({"sub": w["SK"], "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
-                      "pid": public_id(w["SK"]), "boughtQty": int(w.get("boughtQty", 0)), "endedAt": w.get("endedAt", "") or w.get("boughtAt", "")})
+            v.update({**admin_ident(w["SK"], p), "sub": w["SK"], "email": p.get("email", ""), "boughtQty": int(w.get("boughtQty", 0)), "endedAt": w.get("endedAt", "") or w.get("boughtAt", "")})
             wrows.append(v)
         st = tickets.seats(sid)
         out.append({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
@@ -2837,7 +2866,7 @@ def h_admin_overview(event, ctx):
         members.append({"sub": sub, "pid": public_id(sub), "whatsappInvalid": whatsapp_view(p.get("whatsapp", ""))[1], "name": p.get("name", ""), "internalName": p.get("internalName", ""), "email": p.get("email", ""),
                         "telegram": show_telegram(p.get("telegram")),
                         "createdAt": p.get("createdAt", ""), "total": e["total"], "tier": st["tier"],
-                        "avatar": photos.avatar_view(p)})
+                        "avatar": photos.avatar_view(p), "photo": photos.private_url(sub)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
     return resp(200, {"members": members, "pending": store.pending_count(), "tiers": tiers,
                       "admins": {"extra": sorted(store.list_admins()), "bootstrapCount": len(bootstrap_hashes())}})
@@ -2866,7 +2895,8 @@ def h_admin_member(event, ctx):
                                  "bio": p.get("bio", ""), "favourites": list(p.get("favourites") or []),
                                  "profileHidden": bool(p.get("profileHidden")), "hearts": [w for w in summary["myWants"] if w in idx],
                                  "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),
-                                 **whatsapp_fields(p), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p)},
+                                 **whatsapp_fields(p), "createdAt": p.get("createdAt", ""), "avatar": photos.avatar_view(p),
+                                 "photo": photos.private_url(sub)},
                       "emails": store.linked_emails(sub),
                       "pendingClaims": store.claim_requests(sub),
                       "privatePhoto": photos.get_private(sub),
@@ -2886,6 +2916,7 @@ def h_admin_member_photo(event, ctx):
     sub = b.get("sub", "")
     if not sub or not store.get_profile(sub):
         return resp(404, {"error": "no_member"})
+    photos.forget_private_cache()  # admin lists show the new photo at once
     if b.get("clear"):
         photos.delete_private(sub)
         return resp(200, {"privatePhoto": None})
@@ -2952,7 +2983,7 @@ def h_admin_claims(event, ctx):
         sub, sid = r["PK"][7:], r["screeningId"]
         s = screenings.get(sid) or {}
         p = profs.get(sub) or {}
-        out.append({"sub": sub, "screeningId": sid, "at": r.get("at", ""), "name": p.get("name", ""), "email": p.get("email", ""),
+        out.append({**admin_ident(sub, p), "sub": sub, "screeningId": sid, "at": r.get("at", ""), "email": p.get("email", ""),
                     "date": s.get("date", sid[:10]), "title": s.get("title", "")})
     return resp(200, {"claims": out})
 

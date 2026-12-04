@@ -1065,7 +1065,9 @@ class ApiTests(unittest.TestCase):
         self.assertTrue(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["privatePhoto"])
         for path, who in (("/me", MEMBER), ("/admin/overview", BOSS)):
             self.assertNotIn("privatePhoto", json.dumps(self.call("GET", path, who)[1]))
-            self.assertNotIn("members/sub-member", json.dumps(self.call("GET", path, who)[1]))
+        self.assertNotIn("members/sub-member", json.dumps(self.call("GET", "/me", MEMBER)[1]))
+        # Admin lists (Chad 2026-12-04) show it through a 1-hour signed link only, never the image data
+        self.assertIn("X-Amz-Signature", json.dumps(self.call("GET", "/admin/overview", BOSS)[1]))
         self.assertEqual(boto3.client("s3").list_objects_v2(Bucket="site-test").get("KeyCount"), 0)
         self.call("POST", "/admin/member/photo", BOSS, {"sub": "sub-member", "clear": True})
         self.assertIsNone(self.call("GET", "/admin/member", BOSS, query={"sub": "sub-member"})[1]["privatePhoto"])
@@ -1260,6 +1262,59 @@ class RsvpGuestTests(RsvpTests):
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
             self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
 
+    def test_rsvp_sort_and_decision_note(self):
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})
+        g = [self.member(i) for i in range(5)]
+        for i in (0, 1, 2, 3, 4):
+            self.call("POST", "/me/rsvp", g[i], {"screeningId": SLEUTH})
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": g[1]["sub"], "screeningId": SLEUTH}]})
+        n = len(self.sent)
+        r = self.call("POST", "/admin/rsvps", BOSS, {"action": "decline", "note": "Sorry, we're full this time, you're first in line next week.",
+                                                     "items": [{"sub": g[0]["sub"], "screeningId": SLEUTH}]})[1]
+        self.assertEqual((r["done"], r["mailed"]), (1, 1))
+        mail = self.sent[-1][2]
+        self.assertIn("A note from us: Sorry, we're full this time, you're first in line next week.", mail)
+        self.assertIn("Наша примітка: Sorry, we're full", mail)
+        self.assertEqual(len(self.sent), n + 1)
+        # bulk approve with a note: both emails carry it, stored on both
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "note": "Bring a cushion", "items": [{"sub": g[2]["sub"], "screeningId": SLEUTH}, {"sub": g[3]["sub"], "screeningId": SLEUTH}]})
+        self.assertTrue(all("A note from us: Bring a cushion" in m[2] and "Lane 9" in m[2] for m in self.sent[-2:]))
+        self.assertLess(self.sent[-1][2].index("A note from us"), self.sent[-1][2].index("See you there"))
+        a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+        # undecided first, then waitlist, approved (oldest first), declined
+        self.assertEqual([(x["sub"], x["shown"]) for x in a["requests"]],
+                         [(g[4]["sub"], "requested"), (g[1]["sub"], "approved"), (g[2]["sub"], "approved"), (g[3]["sub"], "approved"), (g[0]["sub"], "declined")])
+        notes = {x["sub"]: x["decisionNote"] for x in a["requests"]}
+        self.assertEqual((notes[g[0]["sub"]], notes[g[2]["sub"]], notes[g[1]["sub"]]), ("Sorry, we're full this time, you're first in line next week.", "Bring a cushion", ""))
+        # members never see the admin's note field or the internal view
+        self.assertNotIn("decisionNote", json.dumps(self.call("GET", "/me/private-screenings", g[0])[1]))
+        # waitlist sorts before approved
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 3, "details": "Lane 9"})
+        a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+        self.assertEqual([x["shown"] for x in a["requests"]], ["waitlist", "approved", "approved", "approved", "declined"])
+
+    def test_admin_sees_photo_and_real_name(self):
+        c = self.member(1)
+        self.call("POST", "/admin/member/profile", BOSS, {"sub": c["sub"], "internalName": "Hanna Kostiv"})
+        self.call("POST", "/me/rsvp", c, {"screeningId": SLEUTH})
+        row = lambda: self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["requests"][0]
+        self.assertEqual((row()["internalName"], row()["photo"]), ("Hanna Kostiv", None))
+        self.assertEqual(self.call("POST", "/admin/member/photo", BOSS, {"sub": c["sub"], "image": PNG})[0], 200)
+        url = row()["photo"]
+        self.assertIn("private-test", url)
+        self.assertIn("members/" + c["sub"] + "/photo", url)
+        self.assertIn("X-Amz-Signature", url)
+        ov = {m["sub"]: m for m in self.call("GET", "/admin/overview", BOSS)[1]["members"]}
+        self.assertTrue(ov[c["sub"]]["photo"])
+        self.assertTrue(self.call("GET", "/admin/member", BOSS, query={"sub": c["sub"]})[1]["member"]["photo"])
+        # member-facing responses never carry it
+        for path in ("/me", "/me/leaderboard"):
+            self.assertNotIn("private-test", json.dumps(self.call("GET", path, c)[1]))
+        pid = self.call("GET", "/me", c)[1]["member"]["pid"]
+        self.assertNotIn("private-test", json.dumps(self.call("GET", "/me/member", MEMBER, query={"id": pid})[1]))
+        self.assertNotIn("Hanna Kostiv", json.dumps(self.call("GET", "/me/member", MEMBER, query={"id": pid})[1]))
+        self.call("POST", "/admin/member/photo", BOSS, {"sub": c["sub"], "clear": True})
+        self.assertIsNone(row()["photo"])
 
 
 class MemberAdminPanelTests(RsvpTests):
@@ -2521,6 +2576,9 @@ class EngagementTests(TicketSalesTests):
             adm = self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]
             self.assertEqual(adm["screeningAdded"], "2027-01-20_la-strada")
             self.assertTrue(adm["closedMailAt"])
+            # admins see who voted for what (display + real name); members never get voter lists
+            self.assertEqual(sorted(x["pid"] for x in adm["voters"]["la-strada"]), sorted(lf.public_id(c["sub"]) for c in v[:2]))
+            self.assertNotIn("voters", json.dumps(self.call("GET", "/me/polls", v[2])[1]))
             # Tastemaker: winning-poll votes count once the film is screened (here: not yet screened)
             self.assertEqual(lf.poll_wins(v[0]["sub"]), {"la-strada"})
             self.assertEqual(lf.poll_wins(v[2]["sub"]), set())

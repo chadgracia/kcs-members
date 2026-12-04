@@ -114,3 +114,53 @@ def get_private(sub):
 
 def delete_private(sub):
     s3().delete_object(Bucket=os.environ["PRIVATE_BUCKET"], Key=private_key(sub))
+
+
+# ---- admin views: which members have a private photo, and a short-lived link to show it ----
+_priv = {"at": -1e9, "subs": set()}
+_presign = None
+
+
+def private_subs(fresh=False):
+    """Subs with a private photo (one ListObjects, cached 60 s per container)."""
+    if not fresh and time.monotonic() - _priv["at"] < 60:
+        return _priv["subs"]
+    subs, token = set(), None
+    try:
+        while True:
+            kw = {"Bucket": os.environ["PRIVATE_BUCKET"], "Prefix": "members/"}
+            if token:
+                kw["ContinuationToken"] = token
+            r = s3().list_objects_v2(**kw)
+            for o in r.get("Contents", []):
+                parts = o["Key"].split("/")
+                if len(parts) == 3 and parts[2] == "photo":
+                    subs.add(parts[1])
+            token = r.get("NextContinuationToken")
+            if not token:
+                break
+    except Exception as e:  # noqa: BLE001 - admin lists just fall back to the avatar
+        print("private photos: list failed:", type(e).__name__)
+        return _priv["subs"]
+    _priv.update(at=time.monotonic(), subs=subs)
+    return subs
+
+
+def forget_private_cache():
+    _priv["at"] = -1e9
+
+
+def private_url(sub, subs=None):
+    """1-hour signed link to the member's private photo (admin responses only), or None."""
+    global _presign
+    if sub not in (private_subs() if subs is None else subs):
+        return None
+    if _presign is None:
+        import boto3
+        from botocore.config import Config
+        _presign = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "us-east-1"),
+                                config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
+    try:
+        return _presign.generate_presigned_url("get_object", Params={"Bucket": os.environ["PRIVATE_BUCKET"], "Key": private_key(sub)}, ExpiresIn=3600)
+    except Exception:  # noqa: BLE001
+        return None

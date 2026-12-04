@@ -123,10 +123,11 @@ def cancel(sub, sid, had_credit):
         store.remove_admin_screening_credit(sub, sid)
 
 
-def decide(sub, sid, status, by, drop_guest=False):
-    """drop_guest: approve the member without their +1 (the name is kept as guestDropped for the email / admin list)."""
-    expr = "SET #s = :s, decidedAt = :t, #b = :b"
-    vals = {":s": status, ":t": store.now_iso(), ":b": by}
+def decide(sub, sid, status, by, drop_guest=False, note=""):
+    """drop_guest: approve the member without their +1 (the name is kept as guestDropped for the email / admin list).
+    note: Chad's optional "Note to the member" (sent in the decision email, kept as decisionNote for Admin)."""
+    expr = "SET #s = :s, decidedAt = :t, #b = :b, decisionNote = :dn"
+    vals = {":s": status, ":t": store.now_iso(), ":b": by, ":dn": note}
     if drop_guest:
         it = get(sub, sid) or {}
         if it.get("guest"):

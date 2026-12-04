@@ -591,3 +591,13 @@ h2 .g-mark { width: 22px; height: 22px; }
 .tk-nl { margin: 8px 0; }
 .nl-list { max-height: 320px; overflow-y: auto; padding-left: 18px; }
 .nl-list li { margin: 2px 0; }
+
+/* Admin: real identity (uploaded photo + internal name), RSVP decision note, poll voters */
+.avatar-photo { object-fit: cover; }
+.ra-who .avatar-xs { width: 28px; height: 28px; flex: none; }
+.ra-notebox { display: block; margin: 8px 0 2px; }
+.ra-notebox textarea { width: 100%; }
+.ra-dnote { display: block; font-style: italic; overflow-wrap: anywhere; }
+.poll-voters { list-style: none; padding: 4px 0 6px 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.poll-voters li { display: flex; align-items: center; gap: 6px; }
+.poll-voters .am-real { margin-left: 4px; }
