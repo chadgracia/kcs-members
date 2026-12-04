@@ -342,6 +342,16 @@ This project never handles payments.
 - SES (checked 2026-12-04): production access, 50,000 / 24 h, 14/s, account suppression BOUNCE + COMPLAINT, MailType
   TRANSACTIONAL, domain DKIM verified, no custom MAIL FROM domain.
 - Separate from "Email me KCS news" (`newsOff`: Cinephile heads-up, recap).
+- AUTO NEWSLETTER (2026-12-04, replaces the free-form composer as the default): campaign `kind: "auto"` = subject (default
+  "Kyiv Cinema Society: upcoming screenings"), plain-text greeting EN (+ optional UK, 600 chars each), signature (defaults to the
+  admin's display name) + generated sections (`newsletter.render_auto`, data `nl_auto_data`): upcoming PUBLIC screenings (never
+  Intermission / special; poster, title/year/director, EN + UK date, venue address + map, host, button Buy ticket / Join waiting
+  list / Sold out / Details and seats -> film page, sign-in required), Future Films + the open poll, last 3 past public
+  screenings with "Rate it" (film page). EN with UK lines below each part (no per-subscriber language: none is stored).
+  Optional "Advanced" fold = the old Markdown extra text (`bodyEn` / `bodyUk`). `POST /admin/newsletter/render` = live preview
+  (sends nothing; Phone 375 / Desktop 600 toggle). "Send test to me" = `/admin/newsletter/preview` to the clicking admin, any
+  number of times, subject "[Test] ...". Sending to all still needs a test of the current content (saving identical content
+  keeps it) + confirm with N. Ops: ops-ticket-setup MODE=nltest = one test to rsvpNotify.
 
 ## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
 - NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This

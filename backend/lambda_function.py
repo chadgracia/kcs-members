@@ -3740,6 +3740,42 @@ def nl_upcoming():
     return out
 
 
+def nl_auto_data():
+    """Data for the auto newsletter: upcoming PUBLIC screenings (never Intermission / special), the open poll, the last
+    3 past public screenings. Links go to the site (buying needs sign-in)."""
+    today, site = screenings.today_kyiv(), os.environ.get("SITE_URL", "")
+    live = stripe_api.status()["mode"] == "live"
+    poster = lambda f: (site + f["poster"]) if (f.get("poster") or "").startswith("/") else (f.get("poster") or "")
+    pub = sorted((s for s in screenings.all_screenings() if not rsvp.is_rsvp_screening(s["id"]) and not screenings.is_special(s["id"])),
+                 key=lambda x: x["id"])
+    up, past = [], []
+    for s in pub:
+        f = screenings.film(s["slug"])
+        raw = screenings.catalog()["raw_films"].get(s["slug"]) or {}
+        dirs = [d.get("n") or "" for d in (raw.get("crew") or {}).get("director", [])]
+        base = {"title": s.get("title") or f.get("title") or "", "year": s.get("year") or f.get("year") or "",
+                "director": ", ".join(d for d in dirs if d) or s.get("director", ""), "poster": poster(f)}
+        if s["date"] >= today and len(up) < 8:
+            conf = ticket_conf(s["id"]) if tickets.sellable(s["id"]) else {}
+            status, url = "info", f"{site}/film/{s['slug']}"
+            if conf.get("on") and live:
+                left = tickets.seats_left(s["id"], conf)
+                status = ("buy" if left > 0 else "waitlist") if tickets.is_open(conf, s["id"]) else ("soldout" if left == 0 else "info")
+                url += "#tickets"
+            up.append({**base, "status": status, "url": url, "host": conf.get("host", ""), "venue": "" if (conf.get("venue") or "-") in conf.get("address", "") else conf.get("venue", "") or s.get("venue", ""),
+                       "address_en": conf.get("address", ""), "mapUrl": conf.get("mapUrl", ""),
+                       "when_en": short_when(s["id"], conf.get("time", ""), "en"), "when_uk": short_when(s["id"], conf.get("time", ""), "uk")})
+        elif s["date"] < today:
+            past.append({**base, "url": f"{site}/film/{s['slug']}", "when_en": short_when(s["id"], "", "en")})
+    p = open_poll()
+    poll = None
+    if p:
+        closes = p.get("closesAt") or p.get("closes") or ""
+        poll = {"options": [film_title(x) for x in p.get("options", [])], "closes_en": closes.replace("T", " ") + (" Kyiv" if "T" in closes else ""),
+                "closes_uk": closes.replace("T", " ") + (" (Київ)" if "T" in closes else "")}
+    return {"upcoming": up, "poll": poll, "past": list(reversed(past[-3:]))}
+
+
 def nl_api_base(event):
     host = (event.get("requestContext") or {}).get("domainName", "")
     return f"https://{host}" if host else ""
@@ -3784,7 +3820,7 @@ def plain(v):
 
 
 def nl_campaign_view(c):
-    keys = ("subject", "bodyEn", "bodyUk", "screenings", "status", "previewAt", "sendAt", "startedAt", "finishedAt", "createdAt", "updatedAt",
+    keys = ("kind", "subject", "greetingEn", "greetingUk", "signature", "bodyEn", "bodyUk", "screenings", "status", "previewAt", "sendAt", "startedAt", "finishedAt", "createdAt", "updatedAt",
             "total", "sent", "failed", "bounces", "complaints", "unsubs", "scheduledBy", "sentBy")
     return plain({"id": c["SK"], **{k: c.get(k) for k in keys if c.get(k) is not None}})
 
@@ -3898,21 +3934,47 @@ def h_admin_newsletter_campaign(event, ctx):
             return resp(200, {"deleted": cid})
         newsletter.set_campaign(cid, status="draft", sendAt="")
         return resp(200, {"campaign": nl_campaign_view(newsletter.get_campaign(cid))})
-    subject = clean_text(str(b.get("subject") or ""), 200)
-    if not subject:
-        return resp(400, {"error": "subject_required"})
-    en, uk = nl_clean_body(b.get("bodyEn")), nl_clean_body(b.get("bodyUk"))
-    if not en.strip() and not uk.strip():
-        return resp(400, {"error": "body_required"})
+    fields = nl_campaign_fields(b, ctx)
+    cur = newsletter.get_campaign(cid) if cid else None
+    if not cur or any(str(cur.get(k) or "") != str(v or "") for k, v in fields.items()):
+        fields["previewAt"] = ""  # content changed: send a test again before sending to everyone
     try:
-        c = newsletter.save_campaign(cid, {"subject": subject, "bodyEn": en, "bodyUk": uk, "screenings": b.get("screenings") is True,
-                                           "previewAt": "", "status": "draft", "sendAt": ""}, ctx["claims"]["email"])
+        c = newsletter.save_campaign(cid, {**fields, "status": "draft", "sendAt": ""}, ctx["claims"]["email"])
     except ValueError:
         return resp(409, {"error": "not_editable"})
     return resp(200, {"campaign": nl_campaign_view(c)})
 
 
+NL_AUTO_SUBJECT = "Kyiv Cinema Society: upcoming screenings"
+
+
+def nl_campaign_fields(b, ctx):
+    """Validated campaign content. kind "auto" (default) = greeting + generated sections; "free" = the old Markdown composer."""
+    en, uk = nl_clean_body(b.get("bodyEn")), nl_clean_body(b.get("bodyUk"))
+    if b.get("kind", "auto") == "auto":
+        sig = clean_text(str(b.get("signature") or ""), 80)
+        if not sig and "signature" not in b:
+            sig = ((store.get_profile(ctx["claims"]["sub"]) or {}).get("name") or "").strip()
+        return {"kind": "auto", "subject": clean_text(str(b.get("subject") or ""), 200) or NL_AUTO_SUBJECT,
+                "greetingEn": nl_clean_body(b.get("greetingEn"), 600).strip(), "greetingUk": nl_clean_body(b.get("greetingUk"), 600).strip(),
+                "signature": sig, "bodyEn": en, "bodyUk": uk, "screenings": False}
+    subject = clean_text(str(b.get("subject") or ""), 200)
+    if not subject:
+        raise HttpError(400, "subject_required")
+    if not en.strip() and not uk.strip():
+        raise HttpError(400, "body_required")
+    return {"kind": "free", "subject": subject, "bodyEn": en, "bodyUk": uk, "screenings": b.get("screenings") is True}
+
+
+def h_admin_newsletter_render(event, ctx):
+    """POST /admin/newsletter/render {campaign fields}: the email as it would look now (live preview). Saves and sends nothing."""
+    h, _ = nl_render(nl_campaign_fields(ctx["body"], ctx))
+    return resp(200, {"html": h.replace(newsletter.UNSUB, "#")})
+
+
 def nl_render(c):
+    if c.get("kind") == "auto":
+        return newsletter.render_auto(c, nl_auto_data(), os.environ.get("SITE_URL", ""))
     return newsletter.render(c, nl_upcoming() if c.get("screenings") else [], os.environ.get("SITE_URL", ""))
 
 
@@ -3924,7 +3986,7 @@ def h_admin_newsletter_preview(event, ctx):
         return resp(404, {"error": "not_found"})
     to = ctx["claims"]["email"]
     h, t = nl_render(c)
-    pc = dict(c, subject="[Preview] " + c.get("subject", ""), apiBase=nl_api_base(event))
+    pc = dict(c, subject="[Test] " + c.get("subject", ""), apiBase=nl_api_base(event))
     mid = newsletter.send_one(pc, {"email": to, "token": "preview"}, h, t, os.environ.get("SITE_URL", ""), nl_api_base(event), "newsletter-preview")
     if not mid:
         return resp(502, {"error": "send_failed"})
@@ -4087,6 +4149,7 @@ ROUTES = {
     ("POST", "/admin/newsletter/import"): (h_admin_newsletter_import, "admin"),
     ("POST", "/admin/newsletter/campaign"): (h_admin_newsletter_campaign, "admin"),
     ("POST", "/admin/newsletter/preview"): (h_admin_newsletter_preview, "admin"),
+    ("POST", "/admin/newsletter/render"): (h_admin_newsletter_render, "admin"),
     ("POST", "/admin/newsletter/send"): (h_admin_newsletter_send, "admin"),
     ("POST", "/admin/newsletter/image"): (h_admin_newsletter_image, "admin"),
     ("GET", "/admin/newsletter/csv"): (h_admin_newsletter_csv, "admin"),

@@ -597,3 +597,122 @@ def sync_suppressions(since=""):
             break
         kw["NextToken"] = r["NextToken"]
     return {"marked": marked, "since": (end - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
+# ---------------- auto-generated newsletter (2026-12-04): greeting + upcoming / vote / rate, all built from site data ----------------
+
+_H2 = 'font-family:Georgia,\'Times New Roman\',serif;font-size:20px;line-height:1.25;margin:26px 0 4px'
+_BTN = ('display:inline-block;background:#000;color:#8EB6DC;padding:10px 16px;text-decoration:none;font-weight:600;'
+        'letter-spacing:-0.02em;margin:6px 0 0')
+STATUS_LABEL = {"buy": ("Buy ticket", "Купити квиток"), "waitlist": ("Join waiting list", "Стати в чергу"),
+                "soldout": ("Sold out", "Розпродано"), "info": ("Details and seats", "Деталі та місця")}
+
+
+def _plain_html(s):
+    """Plain text greeting -> escaped paragraphs (blank line = new paragraph, newline = <br>)."""
+    paras = [p.strip() for p in re.split(r"\n\s*\n", (s or "").replace("\r\n", "\n")) if p.strip()]
+    return "".join(f'<p style="margin:0 0 12px">{html.escape(p).replace(chr(10), "<br>")}</p>' for p in paras)
+
+
+def _btn(label, url):
+    if not url:
+        return f'<span style="{_BTN};background:#d5d5dc;color:#444">{html.escape(label)}</span>'
+    return f'<a href="{html.escape(url)}" style="{_BTN}">{html.escape(label)}</a>'
+
+
+def _heading(en, uk):
+    return f'<h2 style="{_H2}">{html.escape(en)}</h2><p style="margin:0 0 10px;color:#555;font-size:13px">{html.escape(uk)}</p>'
+
+
+def _film_row(x, body):
+    img = (f'<img src="{html.escape(x["poster"])}" width="84" alt="" style="display:block;width:84px;height:auto;border:0">'
+           if x.get("poster") else "")
+    return ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;'
+            'border-top:1px solid #d5d5dc"><tr>'
+            + (f'<td width="96" valign="top" style="padding:12px 12px 12px 0;width:96px">{img}</td>' if img else "") +
+            f'<td valign="top" style="padding:12px 0">{body}</td></tr></table>')
+
+
+def _title_line(x):
+    t = f'<strong style="font-size:16px">{html.escape(x["title"])}</strong>'
+    if x.get("year"):
+        t += f' ({html.escape(str(x["year"]))})'
+    if x.get("director"):
+        t += f'<br><span style="color:#444">{html.escape(x["director"])}</span>'
+    return t
+
+
+def render_auto(c, d, site):
+    """(html, text) for an auto campaign. d = {upcoming, poll, past} built by the Lambda (public screenings only)."""
+    H, T = [], []
+    g_en, g_uk, sig = (c.get("greetingEn") or "").strip(), (c.get("greetingUk") or "").strip(), (c.get("signature") or "").strip()
+    if g_en:
+        H.append(_plain_html(g_en))
+        T.append(g_en)
+    if g_uk:
+        H.append(f'<div style="color:#333">{_plain_html(g_uk)}</div>')
+        T.append(g_uk)
+    if sig and (g_en or g_uk):
+        H.append(f'<p style="margin:0 0 6px">— {html.escape(sig)}</p>')
+        T.append("— " + sig)
+    for lang, body in (("en", c.get("bodyEn", "")), ("uk", c.get("bodyUk", ""))):  # optional "Advanced" extra text
+        if (body or "").strip():
+            H.append(md_html(body))
+            T.append(md_text(body))
+    up = d.get("upcoming") or []
+    if up:
+        H.append(_heading("Upcoming screenings", "Найближчі покази"))
+        T.append("UPCOMING SCREENINGS / НАЙБЛИЖЧІ ПОКАЗИ")
+        for x in up:
+            en, uk = STATUS_LABEL[x["status"]]
+            lines = [_title_line(x), f'<span>{html.escape(x["when_en"])}</span>',
+                     f'<span style="color:#555">{html.escape(x["when_uk"])}</span>']
+            where = ", ".join(v for v in (x.get("venue"), x.get("address_en")) if v)
+            if where:
+                lines.append(html.escape(where) + (f' · <a href="{html.escape(x["mapUrl"])}" style="color:#0F64A0">Map / Мапа</a>' if x.get("mapUrl") else ""))
+            if x.get("host"):
+                lines.append(f'Hosted by / Веде показ: {html.escape(x["host"])}')
+            btn = _btn(f"{en} · {uk}", "" if x["status"] == "soldout" else x["url"])
+            H.append(_film_row(x, "<br>".join(lines) + "<br>" + btn))
+            T.append(f'- {x["title"]}' + (f' ({x["year"]})' if x.get("year") else "") + f'\n  {x["when_en"]} / {x["when_uk"]}'
+                     + (f"\n  {where}" if where else "") + (f'\n  Hosted by: {x["host"]}' if x.get("host") else "")
+                     + f"\n  {en}: {x['url']}")
+    poll = d.get("poll")
+    H.append(_heading("Help choose what we watch next", "Допоможіть обрати, що дивимося далі"))
+    T.append("HELP CHOOSE WHAT WE WATCH NEXT / ДОПОМОЖІТЬ ОБРАТИ, ЩО ДИВИМОСЯ ДАЛІ")
+    if poll:
+        opts = " · ".join(poll["options"])
+        H.append(f'<p style="margin:0 0 4px">Members are voting now: <strong>{html.escape(opts)}</strong>.'
+                 + (f' Voting closes {html.escape(poll["closes_en"])}.' if poll.get("closes_en") else "") + "</p>"
+                 f'<p style="margin:0 0 6px;color:#555">Учасники голосують: {html.escape(opts)}.'
+                 + (f' Голосування до {html.escape(poll["closes_uk"])}.' if poll.get("closes_uk") else "") + "</p>")
+        T.append(f"Members are voting now: {opts}.")
+    H.append('<p style="margin:0 0 4px">Heart the films you want to see on Future Films.</p>'
+             '<p style="margin:0 0 6px;color:#555">Позначайте сердечком фільми, які хочете побачити, у «Майбутніх фільмах».</p>'
+             + _btn("Future Films · Майбутні фільми", f"{site}/future"))
+    T.append(f"Heart the films you want to see: {site}/future")
+    past = d.get("past") or []
+    if past:
+        H.append(_heading("Rate what you've seen", "Оцініть те, що бачили"))
+        T.append("RATE WHAT YOU'VE SEEN / ОЦІНІТЬ ТЕ, ЩО БАЧИЛИ")
+        for x in past:
+            H.append(_film_row(x, _title_line(x) + f'<br><span style="color:#555">{html.escape(x["when_en"])}</span><br>'
+                               + _btn("Rate it · Оцінити", x["url"])))
+            T.append(f'- {x["title"]}: {x["url"]}')
+    foot_h = (f'<p style="margin:0"><a href="{html.escape(site)}" style="color:#0F64A0">members.kyivcinemasociety.org</a></p>'
+              '<p style="margin:6px 0 0">You get this because you subscribed to Kyiv Cinema Society news. '
+              f'<a href="{UNSUB}" style="color:#0F64A0">Unsubscribe</a>.</p>'
+              '<p style="margin:6px 0 0">Ви отримуєте цей лист, бо підписалися на новини Kyiv Cinema Society. '
+              f'<a href="{UNSUB}" style="color:#0F64A0">Відписатися</a>.</p>')
+    body_h = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+              f'<title>{html.escape(c.get("subject", ""))}</title></head>'
+              '<body style="margin:0;padding:0;background:#EAEAEE;-webkit-text-size-adjust:100%">'
+              '<div style="max-width:600px;margin:0 auto;background:#ffffff">'
+              f'<div style="background:#8EB6DC;padding:18px 20px"><a href="{html.escape(site)}" style="color:#000;text-decoration:none;'
+              'font-family:Georgia,\'Times New Roman\',serif;font-size:22px;font-weight:600">Kyiv Cinema Society</a></div>'
+              '<div style="padding:20px;font-family:\'IBM Plex Mono\',Menlo,Consolas,monospace;font-size:15px;line-height:1.55;color:#000">'
+              + "".join(H) +
+              '</div><div style="padding:16px 20px;background:#EAEAEE;font-family:Menlo,Consolas,monospace;font-size:12px;color:#444">'
+              + foot_h + '</div></div></body></html>')
+    body_t = "\n\n".join(T) + f"\n\n--\nKyiv Cinema Society {site}\nUnsubscribe / Відписатися: {UNSUB}\n"
+    return body_h, body_t

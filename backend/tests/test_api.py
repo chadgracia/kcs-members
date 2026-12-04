@@ -2405,7 +2405,7 @@ class NewsletterTests(GuestCheckoutTests):
 
     def campaign(self, **kw):
         body = {"subject": "This week at KCS", "bodyEn": "# Hello\n\nSee **you** [there](https://example.org/x).\n\n[[Buy tickets|https://example.org/t]]\n\n"
-                "![poster](https://example.org/p.jpg)\n\n<script>alert(1)</script> [bad](javascript:alert(1))", "bodyUk": "Привіт", "screenings": True}
+                "![poster](https://example.org/p.jpg)\n\n<script>alert(1)</script> [bad](javascript:alert(1))", "bodyUk": "Привіт", "screenings": True, "kind": "free"}
         body.update(kw)
         r = self.call("POST", "/admin/newsletter/campaign", BOSS, body)
         self.assertEqual(r[0], 200, r)
@@ -2420,7 +2420,7 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertEqual(self.call("POST", "/admin/newsletter/send", BOSS, {"id": cid, "confirm": True, "count": 3})[1]["error"], "preview_first")
         pv = self.call("POST", "/admin/newsletter/preview", BOSS, {"id": cid})[1]
         self.assertEqual([x[0] for x in self.raw_sent], ["boss@example.com"])  # the clicking admin
-        self.assertIn(b"[Preview]", self.raw_sent[0][1])
+        self.assertIn(b"[Test]", self.raw_sent[0][1])
         self.assertNotIn("<script>", pv["html"])
         self.assertNotIn("javascript:", pv["html"])
         self.assertIn('<img src="https://example.org/p.jpg"', pv["html"])
@@ -2446,6 +2446,50 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertEqual(self.call("POST", "/admin/newsletter/campaign", BOSS, {"id": cid, "subject": "x", "bodyEn": "y"})[1]["error"], "not_editable")
         g = self.call("GET", "/admin/newsletter", BOSS)[1]["campaigns"][0]
         self.assertEqual((g["sent"], g["bounces"], g["unsubs"], g["total"]), (3, 0, 0, 3))
+
+    def test_auto_newsletter_render_test_send_and_confirm(self):
+        self.do_import()
+        today = lf.screenings.today_kyiv()
+        pub = [x for x in lf.screenings.all_screenings() if not lf.rsvp.is_rsvp_screening(x["id"]) and not lf.screenings.is_special(x["id"])]
+        priv = [x for x in lf.screenings.all_screenings() if lf.rsvp.is_rsvp_screening(x["id"])]
+        body = {"greetingEn": "Thanks for a great 2026!\n\nSee you <b>soon</b>.", "greetingUk": "Дякуємо!", "signature": "Chad"}
+        r = self.call("POST", "/admin/newsletter/render", BOSS, body)
+        self.assertEqual(r[0], 200, r)
+        h = r[1]["html"]
+        self.assertFalse(self.raw_sent)  # live preview sends nothing
+        self.assertIn("Thanks for a great 2026!", h)
+        self.assertIn("&lt;b&gt;soon&lt;/b&gt;", h)  # plain text, escaped
+        self.assertIn("— Chad", h)
+        self.assertIn("Help choose what we watch next", h)
+        self.assertNotIn("Kino42, Kino42", h)  # venue name not repeated before its address
+        self.assertIn("/future", h)
+        self.assertIn("Unsubscribe", h)
+        for x in pub:
+            if x["date"] >= today:
+                self.assertIn(f"/film/{x['slug']}", h)
+        for x in priv:  # private screenings never appear
+            if x["date"] >= today:
+                self.assertNotIn(f"/film/{x['slug']}", h)
+        past = sorted((x for x in pub if x["date"] < today), key=lambda x: x["id"])
+        if past:
+            self.assertIn("Rate what you", h)
+            self.assertIn(f"/film/{past[-1]['slug']}", h)
+        # saved campaign: default subject, signature defaults to the admin's display name
+        c = self.call("POST", "/admin/newsletter/campaign", BOSS, {"greetingEn": "Hi"})[1]["campaign"]
+        self.assertEqual((c["kind"], c["subject"]), ("auto", "Kyiv Cinema Society: upcoming screenings"))
+        self.assertEqual(self.call("POST", "/admin/newsletter/send", BOSS, {"id": c["id"], "confirm": True, "count": 2})[1]["error"], "preview_first")
+        for _ in range(3):  # test to me: any number of times, only to the clicking admin
+            self.assertEqual(self.call("POST", "/admin/newsletter/preview", BOSS, {"id": c["id"]})[0], 200)
+        self.assertEqual({x[0] for x in self.raw_sent}, {"boss@example.com"})
+        # saving the same content again keeps the test; a change needs a new one
+        self.call("POST", "/admin/newsletter/campaign", BOSS, {"id": c["id"], "greetingEn": "Hi", "signature": c.get("signature", "")})
+        self.assertTrue(self.nl.get_campaign(c["id"])["previewAt"])
+        self.raw_sent.clear()
+        self.assertEqual(self.call("POST", "/admin/newsletter/send", BOSS, {"id": c["id"], "count": 2})[1]["error"], "confirm_count")
+        self.assertFalse(self.raw_sent)
+        r = self.call("POST", "/admin/newsletter/send", BOSS, {"id": c["id"], "confirm": True, "count": 2})[1]
+        self.assertEqual((r["remaining"], r["campaign"]["sent"]), (0, 2))
+        self.assertNotIn("boss@example.com", [x[0] for x in self.raw_sent])
 
     def test_unsubscribe_link_and_one_click_post(self):
         self.do_import()

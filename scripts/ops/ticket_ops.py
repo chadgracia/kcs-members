@@ -383,6 +383,19 @@ ALLOW = []
 STRIPE_CONF_ID = "kcs-members/stripe"  # Secrets Manager entry name (the value is never printed)
 
 
+def nl_test():
+    """MODE=nltest: auto newsletter draft (example greeting) + ONE test to settings rsvpNotify (a bootstrap admin, as in
+    MODE=previews). kcsQuiet: the Lambda can email nobody else on this request."""
+    to = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "settings.json")))["rsvpNotify"]
+    cl = {"sub": "ops-preview", "email": to, "token_use": "id", "iat": int(time.time())}
+    code, r = call(cl, "POST", "/admin/newsletter/campaign", {"kind": "auto", "signature": "Chad",
+                   "greetingEn": "Thanks for making 2026 a great one, happy holidays and see you in 2027!"})
+    print("draft:", code, r.get("error", ""))
+    if code == 200:
+        code, r = call(cl, "POST", "/admin/newsletter/preview", {"id": r["campaign"]["id"]})
+        print("test send:", code, r.get("error", "sent to the admin address only" if code == 200 else ""))
+
+
 def rsvp_audit():
     """MODE=rsvpaudit (read-only)."""
     import datetime as dt
@@ -450,5 +463,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test}[os.environ.get("MODE", "read")]()
     sys.exit(0)
