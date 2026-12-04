@@ -1680,7 +1680,6 @@
         <p class="hint tk-step2">${esc(t("tk.step2"))}</p></div>`;
     }
     if (ME) body = `<div class="tk-offer"></div>` + body;
-    else if (tk.open) body += `<p class="hint">${esc(t("tk.cantComeSignIn"))}</p>`;
     body += `<p class="hint tk-cine">${esc(t("tk.cinephile", { n: CINE_MIN }))}</p>`;
     return `<form class="card rsvp tickets" id="tickets" data-sid="${esc(s.id)}" data-slug="${esc(s.slug)}" novalidate>${head}<div class="tk-msg" aria-live="polite"></div><div class="tk-mine"></div>${body}</form>`;
   }
