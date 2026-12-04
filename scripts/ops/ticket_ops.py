@@ -500,8 +500,14 @@ def ses_diag():
     def dig(t, n):
         r = subprocess.run(["dig", "+short", t, n], capture_output=True, text=True).stdout.strip().replace("\n", " | ")
         print(f"DNS {t} {n}: {r or '(none)'}")
+    dig("NS", dom)
     dig("TXT", dom)
     dig("TXT", "_dmarc." + dom)
+    dig("MX", "mail." + dom)
+    dig("TXT", "mail." + dom)
+    if os.environ.get("HOST") == "mailfrom":  # custom MAIL FROM (SPF alignment); falls back to amazonses.com until DNS exists
+        v2.put_email_identity_mail_from_attributes(EmailIdentity=dom, MailFromDomain="mail." + dom, BehaviorOnMxFailure="USE_DEFAULT_VALUE")
+        print("MAIL FROM set:", v2.get_email_identity(EmailIdentity=dom).get("MailFromAttributes"))
     dig("MX", dom)
     for tk in toks:
         dig("CNAME", f"{tk}._domainkey.{dom}")
