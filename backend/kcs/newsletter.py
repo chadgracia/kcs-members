@@ -600,7 +600,7 @@ def _meta_lines(x):
                    + (f' · {mailhtml.text_link("Map", x["mapUrl"])}' if x.get("mapUrl") else "") + "</p>")
     if x.get("host"):
         out.append(f'<p style="margin:0 0 4px;font-size:15px">Hosted by {html.escape(x["host"])}'
-                   f' <span style="color:{mailhtml.GREY};font-size:14px">· Веде показ</span></p>')
+                   f' <span style="color:{mailhtml.GREY};font-size:14px">· Веде показ: {html.escape(x["host"])}</span></p>')
     return "".join(out)
 
 
