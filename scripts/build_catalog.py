@@ -4,7 +4,7 @@
 - CSV values are the fallback; enriched Letterboxd values (films.json) win where present.
 - With --bucket, posters from films.json are copied into s3://<bucket>/media/posters/
   (never hotlinked) and the catalog points at /media/posters/<file>.
-- Optional CSV column reserve_url overrides the default Reserve Seat link per screening.
+- Optional CSV column reserve_url overrides the default Reserve Seat link per screening; sold_out=1 shows "Sold out" instead.
 """
 import argparse
 import csv
@@ -80,6 +80,8 @@ def build(rows, films):
             # Private screenings (series "Intermission"): seats by invitation only, never a Reserve Seat link.
             "invitation": (r.get("series") or "") == "Intermission",
             "reserveUrl": "" if (r.get("series") or "") == "Intermission" else (r.get("reserve_url") or DEFAULT_RESERVE),
+            # sold_out = "1": sold out on Squarespace -> the site shows "Sold out" instead of Reserve Seat
+            "soldOut": (r.get("sold_out") or "").strip() in ("1", "true", "yes"),
         })
         f = out.setdefault(slug, {"slug": slug})
         # CSV fallback (latest row wins for title; "– Part 1" style titles come from earlier rows)

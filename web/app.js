@@ -1587,6 +1587,7 @@
     if (TICKETS[s.id] && !s.invitation && s.date >= todayKyiv()) return "";  // sells via Stripe (test mode): never the Squarespace link
     if (s.invitation && !ME && s.date >= todayKyiv()) return `<a class="btn${small ? " btn-small" : ""}" href="/signin?next=${encodeURIComponent("/film/" + s.slug + "#rsvp")}" data-link>${esc(t("rv.request"))}</a>`;
     if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
+    if (s.soldOut) return `<span class="badge badge-special">${esc(t("tk.soldOut"))}</span>`;  // sold out on Squarespace (CSV sold_out)
     return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
   }
 

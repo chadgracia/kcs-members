@@ -1,73 +1,73 @@
-date,weekday,series,title,year,director,letterboxd_slug,letterboxd_rating,runtime_min,note,venue,event,silent,bw
-2024-08-28,Wednesday,KCS,"sex, lies, and videotape",1989,Steven Soderbergh,sex-lies-and-videotape,,,First KCS screening,,,,
-2024-09-11,Wednesday,KCS,American Movie,1999,Chris Smith,american-movie,4.2,104,"Chad's Birthday Screening, 6pm",,,,
-2024-09-25,Wednesday,KCS,"Paris, Texas",1984,Wim Wenders,paris-texas,4.36,145,"Kino42, 19:30; hosted by Marc Wilkins",,,,
-2024-10-09,Wednesday,KCS,Chinatown,1974,Roman Polanski,chinatown,4.3,130,"Kino42, 20:00",,,,
-2024-10-23,Wednesday,KCS,Chungking Express,1994,Wong Kar-Wai,chungking-express,4.27,102,Kino42,,,,
-2024-11-06,Wednesday,KCS,Picnic at Hanging Rock,1975,Peter Weir,picnic-at-hanging-rock,3.82,107,"Kino42, 19:30",,,,
-2024-11-20,Wednesday,KCS,Blade Runner,1982,Ridley Scott,blade-runner,4.09,118,Kino42,,,,
-2024-12-12,Thursday,KCS,Sex in the Soviet Union – Part 1,2025,Chad Gracia,sex-in-the-soviet-union,3.45,104,Thursday screening,,,,
-2024-12-25,Wednesday,KCS,Die Hard,1988,John McTiernan,die-hard,4.06,132,Christmas screening,,,,
-2025-01-22,Wednesday,KCS,Casablanca,1942,Michael Curtiz,casablanca,4.28,102,,,,,1
-2025-02-05,Wednesday,KCS,Blue Velvet,1986,David Lynch,blue-velvet,4.06,120,"Winner of the KCS David Lynch poll, 7pm",,,,
-2025-02-19,Wednesday,KCS,Wild Strawberries,1957,Ingmar Bergman,wild-strawberries,4.32,91,,,,,1
-2025-03-05,Wednesday,KCS,Paths of Glory,1957,Stanley Kubrick,paths-of-glory,4.45,88,7pm,,,,1
-2025-03-19,Wednesday,KCS,The Conversation,1974,Francis Ford Coppola,the-conversation,4.14,115,7pm,,,,
-2025-04-02,Wednesday,KCS,The Great Dictator,1940,Charlie Chaplin,the-great-dictator,4.33,124,7pm,,,,1
-2025-04-16,Wednesday,KCS,Drowning by Numbers,1988,Peter Greenaway,drowning-by-numbers,3.94,119,7pm,,,,
-2025-04-30,Wednesday,KCS,Y Tu Mamá También,2001,Alfonso Cuarón,y-tu-mama-tambien,4.2,106,7pm,,,,
-2025-05-14,Wednesday,KCS,Stranger Than Paradise,1984,Jim Jarmusch,stranger-than-paradise,3.87,90,7pm,,,,1
-2025-05-24,Saturday,KCS,Cinema Paradiso,1988,Giuseppe Tornatore,cinema-paradiso,4.52,155,Spring Picnic – open-air screening in Litochki,"Zubyria Theater, Litochki",countryside,,
-2025-05-28,Wednesday,KCS,One Flew Over the Cuckoo's Nest,1975,Miloš Forman,one-flew-over-the-cuckoos-nest,4.37,135,7pm,,,,
-2025-06-18,Wednesday,KCS,Badlands,1973,Terrence Malick,badlands,3.98,94,7pm,,,,
-2025-07-02,Wednesday,KCS,12 Angry Men,1957,Sidney Lumet,12-angry-men,4.63,97,7pm,,,,1
-2025-07-30,Wednesday,KCS,Rashomon,1950,Akira Kurosawa,rashomon,4.19,88,7pm,,,,1
-2025-08-13,Wednesday,KCS,Talk to Her,2002,Pedro Almodóvar,talk-to-her,3.86,112,7pm,,,,
-2025-08-27,Wednesday,KCS,The Philadelphia Story,1940,George Cukor,the-philadelphia-story,3.99,113,,,,,1
-2025-09-06,Saturday,KCS,Ghostbusters,1984,Ivan Reitman,ghostbusters,3.74,105,Saturday screening,"Zubyria Theater, Litochki",countryside,,
-2025-09-13,Saturday,KCS,The Russian Woodpecker,2015,Chad Gracia,the-russian-woodpecker,,,Birthday screening at Zubyria,"Zubyria Theater, Litochki",countryside,,
-2025-10-01,Wednesday,KCS,2001: A Space Odyssey,1968,Stanley Kubrick,2001-a-space-odyssey,4.23,149,,,,,
-2025-10-15,Wednesday,KCS,Buena Vista Social Club,1999,Wim Wenders,buena-vista-social-club,3.97,105,,,,,
-2025-10-29,Wednesday,KCS,The Exorcist,1973,William Friedkin,the-exorcist,3.94,122,Halloween,,,,
-2025-11-01,Saturday,KCS,Casablanca,1942,Michael Curtiz,casablanca,4.28,102,"Casablanca in the countryside, 6pm","Zubyria Theater, Litochki",countryside,,1
-2025-11-06,Thursday,KCS,Sex in the Soviet Union,2025,Chad Gracia,sex-in-the-soviet-union,3.45,104,Thursday screening,,,,
-2025-11-18,Tuesday,KCS,Paper Moon,1973,Peter Bogdanovich,paper-moon,4.39,102,Tuesday screening,,,,1
-2025-11-29,Saturday,KCS,The Lord of the Rings: The Fellowship of the Ring,2001,Peter Jackson,the-lord-of-the-rings-the-fellowship-of-the-ring,4.39,179,"Extended-edition marathon, part 1",Budynok Kino,,,
-2025-11-29,Saturday,KCS,The Lord of the Rings: The Two Towers,2002,Peter Jackson,the-lord-of-the-rings-the-two-towers,4.44,179,"Extended-edition marathon, part 2",Budynok Kino,,,
-2025-11-29,Saturday,KCS,The Lord of the Rings: The Return of the King,2003,Peter Jackson,the-lord-of-the-rings-the-return-of-the-king,4.56,201,"Extended-edition marathon, part 3",Budynok Kino,,,
-2025-12-10,Wednesday,KCS,High and Low,1963,Akira Kurosawa,high-and-low,4.61,142,,,,,1
-2025-12-25,Thursday,KCS,It's a Wonderful Life,1946,Frank Capra,its-a-wonderful-life,4.45,130,Christmas screening,"Zubyria Theater, Litochki",countryside,,1
-2026-01-14,Wednesday,KCS,Close-Up,1990,Abbas Kiarostami,close-up,4.4,98,,,,,
-2026-01-28,Wednesday,KCS,The Man Who Shot Liberty Valance,1962,John Ford,the-man-who-shot-liberty-valance,4.28,123,,,,,1
-2026-02-02,Monday,KCS,Groundhog Day,1993,Harold Ramis,groundhog-day,3.81,101,"Groundhog Day screening, 19:00",,special,,
-2026-02-11,Wednesday,KCS,Witness for the Prosecution,1957,Billy Wilder,witness-for-the-prosecution-1957,4.42,116,,,,,1
-2026-03-04,Wednesday,KCS,Ikiru,1952,Akira Kurosawa,ikiru,4.52,143,,,,,1
-2026-03-18,Wednesday,KCS,Harold and Maude,1971,Hal Ashby,harold-and-maude,4.11,92,,,,,
-2026-03-31,Tuesday,KCS,The Long Goodbye,1973,Robert Altman,the-long-goodbye,4.19,112,Tuesday screening,,,,
-2026-04-25,Saturday,KCS,The Blues Brothers,1980,John Landis,the-blues-brothers,4.02,133,Saturday screening,"Zubyria Theater, Litochki",countryside,,
-2026-05-04,Monday,KCS,Rogue One,2016,Gareth Edwards,rogue-one-a-star-wars-story,3.84,133,"May the 4th, 19:00",,,,
-2026-05-06,Wednesday,KCS,Wings of Desire,1987,Wim Wenders,wings-of-desire,4.3,128,,,,,1
-2026-05-20,Wednesday,KCS,Cléo from 5 to 7,1962,Agnès Varda,cleo-from-5-to-7,4.18,90,,,,,1
-2026-06-02,Tuesday,KCS,The Apartment,1960,Billy Wilder,the-apartment,4.43,126,Tuesday screening,,,,1
-2026-06-17,Wednesday,KCS,North by Northwest,1959,Alfred Hitchcock,north-by-northwest,4.2,137,,,,,
-2026-07-01,Wednesday,KCS,Do the Right Thing,1989,Spike Lee,do-the-right-thing,4.39,120,,,,,
-2026-07-18,Saturday,KCS,Coco,2017,Lee Unkrich,coco-2017,,,Spicy Food & Film Festival – Mexico,"Zubyria Theater, Litochki",countryside,,
-2026-07-29,Wednesday,KCS,High Noon,1952,Fred Zinnemann,high-noon,3.99,85,,,,,1
-2026-08-12,Wednesday,KCS,A Fish Called Wanda,1988,Charles Crichton,a-fish-called-wanda,3.74,109,,,,,
-2026-08-26,Wednesday,KCS,The Third Man,1949,Carol Reed,the-third-man,4.24,105,,,,,1
-2026-09-09,Wednesday,KCS,Man on Wire,2008,James Marsh,man-on-wire,3.87,94,,,,,
-2026-09-23,Wednesday,KCS,Dog Day Afternoon,1975,Sidney Lumet,dog-day-afternoon,4.31,124,,,,,
-2026-09-30,Wednesday,KCS,Tampopo,1985,Jūzō Itami,tampopo,4.3,115,Tampopo pop-up,,,,
-2026-10-14,Wednesday,KCS,The Hidden Fortress,1958,Akira Kurosawa,the-hidden-fortress,4.15,139,,,,,1
-2026-10-28,Wednesday,KCS,The Court Jester,1955,Norman Panama/Melvin Frank,the-court-jester,3.94,101,Halloween costume screening,,,,
-2026-11-11,Wednesday,KCS,The Fisher King,1991,Terry Gilliam,the-fisher-king,3.91,138,,,,,
-2026-11-22,Sunday,Intermission,Roman Holiday,1953,William Wyler,roman-holiday,,,,Private screening,intermission,,1
-2026-11-25,Wednesday,KCS,The Royal Tenenbaums,2001,Wes Anderson,the-royal-tenenbaums,4.11,110,Thanksgiving Eve,,,,
-2026-11-29,Sunday,Intermission,A Matter of Life and Death,1946,Michael Powell/Emeric Pressburger,a-matter-of-life-and-death,,,,Private screening,intermission,,
-2026-12-06,Sunday,Intermission,Sleuth,1972,Joseph L. Mankiewicz,sleuth,,,,Private screening,intermission,,
-2026-12-09,Wednesday,KCS,In the Mood for Love,2000,Wong Kar-Wai,in-the-mood-for-love,4.37,99,Upcoming,,,,
-2026-12-23,Wednesday,KCS,It's a Wonderful Life,1946,Frank Capra,its-a-wonderful-life,4.45,130,Upcoming Christmas screening,,,,1
-2027-01-06,Wednesday,KCS,The Discreet Charm of the Bourgeoisie,1972,Luis Buñuel,the-discreet-charm-of-the-bourgeoisie,3.98,101,Upcoming,,,,
-2027-01-20,Wednesday,KCS,Metropolis,1927,Fritz Lang,metropolis,4.24,148,Upcoming,,,1,1
-2027-02-03,Wednesday,KCS,Persona,1966,Ingmar Bergman,persona,4.37,85,Upcoming,,,,1
-2027-02-17,Wednesday,KCS,Koyaanisqatsi,1982,Godfrey Reggio,koyaanisqatsi,4.32,86,Upcoming,,,,
+date,weekday,series,title,year,director,letterboxd_slug,letterboxd_rating,runtime_min,note,venue,event,silent,bw,reserve_url,sold_out
+2024-08-28,Wednesday,KCS,"sex, lies, and videotape",1989,Steven Soderbergh,sex-lies-and-videotape,,,First KCS screening,,,,,,
+2024-09-11,Wednesday,KCS,American Movie,1999,Chris Smith,american-movie,4.2,104,"Chad's Birthday Screening, 6pm",,,,,,
+2024-09-25,Wednesday,KCS,"Paris, Texas",1984,Wim Wenders,paris-texas,4.36,145,"Kino42, 19:30; hosted by Marc Wilkins",,,,,,
+2024-10-09,Wednesday,KCS,Chinatown,1974,Roman Polanski,chinatown,4.3,130,"Kino42, 20:00",,,,,,
+2024-10-23,Wednesday,KCS,Chungking Express,1994,Wong Kar-Wai,chungking-express,4.27,102,Kino42,,,,,,
+2024-11-06,Wednesday,KCS,Picnic at Hanging Rock,1975,Peter Weir,picnic-at-hanging-rock,3.82,107,"Kino42, 19:30",,,,,,
+2024-11-20,Wednesday,KCS,Blade Runner,1982,Ridley Scott,blade-runner,4.09,118,Kino42,,,,,,
+2024-12-12,Thursday,KCS,Sex in the Soviet Union – Part 1,2025,Chad Gracia,sex-in-the-soviet-union,3.45,104,Thursday screening,,,,,,
+2024-12-25,Wednesday,KCS,Die Hard,1988,John McTiernan,die-hard,4.06,132,Christmas screening,,,,,,
+2025-01-22,Wednesday,KCS,Casablanca,1942,Michael Curtiz,casablanca,4.28,102,,,,,1,,
+2025-02-05,Wednesday,KCS,Blue Velvet,1986,David Lynch,blue-velvet,4.06,120,"Winner of the KCS David Lynch poll, 7pm",,,,,,
+2025-02-19,Wednesday,KCS,Wild Strawberries,1957,Ingmar Bergman,wild-strawberries,4.32,91,,,,,1,,
+2025-03-05,Wednesday,KCS,Paths of Glory,1957,Stanley Kubrick,paths-of-glory,4.45,88,7pm,,,,1,,
+2025-03-19,Wednesday,KCS,The Conversation,1974,Francis Ford Coppola,the-conversation,4.14,115,7pm,,,,,,
+2025-04-02,Wednesday,KCS,The Great Dictator,1940,Charlie Chaplin,the-great-dictator,4.33,124,7pm,,,,1,,
+2025-04-16,Wednesday,KCS,Drowning by Numbers,1988,Peter Greenaway,drowning-by-numbers,3.94,119,7pm,,,,,,
+2025-04-30,Wednesday,KCS,Y Tu Mamá También,2001,Alfonso Cuarón,y-tu-mama-tambien,4.2,106,7pm,,,,,,
+2025-05-14,Wednesday,KCS,Stranger Than Paradise,1984,Jim Jarmusch,stranger-than-paradise,3.87,90,7pm,,,,1,,
+2025-05-24,Saturday,KCS,Cinema Paradiso,1988,Giuseppe Tornatore,cinema-paradiso,4.52,155,Spring Picnic – open-air screening in Litochki,"Zubyria Theater, Litochki",countryside,,,,
+2025-05-28,Wednesday,KCS,One Flew Over the Cuckoo's Nest,1975,Miloš Forman,one-flew-over-the-cuckoos-nest,4.37,135,7pm,,,,,,
+2025-06-18,Wednesday,KCS,Badlands,1973,Terrence Malick,badlands,3.98,94,7pm,,,,,,
+2025-07-02,Wednesday,KCS,12 Angry Men,1957,Sidney Lumet,12-angry-men,4.63,97,7pm,,,,1,,
+2025-07-30,Wednesday,KCS,Rashomon,1950,Akira Kurosawa,rashomon,4.19,88,7pm,,,,1,,
+2025-08-13,Wednesday,KCS,Talk to Her,2002,Pedro Almodóvar,talk-to-her,3.86,112,7pm,,,,,,
+2025-08-27,Wednesday,KCS,The Philadelphia Story,1940,George Cukor,the-philadelphia-story,3.99,113,,,,,1,,
+2025-09-06,Saturday,KCS,Ghostbusters,1984,Ivan Reitman,ghostbusters,3.74,105,Saturday screening,"Zubyria Theater, Litochki",countryside,,,,
+2025-09-13,Saturday,KCS,The Russian Woodpecker,2015,Chad Gracia,the-russian-woodpecker,,,Birthday screening at Zubyria,"Zubyria Theater, Litochki",countryside,,,,
+2025-10-01,Wednesday,KCS,2001: A Space Odyssey,1968,Stanley Kubrick,2001-a-space-odyssey,4.23,149,,,,,,,
+2025-10-15,Wednesday,KCS,Buena Vista Social Club,1999,Wim Wenders,buena-vista-social-club,3.97,105,,,,,,,
+2025-10-29,Wednesday,KCS,The Exorcist,1973,William Friedkin,the-exorcist,3.94,122,Halloween,,,,,,
+2025-11-01,Saturday,KCS,Casablanca,1942,Michael Curtiz,casablanca,4.28,102,"Casablanca in the countryside, 6pm","Zubyria Theater, Litochki",countryside,,1,,
+2025-11-06,Thursday,KCS,Sex in the Soviet Union,2025,Chad Gracia,sex-in-the-soviet-union,3.45,104,Thursday screening,,,,,,
+2025-11-18,Tuesday,KCS,Paper Moon,1973,Peter Bogdanovich,paper-moon,4.39,102,Tuesday screening,,,,1,,
+2025-11-29,Saturday,KCS,The Lord of the Rings: The Fellowship of the Ring,2001,Peter Jackson,the-lord-of-the-rings-the-fellowship-of-the-ring,4.39,179,"Extended-edition marathon, part 1",Budynok Kino,,,,,
+2025-11-29,Saturday,KCS,The Lord of the Rings: The Two Towers,2002,Peter Jackson,the-lord-of-the-rings-the-two-towers,4.44,179,"Extended-edition marathon, part 2",Budynok Kino,,,,,
+2025-11-29,Saturday,KCS,The Lord of the Rings: The Return of the King,2003,Peter Jackson,the-lord-of-the-rings-the-return-of-the-king,4.56,201,"Extended-edition marathon, part 3",Budynok Kino,,,,,
+2025-12-10,Wednesday,KCS,High and Low,1963,Akira Kurosawa,high-and-low,4.61,142,,,,,1,,
+2025-12-25,Thursday,KCS,It's a Wonderful Life,1946,Frank Capra,its-a-wonderful-life,4.45,130,Christmas screening,"Zubyria Theater, Litochki",countryside,,1,,
+2026-01-14,Wednesday,KCS,Close-Up,1990,Abbas Kiarostami,close-up,4.4,98,,,,,,,
+2026-01-28,Wednesday,KCS,The Man Who Shot Liberty Valance,1962,John Ford,the-man-who-shot-liberty-valance,4.28,123,,,,,1,,
+2026-02-02,Monday,KCS,Groundhog Day,1993,Harold Ramis,groundhog-day,3.81,101,"Groundhog Day screening, 19:00",,special,,,,
+2026-02-11,Wednesday,KCS,Witness for the Prosecution,1957,Billy Wilder,witness-for-the-prosecution-1957,4.42,116,,,,,1,,
+2026-03-04,Wednesday,KCS,Ikiru,1952,Akira Kurosawa,ikiru,4.52,143,,,,,1,,
+2026-03-18,Wednesday,KCS,Harold and Maude,1971,Hal Ashby,harold-and-maude,4.11,92,,,,,,,
+2026-03-31,Tuesday,KCS,The Long Goodbye,1973,Robert Altman,the-long-goodbye,4.19,112,Tuesday screening,,,,,,
+2026-04-25,Saturday,KCS,The Blues Brothers,1980,John Landis,the-blues-brothers,4.02,133,Saturday screening,"Zubyria Theater, Litochki",countryside,,,,
+2026-05-04,Monday,KCS,Rogue One,2016,Gareth Edwards,rogue-one-a-star-wars-story,3.84,133,"May the 4th, 19:00",,,,,,
+2026-05-06,Wednesday,KCS,Wings of Desire,1987,Wim Wenders,wings-of-desire,4.3,128,,,,,1,,
+2026-05-20,Wednesday,KCS,Cléo from 5 to 7,1962,Agnès Varda,cleo-from-5-to-7,4.18,90,,,,,1,,
+2026-06-02,Tuesday,KCS,The Apartment,1960,Billy Wilder,the-apartment,4.43,126,Tuesday screening,,,,1,,
+2026-06-17,Wednesday,KCS,North by Northwest,1959,Alfred Hitchcock,north-by-northwest,4.2,137,,,,,,,
+2026-07-01,Wednesday,KCS,Do the Right Thing,1989,Spike Lee,do-the-right-thing,4.39,120,,,,,,,
+2026-07-18,Saturday,KCS,Coco,2017,Lee Unkrich,coco-2017,,,Spicy Food & Film Festival – Mexico,"Zubyria Theater, Litochki",countryside,,,,
+2026-07-29,Wednesday,KCS,High Noon,1952,Fred Zinnemann,high-noon,3.99,85,,,,,1,,
+2026-08-12,Wednesday,KCS,A Fish Called Wanda,1988,Charles Crichton,a-fish-called-wanda,3.74,109,,,,,,,
+2026-08-26,Wednesday,KCS,The Third Man,1949,Carol Reed,the-third-man,4.24,105,,,,,1,,
+2026-09-09,Wednesday,KCS,Man on Wire,2008,James Marsh,man-on-wire,3.87,94,,,,,,,
+2026-09-23,Wednesday,KCS,Dog Day Afternoon,1975,Sidney Lumet,dog-day-afternoon,4.31,124,,,,,,,
+2026-09-30,Wednesday,KCS,Tampopo,1985,Jūzō Itami,tampopo,4.3,115,Tampopo pop-up,,,,,,
+2026-10-14,Wednesday,KCS,The Hidden Fortress,1958,Akira Kurosawa,the-hidden-fortress,4.15,139,,,,,1,,
+2026-10-28,Wednesday,KCS,The Court Jester,1955,Norman Panama/Melvin Frank,the-court-jester,3.94,101,Halloween costume screening,,,,,,
+2026-11-11,Wednesday,KCS,The Fisher King,1991,Terry Gilliam,the-fisher-king,3.91,138,,,,,,,
+2026-11-22,Sunday,Intermission,Roman Holiday,1953,William Wyler,roman-holiday,,,,Private screening,intermission,,1,,
+2026-11-25,Wednesday,KCS,The Royal Tenenbaums,2001,Wes Anderson,the-royal-tenenbaums,4.11,110,Thanksgiving Eve,,,,,,
+2026-11-29,Sunday,Intermission,A Matter of Life and Death,1946,Michael Powell/Emeric Pressburger,a-matter-of-life-and-death,,,,Private screening,intermission,,,,
+2026-12-06,Sunday,Intermission,Sleuth,1972,Joseph L. Mankiewicz,sleuth,,,,Private screening,intermission,,,,
+2026-12-09,Wednesday,KCS,In the Mood for Love,2000,Wong Kar-Wai,in-the-mood-for-love,4.37,99,Upcoming,,,,,https://www.kyivcinemasociety.org/reserve/p/in-the-mood-for-love,1
+2026-12-23,Wednesday,KCS,It's a Wonderful Life,1946,Frank Capra,its-a-wonderful-life,4.45,130,Upcoming Christmas screening,,,,1,https://www.kyivcinemasociety.org/reserve/p/its-a-wonderful-life,
+2027-01-06,Wednesday,KCS,The Discreet Charm of the Bourgeoisie,1972,Luis Buñuel,the-discreet-charm-of-the-bourgeoisie,3.98,101,Upcoming,,,,,,
+2027-01-20,Wednesday,KCS,Metropolis,1927,Fritz Lang,metropolis,4.24,148,Upcoming,,,1,1,,
+2027-02-03,Wednesday,KCS,Persona,1966,Ingmar Bergman,persona,4.37,85,Upcoming,,,,1,,
+2027-02-17,Wednesday,KCS,Koyaanisqatsi,1982,Godfrey Reggio,koyaanisqatsi,4.32,86,Upcoming,,,,,,
