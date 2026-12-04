@@ -458,7 +458,7 @@ a.heart-ro { text-decoration: none; color: inherit; }
 /* Admin RSVP request cards: one row per request on wide screens, stacked on phones; never sideways scroll */
 .ra-allrow { margin: 10px 0 6px; }
 .ra-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ra-req { display: grid; grid-template-columns: 22px minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 1fr) auto; grid-template-areas: "x who contact note st" ". act act act act";
+.ra-req { display: grid; grid-template-columns: 22px minmax(0, 1.15fr) minmax(0, 1.35fr) minmax(0, 1fr) auto; grid-template-areas: "x who contact note st" ". dnote dnote dnote dnote" ". act act act act";
   gap: 6px 16px; align-items: start; background: var(--bg, #fff); border: 1px solid var(--line); padding: 12px 14px; }
 .ra-x { grid-area: x; padding-top: 6px; } .ra-x input { width: auto; margin: 0; }
 .ra-who { grid-area: who; display: flex; gap: 10px; min-width: 0; }
@@ -469,12 +469,15 @@ a.heart-ro { text-decoration: none; color: inherit; }
 .ra-contact { grid-area: contact; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
 .ra-c { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ra-cl { color: var(--text-secondary, #555); font-size: 12px; }
-.ra-note { grid-area: note; font-size: 14px; overflow-wrap: anywhere; min-width: 0; }
-.ra-st { grid-area: st; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; }
+.ra-note { grid-area: note; font-size: 14px; overflow-wrap: anywhere; word-break: break-word; white-space: pre-line; min-width: 0; }
+/* Stored decision note: its own full-width line under the row (inside the auto-width status column it widened that
+   column to the whole sentence and squeezed every other column to zero). */
+.ra-dnote { grid-area: dnote; min-width: 0; font-style: italic; overflow-wrap: anywhere; white-space: normal; }
+.ra-st { grid-area: st; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; white-space: nowrap; max-width: 14em; }
 .ra-act { grid-area: act; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .ra-act:empty { display: none; }
 @media (max-width: 760px) {
-  .ra-req { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "x who st" ". contact contact" ". note note" ". act act"; }
+  .ra-req { grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "x who st" ". contact contact" ". note note" ". dnote dnote" ". act act"; }
   .ra-act { justify-content: flex-start; }
 }
 
@@ -597,7 +600,6 @@ h2 .g-mark { width: 22px; height: 22px; }
 .ra-who .avatar-xs { width: 28px; height: 28px; flex: none; }
 .ra-notebox { display: block; margin: 8px 0 2px; }
 .ra-notebox textarea { width: 100%; }
-.ra-dnote { display: block; font-style: italic; overflow-wrap: anywhere; }
 .poll-voters { list-style: none; padding: 4px 0 6px 12px; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .poll-voters li { display: flex; align-items: center; gap: 6px; }
 .poll-voters .am-real { margin-left: 4px; }

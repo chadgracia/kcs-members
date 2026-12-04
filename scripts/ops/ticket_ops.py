@@ -13,6 +13,9 @@ MODE=hostfind  search members for SIDS (comma list of search terms) through /adm
 MODE=hosts    HOST = "sid|name|sub;sid|name|" ("Hosted by" name, optionally linked to a member sub); sends nothing.
 MODE=rsvpseats  set the seat count of Intermission SID to CAPACITY (RSVPCONF.seats only; time, closing time and private
               details untouched). Approves nobody and sends nothing: Chad approves waitlisted requests himself.
+MODE=rsvpaudit  READ-ONLY audit of the RSVPs of SID (HOST = sub prefix of the member to focus on): status, request /
+              decision times, decision-note fingerprint per row, the admin attendance credit, Lambda "mail:" log lines and
+              SES send counts around the focus member's decision. Changes nothing, sends nothing, prints no addresses.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -289,9 +292,72 @@ def reconcile(sid):
     print(f"seats reconciled for {sid}: taken {old} -> {paid + held} (paid {paid}, held {held})")
 
 
+def rsvp_audit():
+    """MODE=rsvpaudit (read-only)."""
+    import datetime as dt
+    import hashlib
+    sid, focus = os.environ["SID"], os.environ.get("HOST", "").strip()
+    fp = lambda v: hashlib.sha256(str(v).encode()).hexdigest()[:8] if v else "-"
+    items, kw = [], {}
+    while True:
+        r = T.scan(FilterExpression="SK = :k", ExpressionAttributeValues={":k": f"RSVP#{sid}"}, **kw)
+        items += r["Items"]
+        if "LastEvaluatedKey" not in r:
+            break
+        kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    items.sort(key=lambda x: x.get("decidedAt") or x.get("at") or "")
+    print(f"{len(items)} RSVPs for {sid} (sorted by decision time)")
+    print("sub8     status     requested            decidedAt            by(fp)   note(fp) msgLen guest dropped noShow")
+    target = None
+    for it in items:
+        sub = it["PK"].split("#", 1)[1]
+        if focus and sub.startswith(focus):
+            target = (sub, it)
+        print(f"{sub[:8]} {it.get('status',''):10} {str(it.get('at',''))[:19]:20} {str(it.get('decidedAt',''))[:19]:20} "
+              f"{fp(it.get('by')):8} {fp(it.get('decisionNote')):8} {len(it.get('note') or ''):6} {'y' if it.get('guest') else '-':5} "
+              f"{'y' if it.get('guestDropped') else '-':7} {it.get('noShow', '-')}{'   <== focus' if target and target[0] == sub else ''}")
+    if not target:
+        print("focus member not found")
+        return
+    sub, it = target
+    print("\nfocus: decisionNote =", repr((it.get("decisionNote") or "")[:120]))
+    print("focus: item keys =", sorted(k for k in it if k not in ("PK", "SK")))
+    cr = T.get_item(Key={"PK": f"MEMBER#{sub}", "SK": f"CREDIT#{sid}#admin#-"}).get("Item")
+    print("focus: admin attendance credit =", {k: str(v) for k, v in (cr or {}).items() if k in ("note", "at", "source", "n")} or None)
+    if not it.get("decidedAt"):
+        return
+    t0 = dt.datetime.fromisoformat(str(it["decidedAt"]).replace("Z", "+00:00"))
+    if t0.tzinfo is None:
+        t0 = t0.replace(tzinfo=dt.timezone.utc)
+    same = [x["PK"][7:15] for x in items if str(x.get("decidedAt", ""))[:19] == str(it["decidedAt"])[:19]]
+    print(f"rows decided in the same second as the focus row: {len(same)} {same}")
+    logs = boto3.client("logs")
+    a, b = int((t0 - dt.timedelta(minutes=20)).timestamp() * 1000), int((t0 + dt.timedelta(minutes=20)).timestamp() * 1000)
+    print(f"\nLambda log lines 20 min either side of {t0.isoformat()} (mail / error / rsvp):")
+    kw = {}
+    n = 0
+    while True:
+        r = logs.filter_log_events(logGroupName="/aws/lambda/kcs-members-api", startTime=a, endTime=b, **kw)
+        for e in r["events"]:
+            m = e["message"].strip()
+            if re.search(r"mail:|error|rsvp|Traceback", m, re.I) and "@" not in m:
+                print(" ", dt.datetime.fromtimestamp(e["timestamp"] / 1000, dt.timezone.utc).isoformat()[:19], m[:200])
+            if m.startswith("START"):
+                n += 1
+        if not r.get("nextToken"):
+            break
+        kw = {"nextToken": r["nextToken"]}
+    print(f"  ({n} Lambda invocations in that window)")
+    pts = boto3.client("ses").get_send_statistics()["SendDataPoints"]
+    print("\nSES send attempts per 15-min bucket within 2 h of the decision (account-wide, counts only):")
+    for p in sorted(pts, key=lambda x: x["Timestamp"]):
+        if abs((p["Timestamp"] - t0).total_seconds()) <= 7200:
+            print(f"  {p['Timestamp'].isoformat()[:16]} attempts={p['DeliveryAttempts']} bounces={p['Bounces']} complaints={p['Complaints']} rejects={p['Rejects']}")
+
+
 if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit}[os.environ.get("MODE", "read")]()
     sys.exit(0)

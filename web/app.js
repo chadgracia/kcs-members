@@ -1876,8 +1876,8 @@
         <span class="hint">${esc(t("ra.credits"))}: ${r.credits}</span></div></div>
       <div class="ra-contact">${contact(r) || "—"}</div>
       <div class="ra-note">${r.note ? esc(r.note) : `<span class="hint">—</span>`}</div>
-      <div class="ra-st"><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span><span class="hint">${esc(fmtShort(r.at.slice(0, 10)))}</span>
-        ${r.decisionNote ? `<span class="hint ra-dnote" title="${esc(t("ra.noteSent"))}">${esc(t("ra.noteSent"))}: “${esc(r.decisionNote)}”</span>` : ""}</div>
+      <div class="ra-st"><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span><span class="hint">${esc(fmtShort(r.at.slice(0, 10)))}</span></div>
+      ${r.decisionNote ? `<div class="hint ra-dnote">${esc(t("ra.noteSent"))}: “${esc(r.decisionNote)}”</div>` : ""}
       <div class="ra-act">${actions(r)}</div></li>`).join("");
     box.innerHTML = `<div class="card rsvp-adm">
       <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
