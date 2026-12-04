@@ -1927,7 +1927,19 @@ def ticket_conf(sid):
     conf["addressDefault"] = not conf.get("address") and bool(vd.get("address"))
     for k in ("address", "addressUk", "mapUrl"):
         conf[k] = conf.get(k) or vd.get(k, "")
+    conf["time"] = conf.get("time") or settings().get("screeningTime", "19:00")  # every KCS screening starts at 19:00 unless set
     return conf
+
+
+def screening_times():
+    """{sid: "HH:MM"} for every upcoming public screening (calendar, film pages, newsletter)."""
+    today, out = screenings.today_kyiv(), {}
+    confs = tickets.all_confs()
+    dflt = settings().get("screeningTime", "19:00")
+    for s in screenings.all_screenings():
+        if s["date"] >= today and tickets.sellable(s["id"]):
+            out[s["id"]] = (confs.get(s["id"]) or {}).get("time") or dflt
+    return out
 
 
 def short_when(sid, time_, lang):
@@ -2399,7 +2411,8 @@ def h_public_tickets(event, ctx):
     hosts = {sid: h["name"] for sid, h in hi.items()}
     host_pids = {sid: public_id(h["sub"]) for sid, h in hi.items() if h["sub"]}  # name links to /member/<pid>
     # testMode: Stripe isn't live, so the site shows Buy ticket to admins only (and checkout refuses everyone else)
-    return resp(200, {"tickets": out, "hosts": hosts, "hostPids": host_pids, "testMode": stripe_api.status()["mode"] != "live", "cinephileMin": cinephile_min()})
+    return resp(200, {"tickets": out, "hosts": hosts, "hostPids": host_pids, "testMode": stripe_api.status()["mode"] != "live", "cinephileMin": cinephile_min(),
+                      "times": screening_times()})
 
 
 def h_ticket_checkout(event, ctx):
@@ -2875,7 +2888,7 @@ def morning_mail(sid, email, sub, poll=None, preview=False):
     tok = morning.new_token(sid, s.get("slug", ""), sub, email, preview)
     stars = lambda: "".join(
         f'<a href="{mailhtml.esc(f"{site}/rate?t={tok}&s={n}")}" style="display:inline-block;width:44px;height:44px;line-height:44px;'
-        f'text-align:center;margin:0 4px 6px 0;background:#000;color:#8EB6DC;text-decoration:none;font-size:20px;font-weight:700"'
+        f'text-align:center;margin:0 4px 6px 0;background:#2f481b;color:#ffffff;border-radius:50px;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:18px;font-weight:bold"'
         f' title="{n}">{n}★</a>' for n in range(1, 6))
     poll_line = {"en": "", "uk": ""}
     if poll:
@@ -2900,7 +2913,9 @@ def morning_mail(sid, email, sub, poll=None, preview=False):
     subject = f"{'[Preview] ' if preview else ''}How was {title}? / Як вам «{title}»?"
     foot = ("You get this because you had a seat at this private screening. / Ви отримали цей лист, бо мали місце на цьому приватному показі."
             if private else "You get this because you had a ticket for this screening. / Ви отримали цей лист, бо мали квиток на цей показ.")
-    h = mailhtml.shell(subject, parts, site, footer=mailhtml.esc(foot))
+    if len(parts) > 1:  # Ukrainian: smaller and grey, like every KCS email
+        parts[1] = f'<div style="font-size:14px;color:{mailhtml.GREY}">{parts[1]}</div>'
+    h = mailhtml.shell(subject, parts, site, footer_html=f'<p style="margin:0 0 6px">{mailhtml.esc(foot)}</p>' + mailhtml.footer(site))
     text = "\n---\n\n".join(texts) + f"\n--\nKyiv Cinema Society {site}\n{foot}\n"
     return mailer.send(email, subject, text, "morning-preview" if preview else "morning", html=h)
 
@@ -3745,7 +3760,8 @@ def nl_auto_data():
     3 past public screenings. Links go to the site (buying needs sign-in)."""
     today, site = screenings.today_kyiv(), os.environ.get("SITE_URL", "")
     live = stripe_api.status()["mode"] == "live"
-    poster = lambda f: (site + f["poster"]) if (f.get("poster") or "").startswith("/") else (f.get("poster") or "")
+    # absolute https on our own domain (relative / third-party images don't show in Apple Mail / Gmail)
+    poster = lambda f: (site + f["poster"]) if (f.get("poster") or "").startswith("/") and site.startswith("https://") else ""
     pub = sorted((s for s in screenings.all_screenings() if not rsvp.is_rsvp_screening(s["id"]) and not screenings.is_special(s["id"])),
                  key=lambda x: x["id"])
     up, past = [], []
@@ -3754,7 +3770,8 @@ def nl_auto_data():
         raw = screenings.catalog()["raw_films"].get(s["slug"]) or {}
         dirs = [d.get("n") or "" for d in (raw.get("crew") or {}).get("director", [])]
         base = {"title": s.get("title") or f.get("title") or "", "year": s.get("year") or f.get("year") or "",
-                "director": ", ".join(d for d in dirs if d) or s.get("director", ""), "poster": poster(f)}
+                "director": ", ".join(d for d in dirs if d) or s.get("director", ""), "poster": poster(f),
+                "synopsis": raw.get("synopsis", "")}
         if s["date"] >= today and len(up) < 8:
             conf = ticket_conf(s["id"]) if tickets.sellable(s["id"]) else {}
             status, url = "info", f"{site}/film/{s['slug']}"

@@ -353,6 +353,19 @@ This project never handles payments.
   number of times, subject "[Test] ...". Sending to all still needs a test of the current content (saving identical content
   keeps it) + confirm with N. Ops: ops-ticket-setup MODE=nltest = one test to rsvpNotify.
 
+## Email look + start times (2026-12-04)
+- ONE look for every site email (`kcs/mailhtml.py`, from the old Mailchimp newsletters): Arial / Helvetica (never monospace),
+  page #eaece2, white card, tan #d2c3b1 header band + dividers, green #2f481b headings and pill buttons (border-radius 50px),
+  16px text, Ukrainian lines smaller + grey, footer with site + Telegram group https://t.me/kyivcinema. `mailer.send` adds a
+  branded HTML part to every plain-text email (`mailhtml.from_text`: sections split by "---", later ones grey) and logs the
+  SES message id. Newsletter = greeting, "Next screening" feature (260x390 poster, synopsis, Get Tickets), "Also coming up"
+  rows (64x96 thumbs), tan "Help choose" block, "Rate what you've seen" linked titles. Images: absolute https on our own
+  domain with width/height/alt. Ops MODE=nltest = render + image HEAD checks + screenshots artifact + one test to rsvpNotify.
+- EVERY KCS SCREENING STARTS AT 19:00 (Chad 2026-12-04): `settings.json screeningTime` = fallback in `ticket_conf` for any
+  public screening without a saved time; ticketDefaults.time = 19:00; `/public/tickets` `times` {sid: HH:MM} -> calendar,
+  Home and film pages show ", 19:00" after the date. Ops MODE=timefix (HOST=apply sets saved non-19:00 TKCONF times; counts
+  emails that showed 19:30). MODE=sesdiag = suppression / identity / DNS / log check for the admin address (no address printed).
+
 ## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
 - NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This
   covers Claude, workflows, tests and scripts. "[Preview]" emails to chad@graciafilms.com (settings.json rsvpNotify) are fine.

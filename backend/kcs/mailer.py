@@ -31,11 +31,19 @@ def send(to, subject, text, kind="mail", html=None):
     if _only is not None and to.strip().lower() not in _only:
         print(f"mail: {kind} held (ops request: only the admin address may be emailed)")
         return False
+    if html is None:  # every plain-text email also gets the branded HTML version (kcs/mailhtml.py)
+        try:
+            from . import mailhtml
+            html = mailhtml.from_text(subject, text, os.environ.get("SITE_URL", ""))
+        except Exception as e:  # noqa: BLE001 - plain text still goes
+            print(f"mail: {kind} html skipped: {type(e).__name__}")
+            html = None
     try:
-        client().send_email(Source=sender, Destination={"ToAddresses": [to]},
+        r = client().send_email(Source=sender, Destination={"ToAddresses": [to]},
                             Message={"Subject": {"Data": subject, "Charset": "UTF-8"},
                                      "Body": {"Text": {"Data": text, "Charset": "UTF-8"},
                                               **({"Html": {"Data": html, "Charset": "UTF-8"}} if html else {})}})
+        print(f"mail: {kind} accepted {r.get('MessageId', '')}")  # SES message id only (no address), to trace delivery
         return True
     except Exception as e:  # noqa: BLE001 - best effort
         print(f"mail: {kind} failed: {type(e).__name__}")
@@ -56,7 +64,9 @@ def send_raw(to, raw, kind="newsletter", config_set=""):
     if config_set:
         kw["ConfigurationSetName"] = config_set
     try:
-        return client().send_raw_email(**kw).get("MessageId", "")
+        mid = client().send_raw_email(**kw).get("MessageId", "")
+        print(f"mail: {kind} accepted {mid}")
+        return mid
     except Exception as e:  # noqa: BLE001 - best effort
         print(f"mail: {kind} failed: {type(e).__name__}")
         return ""

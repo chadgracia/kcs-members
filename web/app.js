@@ -932,7 +932,7 @@
   let WANTS = {};
   let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
   // TICKETS: {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in); HOSTS: {sid: name}
-  let TICKETS = {}, TICKETS_TEST = true, HOSTS = {}, HOST_PIDS = {}, CINE_MIN = 10;
+  let TICKETS = {}, TICKETS_TEST = true, TIMES = {}, HOSTS = {}, HOST_PIDS = {}, CINE_MIN = 10;
   // The screening's note line: the CSV note (minus the "Upcoming" placeholder) plus "Hosted by <name>" from Admin -> Tickets.
   // the screening's note (CSV); "Hosted by" is separate (hostHtml) so a linked host's name can be a link
   const showNote = (s) => s.note && s.note !== "Upcoming" && !(HOSTS[s.id] && /hosted by/i.test(s.note)) ? s.note : "";
@@ -961,6 +961,7 @@
       (async () => { try { return await (await fetch(CFG.apiUrl + "/public/tickets")).json(); } catch (e) { return {}; } })()]);
     TICKETS = tk.tickets || {};
     HOSTS = tk.hosts || {};
+    TIMES = tk.times || {};
     HOST_PIDS = tk.hostPids || {};
     TICKETS_TEST = tk.testMode !== false;
     if (tk.cinephileMin) CINE_MIN = tk.cinephileMin;
@@ -1578,7 +1579,7 @@
       return `<article class="cal-item">
         <a href="/film/${encodeURIComponent(s.slug)}" data-link class="cal-poster">${poster(f)}</a>
         <div class="cal-body">
-          <p class="cal-date">${esc(fmtLong(s.date))}</p>
+          <p class="cal-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</p>
           <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${showNote(s) ? `<p class="cal-note">${esc(showNote(s))}</p>` : ""}
@@ -2674,7 +2675,7 @@
             <h2>${esc(t("film.screened"))}</h2>
             ${!ME && shows.some((s) => s.date < today) ? `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>` : ""}
             <ul class="shows" id="shows">${shows.map((s) => `<li>
-              <span class="show-date">${esc(fmtLong(s.date))}</span>
+              <span class="show-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</span>
               ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
               ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}

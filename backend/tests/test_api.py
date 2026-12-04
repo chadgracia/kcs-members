@@ -2186,8 +2186,8 @@ class TicketsLiveTests(TicketSalesTests):
         self.assertNotIn(FUTURE, pub["tickets"])
         self.assertNotIn("2026-12-23_its-a-wonderful-life", pub["tickets"])
         k = pub["tickets"][self.KOYA]
-        self.assertEqual((k["price"], k["currency"], k["left"], k["venue"], k["time"], k["open"]), (500, "usd", 45, "Kino42", "19:30", True))
-        self.assertEqual(pub["tickets"]["2027-01-20_metropolis"]["closes"], "2027-01-20T19:30")  # until saved with 19:00
+        self.assertEqual((k["price"], k["currency"], k["left"], k["venue"], k["time"], k["open"]), (500, "usd", 45, "Kino42", "19:00", True))
+        self.assertEqual(pub["tickets"]["2027-01-20_metropolis"]["closes"], "2027-01-20T19:00")  # every screening starts at 19:00
         # admin override for Metropolis
         self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": "2027-01-20_metropolis", "on": True, "price": "5", "currency": "usd",
                                                          "capacity": 45, "time": "19:00", "venue": "Kino42"})
@@ -2202,7 +2202,7 @@ class TicketsLiveTests(TicketSalesTests):
         self.assertEqual(s, 200)
         self.assertEqual(self.webhook(self.paid_event(1, amount=500, livemode=True))[0], 200)
         mine = self.call("GET", "/me/tickets", MEMBER)[1]["tickets"]
-        self.assertEqual((mine[0]["status"], mine[0]["venue"], mine[0]["time"]), ("paid", "Kino42", "19:30"))
+        self.assertEqual((mine[0]["status"], mine[0]["venue"], mine[0]["time"]), ("paid", "Kino42", "19:00"))
         a = self.raw("GET", "/admin/tickets", BOSS, query={"sid": self.KOYA})[1]["screenings"][0]
         self.assertEqual((a["left"], a["orders"][0]["stripeUrl"]), (44, "https://dashboard.stripe.com/payments/pi_test_1"))
         self.assertTrue(a["conf"]["fromDefaults"])
@@ -2424,7 +2424,7 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertNotIn("<script>", pv["html"])
         self.assertNotIn("javascript:", pv["html"])
         self.assertIn('<img src="https://example.org/p.jpg"', pv["html"])
-        self.assertIn("background:#000;color:#8EB6DC", pv["html"])
+        self.assertIn("border-radius:50px", pv["html"])
         # editing after the preview needs a new preview
         self.campaign(id=cid, subject="This week at KCS!")
         self.assertEqual(self.call("POST", "/admin/newsletter/send", BOSS, {"id": cid, "confirm": True, "count": 3})[1]["error"], "preview_first")
@@ -2459,7 +2459,10 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertFalse(self.raw_sent)  # live preview sends nothing
         self.assertIn("Thanks for a great 2026!", h)
         self.assertIn("&lt;b&gt;soon&lt;/b&gt;", h)  # plain text, escaped
-        self.assertIn("— Chad", h)
+        self.assertIn(">Chad</p>", h)
+        self.assertNotIn("monospace", h)
+        self.assertIn("Arial", h)
+        self.assertIn("t.me/kyivcinema", h)
         self.assertIn("Help choose what we watch next", h)
         self.assertNotIn("Kino42, Kino42", h)  # venue name not repeated before its address
         self.assertIn("/future", h)

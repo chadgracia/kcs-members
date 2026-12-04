@@ -384,16 +384,142 @@ STRIPE_CONF_ID = "kcs-members/stripe"  # Secrets Manager entry name (the value i
 
 
 def nl_test():
-    """MODE=nltest: auto newsletter draft (example greeting) + ONE test to settings rsvpNotify (a bootstrap admin, as in
-    MODE=previews). kcsQuiet: the Lambda can email nobody else on this request."""
+    """MODE=nltest: auto newsletter draft + checks + ONE test to settings rsvpNotify (a bootstrap admin, as in MODE=previews;
+    kcsQuiet, so the Lambda can email nobody else on this request). Saves the rendered HTML to /tmp/newsletter.html for the
+    screenshot step, and checks every image URL answers 200 with an image type (posters missing = why)."""
+    import urllib.request
     to = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "settings.json")))["rsvpNotify"]
     cl = {"sub": "ops-preview", "email": to, "token_use": "id", "iat": int(time.time())}
-    code, r = call(cl, "POST", "/admin/newsletter/campaign", {"kind": "auto", "signature": "Chad",
-                   "greetingEn": "Thanks for making 2026 a great one, happy holidays and see you in 2027!"})
+    body = {"kind": "auto", "signature": "Chad", "greetingEn": "Thanks for making 2026 a great one, happy holidays and see you in 2027!"}
+    code, r = call(cl, "POST", "/admin/newsletter/render", body)
+    h = r.get("html", "")
+    open("/tmp/newsletter.html", "w").write(h)
+    imgs = re.findall(r'<img src="([^"]+)"', h)
+    print("render:", code, "| images:", len(imgs), "| monospace:", "monospace" in h, "| times shown:", len(re.findall(r"\b\d\d:\d\d\b", h)))
+    for u in imgs[:12]:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, method="HEAD"), timeout=15) as x:
+                print("  img", u[-60:], x.status, x.headers.get("Content-Type"), x.headers.get("Content-Length"))
+        except Exception as e:  # noqa: BLE001
+            print("  img", u[-60:], "FAILED", type(e).__name__, getattr(e, "code", ""))
+    code, r = call(cl, "POST", "/admin/newsletter/campaign", body)
     print("draft:", code, r.get("error", ""))
-    if code == 200:
+    if code == 200 and os.environ.get("HOST") != "nosend":
         code, r = call(cl, "POST", "/admin/newsletter/preview", {"id": r["campaign"]["id"]})
-        print("test send:", code, r.get("error", "sent to the admin address only" if code == 200 else ""))
+        print("test send:", code, r.get("error", "accepted by SES for the admin address only" if code == 200 else ""))
+
+
+def time_fix():
+    """MODE=timefix: every upcoming public screening starts at 19:00 Kyiv. Prints saved start times, sets 19:00 where a saved
+    TKCONF says otherwise (APPLY=1 via HOST=apply), and counts the emails that already showed another time: ticket
+    confirmations (order snapshot `time` = the time in that email; resends used the setting at resend time), waiting-list
+    offers and Cinephile heads-ups. Counts only; never emails anyone."""
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 2 * 3600))
+    apply = os.environ.get("HOST", "") == "apply"
+    for it in T.query(KeyConditionExpression=Key("PK").eq("TKCONF"))["Items"]:
+        sid = it["SK"]
+        if sid[:10] < today:
+            continue
+        t = it.get("time", "")
+        print(f"TKCONF {sid}: time={t or '(none: default)'}")
+        if t and t != "19:00" and apply:
+            T.update_item(Key={"PK": "TKCONF", "SK": sid}, UpdateExpression="SET #t = :t", ExpressionAttributeNames={"#t": "time"},
+                          ExpressionAttributeValues={":t": "19:00"})
+            print("  -> set to 19:00")
+    for it in T.query(KeyConditionExpression=Key("PK").eq("RSVPCONF"))["Items"]:
+        if it["SK"][:10] >= today:
+            print(f"RSVPCONF (private screening, read only) {it['SK']}: time={it.get('time') or '(blank)'}")
+    orders, kw = [], {"FilterExpression": "begins_with(PK, :p)", "ExpressionAttributeValues": {":p": "TORDER#"}}
+    while True:
+        r = T.scan(**kw)
+        orders += r["Items"]
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    per = {}
+    for o in orders:
+        sid = o["PK"].split("#", 1)[1]
+        if sid[:10] < today:
+            continue
+        d = per.setdefault(sid, {"emails_1930": 0, "emails_other": 0, "test_mode": 0, "resent_1930": 0, "by_status": {}})
+        d["by_status"][o.get("status", "?")] = d["by_status"].get(o.get("status", "?"), 0) + 1
+        if o.get("status") not in ("paid", "refunded"):
+            continue  # unpaid sessions never got a ticket email
+        if o.get("mode") == "test" or o.get("test"):
+            d["test_mode"] += 1
+        d["emails_1930" if o.get("time") == "19:30" else "emails_other"] += 1
+        if o.get("resentAt"):
+            d["resent_1930"] += 1  # every resend so far happened before this fix, with the 19:30 setting
+    for sid, d in sorted(per.items()):
+        print(f"ORDERS {sid}: ticket emails showing 19:30 = {d['emails_1930']} (+{d['resent_1930']} resend), other time = {d['emails_other']}, test-mode among them = {d['test_mode']}, orders by status {d['by_status']}")
+    for pk in ("HEADSUPLOG#",):
+        n = {}
+        kw = {"FilterExpression": "begins_with(PK, :p)", "ExpressionAttributeValues": {":p": pk}}
+        while True:
+            r = T.scan(**kw)
+            for x in r["Items"]:
+                n[x["PK"].split("#", 1)[1]] = n.get(x["PK"].split("#", 1)[1], 0) + 1
+            if "LastEvaluatedKey" not in r:
+                break
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        print("Cinephile heads-up emails sent per screening:", n or "none")
+    offers = T.scan(FilterExpression="begins_with(PK, :p) AND attribute_exists(offeredAt)", ExpressionAttributeValues={":p": "WAIT#"})["Items"]
+    print("waiting-list offer emails:", len(offers))
+
+
+def ses_diag():
+    """MODE=sesdiag: why the admin address (settings rsvpNotify) got nothing. Prints yes/no facts only, never the address."""
+    to = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "settings.json")))["rsvpNotify"]
+    dom = "kyivcinemasociety.org"
+    v2 = boto3.client("sesv2")
+    try:
+        sd = v2.get_suppressed_destination(EmailAddress=to)["SuppressedDestination"]
+        print("admin address on the SES account suppression list: YES, reason", sd.get("Reason"), "since", sd.get("LastUpdateTime"))
+    except v2.exceptions.NotFoundException:
+        print("admin address on the SES account suppression list: no")
+    a = v2.get_account()
+    print("account:", {k: a.get(k) for k in ("ProductionAccessEnabled", "SendingEnabled", "EnforcementStatus")}, "suppression", a.get("SuppressionAttributes"))
+    i = v2.get_email_identity(EmailIdentity=dom)
+    print("identity:", {"verified": i.get("VerifiedForSendingStatus"), "dkim": (i.get("DkimAttributes") or {}).get("Status"),
+                        "dkimSigning": (i.get("DkimAttributes") or {}).get("SigningEnabled"), "mailFrom": i.get("MailFromAttributes"),
+                        "configSet": i.get("ConfigurationSetName")})
+    toks = (i.get("DkimAttributes") or {}).get("Tokens") or []
+    for cs in v2.list_configuration_sets().get("ConfigurationSets", []):
+        c = v2.get_configuration_set(ConfigurationSetName=cs)
+        ev = v2.get_configuration_set_event_destinations(ConfigurationSetName=cs).get("EventDestinations", [])
+        print("config set", cs, {"sending": (c.get("SendingOptions") or {}).get("SendingEnabled"), "suppression": c.get("SuppressionOptions"),
+                                 "reputation": c.get("ReputationOptions"), "events": [e.get("Name") for e in ev]})
+    try:
+        ids = boto3.client("ses").list_identities()["Identities"]
+        print("SES identities:", [x for x in ids if "@" not in x], "+", sum(1 for x in ids if "@" in x), "address identities")
+    except Exception as e:  # noqa: BLE001
+        print("identities:", type(e).__name__)
+    st = boto3.client("ses").get_send_statistics()["SendDataPoints"]
+    st.sort(key=lambda x: x["Timestamp"])
+    print("send stats (last 8 windows):", [(str(x["Timestamp"])[5:16], x["DeliveryAttempts"], x["Bounces"], x["Complaints"], x["Rejects"]) for x in st[-8:]])
+    def dig(t, n):
+        r = subprocess.run(["dig", "+short", t, n], capture_output=True, text=True).stdout.strip().replace("\n", " | ")
+        print(f"DNS {t} {n}: {r or '(none)'}")
+    dig("TXT", dom)
+    dig("TXT", "_dmarc." + dom)
+    dig("MX", dom)
+    for tk in toks:
+        dig("CNAME", f"{tk}._domainkey.{dom}")
+    rd = to.split("@", 1)[1]
+    print("admin address domain = graciafilms.com:", rd == "graciafilms.com")
+    dig("MX", rd)
+    dig("TXT", "_dmarc." + rd)
+    # recent Lambda log lines about mail to the admin address (address masked)
+    logs = boto3.client("logs")
+    since = int((time.time() - 3 * 86400) * 1000)
+    for pat in ('"newsletter-preview"', '"recap"', '"mail"', '"suppress"', '"MessageRejected"', '"send failed"', '"ses"'):
+        try:
+            ev = logs.filter_log_events(logGroupName="/aws/lambda/kcs-members-api", startTime=since, filterPattern=pat, limit=20).get("events", [])
+        except Exception as e:  # noqa: BLE001
+            print("logs:", type(e).__name__)
+            break
+        for e in ev[-6:]:
+            print("LOG", pat, time.strftime("%m-%d %H:%M", time.gmtime(e["timestamp"] / 1000)), e["message"].replace(to, "<admin>")[:220].strip())
 
 
 def rsvp_audit():
@@ -463,5 +589,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag}[os.environ.get("MODE", "read")]()
     sys.exit(0)

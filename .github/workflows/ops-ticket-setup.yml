@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest"
+        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids (hostfind: search terms)"
@@ -51,8 +51,8 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
           aws-region: us-east-1
-      - name: Browser (purchase only)
-        if: github.event.inputs.mode == 'purchase'
+      - name: Browser (purchase / nltest only)
+        if: github.event.inputs.mode == 'purchase' || github.event.inputs.mode == 'nltest'
         run: |
           npm install --silent --no-save playwright@1.49.1 > /dev/null
           npx playwright install --with-deps chromium > /dev/null
@@ -81,4 +81,13 @@ jobs:
         with:
           name: checkout-screenshot
           path: /tmp/checkout_fail.png
+          if-no-files-found: ignore
+      - name: Newsletter screenshots (nltest)
+        if: github.event.inputs.mode == 'nltest'
+        run: node scripts/ops/email_shots.js /tmp/newsletter.html shots
+      - uses: actions/upload-artifact@v4
+        if: github.event.inputs.mode == 'nltest'
+        with:
+          name: newsletter-shots
+          path: shots/
           if-no-files-found: ignore

@@ -18,7 +18,7 @@
     "currency": "usd",
     "capacity": 45,
     "venue": "Kino42",
-    "time": "19:30"
+    "time": "19:00"
   },
   "_venues": "venues = default address (EN / UK) and Google Maps link per ticket venue name (public screenings only), used when a screening's Admin -> Tickets settings leave the address blank.",
   "venues": {
@@ -28,5 +28,7 @@
       "mapUrl": "https://www.google.com/maps/search/?api=1&query=Kino42%2C+Kostiantynivska+St+11B%2C+Kyiv"
     }
   },
-  "contactTelegram": ""
+  "contactTelegram": "",
+  "_screeningTime": "Start time of every public KCS screening (Kyiv) when its Admin -> Tickets settings leave the time blank (Chad 2026-12-04: always 19:00).",
+  "screeningTime": "19:00"
 }
