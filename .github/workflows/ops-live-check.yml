@@ -1,0 +1,22 @@
+name: Ops - live site check (signed out)
+# Real browser against the public site: "Hosted by" links, host view, unsubscribe page. Public page text only.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Browser
+        run: |
+          npm install --silent --no-save playwright@1.49.1 > /dev/null
+          npx playwright install --with-deps chromium > /dev/null
+      - name: Check
+        run: mkdir -p shots && node scripts/ops/live_check.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/
