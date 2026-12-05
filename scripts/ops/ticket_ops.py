@@ -693,9 +693,29 @@ def import_check():
         print(f"  order {oid}: imported at {(it[0].get('at') if it else '?')}")
 
 
+def screening_check():
+    """MODE=screeningcheck: everything stored for SID (credits by source, held imported tickets, credit requests,
+    RSVPs, orders) and for its film slug (ratings, reviews, hearts). Counts only; changes nothing."""
+    from boto3.dynamodb.conditions import Attr
+    sid = os.environ["SID"]
+    slug = sid[11:]
+    n = {}
+    kw = {"FilterExpression": Attr("screeningId").eq(sid) | Attr("SK").contains(slug) | Attr("PK").contains(sid)}
+    while True:
+        r = T.scan(**kw)
+        for it in r["Items"]:
+            pk, sk = it["PK"].split("#")[0], it["SK"].split("#")[0]
+            k = f"{pk}/{sk}" + (f" source={it['source']}" if it.get("source") else "") + (" +review" if it.get("review") else "")
+            n[k] = n.get(k, 0) + 1
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    print(f"items for {sid} / {slug}:", n or "none")
+
+
 if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check, "screeningcheck": screening_check}[os.environ.get("MODE", "read")]()
     sys.exit(0)
