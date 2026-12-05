@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag | support | timefixsend"
+        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag | support | timefixsend | importcheck"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids (hostfind: search terms)"

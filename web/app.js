@@ -273,7 +273,7 @@
       "nlc.title": "Confirm newsletter", "nlc.ask": "Get the Kyiv Cinema Society newsletter again at this address?", "nlc.btn": "Yes, subscribe me", "nlc.done": "Confirmed: you're back on the list.", "nlc.bad": "This link isn't valid (or was already used).",
       "ha.linked": "Linked to a member account.", "ha.plain": "Plain name (no account linked).", "ha.unlink": "Unlink", "ha.find": "Link a member:",
       "ha.findPh": "Name, email or Telegram", "ha.none": "No member found.", "ha.needName": "This member has no display name yet: type the name to show first.", "ha.useName": "Show the name as \"{n}\"? (Cancel keeps the name you typed.)", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
-      "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
+      "ta.imported": "{n} imported from Squarespace ({o} orders; not counted in seats here)", "ta.save": "Save", "ta.saved": "Saved.", "ta.close": "Close sales", "ta.csv": "Export CSV", "ta.sold": "{t} tickets sold · {a} · {l} seats left · {h} held in checkout",
       "ta.soldNoCap": "{t} tickets sold · {a}", "ta.refund": "Refund", "ta.confirmRefund": "Refund {a} to {b} and release {n} seat(s)?", "ta.refunded": "Refunded",
       "ta.noSales": "No sales yet.", "ta.none": "No upcoming public screenings.", "ta.stripeLink": "Stripe", "ta.open": "On sale", "ta.closedNow": "Not on sale",
       "adm.tab.signin": "Sign-in", "gs.on": "On", "gs.off": "Not set up", "gs.origin": "Authorised JavaScript origin", "gs.redirect": "Authorised redirect URI",
@@ -576,7 +576,7 @@
       "nlc.title": "Підтвердження розсилки", "nlc.ask": "Знову отримувати розсилку Kyiv Cinema Society на цю адресу?", "nlc.btn": "Так, підписати мене", "nlc.done": "Підтверджено: ви знову в списку.", "nlc.bad": "Посилання недійсне (або вже використане).",
       "ha.linked": "Повʼязано з обліковим записом.", "ha.plain": "Лише імʼя (без облікового запису).", "ha.unlink": "Відвʼязати", "ha.find": "Повʼязати з учасником:",
       "ha.findPh": "Імʼя, email або Telegram", "ha.none": "Нікого не знайдено.", "ha.needName": "У цього учасника ще немає імені на сайті: спершу введіть імʼя для показу.", "ha.useName": "Показувати імʼя «{n}»? (Скасувати = залишити введене.)", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
-      "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
+      "ta.imported": "Імпортовано зі Squarespace: {n} ({o} замовлень; тут не входять у місця)", "ta.save": "Зберегти", "ta.saved": "Збережено.", "ta.close": "Закрити продаж", "ta.csv": "Експорт CSV", "ta.sold": "Продано квитків: {t} · {a} · вільно: {l} · в оплаті: {h}",
       "ta.soldNoCap": "Продано квитків: {t} · {a}", "ta.refund": "Повернути", "ta.confirmRefund": "Повернути {a} для {b} і звільнити місць: {n}?", "ta.refunded": "Повернено",
       "ta.noSales": "Продажів ще немає.", "ta.none": "Найближчих публічних показів немає.", "ta.stripeLink": "Stripe", "ta.open": "У продажу", "ta.closedNow": "Не продається",
       "adm.tab.signin": "Вхід", "gs.on": "Увімкнено", "gs.off": "Не налаштовано", "gs.origin": "Дозволене джерело JavaScript", "gs.redirect": "Дозволений URI переспрямування",
@@ -3488,7 +3488,7 @@
         const sold = cf.capacity != null ? t("ta.sold", { t: x.totals.tickets, a: fmtMoney(x.totals.amount, cur) || "0", l: x.left, h: x.held }) : t("ta.soldNoCap", { t: x.totals.tickets, a: fmtMoney(x.totals.amount, cur) || "0" });
         el.innerHTML = `<h2><a href="/film/${esc(x.slug)}" data-link>${esc(x.title)}</a> <span class="hint">${esc(fmtLong(x.date))}</span>
             <span class="badge ${x.open ? "badge-ok" : "badge-special"}">${esc(t(x.open ? "ta.open" : "ta.closedNow"))}</span></h2>
-          <p><strong>${esc(sold)}</strong></p>
+          <p><strong>${esc(sold)}</strong>${x.imported && x.imported.tickets ? ` <span class="hint">· ${esc(t("ta.imported", { n: x.imported.tickets, o: x.imported.orders }))}</span>` : ""}</p>
           <details${cf.saved ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
           <form class="stack ta-conf">
             <label class="check"><input type="checkbox" name="on"${cf.on ? " checked" : ""}> ${esc(t("ta.on"))}</label>

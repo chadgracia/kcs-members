@@ -1626,6 +1626,22 @@ class TicketSalesTests(RsvpTests):
         lf._support_cache["rows"] = None
         self.assertEqual(lf.ticket_reply_to(), "")
 
+    def test_imported_squarespace_tickets_counted(self):
+        if type(self) is not TicketSalesTests:
+            self.skipTest("base-class test")
+        self.setup_sales()
+        self.call("GET", "/me", MEMBER)
+        store.add_ticket_credit(MEMBER["sub"], self.SID, "1001", 0, 2, "x")
+        store.add_pending("guest@example.org", self.SID, "1002", 0, 3, "x")
+        store.add_pending("guest@example.org", self.SID, "1003", 0, 1, "x")
+        imp = lf.imported_tickets(self.SID)
+        self.assertEqual((imp["orders"], imp["tickets"], imp["holders"], imp["orderIds"]), (3, 6, 2, ["1001", "1002", "1003"]))
+        x = [r for r in self.call("GET", "/admin/tickets", BOSS)[1]["screenings"] if r["screeningId"] == self.SID][0]
+        self.assertEqual(x["imported"]["tickets"], 6)
+        self.assertEqual(x["conf"]["capacity"], 3)  # capacity untouched
+        got = {e for e, _ in lf.morning_recipients(self.SID)}
+        self.assertTrue({"member@example.com", "guest@example.org"} <= {g.lower() for g in got})
+
     def test_time_correction(self):
         if type(self) is not TicketSalesTests:
             self.skipTest("base-class test")

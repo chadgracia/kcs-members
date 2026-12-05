@@ -2892,6 +2892,7 @@ def h_admin_tickets(event, ctx):
                     "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
                     "orders": rows, "waitlist": wrows, "headsUp": headsup_view(sid), "resale": st["resale"], "sold": st["sold"],
                     "morning": morning_view(sid, paid if s["date"] >= since else None),
+                    "imported": imported_tickets(sid),
                     "offered": sum(int(w.get("offerQty", 0)) for w in wl if w.get("status") == "offered"), "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
                                                "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
     host = (event.get("requestContext") or {}).get("domainName", "")
@@ -2922,6 +2923,30 @@ def h_admin_ticket_preview(event, ctx):
 # APPROVED BY CHAD (2026-12-04) to send automatically: 10:00 Kyiv the day after EVERY screening (public: ticket holders;
 # Intermission: approved seats), once per person per screening. Admin -> Tickets has a global off switch and a per-screening
 # "skip"; a manual "Send now" exists after a [Preview] to the clicking admin.
+
+def imported_tickets(sid):
+    """Squarespace-imported tickets for a screening (ticket credits whose ref is a Squarespace order line, plus tickets
+    held for an address with no account yet): {orders, tickets, holders, orderIds}. Info only: never changes capacity."""
+    from boto3.dynamodb.conditions import Attr
+    lines = [it for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq(f"SCREENING#{sid}"))
+             if it.get("source") == "ticket" and it.get("orderId") and not str(it["SK"]).split("#", 3)[-1].startswith("stripe-")]
+    holders = {it["PK"] for it in lines}
+    kw = {}
+    while True:
+        r = store.table().scan(FilterExpression=Attr("PK").begins_with("PENDING#") & Attr("screeningId").eq(sid)
+                               & Attr("SK").begins_with("CREDIT#"), **kw)
+        for it in r["Items"]:
+            if it.get("orderId") or not str(it.get("ref", "")).startswith("stripe-"):
+                if not str(it["SK"]).split("#", 2)[1].startswith("stripe-"):
+                    lines.append(it)
+                    holders.add(it["PK"])
+        if not r.get("LastEvaluatedKey"):
+            break
+        kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    oids = sorted({str(it.get("orderId") or str(it["SK"]).split("#")[1]) for it in lines})
+    return {"orders": len(oids), "tickets": sum(int(it.get("tickets", it.get("n", 1)) or 1) for it in lines),
+            "holders": len(holders), "orderIds": oids}
+
 
 def morning_recipients(sid, paid=None):
     """[(email, sub)] one per address. Public screening: members with a ticket credit (Stripe or Squarespace import),

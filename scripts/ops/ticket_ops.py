@@ -671,9 +671,26 @@ def time_fix_send():
     enc_print(out)
 
 
+def import_check():
+    """MODE=importcheck: Squarespace-imported tickets for SID (orders, tickets, holders, order numbers, when each order
+    line was imported) and the seat numbers Admin -> Tickets shows. Read-only; no names or addresses."""
+    sid = os.environ["SID"]
+    code, r = call(admin_claims(), "GET", "/admin/tickets")
+    x = next((y for y in r.get("screenings", []) if y["screeningId"] == sid), None)
+    if not x:
+        print("screening not in Admin -> Tickets:", code)
+        return
+    imp = x.get("imported") or {}
+    print(f"imported: orders={imp.get('orders')} tickets={imp.get('tickets')} holders={imp.get('holders')} | capacity={x['conf'].get('capacity')} "
+          f"left={x['left']} stripe paid tickets={x['totals']['tickets']}")
+    for oid in imp.get("orderIds", []):
+        it = T.query(KeyConditionExpression=Key("PK").eq(f"ORDERLINE#{oid}#0"))["Items"]
+        print(f"  order {oid}: imported at {(it[0].get('at') if it else '?')}")
+
+
 if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check}[os.environ.get("MODE", "read")]()
     sys.exit(0)
