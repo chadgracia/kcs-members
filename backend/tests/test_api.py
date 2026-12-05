@@ -944,7 +944,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(rows), 75)
         seed = lf.seed_product_map()
         self.assertEqual(len(seed), 75)  # every name resolves (no date without a screening)
-        self.assertEqual(sum(v == "-" for v in seed.values()), 2)
+        self.assertEqual(sum(v == "-" for v in seed.values()), 3)  # + Dog Day Afternoon (never screened)
         self.assertEqual(lf.map_targets(seed[orders.product_key("Lord of the Rings (extended) Marathon - Saturday, November 29th")]),
                          screenings.on_date("2025-11-29"))
         self.assertEqual(len(screenings.on_date("2025-11-29")), 3)

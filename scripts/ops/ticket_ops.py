@@ -711,6 +711,17 @@ def screening_check():
             break
         kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
     print(f"items for {sid} / {slug}:", n or "none")
+    if os.environ.get("HOST") == "delete-credits":  # a screening that never happened: its credits go (ORDERLINE markers stay)
+        gone, kw = 0, {"FilterExpression": Attr("screeningId").eq(sid) & Attr("SK").begins_with("CREDIT#")}
+        while True:
+            r = T.scan(**kw)
+            for it in r["Items"]:
+                T.delete_item(Key={"PK": it["PK"], "SK": it["SK"]})
+                gone += 1
+            if "LastEvaluatedKey" not in r:
+                break
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        print("credits deleted:", gone)
 
 
 if __name__ == "__main__":

@@ -133,7 +133,7 @@ This project never handles payments.
   `special`). Zubyria (confirmed by Chad): 2025-05-24 Cinema Paradiso (Spring Picnic, moved from 2025-04-12),
   2025-09-06 Ghostbusters, 2025-09-13 The Russian Woodpecker (birthday screening), 2025-11-01 Casablanca,
   2025-12-25 It's a Wonderful Life, 2026-04-25 The Blues Brothers, 2026-07-18 Coco (Spicy Food & Film Festival – Mexico).
-  Il Sorpasso 2026-07-15 was cancelled (removed). LOTR marathon 2025-11-29 venue = Budynok Kino.
+  Il Sorpasso 2026-07-15 was cancelled (removed). Dog Day Afternoon 2026-09-23 never screened (removed 2026-12-05; its Squarespace product -> IGNORE). LOTR marathon 2025-11-29 venue = Budynok Kino.
 - PRIVATE SCREENINGS (internal key: CSV series=Intermission, event=intermission; venue "Private screening"). Shown on the
   site ONLY as "Private screening" / «Приватний показ» (film-page tag, calendar, recap, admin). PRIVACY RULE (2026-11-30):
   never say who hosts them or where they happen (no names, residence, address or area) anywhere: site text, badges,
