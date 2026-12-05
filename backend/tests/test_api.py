@@ -1109,8 +1109,8 @@ class RsvpTests(unittest.TestCase):
         ApiTests.setUp(self)
         from kcs import mailer, rsvp
         self.rsvp = rsvp
-        self.sent, self.htmls = [], []
-        p = mock.patch.object(mailer, "send", side_effect=lambda to, subj, text, kind="mail", html=None: self.sent.append((to, subj, text, kind)) or self.htmls.append(html) or True)
+        self.sent, self.htmls, self.replyto = [], [], []
+        p = mock.patch.object(mailer, "send", side_effect=lambda to, subj, text, kind="mail", html=None, reply_to="": self.sent.append((to, subj, text, kind)) or self.htmls.append(html) or self.replyto.append(reply_to) or True)
         p.start()
         self.addCleanup(p.stop)
         self.now = "2026-11-28T10:00"
@@ -1588,6 +1588,76 @@ class TicketSalesTests(RsvpTests):
         text = send.call_args[0][2]
         self.assertIn("When: Wed 9 Dec 2026, 19:30\nWhere: Kino42, Kostiantynivska St 11B, Kyiv (in the basement of the Bursa hotel, Podil)\nMap: https://www.google.com/maps/", text)
         self.assertIn("Де: Kino42, вул. Костянтинівська, 11Б, Київ (у підвалі готелю Bursa, Поділ)\nМапа: https://www.google.com/maps/", text)
+
+    def test_ticket_support_reply_to_and_new_order_email(self):
+        if type(self) is not TicketSalesTests:
+            self.skipTest("base-class test")
+        self.setup_sales()
+        self.call("GET", "/me", MEMBER)
+        self.raw("POST", "/admin/stripe/webhook", BOSS)
+        store.add_admin("anya@example.com", "test")
+        store.add_admin("other@example.com", "test")
+        self.assertEqual(self.call("POST", "/admin/admins", BOSS, {"email": "nobody@example.com", "action": "orderMail", "on": True})[1]["error"], "not_admin")
+        self.call("POST", "/admin/admins", BOSS, {"email": "other@example.com", "action": "replyTo", "on": True})
+        r = self.call("POST", "/admin/admins", BOSS, {"email": "anya@example.com", "action": "replyTo", "on": True})[1]
+        self.assertEqual(r["replyTo"], "anya@example.com")  # one ticket-support admin at a time
+        r = self.call("POST", "/admin/admins", BOSS, {"email": "anya@example.com", "action": "orderMail", "on": True})[1]
+        self.assertEqual(r["orderMail"], ["anya@example.com"])
+        self.assertEqual(self.call("GET", "/admin/overview", BOSS)[1]["admins"]["replyTo"], "anya@example.com")
+        store.add_admin("member@example.com", "test")
+        self.call("POST", "/me/tickets/checkout", MEMBER, {"screeningId": self.SID, "qty": 1})
+        self.sent.clear(); self.replyto.clear()
+        self.webhook(self.paid_event(1, amount=30000))
+        kinds = [m[3] for m in self.sent]
+        self.assertEqual(kinds, ["ticket", "order-notify"])
+        self.assertEqual(self.replyto[0], "anya@example.com")
+        self.assertIn("Problem with your ticket? Just reply to this email.\nПроблема з квитком? Просто дайте відповідь на цей лист.", self.sent[0][2])
+        n = self.sent[1]
+        self.assertEqual((n[0], self.replyto[1]), ("anya@example.com", ""))
+        self.assertIn("Buyer: Member One <member@example.com>", n[2])
+        self.assertIn(f"/admin?tab=tickets&sid={self.SID}&order=cs_test_1", n[2])
+        self.assertIn("Order code: KCS-", n[2])
+        # refund email: Reply-To too
+        self.sent.clear(); self.replyto.clear()
+        self.call("POST", "/admin/tickets/refund", BOSS, {"screeningId": self.SID, "orderId": "cs_test_1"})
+        self.assertEqual([(m[3], r) for m, r in zip(self.sent, self.replyto)], [("ticket-refund", "anya@example.com")])
+        # off: no Reply-To, no line, no order email
+        self.call("POST", "/admin/admins", BOSS, {"email": "anya@example.com", "action": "replyTo", "on": False})
+        lf._support_cache["rows"] = None
+        self.assertEqual(lf.ticket_reply_to(), "")
+
+    def test_time_correction(self):
+        if type(self) is not TicketSalesTests:
+            self.skipTest("base-class test")
+        self.setup_sales()
+        sid2 = "2027-02-03_persona"
+        def order(sid, sk, email, **kw):
+            store.table().put_item(Item=dict({"PK": f"TORDER#{sid}", "SK": sk, "email": email, "status": "paid", "mode": "live",
+                                              "time": "19:30", "buyerName": "Vera Example", "qty": 1}, **kw))
+        order(self.SID, "cs_a", "vera@example.com")
+        order(sid2, "cs_b", "vera@example.com")
+        order(self.SID, "cs_c", "test@example.com", mode="test")
+        order(self.SID, "cs_d", "refund@example.com", status="refunded")
+        order(self.SID, "cs_e", "ok@example.com", time="19:00")
+        order(self.SID, "cs_f", "chad@graciafilms.com")
+        self.sent.clear()
+        go = lambda e, send=True: self.call("POST", "/admin/tickets/time-correction", BOSS, {"email": e, "send": send})[1]
+        self.assertEqual(go("vera@example.com", False), {"wouldSend": True, "screenings": [self.SID, sid2]})
+        self.assertEqual(self.sent, [])
+        for e in ("test@example.com", "refund@example.com", "ok@example.com"):
+            self.assertEqual(go(e), {"skipped": "no_orders"})
+        self.assertEqual(go("chad@graciafilms.com"), {"skipped": "admin"})
+        self.assertTrue(go("vera@example.com")["sent"])
+        self.assertEqual(go("vera@example.com"), {"skipped": "already_sent"})
+        self.assertEqual(len(self.sent), 1)
+        to, subj, text, kind = self.sent[0]
+        self.assertEqual((to, kind), ("vera@example.com", "time-correction"))
+        self.assertTrue(subj.startswith("Small correction: screenings start at 19:00"))
+        self.assertIn("Hi Vera, a quick correction to your ticket email:", text)
+        self.assertIn("Wed 9 Dec 2026 starts at 19:00, not 19:30.", text)
+        self.assertIn("Wed 3 Feb 2027 starts at 19:00, not 19:30.", text)
+        self.assertIn("Your ticket is unchanged. See you there!", text)
+        self.assertIn("Вітаємо, Vera!", text)
 
     def test_sale_webhook_credit_refund(self):
         self.setup_sales()
@@ -2903,7 +2973,7 @@ class MailRuleTests(RsvpTests):
         against the rule and added here (member email only from Chad's admin action or a buyer's own ticket action)."""
         import re
         src = open(os.path.join(ROOT, "backend", "lambda_function.py"), encoding="utf-8").read()
-        found = {re.findall(r"\ndef (\w+)\(", src[:m.start()])[-1] for m in re.finditer(r"mailer\.send\(|newsletter\.send_(?:one|chunk)\(", src)}
+        found = {re.findall(r"\ndef (\w+)\(", src[:m.start()])[-1] for m in re.finditer(r"mailer\.send\(|(?<!def )\bticket_mail\(|newsletter\.send_(?:one|chunk)\(", src)}
         nl = open(os.path.join(ROOT, "backend", "kcs", "newsletter.py"), encoding="utf-8").read()
         self.assertEqual({re.findall(r"\ndef (\w+)\(", nl[:m.start()])[-1] for m in re.finditer(r"mailer\.send\w*\(", nl)}, {"send_one"})
         self.assertEqual({re.findall(r"\ndef (\w+)\(", nl[:m.start()])[-1] for m in re.finditer(r"(?<!def )\bsend_one\(", nl)}, {"send_chunk"})
@@ -2924,6 +2994,9 @@ class MailRuleTests(RsvpTests):
             "h_admin_newsletter_preview": "the clicking admin only ([Preview])",
             "morning_mail": "morning-after: approved by Chad to send automatically (10:00 Kyiv the day after, once per person; global off + per-screening skip); [Preview] to the clicking admin",
             "nl_send_step": "subscribers: only after Chad's preview + Send to N with N confirmed (or a schedule he confirmed)",
+            "ticket_mail": "wrapper only (Reply-To = ticket-support admin); its callers are listed here",
+            "mail_order_notify": "admins with Email me new orders on (internal)",
+            "h_admin_time_correction": "one-off 19:00 correction to 19:30 ticket buyers, approved by Chad 2026-12-05; once per address",
         }
         self.assertEqual(found, set(reviewed))
 

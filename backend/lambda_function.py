@@ -1968,6 +1968,56 @@ def stripe_ready():
     return None
 
 
+_support_cache = {"at": 0, "rows": None}
+
+
+def admin_flag_rows():
+    """ADMINS rows, cached 60 s (Reply-To and new-order emails read it on every ticket email)."""
+    if _support_cache["rows"] is None or time.time() - _support_cache["at"] > 60:
+        try:
+            _support_cache.update(rows=store.admin_rows(), at=time.time())
+        except Exception as e:  # noqa: BLE001 - emails still go, just without Reply-To
+            print("admins: read failed", type(e).__name__)
+            return []
+    return _support_cache["rows"]
+
+
+def ticket_reply_to():
+    """Reply-To for ticket emails = the admin with "Ticket replies go to me" (Admin -> Admins); "" = none."""
+    return next((it["SK"] for it in admin_flag_rows() if it.get("replyTo")), "")
+
+
+REPLY_LINE = "Problem with your ticket? Just reply to this email.\nПроблема з квитком? Просто дайте відповідь на цей лист.\n"
+
+
+def ticket_mail(to, subject, text, kind, html=None):
+    """Every ticket email (confirmation, resend, refund, released / resold, sold out, waiting list, morning-after):
+    Reply-To = the ticket-support admin, plus the "Problem with your ticket?" line at the bottom (only when one is set)."""
+    rt = ticket_reply_to()
+    if rt and html is None:
+        text = text.rstrip("\n") + "\n\n" + REPLY_LINE
+    return mailer.send(to, subject, text, kind, html=html, reply_to=rt)
+
+
+def mail_order_notify(sid, session_id, order):
+    """Short internal email per new paid order to admins with "Email me new orders" on."""
+    to = [it["SK"] for it in admin_flag_rows() if it.get("orderMail")]
+    if not to:
+        return
+    s = screenings.get(sid) or {}
+    site = os.environ.get("SITE_URL", "")
+    text = (f"New ticket order: {s.get('title', sid)}, {s.get('date', '')}\n\n"
+            f"Buyer: {order.get('buyerName') or '-'} <{order.get('email', '')}>\n"
+            f"Tickets: {order.get('qty')}" + (f" (guests: {', '.join(order.get('guests') or [])})" if order.get("guests") else "") + "\n"
+            f"Amount: {money(order.get('amount', 0), order.get('currency', ''))}" + (" (TEST MODE)" if order.get("mode") == "test" else "") + "\n"
+            f"Order code: {order.get('code', '')}\n" + (f"Contact: {order['contact']}\n" if order.get("contact") else "")
+            + f"\nOrder in Admin: {site}/admin?tab=tickets&sid={sid}&order={session_id}\n\n"
+            "You get this because \"Email me new orders\" is on for you in Admin -> Admins.\n")
+    for a in to:
+        mailer.send(a, f"New order: {s.get('title', sid)} - {order.get('qty')} ticket{'s' if int(order.get('qty') or 1) > 1 else ''}",
+                    text, "order-notify")
+
+
 def money(minor, currency):
     v = stripe_api.to_major(int(minor), currency)
     return (f"{v:,.2f}" if isinstance(v, float) else f"{v:,}") + " " + currency.upper()
@@ -2129,7 +2179,7 @@ def mail_offer(sid, w, conf):
             f"Купити (увійдіть з цією адресою): {link}\n\n"
             "Якщо ви не купите до цього часу, місця перейдуть до наступної людини в черзі. Якщо вони вам більше не потрібні, "
             "відкрийте посилання й натисніть «Мені не потрібно», щоб наступна людина отримала їх швидше.\n\nKyiv Cinema Society\n")
-    return mailer.send(p.get("email", ""), f"Seats for you: {film} / Місця для вас", text, "waitlist-offer")
+    return ticket_mail(p.get("email", ""), f"Seats for you: {film} / Місця для вас", text, "waitlist-offer")
 
 
 def make_offer(sid, w, conf):
@@ -2301,7 +2351,7 @@ def resale_refund(sid, o, k, conf):
     else:
         en = f"Someone bought {k} of your {qty} released seats for {film}, so we've refunded {m}. Your other {qty - sold} seat{'s are' if qty - sold > 1 else ' is'} still on offer; until someone buys {'them' if qty - sold > 1 else 'it'}, {'they stay' if qty - sold > 1 else 'it stays'} yours."
         uk = f"Хтось купив {k} з ваших {qty} звільнених місць на {film}, тож ми повернули {m}. Решта ({qty - sold}) ще пропонується черзі; доки їх не куплять, вони залишаються вашими."
-    mailer.send(o.get("email", ""), f"Refund: {film} / Повернення коштів",
+    ticket_mail(o.get("email", ""), f"Refund: {film} / Повернення коштів",
                 en + " It can take a few days to reach your card.\n\n" + uk + " Кошти надійдуть на картку протягом кількох днів.\n\nKyiv Cinema Society\n",
                 "ticket-resold")
 
@@ -2330,7 +2380,7 @@ def h_ticket_cant_come(event, ctx):
     if not o:
         return resp(409, {"error": "not_releasable"})
     qty, film = int(o["qty"]), rsvp_film_line(sid)
-    mailer.send(o.get("email", ""), f"Ticket released: {film} / Квиток звільнено",
+    ticket_mail(o.get("email", ""), f"Ticket released: {film} / Квиток звільнено",
                 f"You've released your {qty} ticket{'s' if qty > 1 else ''} for {film} to the waiting list.\n\n"
                 "You'll be refunded automatically, per seat, only when someone else buys your seat(s). "
                 "If nobody does, there's no refund and the ticket stays yours: you can still come.\n\n"
@@ -2581,6 +2631,52 @@ def ticket_where_lines(conf, s, lang):
             + (f"{lab[2]}: {conf['mapUrl']}\n" if conf.get("mapUrl") else ""))
 
 
+def time_fix_orders(email):
+    """Real (live), paid, unrefunded orders bought by `email` whose ticket email showed 19:30 (order snapshot time)."""
+    out, kw = [], {"FilterExpression": "begins_with(PK, :p) AND email = :e", "ExpressionAttributeValues": {":p": "TORDER#", ":e": email}}
+    while True:
+        r = store.table().scan(**kw)
+        out += [o for o in r["Items"] if o.get("status") == "paid" and o.get("mode") == "live" and o.get("time") == "19:30"
+                and not o.get("refundedAt")]
+        if "LastEvaluatedKey" not in r:
+            return out
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+
+
+def h_admin_time_correction(event, ctx):
+    """POST /admin/tickets/time-correction {email, send}: the one-off "screenings start at 19:00" correction (approved by
+    Chad 2026-12-05) to ONE buyer, listing each of their screenings. Once per address (TIMEFIX/<email>). Never to a
+    bootstrap admin (Chad) or the admin notify address. send false = what would be sent."""
+    b = ctx["body"]
+    email = clean_text(b.get("email"), 254).lower()
+    if not EMAIL_RE.match(email):
+        return resp(400, {"error": "bad_email"})
+    if email_hash(email) in bootstrap_hashes() or email == settings().get("rsvpNotify", "").lower():
+        return resp(200, {"skipped": "admin"})
+    orders = time_fix_orders(email)
+    sids = sorted({o["PK"].split("#", 1)[1] for o in orders})
+    if not sids:
+        return resp(200, {"skipped": "no_orders"})
+    name = next((str(o.get("buyerName") or "").split()[0] for o in orders if str(o.get("buyerName") or "").strip()), "")
+    lines_en = "\n".join(f"{rsvp_film_line(x)}, {short_when(x, '', 'en')} starts at 19:00, not 19:30." for x in sids)
+    lines_uk = "\n".join(f"{rsvp_film_line(x)}, {short_when(x, '', 'uk')}: початок о 19:00, а не о 19:30." for x in sids)
+    text = (f"Hi {name or 'there'}, a quick correction to your ticket email:\n\n{lines_en}\n\nYour ticket is unchanged. See you there!\n\n"
+            "Kyiv Cinema Society\n\n---\n\n"
+            f"Вітаємо{', ' + name if name else ''}! Невелике уточнення до листа з квитком:\n\n{lines_uk}\n\n"
+            "Ваш квиток не змінюється. До зустрічі!\n\nKyiv Cinema Society\n")
+    if b.get("send") is not True:
+        return resp(200, {"wouldSend": True, "screenings": sids})
+    try:
+        store.table().put_item(Item={"PK": "TIMEFIX", "SK": email, "at": store.now_iso(), "by": ctx["claims"].get("email", ""),
+                                     "screenings": sids}, ConditionExpression="attribute_not_exists(PK)")
+    except store.table().meta.client.exceptions.ConditionalCheckFailedException:
+        return resp(200, {"skipped": "already_sent"})
+    ok = ticket_mail(email, "Small correction: screenings start at 19:00 / Початок показів о 19:00", text, "time-correction")
+    if not ok:
+        store.table().delete_item(Key={"PK": "TIMEFIX", "SK": email})
+    return resp(200, {"sent": bool(ok), "screenings": sids})
+
+
 def mail_ticket(order, sid, conf, to=None, prefix=""):
     """Ticket email (plain text). to / prefix: [Preview] copy to the clicking admin."""
     s = dict(screenings.get(sid) or {}, id=sid)
@@ -2606,7 +2702,7 @@ def mail_ticket(order, sid, conf, to=None, prefix=""):
           + f"\nКвитків: {qty}" + (f" (гості: {', '.join(g)})" if g else "") + f"\nСплачено: {paid}\n\n"
           "Зарахування відвідування зʼявиться у профілі після показу.\n" + cinephile_line("uk") + "\n\n" + sent_uk)
     subject = f"{prefix}Your ticket{'s' if qty > 1 else ''}: {film} / Ваш квиток"
-    return mailer.send(to or order["email"], subject, en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\nKyiv Cinema Society\n", "ticket")
+    return ticket_mail(to or order["email"], subject, en + "\nKyiv Cinema Society\n\n---\n\n" + uk + "\nKyiv Cinema Society\n", "ticket")
 
 
 def checkout_name(sess):
@@ -2676,7 +2772,7 @@ def fulfil_session(sess):
         except stripe_api.StripeError as e:
             print("tickets: oversold refund failed:", e.code)
         tickets.mark_refunded(sid, sess["id"], "system: sold out")
-        mailer.send(order["email"], f"Sorry, sold out: {rsvp_film_line(sid)} / Квитки розпродано",
+        ticket_mail(order["email"], f"Sorry, sold out: {rsvp_film_line(sid)} / Квитки розпродано",
                     "Sorry: the screening sold out while your payment was being completed, so we've refunded you in full.\n\n"
                     "Вибачте: поки ви оплачували, квитки на цей показ закінчилися, тому ми повністю повернули кошти.\n\nKyiv Cinema Society\n", "ticket-soldout")
         return
@@ -2687,6 +2783,7 @@ def fulfil_session(sess):
         tickets.add_pending_credit(order["guestKey"], sid, sess["id"], qty)  # attaches when that email signs up
     _elig_cache["data"] = None
     mail_ticket(order, sid, conf)
+    mail_order_notify(sid, sess["id"], order)
     # a member who bought normally no longer waits
     if sub and not meta.get("offer"):
         tickets.wait_set(sid, sub, "waiting", endedAt=store.now_iso(), **{"status": "bought"})
@@ -2712,7 +2809,7 @@ def refund_bookkeeping(sid, session_id, by):
     elif not any(x["SK"] != session_id and x.get("sub") == o["sub"] and x.get("status") == "paid" for x in tickets.orders(sid)):
         tickets.remove_credit(o["sub"], sid, session_id)
     _elig_cache["data"] = None
-    mailer.send(o.get("email", ""), f"Refund: {rsvp_film_line(sid)} / Повернення коштів",
+    ticket_mail(o.get("email", ""), f"Refund: {rsvp_film_line(sid)} / Повернення коштів",
                 f"Your ticket for {rsvp_film_line(sid)} has been refunded: {money(o['amount'], o['currency'])}. "
                 "It can take a few days to reach your card.\n\n"
                 f"Ваш квиток на {rsvp_film_line(sid)} скасовано, кошти повернуто: {money(o['amount'], o['currency'])}. "
@@ -2916,8 +3013,13 @@ def morning_mail(sid, email, sub, poll=None, preview=False):
     if len(parts) > 1:  # Ukrainian: smaller and grey, like every KCS email
         parts[1] = f'<div style="font-size:14px;color:{mailhtml.GREY}">{parts[1]}</div>'
     h = mailhtml.shell(subject, parts, site, footer_html=f'<p style="margin:0 0 6px">{mailhtml.esc(foot)}</p>' + mailhtml.footer(site))
-    text = "\n---\n\n".join(texts) + f"\n--\nKyiv Cinema Society {site}\n{foot}\n"
-    return mailer.send(email, subject, text, "morning-preview" if preview else "morning", html=h)
+    rt = ticket_reply_to()
+    if rt:  # ticket support (Anya): replies reach her
+        parts.append(f'<p style="margin:0">{mailhtml.esc(REPLY_LINE.split(chr(10))[0])}</p>'
+                     f'<p style="margin:0;font-size:14px;color:{mailhtml.GREY}">{mailhtml.esc(REPLY_LINE.split(chr(10))[1])}</p>')
+        h = mailhtml.shell(subject, parts, site, footer_html=f'<p style="margin:0 0 6px">{mailhtml.esc(foot)}</p>' + mailhtml.footer(site))
+    text = "\n---\n\n".join(texts) + ("\n" + REPLY_LINE if rt else "") + f"\n--\nKyiv Cinema Society {site}\n{foot}\n"
+    return mailer.send(email, subject, text, "morning-preview" if preview else "morning", html=h, reply_to=rt)
 
 
 def morning_send(sid, by, mode):
@@ -3293,8 +3395,7 @@ def h_admin_overview(event, ctx):
                         "avatar": photos.avatar_view(p), "photo": photos.private_url(sub)})
     members.sort(key=lambda m: (-m["total"], m["name"].lower() or m["email"]))
     return resp(200, {"members": members, "pending": store.pending_count(), "tiers": tiers,
-                      "admins": {"extra": sorted(store.list_admins()), "board": sorted(store.admins_on_board()),
-                                 "bootstrapCount": len(bootstrap_hashes())}})
+                      "admins": dict(admins_view(), bootstrapCount=len(bootstrap_hashes()))})
 
 
 def h_admin_member(event, ctx):
@@ -3485,10 +3586,22 @@ def h_admin_admins(event, ctx):
         if email not in store.list_admins():
             return resp(404, {"error": "not_admin"})
         store.set_admin_board(email, b.get("on") is True)
+    elif b.get("action") in ("orderMail", "replyTo"):
+        if email not in store.list_admins():
+            return resp(404, {"error": "not_admin"})
+        store.set_admin_flag(email, b["action"], b.get("on") is True)
     else:
         store.add_admin(email, ctx["claims"]["email"])
     _board_cache.clear()
-    return resp(200, {"extra": sorted(store.list_admins()), "board": sorted(store.admins_on_board())})
+    _support_cache["rows"] = None
+    return resp(200, admins_view())
+
+
+def admins_view():
+    rows = store.admin_rows()
+    return {"extra": sorted(it["SK"] for it in rows), "board": sorted(it["SK"] for it in rows if it.get("onBoard")),
+            "orderMail": sorted(it["SK"] for it in rows if it.get("orderMail")),
+            "replyTo": next((it["SK"] for it in rows if it.get("replyTo")), "")}
 
 
 _seed_cache = None
@@ -4234,6 +4347,7 @@ ROUTES = {
     ("POST", "/admin/credits/delete"): (h_admin_credit_delete, "admin"),
     ("PUT", "/admin/badges"): (h_admin_badges, "admin"),
     ("POST", "/admin/admins"): (h_admin_admins, "admin"),
+    ("POST", "/admin/tickets/time-correction"): (h_admin_time_correction, "admin"),
     ("GET", "/admin/product-map"): (h_admin_product_map_get, "admin"),
     ("PUT", "/admin/product-map"): (h_admin_product_map_put, "admin"),
     ("POST", "/admin/orders/preview"): (h_admin_orders_preview, "admin"),

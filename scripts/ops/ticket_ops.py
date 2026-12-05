@@ -24,6 +24,8 @@ MODE=orderfix  fix a buyer's mistyped email on one order of SID and resend the t
               sign-in / linked emails, newsletter contacts); the name among the order / member / Stripe billing names. The
               order is linked to the member found by that email or Telegram. The resend goes ONLY to the new address
               (one-address kcsAllow on this invoke). Prints statuses only.
+MODE=support  extra admin named HASH -> Reply-To on ticket emails + new-order emails (SIDS=apply); address encrypted.
+MODE=timefixsend  the 19:00 correction (Chad 2026-12-05) to 19:30 ticket buyers (SIDS=send; else dry run); list encrypted.
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -592,9 +594,86 @@ def rsvp_audit():
             print(f"  {p['Timestamp'].isoformat()[:16]} attempts={p['DeliveryAttempts']} bounces={p['Bounces']} complaints={p['Complaints']} rejects={p['Rejects']}")
 
 
+def enc_print(obj):
+    """Print `obj` ENCRYPTED to PUBKEY (base64 PEM workflow input; the private key never leaves Claude's sandbox):
+    the public log carries ciphertext only (ENCKEY / ENCDATA lines)."""
+    import base64
+    import tempfile
+    pem = base64.b64decode(os.environ["PUBKEY"])
+    with tempfile.TemporaryDirectory() as d:
+        open(f"{d}/pub.pem", "wb").write(pem)
+        open(f"{d}/data", "wb").write(json.dumps(obj, ensure_ascii=False).encode())
+        open(f"{d}/k", "w").write(os.urandom(32).hex())
+        subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-salt", "-in", f"{d}/data", "-out", f"{d}/data.enc", "-pass", f"file:{d}/k"], check=True)
+        subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", f"{d}/pub.pem", "-pkeyopt", "rsa_padding_mode:oaep",
+                        "-in", f"{d}/k", "-out", f"{d}/k.enc"], check=True)
+        print("ENCKEY " + base64.b64encode(open(f"{d}/k.enc", "rb").read()).decode())
+        print("ENCDATA " + base64.b64encode(open(f"{d}/data.enc", "rb").read()).decode())
+
+
+def admin_claims():
+    to = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "config", "settings.json")))["rsvpNotify"]
+    return {"sub": "ops-preview", "email": to, "token_use": "id", "iat": int(time.time())}
+
+
+def support():
+    """MODE=support: the extra admin whose member display / internal name is HASH (e.g. Annechka) gets "Ticket replies go
+    to me" (Reply-To on ticket emails) and "Email me new orders" (SIDS=apply). Prints counts; the address only encrypted."""
+    want = os.environ.get("HASH", "").strip().lower()
+    admins = {it["SK"] for it in T.query(KeyConditionExpression=Key("PK").eq("ADMINS"))["Items"]}
+    cl = admin_claims()
+    code, r = call(cl, "GET", "/admin/member-search", query={"q": want})
+    hits = [m for m in r.get("members", []) if want in (m.get("name", "").lower(), m.get("internalName", "").lower())]
+    match = [m["email"].lower() for m in hits if m.get("email", "").lower() in admins]
+    print(f"extra admins: {len(admins)} | members named {want!r}: {len(hits)} | of them extra admins: {len(match)}")
+    if len(match) != 1:
+        print("not exactly one match: nothing changed")
+        return
+    if os.environ.get("SIDS") == "apply":
+        for act in ("replyTo", "orderMail"):
+            c, b = call(cl, "POST", "/admin/admins", {"email": match[0], "action": act, "on": True})
+            print(act, c, b.get("error", "on"))
+        c, b = call(cl, "GET", "/admin/overview")
+        print("replyTo set:", b["admins"]["replyTo"] == match[0], "| orderMail admins:", len(b["admins"]["orderMail"]))
+    enc_print({"support_admin": match[0]})
+
+
+def time_fix_send():
+    """MODE=timefixsend: the 19:00 correction approved by Chad (2026-12-05) to every buyer of a live, paid, unrefunded
+    order whose ticket email showed 19:30; one email per address (the Lambda skips Chad / the admin address and anyone
+    already sent). SIDS=send sends (kcsAllow = that one address per invoke), else dry run. Log: counts and 8-char
+    hashes only; the address list is printed encrypted."""
+    import hashlib
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() + 2 * 3600))
+    emails, kw = set(), {"FilterExpression": "begins_with(PK, :p)", "ExpressionAttributeValues": {":p": "TORDER#"}}
+    while True:
+        r = T.scan(**kw)
+        for o in r["Items"]:
+            if (o["PK"][7:17] >= today and o.get("status") == "paid" and o.get("mode") == "live" and o.get("time") == "19:30"
+                    and not o.get("refundedAt") and o.get("email")):
+                emails.add(o["email"].strip().lower())
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    send = os.environ.get("SIDS") == "send"
+    cl, out = admin_claims(), []
+    global ALLOW
+    for e in sorted(emails):
+        ALLOW = [e] if send else []
+        try:
+            code, b = call(cl, "POST", "/admin/tickets/time-correction", {"email": e, "send": send})
+        finally:
+            ALLOW = []
+        st = "sent" if b.get("sent") else b.get("skipped") or ("would send" if b.get("wouldSend") else b.get("error", f"http {code}"))
+        print(f"  {hashlib.sha256(e.encode()).hexdigest()[:8]}: {st}, screenings {len(b.get('screenings', []))}")
+        out.append({"email": e, "status": st, "screenings": b.get("screenings", [])})
+    print(f"addresses: {len(emails)} | sent: {sum(1 for x in out if x['status'] == 'sent')}")
+    enc_print(out)
+
+
 if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send}[os.environ.get("MODE", "read")]()
     sys.exit(0)

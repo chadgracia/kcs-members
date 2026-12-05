@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag"
+        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag | support | timefixsend"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids (hostfind: search terms)"
@@ -39,6 +39,9 @@ on:
       hash:
         description: "board: sha256 prefix (8+ chars) of the admin's email"
         default: ""
+      pubkey:
+        description: "support / timefixsend: base64 PEM public key (output encrypted to it)"
+        default: ""
 permissions:
   id-token: write
   contents: read
@@ -68,6 +71,7 @@ jobs:
           SID: ${{ github.event.inputs.sid }}
           HOST: ${{ github.event.inputs.host }}
           HASH: ${{ github.event.inputs.hash }}
+          PUBKEY: ${{ github.event.inputs.pubkey }}
           ON: ${{ github.event.inputs.selling }}
           OVERRIDES: ${{ github.event.inputs.time_overrides }}
         run: |

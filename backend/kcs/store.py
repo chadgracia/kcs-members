@@ -740,6 +740,24 @@ def set_admin_board(email, on):
                         ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":v": bool(on)})
 
 
+def admin_rows():
+    """Extra admins (ADMINS items) with their flags: onBoard, orderMail ("Email me new orders"), replyTo (ticket support)."""
+    return _query_all(KeyConditionExpression=Key("PK").eq("ADMINS"))
+
+
+def set_admin_flag(email, field, on):
+    """orderMail / replyTo on one admin row. replyTo is single: turning it on clears it on every other admin."""
+    if field not in ("orderMail", "replyTo"):
+        raise ValueError(field)
+    if field == "replyTo" and on:
+        for it in admin_rows():
+            if it.get("replyTo") and it["SK"] != email:
+                table().update_item(Key={"PK": "ADMINS", "SK": it["SK"]}, UpdateExpression="SET replyTo = :f",
+                                    ExpressionAttributeValues={":f": False})
+    table().update_item(Key={"PK": "ADMINS", "SK": email}, UpdateExpression=f"SET {field} = :v",
+                        ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":v": bool(on)})
+
+
 def add_admin(email, by):
     table().put_item(Item={"PK": "ADMINS", "SK": email, "by": by, "at": now_iso()})
 

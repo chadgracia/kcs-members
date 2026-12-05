@@ -23,7 +23,8 @@ def client():
     return _ses
 
 
-def send(to, subject, text, kind="mail", html=None):
+def send(to, subject, text, kind="mail", html=None, reply_to=""):
+    """reply_to: optional Reply-To (ticket emails -> the ticket-support admin). From stays MAIL_FROM."""
     sender = os.environ.get("MAIL_FROM", "")
     if not sender or not to:
         print(f"mail: {kind} skipped (no sender or recipient)")
@@ -39,7 +40,8 @@ def send(to, subject, text, kind="mail", html=None):
             print(f"mail: {kind} html skipped: {type(e).__name__}")
             html = None
     try:
-        r = client().send_email(Source=sender, Destination={"ToAddresses": [to]},
+        extra = {"ReplyToAddresses": [reply_to]} if reply_to else {}
+        r = client().send_email(Source=sender, Destination={"ToAddresses": [to]}, **extra,
                             Message={"Subject": {"Data": subject, "Charset": "UTF-8"},
                                      "Body": {"Text": {"Data": text, "Charset": "UTF-8"},
                                               **({"Html": {"Data": html, "Charset": "UTF-8"}} if html else {})}})

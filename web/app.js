@@ -95,7 +95,8 @@
       "adm2.help": "Admins can import tickets, edit badges and adjust credits.",
       "adm2.bootstrap": "{n} built-in admin(s) from the site configuration (can't be removed here).",
       "adm2.email": "Email", "adm2.add": "Add admin", "adm2.remove": "Remove", "adm2.cantSelf": "You can't remove yourself.",
-      "adm2.board": "Show on leaderboard", "adm2.boardSaved": "Saved. Admins are off the leaderboard unless this is ticked (bootstrap admins always off).",
+      "adm2.board": "Show on leaderboard", "adm2.orderMail": "Email me new orders", "adm2.replyTo": "Ticket replies go to me",
+      "adm2.flagSaved": "Saved. \"Ticket replies go to me\" = Reply-To on every ticket email (one admin at a time).", "adm2.boardSaved": "Saved. Admins are off the leaderboard unless this is ticked (bootstrap admins always off).",
       "adm.saveErr": "Couldn't save: {e}",
       "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
       "film.invitation": "Private screening", "film.private": "Private screening", "film.credited": "✓ Attended", "src.admin": "Added by admin",
@@ -123,7 +124,7 @@
       "seen.err": "Couldn't save. Try again.",
       "ord.allOnDate": "all {n} screenings that day", "ord.progress": "Importing… {n} of {m} lines done",
       "rt.members": "KCS members ★ {a} ({n})", "rt.letterboxd": "Letterboxd ★ {a}", "rt.yours": "Your rating",
-      "rt.remove": "Remove", "rt.only": "Members who attended a KCS screening of this film can rate it.",
+      "rt.remove": "Remove", "rt.clear": "Clear", "rt.rateN": "Rate {n} of 5", "rt.saved": "Saved ✓", "rt.cleared": "Rating removed", "rt.youRated": "You rated", "rt.only": "Members who attended a KCS screening of this film can rate it.",
       "rt.star": "{n} stars", "rt.err": "Couldn't save your rating. Try again.", "rt.rateIt": "Rate it",
       "rt.rateLead": "How was it? Only averages are shown; your rating stays private.",
       "rt.top": "Members' top 10", "rt.sort": "Sort", "rt.sortRecent": "Recently screened", "rt.sortRated": "Highest rated by members",
@@ -397,7 +398,8 @@
       "adm2.help": "Адміністратори можуть імпортувати квитки, редагувати значки та коригувати зарахування.",
       "adm2.bootstrap": "Вбудованих адміністраторів із конфігурації сайту: {n} (тут їх не можна прибрати).",
       "adm2.email": "Email", "adm2.add": "Додати адміністратора", "adm2.remove": "Прибрати", "adm2.cantSelf": "Не можна прибрати себе.",
-      "adm2.board": "Показувати в рейтингу", "adm2.boardSaved": "Збережено. Адміністратори не потрапляють до рейтингу, якщо це не позначено (основні адміністратори — ніколи).",
+      "adm2.board": "Показувати в рейтингу", "adm2.orderMail": "Надсилати мені нові замовлення", "adm2.replyTo": "Відповіді щодо квитків — мені",
+      "adm2.flagSaved": "Збережено. «Відповіді щодо квитків — мені» = Reply-To у кожному листі про квитки (лише один адміністратор).", "adm2.boardSaved": "Збережено. Адміністратори не потрапляють до рейтингу, якщо це не позначено (основні адміністратори — ніколи).",
       "adm.saveErr": "Не вдалося зберегти: {e}",
       "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
       "film.invitation": "Приватний показ", "film.private": "Приватний показ", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
@@ -426,7 +428,7 @@
       "ord.allOnDate": "усі {n} покази цього дня", "ord.progress": "Імпорт… оброблено {n} з {m} рядків",
       "rt.members": "Учасники KCS ★ {a} ({n})", "rt.letterboxd": "Letterboxd ★ {a}", "rt.yours": "Ваша оцінка",
       "rt.remove": "Прибрати", "rt.only": "Оцінити фільм можуть учасники, які були на його показі в KCS.",
-      "rt.star": "{n} зірок", "rt.err": "Не вдалося зберегти оцінку. Спробуйте ще раз.", "rt.rateIt": "Оцініть",
+      "rt.star": "{n} зірок", "rt.clear": "Очистити", "rt.rateN": "Оцінка {n} з 5", "rt.saved": "Збережено ✓", "rt.cleared": "Оцінку видалено", "rt.youRated": "Ваша оцінка", "rt.err": "Не вдалося зберегти оцінку. Спробуйте ще раз.", "rt.rateIt": "Оцініть",
       "rt.rateLead": "Як вам? Показуємо лише середні оцінки; ваша залишається приватною.",
       "rt.top": "Топ-10 учасників", "rt.sort": "Сортування", "rt.sortRecent": "Нещодавно показані", "rt.sortRated": "Найвище оцінені учасниками",
       "nav.candidates": "Наступні фільми", "cand.title": "Фільми, яких ми ще не показували", "cand.lead": "Кандидати на майбутні покази KCS. Позначте ті, що хочете подивитися.",
@@ -1400,13 +1402,18 @@
         <button type="button" class="rate-locked" data-msg="${esc(t(!ME ? "rt.signIn" : lockState(slug)))}">${esc(t(!ME ? "rt.signIn" : lockState(slug) === "rt.pending" ? "req.pending" : MYC && !MYC.ticketHistory ? "req.request" : "rt.lockedShort"))}</button>
         <span class="hint rate-locked-msg" aria-live="polite"></span>`;
     }
-    const stars = [1, 2, 3, 4, 5].map((i) => {
-      const cls = v >= i ? "full" : v >= i - 0.5 ? "half" : "";
-      return `<span class="star ${cls}" aria-hidden="false">${[i - 0.5, i].map((x) => `<button type="button" class="rate-btn ${x % 1 ? "l" : "r"}" data-slug="${esc(slug)}" data-v="${x}" aria-label="${esc(t("rt.star", { n: x }))}" aria-pressed="${v === x}"></button>`).join("")}</span>`;
-    }).join("");
-    return `<span class="stars" role="group" aria-label="${esc(t("rt.yours"))}">${stars}</span>
-      <span class="hint rate-val">${v ? esc(v.toFixed(1)) : ""}</span>
-      ${v ? `<button type="button" class="rate-btn rate-clear" data-slug="${esc(slug)}" data-v="">${esc(t("rt.remove"))}</button>` : ""}`;
+    return `<span class="rate-w" data-slug="${esc(slug)}">${starsInner(slug, v)}</span>`;
+  }
+  // Whole-star buttons (a pointer on the left half of a star = half a star). Gold on hover / focus / chosen.
+  function starsInner(slug, v, note) {
+    const fill = (i) => (v >= i ? "full" : v >= i - 0.5 ? "half" : "");
+    const focusI = v ? Math.max(1, Math.ceil(v)) : 1;
+    const stars = [1, 2, 3, 4, 5].map((i) => `<button type="button" class="star-b ${fill(i)}" role="radio" data-n="${i}"
+      aria-checked="${Math.ceil(v) === i}" aria-label="${esc(t("rt.rateN", { n: i }))}" tabindex="${i === focusI ? 0 : -1}"></button>`).join("");
+    return `<span class="stars stars-live" role="radiogroup" aria-label="${esc(t("rt.yours"))}" data-slug="${esc(slug)}" data-v="${v || 0}">${stars}</span>
+      <span class="hint rate-val">${v ? esc(String(v).replace(/\.0$/, "")) + "/5" : ""}</span>
+      ${v ? `<button type="button" class="rate-clear rate-x" data-slug="${esc(slug)}">${esc(t("rt.clear"))}</button>` : ""}
+      <span class="rate-ok" aria-live="polite">${note || ""}</span>`;
   }
   function rateBox(c) {
     const rated = (MYC && MYC.myRatings) || {};
@@ -3508,7 +3515,7 @@
               <button class="btn btn-small btn-ghost" type="button" data-tprev>${esc(t("ta.previewTicket"))}</button></div>
           </form></details>
           ${morningBlock(x)}
-          ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order${o.sub ? " ta-has-acct" : ""}">
+          ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order${o.sub ? " ta-has-acct" : ""}" data-oid="${esc(o.orderId)}">
               <div class="ra-x"></div>
               <div class="ra-who">${adminPic(o, "avatar-sm")}<div class="ra-who-t">${o.pid ? `<a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.buyerName || o.internalName || o.email)}</a>` : `<span class="ra-name">${esc(o.buyerName || o.email)}</span>`}${o.guest ? ` <span class="badge badge-pending">${esc(t("ta.guest"))}</span>` : ""}${realName(o)}
                 ${o.pid && o.buyerName && o.buyerName !== o.name ? `<span class="hint">${esc(t("ta.checkoutName", { n: o.buyerName }))}</span>` : ""}
@@ -3593,6 +3600,10 @@
         }; });
       };
       box.querySelectorAll(".ta-scr").forEach((el) => draw(el, r.screenings[Number(el.dataset.i)]));
+      // deep link from the new-order email: /admin?tab=tickets&sid=<sid>&order=<id>
+      const q = new URLSearchParams(location.search), oid = q.get("order");
+      const hit = oid && [...box.querySelectorAll("li[data-oid]")].find((li) => li.dataset.oid === oid);
+      if (hit) { hit.classList.add("ta-hit"); hit.scrollIntoView({ block: "center" }); }
     },
 
     async rsvps(box) {
@@ -3857,12 +3868,15 @@
 
     async admins(box) {
       const ov = await api("GET", "/admin/overview");
-      let extra = ov.admins.extra, board = ov.admins.board || [];
+      let extra = ov.admins.extra, board = ov.admins.board || [], orderMail = ov.admins.orderMail || [], replyTo = ov.admins.replyTo || "";
+      const take = (r) => { extra = r.extra; board = r.board; orderMail = r.orderMail || []; replyTo = r.replyTo || ""; };
       function draw(note) {
         box.innerHTML = `<p class="hint">${esc(t("adm2.help"))}</p>
           <p class="hint">${esc(t("adm2.bootstrap", { n: ov.admins.bootstrapCount }))}</p>
           <ul class="admin-list">${extra.map((e) => `<li><span>${esc(e)}</span>
             <label class="check inline"><input type="checkbox" data-board="${esc(e)}"${board.includes(e) ? " checked" : ""}> ${esc(t("adm2.board"))}</label>
+            <label class="check inline"><input type="checkbox" data-flag="orderMail" data-em="${esc(e)}"${orderMail.includes(e) ? " checked" : ""}> ${esc(t("adm2.orderMail"))}</label>
+            <label class="check inline"><input type="checkbox" data-flag="replyTo" data-em="${esc(e)}"${replyTo === e ? " checked" : ""}> ${esc(t("adm2.replyTo"))}</label>
             <button type="button" class="btn btn-small btn-ghost" data-rm="${esc(e)}">${esc(t("adm2.remove"))}</button></li>`).join("")}</ul>
           <form class="inline-form" id="af2">
             <label class="grow">${esc(t("adm2.email"))}<input type="email" name="email" required autocomplete="off"></label>
@@ -3870,16 +3884,20 @@
           </form>
           <div id="am" aria-live="polite">${note || ""}</div>`;
         box.querySelectorAll("input[data-board]").forEach((x) => x.addEventListener("change", async () => {
-          try { const r = await api("POST", "/admin/admins", { email: x.dataset.board, action: "board", on: x.checked }); extra = r.extra; board = r.board; draw(okMsg("adm2.boardSaved")); }
+          try { take(await api("POST", "/admin/admins", { email: x.dataset.board, action: "board", on: x.checked })); draw(okMsg("adm2.boardSaved")); }
+          catch (e) { draw(errMsg(e)); }
+        }));
+        box.querySelectorAll("input[data-flag]").forEach((x) => x.addEventListener("change", async () => {
+          try { take(await api("POST", "/admin/admins", { email: x.dataset.em, action: x.dataset.flag, on: x.checked })); draw(okMsg("adm2.flagSaved")); }
           catch (e) { draw(errMsg(e)); }
         }));
         box.querySelectorAll("button[data-rm]").forEach((b) => b.addEventListener("click", async () => {
-          try { extra = (await api("POST", "/admin/admins", { email: b.dataset.rm, action: "remove" })).extra; draw(); }
+          try { take(await api("POST", "/admin/admins", { email: b.dataset.rm, action: "remove" })); draw(); }
           catch (e) { draw(e.code === "cannot_remove_self" ? `<div class="msg err">${esc(t("adm2.cantSelf"))}</div>` : errMsg(e)); }
         }));
         document.getElementById("af2").addEventListener("submit", async (e) => {
           e.preventDefault();
-          try { extra = (await api("POST", "/admin/admins", { email: e.target.email.value, action: "add" })).extra; draw(); }
+          try { take(await api("POST", "/admin/admins", { email: e.target.email.value, action: "add" })); draw(); }
           catch (err) { draw(errMsg(err)); }
         });
       }
@@ -4037,22 +4055,92 @@
   });
 
   // Member ratings (film page + hub "Rate it"). Never a credit; individual ratings stay private.
-  document.addEventListener("click", async (e) => {
-    const b = e.target.closest("button.rate-btn");
-    if (!b || !ME) return;
+  // Hover / focus previews in gold (the hovered star scales up), click or tap saves at once, the same value again or
+  // "Clear" removes it. Keyboard: arrows preview, Enter / Space saves.
+  const starVal = (b, e) => {
+    const n = Number(b.dataset.n);
+    if (!e || e.detail === 0 || e.clientX == null) return n;  // keyboard: whole stars
+    const r = b.getBoundingClientRect();
+    return e.clientX - r.left < r.width / 2 ? n - 0.5 : n;
+  };
+  function paintStars(g, v, hov) {
+    g.classList.toggle("previewing", hov != null);
+    g.querySelectorAll(".star-b").forEach((b) => {
+      const i = Number(b.dataset.n), x = hov != null ? hov : v;
+      b.classList.toggle("full", x >= i);
+      b.classList.toggle("half", x < i && x >= i - 0.5);
+      b.classList.toggle("hot", hov != null && Math.ceil(hov) === i);
+    });
+  }
+  document.addEventListener("pointermove", (e) => {
+    const b = e.target.closest && e.target.closest(".stars-live .star-b");
+    if (!b || e.pointerType === "touch") return;
+    paintStars(b.parentElement, Number(b.parentElement.dataset.v), starVal(b, e));
+  });
+  document.addEventListener("pointerout", (e) => {
+    const g = e.target.closest && e.target.closest(".stars-live");
+    if (g && !(e.relatedTarget && g.contains(e.relatedTarget))) paintStars(g, Number(g.dataset.v), null);
+  });
+  document.addEventListener("focusin", (e) => {
+    const b = e.target.closest && e.target.closest(".stars-live .star-b");
+    if (b && b.matches(":focus-visible")) paintStars(b.parentElement, Number(b.parentElement.dataset.v), Number(b.dataset.n));
+  });
+  document.addEventListener("focusout", (e) => {
+    const g = e.target.closest && e.target.closest(".stars-live");
+    if (g && !(e.relatedTarget && g.contains(e.relatedTarget))) paintStars(g, Number(g.dataset.v), null);
+  });
+  document.addEventListener("keydown", (e) => {
+    const b = e.target.closest && e.target.closest(".stars-live .star-b");
+    if (!b) return;
+    const n = Number(b.dataset.n);
+    const to = { ArrowRight: n + 1, ArrowUp: n + 1, ArrowLeft: n - 1, ArrowDown: n - 1, Home: 1, End: 5 }[e.key];
+    if (to == null) return;
     e.preventDefault();
-    const v = b.dataset.v === "" ? null : Number(b.dataset.v);
-    b.closest(".stars, p, .rate-ctl, .rate-row").querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    const nb = b.parentElement.querySelector(`.star-b[data-n="${Math.min(5, Math.max(1, to))}"]`);
+    b.parentElement.querySelectorAll(".star-b").forEach((x) => { x.tabIndex = x === nb ? 0 : -1; });
+    nb.focus();
+    paintStars(nb.parentElement, Number(nb.parentElement.dataset.v), Number(nb.dataset.n));
+  });
+  const starText = (v) => "★".repeat(Math.floor(v)) + (v % 1 ? "½" : "") + "☆".repeat(5 - Math.ceil(v));
+  async function saveRating(w, slug, v) {
+    const g = w.querySelector(".stars-live");
+    const was = Number(g.dataset.v) || 0;
+    g.dataset.v = v || 0;
+    paintStars(g, v || 0, null);  // fills at once (touch too), before the network
+    g.classList.add("pulse");
+    w.querySelectorAll("button").forEach((x) => { x.disabled = true; });
     try {
-      const r = await api("POST", "/me/rating", { slug: b.dataset.slug, rating: v });
+      const r = await api("POST", "/me/rating", { slug, rating: v });
       MYC = r.credits;
       ACH = r.achievements || ACH;
-      await loadRatings();
-      render();
+      loadRatings();
+      const row = w.closest(".rate-row");
+      if (row && v) {  // Home "Rate it": confirm, then the film drops off the to-rate list
+        row.querySelector(".rate-ctl").innerHTML = `<span class="rate-done">${esc(t("rt.youRated"))} <span class="rate-done-s" aria-label="${esc(t("rt.rateN", { n: v }))}">${starText(v)}</span> <span class="rate-saved">${esc(t("rt.saved"))}</span></span>`;
+        setTimeout(() => {
+          row.classList.add("rate-row-out");
+          setTimeout(() => { const box = row.closest(".rate-box"); row.remove(); if (box && !box.querySelector(".rate-row")) box.remove(); }, 450);
+        }, 2600);
+        return;
+      }
+      w.innerHTML = starsInner(slug, v || 0, `<span class="rate-saved">${esc(t(v ? "rt.saved" : "rt.cleared"))}</span>`);
+      const f = w.querySelector(`.star-b[tabindex="0"]`);
+      if (f && document.activeElement === document.body) f.focus({ preventScroll: true });
+      if (!!was !== !!v && w.closest(".my-rating")) setTimeout(() => render(), 1400);  // the review box needs a rating
     } catch (err) {
-      b.closest(".stars, p, .rate-ctl, .rate-row").querySelectorAll("button").forEach((x) => { x.disabled = false; });
-      b.closest(".stars").insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("rt.err"))}</span>`);
+      g.dataset.v = was;
+      w.innerHTML = starsInner(slug, was, `<span class="hint">${esc(t("rt.err"))}</span>`);
     }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.star-b, button.rate-x");
+    if (!b || !ME) return;
+    e.preventDefault();
+    const w = b.closest(".rate-w");
+    if (!w) return;
+    if (b.classList.contains("rate-x")) return saveRating(w, w.dataset.slug, null);
+    const v = starVal(b, e), cur = Number(w.querySelector(".stars-live").dataset.v) || 0;
+    saveRating(w, w.dataset.slug, v === cur ? null : v);  // the same star again = remove
   });
 
   // "Seen elsewhere" toggle (film pages + archive cards). Not a credit.
