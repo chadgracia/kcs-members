@@ -381,7 +381,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 986)  # Sleuth + the four Jan-Feb 2027 films left the list when they were scheduled
+        self.assertEqual(len(cands), 987)  # Sleuth + the four Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened)
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
