@@ -674,3 +674,4 @@ h2 .g-mark { width: 22px; height: 22px; }
 .rate-stars:hover .rate-star { color: #e0a800; }
 .rate-stars .rate-star:hover ~ .rate-star { color: #b9b9c3; }
 .rate-stars .rate-star:hover { transform: scale(1.12); }
+.rate-w { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
