@@ -4059,7 +4059,7 @@
   // "Clear" removes it. Keyboard: arrows preview, Enter / Space saves.
   const starVal = (b, e) => {
     const n = Number(b.dataset.n);
-    if (!e || e.detail === 0 || e.clientX == null) return n;  // keyboard: whole stars
+    if (!e || e.clientX == null || (e.type === "click" && e.detail === 0)) return n;  // keyboard: whole stars
     const r = b.getBoundingClientRect();
     return e.clientX - r.left < r.width / 2 ? n - 0.5 : n;
   };
