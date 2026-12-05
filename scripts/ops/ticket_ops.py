@@ -495,6 +495,11 @@ def ses_diag():
     try:
         ids = boto3.client("ses").list_identities()["Identities"]
         print("SES identities:", [x for x in ids if "@" not in x], "+", sum(1 for x in ids if "@" in x), "address identities")
+        for x in ids:  # address identities on our domain override the domain's settings: show their local part + settings
+            if x.lower().endswith("@" + dom):
+                a2 = v2.get_email_identity(EmailIdentity=x)
+                print(f"  address identity {x.split('@')[0]}@{dom}: verified={a2.get('VerifiedForSendingStatus')} "
+                      f"dkim={(a2.get('DkimAttributes') or {}).get('Status')} mailFrom={(a2.get('MailFromAttributes') or {}).get('MailFromDomain') or '(domain default)'}")
     except Exception as e:  # noqa: BLE001
         print("identities:", type(e).__name__)
     st = boto3.client("ses").get_send_statistics()["SendDataPoints"]
