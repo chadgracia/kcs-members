@@ -124,6 +124,9 @@ This project never handles payments.
 - Badge = highest tier with min <= total credits (`CONFIG/BADGES`, defaults 1/5/10/25/50, EN + UK names).
 - Admin tabs: Ticket import, Members (detail, manual +/- credits, delete a credit), Badges, Admins.
 - Tests: `backend/tests/test_api.py` runs the real handler against moto DynamoDB + S3 (`pip install "moto[dynamodb,s3]" boto3`).
+- Test clock (2026-12-06): `test_api.py` setUp travels the WHOLE clock (time.time, datetime.now, every now_kyiv) to
+  TODAY 12:00 Kyiv with `time-machine` (deploy.yml installs it). Never compare fixed fixture dates to the real clock: the
+  nightly deploy failed on 2026-12-06 when a poll closing "2026-12-05" became past (KeyError 'id').
 
 ## Stage 2c: credits, achievements, photos
 - Credits = ONE per member per screening (`store.credit_total`: distinct screening ids across ticket/honor/qr) + manual n.

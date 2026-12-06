@@ -2229,14 +2229,24 @@ def process_waitlist(sid, conf=None):
     if conf.get("capacity") is None or not tickets.is_open(conf, sid):
         return 0
     made = 0
-    for w in tickets.wait_entries(sid):
-        if w.get("status") != "waiting":
-            continue
-        free = int(conf["capacity"]) - tickets.taken(sid)
-        if free <= 0:
+    # A concurrent run that loses the race for an entry holds its seats for a moment before giving them back, so this
+    # pass can see the pool as full and skip the next member. Whoever hit contention passes again after its own seats
+    # are back, so a freed seat is never left unoffered until the next tick.
+    for _ in range(5):
+        lost = False
+        for w in tickets.wait_entries(sid):
+            if w.get("status") != "waiting":
+                continue
+            free = int(conf["capacity"]) - tickets.taken(sid)
+            if free <= 0:
+                break
+            if int(w["qty"]) <= free:
+                if make_offer(sid, w, conf):
+                    made += 1
+                else:
+                    lost = True
+        if not lost:
             break
-        if int(w["qty"]) <= free and make_offer(sid, w, conf):
-            made += 1
     return made
 
 

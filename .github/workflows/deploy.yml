@@ -26,7 +26,7 @@ jobs:
 
       - name: Tests
         run: |
-          pip install --quiet "moto[dynamodb,s3,cognitoidp]==5.2.6" boto3 beautifulsoup4==4.12.3 -r backend/requirements.txt
+          pip install --quiet "moto[dynamodb,s3,cognitoidp]==5.2.6" boto3 beautifulsoup4==4.12.3 time-machine==3.6.0 -r backend/requirements.txt
           python3 -m unittest discover -s backend/tests -v
           python3 -m unittest discover -s scripts/tests -v
 

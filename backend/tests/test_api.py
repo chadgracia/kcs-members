@@ -6,7 +6,11 @@ import os
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from unittest import mock
+from zoneinfo import ZoneInfo
+
+import time_machine  # test-only (deploy.yml installs it)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -110,6 +114,12 @@ class ApiTests(unittest.TestCase):
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
+        # The whole clock lives in the test world: TODAY at noon in Kyiv (time.time(), datetime.now(), every now_kyiv()).
+        # Fixtures use fixed dates (FUTURE = 2026-12-09, poll closes 2026-12-05): with the real clock they turned into the
+        # past and the nightly deploy failed (2026-12-06, KeyError 'id' from a 400 bad_closes).
+        clock = time_machine.travel(datetime(*map(int, TODAY.split("-")), 12, 0, tzinfo=ZoneInfo("Europe/Kyiv")), tick=True)
+        clock.start()
+        self.addCleanup(clock.stop)
         # Most tests exercise members WITH ticket history (instant "I was there"); test_request_credit stops this patch.
         self.ticket_history = mock.patch.object(store, "has_ticket_history", return_value=True)
         self.ticket_history.start()
