@@ -1629,6 +1629,12 @@ def h_rsvp(event, ctx):
         guest = clean_text(b.get("guestName"), rsvp.MAX_GUEST) if b.get("guest") else ""
         if b.get("guest") and not guest:
             return resp(400, {"error": "guest_name_required"})
+    if it and it.get("status") == "cancelled":  # Chad set them to 0; asking again = a fresh request
+        if not rsvp.is_open(conf):
+            return resp(400, {"error": "rsvp_closed"})
+        rsvp.request(c["sub"], sid, note, guest or "")
+        mail_new_request(c["sub"], sid, note, profile, guest or "")
+        return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     if it:
         if it.get("status") == "declined":
             return resp(409, {"error": "declined"})
@@ -1650,7 +1656,7 @@ def admin_ident(sub, p):
             "photo": photos.private_url(sub) if sub else None, "avatar": photos.avatar_view(p) if p else None}
 
 
-RSVP_ORDER = {"requested": 0, "waitlist": 1, "approved": 2, "declined": 3}
+RSVP_ORDER = {"requested": 0, "waitlist": 1, "approved": 2, "cancelled": 3, "declined": 4}
 
 
 def rsvp_admin_screening(sid):
@@ -1673,9 +1679,11 @@ def rsvp_admin_screening(sid):
                      "credits": store.credit_total(store.credits(sub))})
     # undecided first (oldest first), then waitlist, approved, declined
     rows.sort(key=lambda r: (RSVP_ORDER.get(r["shown"], 9), r["at"]))
+    walk = [{"id": w["SK"], "name": w.get("name", ""), "seats": int(w.get("seats", 1) or 0), "email": w.get("email", ""),
+             "telegram": show_telegram(w.get("telegram")), **whatsapp_fields(w)} for w in rsvp.walkins(sid)]
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
             "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows,
-            "morning": morning_view(sid, True if past else None)}
+            "walkins": walk, "morning": morning_view(sid, True if past else None)}
 
 
 def h_admin_rsvps(event, ctx):
@@ -1750,6 +1758,135 @@ def h_admin_rsvp_config(event, ctx):
     details = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", details).strip()[:rsvp.MAX_DETAILS]
     rsvp.put_conf(sid, seats, time_, closes, details, ctx["claims"]["email"])
     return resp(200, rsvp_admin_screening(sid))
+
+
+def h_admin_rsvp_party(event, ctx):
+    """POST /admin/rsvp-party {screeningId, sub, size: 0|1|2} or {screeningId, walkinId, size: 0-6 | delete: true}.
+    0 = cancelled (seat freed, credit removed). NEVER emails anyone."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    by = ctx["claims"]["email"]
+    if b.get("walkinId"):
+        wid = str(b["walkinId"])[:20]
+        if b.get("delete"):
+            rsvp.delete_walkin(sid, wid)
+            return resp(200, rsvp_admin_screening(sid))
+        try:
+            size = int(b.get("size"))
+        except (TypeError, ValueError):
+            return resp(400, {"error": "bad_size"})
+        if not 0 <= size <= 6:
+            return resp(400, {"error": "bad_size"})
+        try:
+            rsvp.set_walkin_seats(sid, wid, size)
+        except Exception:
+            return resp(404, {"error": "not_found"})
+        return resp(200, rsvp_admin_screening(sid))
+    try:
+        size = int(b.get("size"))
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_size"})
+    if not 0 <= size <= rsvp.MAX_PARTY:
+        return resp(400, {"error": "bad_size"})
+    err = rsvp.set_party(str(b.get("sub") or ""), sid, size, by)
+    if err:
+        return resp(404 if err == "not_found" else 400, {"error": err})
+    _elig_cache["data"] = None
+    return resp(200, rsvp_admin_screening(sid))
+
+
+def h_admin_rsvp_add(event, ctx):
+    """POST /admin/rsvp-add {screeningId, sub, guestName?} = add a member as approved;
+    {screeningId, name, seats 1-6, telegram?, whatsapp? (+whatsappCountry), email?} = a walk-in who isn't a member.
+    NEVER emails anyone (Chad tells them himself)."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    by = ctx["claims"]["email"]
+    if b.get("sub"):
+        sub = str(b["sub"])
+        if not store.get_profile(sub):
+            return resp(404, {"error": "not_found"})
+        rsvp.admin_add(sub, sid, clean_text(b.get("guestName"), rsvp.MAX_GUEST), by)
+        _elig_cache["data"] = None
+        return resp(200, rsvp_admin_screening(sid))
+    name = clean_text(b.get("name"), MAX_NAME)
+    if not name:
+        return resp(400, {"error": "name_required"})
+    try:
+        seats = int(b.get("seats") or 1)
+    except (TypeError, ValueError):
+        return resp(400, {"error": "bad_size"})
+    if not 1 <= seats <= 6:
+        return resp(400, {"error": "bad_size"})
+    fields, err = contact_fields({k: b[k] for k in ("telegram", "whatsapp", "whatsappCountry") if k in b})
+    if err:
+        return resp(400, {"error": err})
+    email = clean_text(b.get("email"), 200).lower()
+    if email and not EMAIL_RE.match(email):
+        return resp(400, {"error": "bad_email"})
+    rsvp.add_walkin(sid, name, seats, fields.get("telegram", ""), fields.get("whatsapp", ""), email, by)
+    return resp(200, rsvp_admin_screening(sid))
+
+
+RSVP_MSG_MAX = 30
+
+
+def rsvp_message_recipients(sid):
+    """[(email, name)] for a note to everyone coming: approved members (not no-show) + walk-ins with seats and an email."""
+    out, seen = [], set()
+    items = [it for it in rsvp.for_screening(sid) if it.get("status") == "approved" and not it.get("noShow")]
+    profs = store.profiles([it["PK"][7:] for it in items])
+    for it in items:
+        p = profs.get(it["PK"][7:]) or {}
+        e = (p.get("email") or "").strip().lower()
+        if e and e not in seen:
+            seen.add(e)
+            out.append((e, p.get("name", "")))
+    for w in rsvp.walkins(sid):
+        e = (w.get("email") or "").strip().lower()
+        if int(w.get("seats", 1) or 0) > 0 and e and e not in seen:
+            seen.add(e)
+            out.append((e, w.get("name", "")))
+    return out
+
+
+def h_admin_rsvp_message(event, ctx):
+    """POST /admin/rsvp-message {screeningId, text, confirm: true, count: N, again?: bool}: Chad's own note to everyone
+    coming, one email each. Only on his click + confirm with the exact recipient count (refused if it changed); upcoming
+    screenings only; at most RSVP_MSG_MAX; the same text again within 10 min needs again=true."""
+    import hashlib
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    if not rsvp.upcoming(sid):
+        return resp(400, {"error": "not_upcoming"})
+    text = str(b.get("text") or "").replace("\r\n", "\n")
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", text).strip()[:2000]
+    if not text:
+        return resp(400, {"error": "text_required"})
+    rcpt = rsvp_message_recipients(sid)
+    if b.get("confirm") is not True or b.get("count") != len(rcpt):
+        return resp(409, {"error": "confirm_count", "count": len(rcpt)})
+    if len(rcpt) > RSVP_MSG_MAX:
+        return resp(400, {"error": "too_many", "count": len(rcpt)})
+    h = hashlib.sha256(text.encode()).hexdigest()[:16]
+    key = {"PK": "RSVPMSG", "SK": f"{sid}#{h}"}
+    prev = store.table().get_item(Key=key).get("Item")
+    if prev and not b.get("again") and time.time() - float(prev.get("epoch", 0)) < 600:
+        return resp(409, {"error": "already_sent", "at": prev.get("at", "")})
+    film = rsvp_film_line(sid)
+    sent = 0
+    for email, name in rcpt:
+        hi = f"Hi {name},\n\n" if name else ""
+        if mailer.send(email, f"{film}: a note from Kyiv Cinema Society", f"{hi}{text}\n\nKyiv Cinema Society\n", "rsvp-message"):
+            sent += 1
+    store.table().put_item(Item={**key, "at": store.now_iso(), "epoch": int(time.time()), "n": sent, "by": ctx["claims"]["email"]})
+    return resp(200, {"sent": sent, "count": len(rcpt)})
 
 
 def h_claim(event, ctx):
@@ -4337,6 +4474,9 @@ ROUTES = {
     ("GET", "/admin/rsvps"): (h_admin_rsvps, "admin"),
     ("POST", "/admin/rsvps"): (h_admin_rsvp_decide, "admin"),
     ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
+    ("POST", "/admin/rsvp-party"): (h_admin_rsvp_party, "admin"),
+    ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
+    ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
     ("POST", "/me/seen"): (h_seen, "member"),
     ("POST", "/me/rating"): (h_rating, "member"),
