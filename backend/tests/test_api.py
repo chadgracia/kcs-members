@@ -2946,6 +2946,82 @@ class CatalogAdditionsTests(unittest.TestCase):
         self.assertEqual(build_catalog.load_additions("/nonexistent.json", rows), [])
 
 
+class RsvpPartyTests(RsvpTests):
+    """Admin seat changes (0 = cancelled), admin-added members and walk-ins, message to everyone coming (2026-12-06)."""
+    locals().update({n: None for n in dir(RsvpTests) if n.startswith("test_")})
+
+    def setUp(self):
+        super().setUp()
+        self.now = "2026-12-06T10:00"
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 12, "time": "18:30", "details": "x"})
+
+    def approved_with_guest(self, n):
+        m = self.member(n)
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": True, "guestName": "Pal"})
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": m["sub"], "screeningId": SLEUTH}]})
+        return m
+
+    def test_party_size_and_cancel_send_nothing(self):
+        m = self.approved_with_guest(1)
+        self.sent.clear()
+        r = self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "sub": m["sub"], "size": 1})
+        self.assertEqual((r[0], r[1]["seatsTaken"]), (200, 1))
+        self.assertEqual(r[1]["requests"][0]["guestDropped"], "Pal")
+        r = self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "sub": m["sub"], "size": 2})
+        self.assertEqual((r[1]["seatsTaken"], r[1]["requests"][0]["guest"]), (2, "Pal"))
+        r = self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "sub": m["sub"], "size": 0})
+        self.assertEqual((r[1]["seatsTaken"], r[1]["requests"][0]["status"]), (0, "cancelled"))
+        self.assertFalse(any(k.startswith("CREDIT#") and "#admin#" in k for k in
+                             [c["SK"] for c in self.rsvp.store.credits(m["sub"])]))
+        self.assertEqual(self.sent, [])  # never emails
+        self.assertEqual(self.call("POST", "/admin/rsvp-party", MEMBER, {"screeningId": SLEUTH, "sub": m["sub"], "size": 1})[0], 403)
+        # the member can ask again: a fresh request
+        r = self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "note": "can come after all"})
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "requested")
+
+    def test_no_guest_to_restore(self):
+        m = self.member(2)
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": m["sub"], "screeningId": SLEUTH}]})
+        self.assertEqual(self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "sub": m["sub"], "size": 2})[1]["error"], "no_guest")
+
+    def test_add_member_and_walkin_count_seats(self):
+        m = self.member(3)
+        self.sent.clear()
+        r = self.call("POST", "/admin/rsvp-add", BOSS, {"screeningId": SLEUTH, "sub": m["sub"]})
+        self.assertEqual((r[0], r[1]["seatsTaken"], r[1]["requests"][0]["status"]), (200, 1, "approved"))
+        r = self.call("POST", "/admin/rsvp-add", BOSS, {"screeningId": SLEUTH, "name": "Oleg", "seats": 2, "whatsapp": "+380 67 123 4567"})
+        self.assertEqual(r[1]["seatsTaken"], 3)
+        w = r[1]["walkins"][0]
+        self.assertEqual((w["name"], w["seats"], w["whatsapp"]), ("Oleg", 2, "+380671234567"))
+        r = self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "walkinId": w["id"], "size": 0})
+        self.assertEqual(r[1]["seatsTaken"], 1)
+        r = self.call("POST", "/admin/rsvp-party", BOSS, {"screeningId": SLEUTH, "walkinId": w["id"], "delete": True})
+        self.assertEqual(r[1]["walkins"], [])
+        self.assertEqual(self.call("POST", "/admin/rsvp-add", BOSS, {"screeningId": SLEUTH, "name": ""})[1]["error"], "name_required")
+        self.assertEqual(self.sent, [])
+        # walk-ins never get the morning-after email
+        self.call("POST", "/admin/rsvp-add", BOSS, {"screeningId": SLEUTH, "name": "Walk", "email": "walk@example.com"})
+        self.assertNotIn("walk@example.com", [e for e, _ in lf.morning_recipients(SLEUTH)])
+
+    def test_message_needs_confirm_count_and_dedupes(self):
+        a, b = self.approved_with_guest(4), self.member(5)
+        self.call("POST", "/me/rsvp", b, {"screeningId": SLEUTH})  # requested only: not messaged
+        self.call("POST", "/admin/rsvp-add", BOSS, {"screeningId": SLEUTH, "name": "Walk", "email": "walk@example.com"})
+        self.sent.clear()
+        body = {"screeningId": SLEUTH, "text": "Pizza at 6:30, movie right after."}
+        r = self.call("POST", "/admin/rsvp-message", BOSS, body)
+        self.assertEqual((r[0], r[1]["error"], r[1]["count"]), (409, "confirm_count", 2))
+        self.assertEqual(self.sent, [])
+        r = self.call("POST", "/admin/rsvp-message", BOSS, {**body, "confirm": True, "count": 2})
+        self.assertEqual(r[1]["sent"], 2)
+        self.assertEqual(sorted(x[0] for x in self.sent), sorted([a["email"], "walk@example.com"]))
+        self.assertIn("Pizza at 6:30", self.sent[0][2])
+        self.assertEqual(self.call("POST", "/admin/rsvp-message", BOSS, {**body, "confirm": True, "count": 2})[1]["error"], "already_sent")
+        self.assertEqual(self.call("POST", "/admin/rsvp-message", BOSS, {**body, "confirm": True, "count": 2, "again": True})[1]["sent"], 2)
+        self.assertEqual(self.call("POST", "/admin/rsvp-message", MEMBER, {**body, "confirm": True, "count": 2})[0], 403)
+
+
 class MailRuleTests(RsvpTests):
     """Chad's standing rule (2026-12-03): nothing Claude, a workflow, a test or a script runs may email members. Ops
     requests (top-level kcsQuiet, never produced by the HTTP API) and KCS_OPS scripts may email only the admin address."""
@@ -3023,6 +3099,7 @@ class MailRuleTests(RsvpTests):
             "ticket_mail": "wrapper only (Reply-To = ticket-support admin); its callers are listed here",
             "mail_order_notify": "admins with Email me new orders on (internal)",
             "h_admin_time_correction": "one-off 19:00 correction to 19:30 ticket buyers, approved by Chad 2026-12-05; once per address",
+            "h_admin_rsvp_message": "approved seats of one upcoming private screening: Chad's click + confirm with the exact count; <= 30; same text twice in 10 min needs again",
         }
         self.assertEqual(found, set(reviewed))
 

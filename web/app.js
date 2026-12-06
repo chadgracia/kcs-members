@@ -233,7 +233,8 @@
       "tip.tier": "{name}: {min}+ screenings.", "tip.next": "Next: {name} at {min}.", "tip.top": "Top tier.",
       "wt.title": "Want to see", "wt.member": "A member", "wt.more": "+{n} more", "wt.less": "Show fewer", "wt.you": "you",
       "rv.title": "Private screening", "rv.request": "Request a seat", "rv.note": "Note for the host (optional)", "rv.noteHint": "Up to 280 characters, e.g. dietary needs or arriving late.",
-      "rv.cancel": "Cancel request", "rv.saveNote": "Update note", "rv.requested": "Requested", "rv.waitlist": "Waitlist", "rv.approved": "Approved", "rv.declined": "Declined",
+      "rv.cancel": "Cancel request", "rv.saveNote": "Update note", "rv.requested": "Requested", "rv.waitlist": "Waitlist", "rv.approved": "Approved", "rv.declined": "Declined", "rv.cancelled": "Cancelled",
+      "rv.helpCancelled": "Your seat was cancelled. If you can come after all, request a seat again.",
       "rv.help": "Seats are limited and every request is confirmed by email. The address is sent only to approved guests.",
       "rv.helpRequested": "We'll email you once your seat is confirmed.", "rv.helpWaitlist": "Every seat is taken for now. You're on the waitlist and we'll email you if one frees up.",
       "rv.helpApproved": "Your seat is confirmed. The address and arrival details are in your confirmation email.",
@@ -303,6 +304,16 @@
       "wa.fix": "Your saved WhatsApp number doesn't look right. Please choose the country and enter it again.", "wa.check": "Check number", "mem.badWa": "WhatsApp to check",
       "prof.badWhatsapp": "Check your WhatsApp number: choose the country and enter a valid number.", "ra.seatsOf": "{n} of {m} seats", "ra.seatsN": "{n} seats taken",
       "ra.approveSolo": "Approve without guest", "ra.selectAll": "Select all", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Contact",
+      "ra.party": "Seats", "ra.party0": "0 (cancelled)", "ra.partyHelp": "Change seats any time (0 = they dropped out). No email is sent.",
+      "ra.walkins": "Added by you (not members)", "ra.add": "Add someone", "ra.addSearch": "Search members by name, email or Telegram",
+      "ra.addNone": "No members found.", "ra.addMember": "Add", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
+      "ra.walkName": "Name", "ra.walkWa": "WhatsApp (with +country code)", "ra.walkAdd": "Add walk-in", "ra.remove": "Remove",
+      "ra.confirmRemove": "Remove {n} from the list?", "ra.added": "Added.", "ra.changed": "Seats updated.",
+      "ra.msgTitle": "Message everyone coming", "ra.msgPh": "e.g. See you soon! Pizza at 6:30 and the movie right after.",
+      "ra.msgHelp": "Type once, then tap each WhatsApp / Telegram link (Telegram copies the text: paste it in the chat), or email everyone at once.",
+      "ra.msgCopy": "Telegram (copy + open)", "ra.msgCopied": "Copied: paste it in the Telegram chat.", "ra.msgNone": "Nobody is confirmed yet.",
+      "ra.msgEmail": "Email {n} people", "ra.msgConfirm": "Send this email to {n} people now?", "ra.msgAgain": "You already sent this exact text a few minutes ago. Send it again?",
+      "ra.msgSent": "Emailed {n} people.", "ra.msgNoEmail": "no email",
       "rv.err_contact_required": "Please add your display name and Telegram or WhatsApp.", "rv.err_guest_name_required": "Please enter your guest's name.",
       "rv.err_bad_telegram": "That Telegram handle doesn't look right (5-32 letters, digits or _).", "rv.err_guest_locked": "Your request is already approved: the guest can't be changed now.",
       "loading": "Loading…", "err.load": "Couldn't load this page. Please refresh.",
@@ -536,7 +547,8 @@
       "tip.tier": "{name}: від {min} показів.", "tip.next": "Далі: {name} — від {min}.", "tip.top": "Найвищий рівень.",
       "wt.title": "Хочуть подивитися", "wt.member": "Учасник", "wt.more": "+ще {n}", "wt.less": "Згорнути", "wt.you": "ви",
       "rv.title": "Приватний показ", "rv.request": "Запитати місце", "rv.note": "Нотатка для організатора (необовʼязково)", "rv.noteHint": "До 280 символів, напр. харчові обмеження чи запізнення.",
-      "rv.cancel": "Скасувати запит", "rv.saveNote": "Оновити нотатку", "rv.requested": "Запит надіслано", "rv.waitlist": "Список очікування", "rv.approved": "Підтверджено", "rv.declined": "Відхилено",
+      "rv.cancel": "Скасувати запит", "rv.saveNote": "Оновити нотатку", "rv.requested": "Запит надіслано", "rv.waitlist": "Список очікування", "rv.approved": "Підтверджено", "rv.declined": "Відхилено", "rv.cancelled": "Скасовано",
+      "rv.helpCancelled": "Ваше місце скасовано. Якщо все ж зможете прийти, надішліть запит ще раз.",
       "rv.help": "Кількість місць обмежена, кожен запит підтверджуємо електронним листом. Адресу надсилаємо лише підтвердженим гостям.",
       "rv.helpRequested": "Ми напишемо вам, щойно місце буде підтверджено.", "rv.helpWaitlist": "Наразі всі місця зайняті. Ви в списку очікування, і ми напишемо, якщо місце звільниться.",
       "rv.helpApproved": "Ваше місце підтверджено. Адреса й деталі прибуття — у листі-підтвердженні.",
@@ -606,6 +618,16 @@
       "wa.fix": "Збережений номер WhatsApp виглядає неправильно. Оберіть країну та введіть номер ще раз.", "wa.check": "Перевірити номер", "mem.badWa": "WhatsApp на перевірку",
       "prof.badWhatsapp": "Перевірте номер WhatsApp: оберіть країну та введіть дійсний номер.", "ra.seatsOf": "Місць: {n} з {m}", "ra.seatsN": "Зайнято місць: {n}",
       "ra.approveSolo": "Підтвердити без гостя", "ra.selectAll": "Вибрати всіх", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Контакти",
+      "ra.party": "Місця", "ra.party0": "0 (скасовано)", "ra.partyHelp": "Змінюйте кількість місць будь-коли (0 = не прийде). Лист не надсилається.",
+      "ra.walkins": "Додані вами (не учасники)", "ra.add": "Додати когось", "ra.addSearch": "Пошук учасників за імʼям, email чи Telegram",
+      "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
+      "ra.walkName": "Імʼя", "ra.walkWa": "WhatsApp (з +кодом країни)", "ra.walkAdd": "Додати гостя", "ra.remove": "Прибрати",
+      "ra.confirmRemove": "Прибрати {n} зі списку?", "ra.added": "Додано.", "ra.changed": "Місця оновлено.",
+      "ra.msgTitle": "Повідомлення всім, хто прийде", "ra.msgPh": "напр. До зустрічі! Піца о 18:30, фільм одразу після.",
+      "ra.msgHelp": "Напишіть один раз, потім натисніть кожне посилання WhatsApp / Telegram (Telegram копіює текст: вставте його в чат) або надішліть усім email.",
+      "ra.msgCopy": "Telegram (копіювати + відкрити)", "ra.msgCopied": "Скопійовано: вставте в чат Telegram.", "ra.msgNone": "Ще ніхто не підтверджений.",
+      "ra.msgEmail": "Надіслати email {n} людям", "ra.msgConfirm": "Надіслати цей лист {n} людям зараз?", "ra.msgAgain": "Ви вже надіслали цей самий текст кілька хвилин тому. Надіслати ще раз?",
+      "ra.msgSent": "Надіслано {n} людям.", "ra.msgNoEmail": "без email",
       "rv.err_contact_required": "Додайте імʼя для відображення і Telegram або WhatsApp.", "rv.err_guest_name_required": "Введіть імʼя гостя.",
       "rv.err_bad_telegram": "Схоже, нік Telegram неправильний (5–32 літери, цифри або _).", "rv.err_guest_locked": "Запит уже підтверджено: гостя змінити не можна.",
       "loading": "Завантаження…", "err.load": "Не вдалося завантажити сторінку. Оновіть її.",
@@ -1602,7 +1624,7 @@
   }
 
   const rsvpTime = (c, s) => { const r = (c.rsvp || {})[s.id]; return r && r.time ? t("rv.time", { t: r.time }) : ""; };
-  const RV_STATUS = { requested: "badge-pending", waitlist: "badge-pending", approved: "badge-ok", declined: "badge-special" };
+  const RV_STATUS = { requested: "badge-pending", waitlist: "badge-pending", approved: "badge-ok", declined: "badge-special", cancelled: "badge-special" };
   function reserveCtl(c, s, small) {
     const rv = (c.rsvp || {})[s.id];
     if (s.invitation && rv && s.date >= todayKyiv()) {
@@ -1854,7 +1876,7 @@
     }
     const rv = c.rsvp[s.id] || {};
     const st = rv.status;
-    const editable = !st || st === "requested" || st === "waitlist";
+    const editable = !st || st === "requested" || st === "waitlist" || st === "cancelled";
     const needName = !(ME.name || "").trim(), needReach = !(ME.telegram || (ME.whatsapp && !ME.whatsappInvalid));
     // Contact rule: display name + Telegram or WhatsApp. Pre-filled from the profile; saved to it with the request.
     const contact = `<fieldset class="rv-contact"><legend>${esc(t("rv.contact"))}</legend>
@@ -1869,17 +1891,17 @@
     const noteField = `<label>${esc(t("rv.note"))}<textarea name="note" maxlength="280" rows="2" aria-describedby="rv-nh">${esc(rv.note || "")}</textarea></label>
       <p class="hint" id="rv-nh">${esc(t("rv.noteHint"))}</p>`;
     let body;
-    if (!st) {
-      body = rv.open ? `<p class="hint">${esc(t("rv.help"))}</p>${contact}${guest}${noteField}
+    if (!st || st === "cancelled") {
+      body = (st ? `<p><span class="badge ${RV_STATUS[st]}">${esc(t("rv.cancelled"))}</span></p><p class="hint">${esc(t("rv.helpCancelled"))}</p>` : "") + (rv.open ? `<p class="hint">${esc(t("rv.help"))}</p>${contact}${guest}${noteField}
         <div class="row-actions"><button class="btn" type="submit">${esc(t("rv.request"))}</button></div><p class="hint">${esc(t("rv.closes", { d: fmtKyiv(rv.closes) }))}</p>`
-        : `<p class="hint">${esc(t("rv.closed"))}</p>`;
+        : `<p class="hint">${esc(t("rv.closed"))}</p>`);
     } else {
       const help = { requested: "rv.helpRequested", waitlist: "rv.helpWaitlist", approved: "rv.helpApproved", declined: "rv.helpDeclined" }[st];
       body = `<p><span class="badge ${RV_STATUS[st] || ""}">${esc(t("rv." + st))}</span></p><p class="hint">${esc(t(help))}</p>
         ${st === "declined" ? "" : `${guest}${noteField}<div class="row-actions"><button class="btn btn-ghost" type="submit">${esc(t(editable ? "rv.save" : "rv.saveNote"))}</button>
         <button class="btn btn-ghost rv-cancel" type="button">${esc(t("rv.cancel"))}</button></div>`}`;
     }
-    return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}" data-new="${st ? 0 : 1}" data-edit="${editable ? 1 : 0}" novalidate>
+    return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}" data-new="${st && st !== "cancelled" ? 0 : 1}" data-edit="${editable ? 1 : 0}" novalidate>
       <h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when(rv))}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
   }
   function bindRsvp(c) {
@@ -1933,9 +1955,40 @@
       r.email ? line("ra-em", "mailto:" + r.email, "Email", r.email, false) : ""].join("");
     const actions = (r) => d.past
       ? (r.status === "approved" ? `<label class="check inline"><input type="checkbox" class="ra-att" data-k="${esc(key(r))}"${r.noShow ? "" : " checked"}> ${esc(t("ra.attended"))}</label>` : "")
-      : [r.status !== "approved" ? `<button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(r))}">${esc(t("ra.approve"))}</button>` : "",
-        r.guest ? `<button type="button" class="btn btn-small btn-ghost" data-one="approve_solo" data-k="${esc(key(r))}">${esc(t("ra.approveSolo"))}</button>` : "",
-        r.status !== "declined" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""].join("");
+      : [(r.status === "approved" || r.status === "cancelled") ? partySel(r) : "",
+        r.status !== "approved" && r.status !== "cancelled" ? `<button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(r))}">${esc(t("ra.approve"))}</button>` : "",
+        r.guest && r.status !== "approved" ? `<button type="button" class="btn btn-small btn-ghost" data-one="approve_solo" data-k="${esc(key(r))}">${esc(t("ra.approveSolo"))}</button>` : "",
+        r.status !== "declined" && r.status !== "cancelled" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""].join("");
+    const partySel = (r) => { const cur = r.status === "cancelled" ? 0 : r.guest ? 2 : 1, max = (r.guest || r.guestDropped) ? 2 : 1;
+      return `<label class="ra-party">${esc(t("ra.party"))} <select class="ra-psel" data-k="${esc(key(r))}">${[0, 1, 2].filter((n) => n <= max).map((n) =>
+        `<option value="${n}"${n === cur ? " selected" : ""}>${n ? n : esc(t("ra.party0"))}</option>`).join("")}</select></label>`; };
+    const going = d.requests.filter((r) => r.status === "approved" && !r.noShow).map((r) => ({ name: r.name || r.internalName, whatsapp: r.whatsappInvalid ? "" : r.whatsapp, telegram: r.telegram, email: r.email }))
+      .concat((d.walkins || []).filter((w) => w.seats > 0).map((w) => ({ name: w.name, whatsapp: w.whatsappInvalid ? "" : w.whatsapp, telegram: w.telegram, email: w.email })));
+    const walkRows = (d.walkins || []).map((w) => `<li class="ra-walk-row"><strong>${esc(w.name)}</strong>
+      <span class="hint">${esc([w.telegram, w.whatsappDisplay || w.whatsapp, w.email].filter(Boolean).join(" · "))}</span>
+      ${d.past ? `<span>${w.seats}</span>` : `<label class="ra-party">${esc(t("ra.party"))} <select class="ra-wsel" data-w="${esc(w.id)}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === w.seats ? " selected" : ""}>${n ? n : esc(t("ra.party0"))}</option>`).join("")}</select></label>
+      <button type="button" class="btn btn-small btn-ghost ra-wdel" data-w="${esc(w.id)}" data-n="${esc(w.name)}">${esc(t("ra.remove"))}</button>`}</li>`).join("");
+    const extra = d.past ? (walkRows ? `<h3>${esc(t("ra.walkins"))}</h3><ul class="ra-walks">${walkRows}</ul>` : "") : `
+      <p class="hint">${esc(t("ra.partyHelp"))}</p>
+      ${walkRows ? `<h3>${esc(t("ra.walkins"))}</h3><ul class="ra-walks">${walkRows}</ul>` : ""}
+      <details class="ra-addbox"><summary>${esc(t("ra.add"))}</summary>
+        <label>${esc(t("ra.addSearch"))}<input class="ra-q" type="search" autocomplete="off"></label><ul class="ra-qres host-results"></ul>
+        <p class="hint">${esc(t("ra.walkHelp"))}</p>
+        <form class="ra-walkf stack"><div class="ra-grid"><label>${esc(t("ra.walkName"))}<input name="name" maxlength="80" required></label>
+          <label>${esc(t("ra.party"))}<input name="seats" type="number" min="1" max="6" value="1"></label></div>
+          <div class="ra-grid"><label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username"></label>
+          <label>${esc(t("ra.walkWa"))}<input name="whatsapp" maxlength="40" placeholder="+380…"></label>
+          <label>Email<input name="email" type="email" maxlength="200"></label></div>
+          <div><button class="btn btn-small" type="submit">${esc(t("ra.walkAdd"))}</button></div></form></details>
+      <details class="ra-msgbox"><summary>${esc(t("ra.msgTitle"))}</summary>
+        ${going.length ? `<p class="hint">${esc(t("ra.msgHelp"))}</p>
+        <textarea class="ra-mtext" rows="3" maxlength="2000" placeholder="${esc(t("ra.msgPh"))}"></textarea>
+        <ul class="ra-mlist">${going.map((g, i) => `<li><strong>${esc(g.name || "—")}</strong>
+          ${g.whatsapp ? `<a class="btn btn-small ra-mwa" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${esc(g.whatsapp.replace(/\D/g, ""))}">WhatsApp</a>` : ""}
+          ${g.telegram ? `<button type="button" class="btn btn-small btn-ghost ra-mtg" data-tg="${esc(g.telegram.slice(1))}">${esc(t("ra.msgCopy"))}</button>` : ""}
+          ${g.email ? "" : `<span class="hint">${esc(t("ra.msgNoEmail"))}</span>`}</li>`).join("")}</ul>
+        <div><button type="button" class="btn btn-small ra-memail">${esc(t("ra.msgEmail", { n: going.filter((g) => g.email).length }))}</button></div>`
+        : `<p class="hint">${esc(t("ra.msgNone"))}</p>`}</details>`;
     const rows = d.requests.map((r) => `<li class="ra-req">
       <div class="ra-x">${d.past ? "" : `<input type="checkbox" class="rax" value="${esc(key(r))}" aria-label="${esc(r.name || r.email)}">`}</div>
       <div class="ra-who">${adminPic(r, "avatar-sm")}<div class="ra-who-t">
@@ -1960,6 +2013,7 @@
         ${d.past ? "" : `<label class="check inline ra-allrow"><input type="checkbox" class="ra-all"> ${esc(t("ra.selectAll"))}</label>`}
         <ul class="ra-list">${rows}</ul>`
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
+      ${extra}
       ${morningBlock(d)}
       <div class="ra-msg" aria-live="polite"></div>
       <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
@@ -1991,6 +2045,56 @@
     box.querySelectorAll("button[data-bulk]").forEach((b) => { b.onclick = () => decide(b.dataset.bulk, [...box.querySelectorAll(".rax:checked")].map((x) => x.value)); });
     box.querySelectorAll("button[data-one]").forEach((b) => { b.onclick = () => decide(b.dataset.one, [b.dataset.k]); });
     box.querySelectorAll(".ra-att").forEach((x) => { x.onchange = () => decide(x.checked ? "attended" : "noshow", [x.dataset.k]); });
+    const post = async (path, body, ok) => {
+      try { const r = await api("POST", path, Object.assign({ screeningId: d.screeningId }, body)); rsvpAdmin(box, r); box.querySelector(".ra-msg").innerHTML = okMsg(ok); }
+      catch (e) { msg.innerHTML = errMsg(e); }
+    };
+    box.querySelectorAll(".ra-psel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { sub: x.dataset.k, size: +x.value }, "ra.changed"); });
+    box.querySelectorAll(".ra-wsel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { walkinId: x.dataset.w, size: +x.value }, "ra.changed"); });
+    box.querySelectorAll(".ra-wdel").forEach((x) => { x.onclick = () => { if (confirm(t("ra.confirmRemove", { n: x.dataset.n }))) post("/admin/rsvp-party", { walkinId: x.dataset.w, delete: true }, "ra.changed"); }; });
+    const q = box.querySelector(".ra-q");
+    if (q) {
+      let qn = 0;
+      q.oninput = async () => {
+        const v = q.value.trim(), n = ++qn, ul = box.querySelector(".ra-qres");
+        if (v.length < 2) { ul.innerHTML = ""; return; }
+        try {
+          const r = await api("GET", "/admin/member-search?q=" + encodeURIComponent(v));
+          if (n !== qn) return;
+          ul.innerHTML = r.members.length ? r.members.map((m) => `<li><button type="button" class="host-pick ra-pick" data-sub="${esc(m.sub)}">
+            ${avatarImg(m.avatar, "avatar-xs")} ${esc(m.name || "—")}${m.internalName && m.internalName !== m.name ? ` <span class="hint">(${esc(m.internalName)})</span>` : ""}
+            <span class="hint">${esc([m.email, m.telegram].filter(Boolean).join(" · "))}</span> · ${esc(t("ra.addMember"))}</button></li>`).join("") : `<li class="hint">${esc(t("ra.addNone"))}</li>`;
+          ul.querySelectorAll(".ra-pick").forEach((b) => { b.onclick = () => post("/admin/rsvp-add", { sub: b.dataset.sub }, "ra.added"); });
+        } catch (e) { /* ignore */ }
+      };
+    }
+    const wf = box.querySelector(".ra-walkf");
+    if (wf) wf.addEventListener("submit", (e) => {
+      e.preventDefault();
+      post("/admin/rsvp-add", { name: wf.name.value, seats: +wf.seats.value || 1, telegram: wf.telegram.value, whatsapp: wf.whatsapp.value, email: wf.email.value }, "ra.added");
+    });
+    const mt = box.querySelector(".ra-mtext");
+    if (mt) {
+      const sync = () => box.querySelectorAll(".ra-mwa").forEach((a) => { a.href = a.href.split("?")[0] + (mt.value.trim() ? "?text=" + encodeURIComponent(mt.value.trim()) : ""); });
+      mt.oninput = sync;
+      box.querySelectorAll(".ra-mtg").forEach((b) => { b.onclick = async () => {
+        try { await navigator.clipboard.writeText(mt.value.trim()); msg.innerHTML = okMsg("ra.msgCopied"); } catch (e) { /* clipboard blocked: open anyway */ }
+        window.open("https://t.me/" + b.dataset.tg, "_blank", "noopener");
+      }; });
+      const eb = box.querySelector(".ra-memail");
+      const n = going.filter((g) => g.email).length;
+      if (eb) eb.onclick = async () => {
+        const text = mt.value.trim();
+        if (!text) { mt.focus(); return; }
+        if (!n || !confirm(t("ra.msgConfirm", { n: n }))) return;
+        const send = (again) => api("POST", "/admin/rsvp-message", { screeningId: d.screeningId, text: text, confirm: true, count: n, again: again });
+        try {
+          let r;
+          try { r = await send(false); } catch (e) { if (e.code === "already_sent" && confirm(t("ra.msgAgain"))) r = await send(true); else throw e; }
+          if (r) msg.innerHTML = okMsg("ra.msgSent", { n: r.sent });
+        } catch (e) { msg.innerHTML = errMsg(e); }
+      };
+    }
     const f = box.querySelector(".ra-conf");
     f.addEventListener("submit", async (e) => {
       e.preventDefault();

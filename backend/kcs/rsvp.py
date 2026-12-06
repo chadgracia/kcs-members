@@ -3,8 +3,11 @@
 Items (single table):
   RSVPCONF        <sid>          admin settings {seats, time "HH:MM", closes "YYYY-MM-DDTHH:MM" (Kyiv), details}
                                  details = address / arrival notes: ADMIN ONLY, used only in the approval email.
-  MEMBER#<sub>    RSVP#<sid>     {screeningId, status: requested|approved|declined, note, guest (name or ""), at, decidedAt,
-                                  by, noShow, guestDropped (guest name when approved without the guest)}
+  MEMBER#<sub>    RSVP#<sid>     {screeningId, status: requested|approved|declined|cancelled, note, guest (name or ""), at,
+                                  decidedAt, by, noShow, guestDropped (guest name when approved without the guest), addedBy}
+                                 cancelled = Chad set the party to 0 (dropped out by text etc.): no seat, no credit, NO email.
+  RSVPWALKIN#<sid> <id>          admin-added walk-in who is not a member {name, seats (0 = cancelled), telegram, whatsapp,
+                                 email, at, by}. Counts seats only: no account, no credit, never in the morning-after email.
                                  A guest (+1, max one, no account, no credit) uses a second seat.
                                  GSI1: RSVP#<sid> / <at>#<sub>
 An approved RSVP also writes an admin attendance credit (CREDIT#<sid>#admin#-, note "RSVP"), which counts only once
@@ -16,7 +19,8 @@ from boto3.dynamodb.conditions import Key
 
 from kcs import screenings, store
 
-STATUSES = ("requested", "approved", "declined")
+STATUSES = ("requested", "approved", "declined", "cancelled")
+MAX_PARTY = 2  # member + one guest
 MAX_NOTE = 280
 MAX_DETAILS = 1500
 DEFAULT_CLOSE_TIME = "12:00"  # Kyiv, on the screening day
@@ -97,9 +101,78 @@ def approved_count(sid, items=None):
 
 
 def seats_taken(sid, items=None):
-    """Seats used by approved requests: 1 per member + 1 per approved guest."""
+    """Seats used by approved requests (1 per member + 1 per approved guest) plus admin-added walk-ins."""
     items = for_screening(sid) if items is None else items
-    return sum(seats_needed(it) for it in items if it.get("status") == "approved")
+    return sum(seats_needed(it) for it in items if it.get("status") == "approved") + walkin_seats(sid)
+
+
+# ---------------- admin seat changes (never email) ----------------
+
+def set_party(sub, sid, size, by):
+    """Admin: 0 = cancelled (no seat, credit removed), 1 = member only (guest kept as guestDropped), 2 = member + guest
+    (restores guestDropped). Returns an error code or None. Sends nothing."""
+    it = get(sub, sid)
+    if not it:
+        return "not_found"
+    guest = it.get("guest") or it.get("guestDropped") or ""
+    if size == 2 and not guest:
+        return "no_guest"
+    t = store.now_iso()
+    names = {"#s": "status", "#b": "by"}
+    if size == 0:
+        store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
+                                  UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b REMOVE noShow",
+                                  ExpressionAttributeNames=names, ExpressionAttributeValues={":s": "cancelled", ":t": t, ":b": by})
+        store.remove_admin_screening_credit(sub, sid)
+        return None
+    g, dropped = (guest, "") if size == 2 else ("", guest)
+    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
+                              UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b, guest = :g, guestDropped = :d REMOVE noShow",
+                              ExpressionAttributeNames=names,
+                              ExpressionAttributeValues={":s": "approved", ":t": t, ":b": by, ":g": g, ":d": dropped})
+    store.add_admin_screening_credit(sub, sid, "RSVP", by)
+    return None
+
+
+def admin_add(sub, sid, guest, by):
+    """Admin adds a member straight in as approved (no request, no email). An existing request is approved instead."""
+    t = store.now_iso()
+    if get(sub, sid):
+        store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
+                                  UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b, guest = :g, guestDropped = :e REMOVE noShow",
+                                  ExpressionAttributeNames={"#s": "status", "#b": "by"},
+                                  ExpressionAttributeValues={":s": "approved", ":t": t, ":b": by, ":g": guest, ":e": ""})
+    else:
+        store.table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}", "screeningId": sid, "status": "approved",
+                                     "note": "", "guest": guest, "at": t, "decidedAt": t, "by": by, "addedBy": by,
+                                     "GSI1PK": f"RSVP#{sid}", "GSI1SK": f"{t}#{sub}"})
+    store.add_admin_screening_credit(sub, sid, "RSVP", by)
+
+
+def walkins(sid):
+    items = store._query_all(KeyConditionExpression=Key("PK").eq(f"RSVPWALKIN#{sid}"))
+    return sorted(items, key=lambda x: x.get("at", ""))
+
+
+def walkin_seats(sid):
+    return sum(int(w.get("seats", 1) or 0) for w in walkins(sid))
+
+
+def add_walkin(sid, name, seats, telegram, whatsapp, email, by):
+    import secrets
+    wid = secrets.token_hex(6)
+    store.table().put_item(Item={"PK": f"RSVPWALKIN#{sid}", "SK": wid, "name": name, "seats": int(seats), "telegram": telegram,
+                                 "whatsapp": whatsapp, "email": email, "at": store.now_iso(), "by": by})
+    return wid
+
+
+def set_walkin_seats(sid, wid, seats):
+    store.table().update_item(Key={"PK": f"RSVPWALKIN#{sid}", "SK": wid}, UpdateExpression="SET seats = :n",
+                              ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":n": int(seats)})
+
+
+def delete_walkin(sid, wid):
+    store.table().delete_item(Key={"PK": f"RSVPWALKIN#{sid}", "SK": wid})
 
 
 def request(sub, sid, note, guest=""):
