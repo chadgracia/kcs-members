@@ -1592,6 +1592,30 @@ def mail_decision(sub, sid, status, note=""):
     return mailer.send(to, subject, text, "rsvp-" + status)
 
 
+def rsvp_waitlist_names(sid):
+    """Undecided requests, oldest first (who to approve next when a seat frees up)."""
+    items = sorted((it for it in rsvp.for_screening(sid) if it.get("status") == "requested"), key=lambda x: x.get("at", ""))
+    profs = store.profiles([it["PK"][7:] for it in items])
+    out = []
+    for it in items:
+        p = profs.get(it["PK"][7:]) or {}
+        out.append((p.get("name") or p.get("internalName") or "A member") + (" +1" if it.get("guest") else ""))
+    return out
+
+
+def mail_seat_change(sid, name, what, kind="rsvp-change"):
+    """Admin address only: a confirmed member changed something (cancelled, dropped their +1, edited the note).
+    Lists the seat count and who is waiting, so Chad can approve the next person with one click."""
+    conf = rsvp.get_conf(sid, rsvp_defaults())
+    taken = rsvp.seats_taken(sid)
+    wait = rsvp_waitlist_names(sid)
+    seats = f"{taken} of {conf['seats']} seats taken" if conf.get("seats") is not None else f"{taken} seats taken"
+    text = (f"{name} {what}\n\n{rsvp_film_line(sid)}: {seats}.\n"
+            + ("Waiting (oldest first): " + ", ".join(wait) + "\n" if wait else "Nobody is waiting.\n")
+            + f"\nReview: {os.environ.get('SITE_URL', '')}/admin?tab=rsvps\n")
+    mailer.send(settings().get("rsvpNotify", ""), f"Seat change: {rsvp_film_line(sid)} - {name}", text, kind)
+
+
 def h_rsvp(event, ctx):
     """POST /me/rsvp {screeningId, note} = request a seat (or update the note); {screeningId, cancel: true} = cancel."""
     c, b = ctx["claims"], ctx["body"]
@@ -1609,9 +1633,8 @@ def h_rsvp(event, ctx):
             _elig_cache["data"] = None
             if it.get("status") == "approved":  # a confirmed seat just freed up: tell the admin
                 name = profile.get("name") or profile.get("internalName") or "A member"
-                mailer.send(settings().get("rsvpNotify", ""), f"Seat cancelled: {rsvp_film_line(sid)} - {name}",
-                            f"{name} cancelled their confirmed seat for {rsvp_film_line(sid)}.\n\n"
-                            f"Review: {os.environ.get('SITE_URL', '')}/admin?tab=rsvps\n", "rsvp-cancel")
+                n = 2 if it.get("guest") else 1
+                mail_seat_change(sid, name, f"cancelled their confirmed seat ({n} seat{'s' if n > 1 else ''} freed).", "rsvp-cancel")
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     # Contact rule: display name AND (Telegram or WhatsApp). Fields sent with the request are saved to the profile.
     fields, err = contact_fields(b)
@@ -1638,9 +1661,19 @@ def h_rsvp(event, ctx):
     if it:
         if it.get("status") == "declined":
             return resp(409, {"error": "declined"})
+        approved = it.get("status") == "approved"
+        name = profile.get("name") or profile.get("internalName") or "A member"
         if guest is not None and guest != it.get("guest", "") and it.get("status") != "requested":
-            return resp(409, {"error": "guest_locked"})  # +1 can change only until approval
+            if not (approved and guest == "" and it.get("guest")):
+                return resp(409, {"error": "guest_locked"})  # after approval a +1 can only be dropped, never added or renamed
+            rsvp.drop_guest_self(c["sub"], sid)
+            rsvp.set_note(c["sub"], sid, note)
+            mail_seat_change(sid, name, f"is now coming alone: their guest {it['guest']} can't come (1 seat freed)."
+                             + (f"\nTheir note: {note}" if note else ""))
+            return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
         rsvp.set_note(c["sub"], sid, note, guest if it.get("status") == "requested" else None)
+        if approved and note != it.get("note", ""):
+            mail_seat_change(sid, name, f"changed the note on their confirmed seat:\n\n{note or '(note removed)'}")
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     if not rsvp.is_open(conf):
         return resp(400, {"error": "rsvp_closed"})
