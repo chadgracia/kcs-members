@@ -296,7 +296,7 @@
       "ap.linked": "Linked emails", "ap.rsvps": "RSVPs", "ap.noRsvps": "No RSVPs.", "ap.ratings": "Ratings / reviews", "ap.hidden": "Profile hidden",
       "ap.hiddenYes": "Yes: other members can't see this profile", "ap.no": "No", "ap.open": "Open in Admin → Members", "ap.noShow": "no-show",
       "rv.contact": "So we can reach you about the screening", "rv.contactNeed": "Add your Telegram or WhatsApp (at least one).",
-      "rv.guest": "Bringing a guest (+1)", "rv.guestName": "Guest's name", "rv.guestShown": "Guest: {g}", "rv.guestDropped": "Your guest ({g}) couldn't be fitted in this time.",
+      "rv.guest": "Bringing a guest (+1)", "rv.guestName": "Guest's name", "rv.guestShown": "Guest: {g}", "rv.dropGuest": "My guest can't come", "rv.confirmDropGuest": "Your guest can't come? Their seat will go to someone else.", "rv.guestDropped": "Your guest ({g}) couldn't be fitted in this time.",
       "rv.guestHint": "One guest per member. Guests use a seat but don't need an account.", "rv.save": "Save changes",
       "rv.signedOut": "Sign in to request a seat", "prof.whatsapp": "WhatsApp number", "prof.whatsappHint": "Optional. Only admins see it.",
       "wa.country": "Country code", "wa.search": "Search country or code", "wa.pinned": "Common", "wa.all": "All countries", "wa.none": "No matches",
@@ -610,7 +610,7 @@
       "ap.linked": "Привʼязані email", "ap.rsvps": "RSVP", "ap.noRsvps": "RSVP немає.", "ap.ratings": "Оцінки / відгуки", "ap.hidden": "Профіль приховано",
       "ap.hiddenYes": "Так: інші учасники не бачать цей профіль", "ap.no": "Ні", "ap.open": "Відкрити в Адмін → Учасники", "ap.noShow": "не прийшов(-ла)",
       "rv.contact": "Щоб ми могли звʼязатися з вами щодо показу", "rv.contactNeed": "Додайте Telegram або WhatsApp (хоча б одне).",
-      "rv.guest": "Зі мною гість (+1)", "rv.guestName": "Імʼя гостя", "rv.guestShown": "Гість: {g}", "rv.guestDropped": "Цього разу не вдалося знайти місце для вашого гостя ({g}).",
+      "rv.guest": "Зі мною гість (+1)", "rv.guestName": "Імʼя гостя", "rv.guestShown": "Гість: {g}", "rv.dropGuest": "Мій гість не зможе прийти", "rv.confirmDropGuest": "Ваш гість не зможе прийти? Його місце отримає хтось інший.", "rv.guestDropped": "Цього разу не вдалося знайти місце для вашого гостя ({g}).",
       "rv.guestHint": "Один гість на учасника. Гість займає місце, але акаунт йому не потрібен.", "rv.save": "Зберегти зміни",
       "rv.signedOut": "Увійдіть, щоб запитати місце", "prof.whatsapp": "Номер WhatsApp", "prof.whatsappHint": "Необовʼязково. Бачать лише адміністратори.",
       "wa.country": "Код країни", "wa.search": "Пошук країни або коду", "wa.pinned": "Популярні", "wa.all": "Усі країни", "wa.none": "Нічого не знайдено",
@@ -1887,7 +1887,7 @@
     const guest = editable ? `<label class="check"><input type="checkbox" name="guest"${rv.guest ? " checked" : ""}> ${esc(t("rv.guest"))}</label>
       <div class="rv-guest"${rv.guest ? "" : " hidden"}><label>${esc(t("rv.guestName"))}<input name="guestName" maxlength="80" value="${esc(rv.guest || "")}"${rv.guest ? " required" : ""}></label>
       <p class="hint">${esc(t("rv.guestHint"))}</p></div>`
-      : (rv.guest ? `<p>${esc(t("rv.guestShown", { g: rv.guest }))}</p>` : rv.guestDropped ? `<p class="hint">${esc(t("rv.guestDropped", { g: rv.guestDropped }))}</p>` : "");
+      : (rv.guest ? `<p>${esc(t("rv.guestShown", { g: rv.guest }))} ${st === "approved" ? `<button type="button" class="btn btn-small btn-ghost rv-dropguest">${esc(t("rv.dropGuest"))}</button>` : ""}</p>` : rv.guestDropped ? `<p class="hint">${esc(t("rv.guestDropped", { g: rv.guestDropped }))}</p>` : "");
     const noteField = `<label>${esc(t("rv.note"))}<textarea name="note" maxlength="280" rows="2" aria-describedby="rv-nh">${esc(rv.note || "")}</textarea></label>
       <p class="hint" id="rv-nh">${esc(t("rv.noteHint"))}</p>`;
     let body;
@@ -1939,6 +1939,8 @@
         }
         send(body);
       });
+      const dg = f.querySelector(".rv-dropguest");
+      if (dg) dg.onclick = () => { if (confirm(t("rv.confirmDropGuest"))) send({ note: f.note ? f.note.value : "", guest: false, guestName: "" }); };
       const cx = f.querySelector(".rv-cancel");
       if (cx) cx.onclick = () => { if (confirm(t("rv.confirmCancel"))) send({ cancel: true }); };
     });

@@ -1274,8 +1274,8 @@ class RsvpGuestTests(RsvpTests):
         self.assertEqual((a["seatsTaken"], a["approved"]), (3, 2))
         shown = {r["sub"]: r["shown"] for r in a["requests"]}
         self.assertEqual((shown[g[2]["sub"]], shown[g[3]["sub"]]), ("requested", "waitlist"))  # 1 seat left: +1 doesn't fit
-        # guest locked after approval; removing the guest is refused too, note still editable
-        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": False})[1]["error"], "guest_locked")
+        # after approval a guest can't be added or renamed (removing is allowed since 2026-12-06), note still editable
+        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": "New"})[1]["error"], "guest_locked")
         self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "note": "hi"})[0], 200)
         # g3 drops the guest while still requested: fits again
         r = self.call("POST", "/me/rsvp", g[3], {"screeningId": SLEUTH, "guest": False})[1]
@@ -2979,6 +2979,33 @@ class RsvpPartyTests(RsvpTests):
         r = self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "note": "can come after all"})
         self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "requested")
 
+    def test_member_drops_guest_and_admin_hears_with_waitlist(self):
+        m = self.approved_with_guest(6)
+        w = self.member(7)
+        self.call("POST", "/me/rsvp", w, {"screeningId": SLEUTH})
+        self.sent.clear()
+        # can't add or rename a guest after approval
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": True, "guestName": "Other"})[1]["error"], "guest_locked")
+        r = self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": False, "guestName": "", "note": "Pal is sick"})
+        self.assertEqual((r[0], r[1]["rsvp"][SLEUTH]["guest"], r[1]["rsvp"][SLEUTH]["status"]), (200, "", "approved"))
+        self.assertEqual(len(self.sent), 1)
+        to, subj, text, _ = self.sent[0]
+        self.assertEqual(to, lf.settings()["rsvpNotify"])
+        self.assertIn("coming alone", text)
+        self.assertIn("1 of 12 seats", text)
+        self.assertIn("Guest 7", text)  # who is waiting
+        # note edit on a confirmed seat notifies the admin; same note again does not
+        self.sent.clear()
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "note": "running late"})
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "note": "running late"})
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("running late", self.sent[0][2])
+        # cancel: admin told, with the waitlist
+        self.sent.clear()
+        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "cancel": True})
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("cancelled their confirmed seat", self.sent[0][2])
+
     def test_no_guest_to_restore(self):
         m = self.member(2)
         self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})
@@ -3083,7 +3110,7 @@ class MailRuleTests(RsvpTests):
             "poll_close_mail": "admin address only (poll totals)",
             "h_admin_recap_mail": "preview = the clicking admin; all = Chad's second click + confirm, after a preview",
             "mail_new_request": "admin address (a member's own seat request)",
-            "h_rsvp": "admin address (an approved member cancels)",
+            "mail_seat_change": "admin address only (a confirmed member cancels, drops their +1 or edits the note)",
             "mail_decision": "member: Chad approves / declines an RSVP in Admin",
             "mail_headsup": "Cinephiles: only for an announcement time Chad set >= 24 h ahead, never after it passed",
             "mail_offer": "waiting-list member who joined the list themselves (transactional)",

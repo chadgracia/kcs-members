@@ -612,3 +612,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   check: the ticket proves it); no account -> PENDING#<email_key>/RATING#<slug>, moved by store.claim_pending on sign-up
   (never overwrites their own). Preview tokens never save. Admin: `POST /admin/morning {off}` | `{screeningId, skip}` |
   `{screeningId, action: preview}` (clicking admin) | `{..., action: send, confirm, count}` (past, after a preview, once).
+- Members (2026-12-06): an approved member can drop their +1 ("My guest can't come", guest -> "", NOT guestDropped) but never
+  add / rename one (409 guest_locked). The admin address gets `mail_seat_change` (seat count + who is waiting, oldest first)
+  when a confirmed member cancels, drops their +1, or changes their note. No auto-approval from the waitlist: an approval
+  email carries the private details, so it stays Chad's click.

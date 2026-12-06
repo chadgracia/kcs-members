@@ -134,6 +134,13 @@ def set_party(sub, sid, size, by):
     return None
 
 
+def drop_guest_self(sub, sid):
+    """The member's own "my guest can't come" after approval: one seat freed. Not guestDropped (that means Chad couldn't
+    fit the guest), so the admin can't restore a guest the member removed."""
+    store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression="SET guest = :e",
+                              ExpressionAttributeValues={":e": ""})
+
+
 def admin_add(sub, sid, guest, by):
     """Admin adds a member straight in as approved (no request, no email). An existing request is approved instead."""
     t = store.now_iso()
