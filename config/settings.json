@@ -6,6 +6,10 @@
   "rsvpDefaults": {
     "2026-12-06_sleuth": {
       "seats": 10
+    },
+    "2026-12-13_casablanca": {
+      "seats": 12,
+      "time": "18:00"
     }
   },
   "_tickets": "ticketsLive = true accepts live Stripe keys and live webhook events (Chad, 2026-12-03). The SAVED key decides the mode: a test key = ticket sales visible to admins only; a live key = every signed-in member can buy. ticketDefaults = settings for public screenings dated on/after 'from' that have no saved ticket settings (earlier ones keep their Squarespace Reserve link). ticketCurrency = fallback currency.",
