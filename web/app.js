@@ -3386,7 +3386,7 @@
   const ADMIN = {
     async newsletter(box) {
       const r = await api("GET", "/admin/newsletter");
-      const ses = r.ses || {}, cnt = r.counts || {}, li = (r.conf || {}).lastImport;
+      const ses = r.ses || {}, cnt = r.counts || {};
       const camps = r.campaigns || [];
       const draft = camps.find((c) => c.status === "draft" || c.status === "scheduled") || null;
       const sending = camps.find((c) => c.status === "sending");
@@ -3396,12 +3396,9 @@
           <dl class="kv"><dt>${esc(t("nla.sender"))}</dt><dd>${esc(r.sender || "—")}</dd>
             <dt>SES</dt><dd>${ses.production ? `<span class="badge badge-ok">${esc(t("nla.prod"))}</span>` : `<span class="badge badge-bad">${esc(t("nla.sandbox"))}</span>`}
               ${ses.max24h ? ` ${esc(t("nla.quota", { s: fmtNum(ses.sent24h || 0), m: fmtNum(ses.max24h), r: ses.rate }))}` : ""}</dd>
-            ${li ? `<dt>${esc(t("nla.lastImport"))}</dt><dd>${esc(fmtWhen(li.at))} · ${fmtNum(li.total)}</dd>` : ""}</dl>
+</dl>
           <p class="hint">${esc(t("nla.rules"))}</p>
           <p><button type="button" class="btn btn-small btn-ghost" id="nlcsv">${esc(t("nla.csv"))}</button></p></section>
-        <section class="card am-sec"><h2>${esc(t("nla.impTitle"))}</h2><p class="hint">${esc(t("nla.impHelp"))}</p>
-          <form id="nlimp" class="inline-form"><label class="grow">${esc(t("nla.impFiles"))}<input type="file" name="files" accept=".zip,.csv" multiple></label>
-            <button class="btn btn-small" type="submit">${esc(t("nla.impPreview"))}</button></form><div id="nlimpr" aria-live="polite"></div></section>
         <section class="card am-sec"><h2>${esc(t("nla.autoTitle"))}</h2>
           <p class="hint">${esc(t("nla.autoHelp"))}</p>
           ${sending ? `<div class="msg">${esc(t("nla.sendingNow", { s: sending.subject, n: sending.sent || 0, t: sending.total || 0 }))} <button type="button" class="btn btn-small" id="nlresume">${esc(t("nla.resume"))}</button></div>` : ""}
@@ -3441,31 +3438,6 @@
           const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.csv], { type: "text/csv" })); a.download = c.filename; a.click(); }
         catch (err) { msg(errMsg(err)); }
       };
-      const readB64 = (file) => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = bad; fr.readAsDataURL(file); });
-      let impFiles = null;
-      document.getElementById("nlimp").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const out = document.getElementById("nlimpr");
-        const fl = [...e.target.files.files];
-        if (!fl.length) return;
-        try {
-          impFiles = await Promise.all(fl.map(async (f) => ({ name: f.name, data: await readB64(f) })));
-          const p = await api("POST", "/admin/newsletter/import", { files: impFiles });
-          const ps = p.perStatus || {}, mm = p.matchedMembers || {};
-          out.innerHTML = `<h3>${esc(t("nla.dry"))}</h3>
-            <ul>${Object.keys(ps).map((k) => `<li>${esc(t("nla.st." + k))}: <strong>${fmtNum(ps[k])}</strong> · ${esc(t("nla.matched", { n: mm[k] || 0 }))}</li>`).join("")}</ul>
-            <p class="hint">${esc(t("nla.dryMore", { a: p.alreadyOnList, s: p.siteOptins, i: p.invalid }))}${(p.ignoredFiles || []).length ? " " + esc(t("nla.ignored", { f: p.ignoredFiles.join(", ") })) : ""}</p>
-            ${p.conflictCount ? `<p><strong>${esc(t("nla.conflicts", { n: p.conflictCount }))}</strong></p><table class="nl-camps"><thead><tr><th>Email</th><th>Mailchimp</th><th>${esc(t("nla.site"))}</th><th>${esc(t("nla.result"))}</th></tr></thead>
-              <tbody>${p.conflicts.map((c) => `<tr><td>${esc(c.email)}</td><td>${esc(c.mailchimp)}</td><td>${esc(c.site)}</td><td>${esc(t("nla.st." + c.result))}</td></tr>`).join("")}</tbody></table>` : `<p class="hint">${esc(t("nla.noConflicts"))}</p>`}
-            <p><button type="button" class="btn" id="nlimpgo">${esc(t("nla.impCommit", { n: fmtNum(p.total) }))}</button></p>`;
-          document.getElementById("nlimpgo").onclick = async () => {
-            if (!confirm(t("nla.impConfirm", { n: p.total }))) return;
-            try { const x = await api("POST", "/admin/newsletter/import", { files: impFiles, mode: "commit", confirm: true, digest: p.digest });
-              await reload(okMsg("nla.imported", { n: x.written, s: x.siteOptinsAdded })); }
-            catch (err) { out.innerHTML = errMsg(err); }
-          };
-        } catch (err) { out.innerHTML = errMsg(err); }
-      });
       const f = document.getElementById("nlc");
       let lastTa = f.bodyEn;
       [f.bodyEn, f.bodyUk].forEach((ta) => ta.addEventListener("focus", () => { lastTa = ta; }));
