@@ -3006,6 +3006,33 @@ class RsvpPartyTests(RsvpTests):
         self.assertEqual(len(self.sent), 1)
         self.assertIn("cancelled their confirmed seat", self.sent[0][2])
 
+    def test_hold_and_vip(self):
+        h, v, v2 = self.member(8), self.member(9), self.member(10)
+        self.assertEqual(self.call("POST", "/admin/rsvp-tier", MEMBER, {"sub": h["sub"], "tier": "hold"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": h["sub"], "tier": "boss"})[1]["error"], "bad_tier")
+        self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": h["sub"], "tier": "hold"})
+        self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": v["sub"], "tier": "vip"})
+        self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": v2["sub"], "tier": "vip"})
+        self.sent.clear()
+        r = self.call("POST", "/me/rsvp", h, {"screeningId": SLEUTH})
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "waitlist")  # held: looks like a full night
+        self.assertEqual([x[0] for x in self.sent], [lf.settings()["rsvpNotify"]])  # admin only, no member email
+        self.assertIn("HOLD", self.sent[0][2])
+        a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
+        self.assertEqual({r["sub"]: r["tier"] for r in a["requests"]}[h["sub"]], "hold")
+        self.sent.clear()
+        r = self.call("POST", "/me/rsvp", v, {"screeningId": SLEUTH})
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "approved")
+        self.assertIn(v["email"], [x[0] for x in self.sent])  # approval email
+        self.assertTrue(any("VIP: approved automatically" in x[2] for x in self.sent))
+        # VIP but full: stays a request
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 1, "time": "18:30", "details": "x"})
+        r = self.call("POST", "/me/rsvp", v2, {"screeningId": SLEUTH})
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "waitlist")
+        # clearing the tier
+        self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": h["sub"], "tier": ""})
+        self.assertEqual(lf.rsvp.get_tier(h["sub"]), "")
+
     def test_no_guest_to_restore(self):
         m = self.member(2)
         self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})
@@ -3111,7 +3138,7 @@ class MailRuleTests(RsvpTests):
             "h_admin_recap_mail": "preview = the clicking admin; all = Chad's second click + confirm, after a preview",
             "mail_new_request": "admin address (a member's own seat request)",
             "mail_seat_change": "admin address only (a confirmed member cancels, drops their +1 or edits the note)",
-            "mail_decision": "member: Chad approves / declines an RSVP in Admin",
+            "mail_decision": "member: Chad approves / declines an RSVP in Admin, or a VIP member's request is auto-approved (Chad 2026-12-07)",
             "mail_headsup": "Cinephiles: only for an announcement time Chad set >= 24 h ahead, never after it passed",
             "mail_offer": "waiting-list member who joined the list themselves (transactional)",
             "mail_ticket": "buyer's own purchase; Resend = Chad's click in Admin -> Tickets, to the order's current email only",

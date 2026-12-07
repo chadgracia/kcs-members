@@ -616,3 +616,8 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   add / rename one (409 guest_locked). The admin address gets `mail_seat_change` (seat count + who is waiting, oldest first)
   when a confirmed member cancels, drops their +1, or changes their note. No auto-approval from the waitlist: an approval
   email carries the private details, so it stays Chad's click.
+- Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
+  RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
+  request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal
+  approval email (address) when the seats it needs are free (`rsvp_new_request`; Chad approved this automatic email); full =
+  stays a request. The admin request email notes HOLD / VIP. Tier is never in /me or any member-facing response.

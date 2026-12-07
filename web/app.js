@@ -304,6 +304,9 @@
       "wa.fix": "Your saved WhatsApp number doesn't look right. Please choose the country and enter it again.", "wa.check": "Check number", "mem.badWa": "WhatsApp to check",
       "prof.badWhatsapp": "Check your WhatsApp number: choose the country and enter a valid number.", "ra.seatsOf": "{n} of {m} seats", "ra.seatsN": "{n} seats taken",
       "ra.approveSolo": "Approve without guest", "ra.selectAll": "Select all", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Contact",
+      "ra.tier_hold": "Hold", "ra.tier_vip": "VIP", "ra.tierOff_hold": "Hold ✓ (undo)", "ra.tierOff_vip": "VIP ✓ (undo)",
+      "ra.tierHelp_hold": "Always sees the waitlist; never approved unless you approve them. They are not told.",
+      "ra.tierHelp_vip": "Approved automatically (with the address email) whenever a seat is free when they request.",
       "ra.party": "Seats", "ra.party0": "0 (cancelled)", "ra.partyHelp": "Change seats any time (0 = they dropped out). No email is sent.",
       "ra.walkins": "Added by you (not members)", "ra.add": "Add someone", "ra.addSearch": "Search members by name, email or Telegram",
       "ra.addNone": "No members found.", "ra.addMember": "Add", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
@@ -618,6 +621,9 @@
       "wa.fix": "Збережений номер WhatsApp виглядає неправильно. Оберіть країну та введіть номер ще раз.", "wa.check": "Перевірити номер", "mem.badWa": "WhatsApp на перевірку",
       "prof.badWhatsapp": "Перевірте номер WhatsApp: оберіть країну та введіть дійсний номер.", "ra.seatsOf": "Місць: {n} з {m}", "ra.seatsN": "Зайнято місць: {n}",
       "ra.approveSolo": "Підтвердити без гостя", "ra.selectAll": "Вибрати всіх", "ra.guest": "+1: {g}", "ra.email2": "Email", "ra.whatsapp": "WhatsApp", "ra.contact": "Контакти",
+      "ra.tier_hold": "Пауза", "ra.tier_vip": "VIP", "ra.tierOff_hold": "Пауза ✓ (скасувати)", "ra.tierOff_vip": "VIP ✓ (скасувати)",
+      "ra.tierHelp_hold": "Завжди бачить лист очікування; підтверджується лише вручну. Людині не повідомляється.",
+      "ra.tierHelp_vip": "Підтверджується автоматично (з листом з адресою), якщо є вільне місце в момент запиту.",
       "ra.party": "Місця", "ra.party0": "0 (скасовано)", "ra.partyHelp": "Змінюйте кількість місць будь-коли (0 = не прийде). Лист не надсилається.",
       "ra.walkins": "Додані вами (не учасники)", "ra.add": "Додати когось", "ra.addSearch": "Пошук учасників за імʼям, email чи Telegram",
       "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
@@ -1960,7 +1966,8 @@
       : [(r.status === "approved" || r.status === "cancelled") ? partySel(r) : "",
         r.status !== "approved" && r.status !== "cancelled" ? `<button type="button" class="btn btn-small" data-one="approve" data-k="${esc(key(r))}">${esc(t("ra.approve"))}</button>` : "",
         r.guest && r.status !== "approved" ? `<button type="button" class="btn btn-small btn-ghost" data-one="approve_solo" data-k="${esc(key(r))}">${esc(t("ra.approveSolo"))}</button>` : "",
-        r.status !== "declined" && r.status !== "cancelled" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : ""].join("");
+        r.status !== "declined" && r.status !== "cancelled" ? `<button type="button" class="btn btn-small btn-ghost" data-one="decline" data-k="${esc(key(r))}">${esc(t("ra.decline"))}</button>` : "",
+        ["hold", "vip"].map((tr) => `<button type="button" class="btn btn-small ${r.tier === tr ? "" : "btn-ghost"} ra-tier" data-k="${esc(key(r))}" data-tier="${r.tier === tr ? "" : tr}" title="${esc(t("ra.tierHelp_" + tr))}">${esc(t(r.tier === tr ? "ra.tierOff_" + tr : "ra.tier_" + tr))}</button>`).join("")].join("");
     const partySel = (r) => { const cur = r.status === "cancelled" ? 0 : r.guest ? 2 : 1, max = (r.guest || r.guestDropped) ? 2 : 1;
       return `<label class="ra-party">${esc(t("ra.party"))} <select class="ra-psel" data-k="${esc(key(r))}">${[0, 1, 2].filter((n) => n <= max).map((n) =>
         `<option value="${n}"${n === cur ? " selected" : ""}>${n ? n : esc(t("ra.party0"))}</option>`).join("")}</select></label>`; };
@@ -1996,6 +2003,7 @@
       <div class="ra-who">${adminPic(r, "avatar-sm")}<div class="ra-who-t">
         ${r.pid ? `<a class="ra-name" href="/member/${esc(r.pid)}" data-link>${esc(r.name || r.internalName || "—")}</a>` : `<span class="ra-name">${esc(r.name || r.internalName || "—")}</span>`}
         ${realName(r)}
+        ${r.tier ? `<span class="badge ${r.tier === "vip" ? "badge-ok" : "badge-special"}">${esc(t("ra.tier_" + r.tier))}</span>` : ""}
         ${r.guest ? `<strong class="ra-guest">${esc(t("ra.guest", { g: r.guest }))}</strong>` : r.guestDropped ? `<s class="hint">${esc(t("ra.guest", { g: r.guestDropped }))}</s>` : ""}
         <span class="hint">${esc(t("ra.credits"))}: ${r.credits}</span></div></div>
       <div class="ra-contact">${contact(r) || "—"}</div>
@@ -2051,6 +2059,10 @@
       try { const r = await api("POST", path, Object.assign({ screeningId: d.screeningId }, body)); rsvpAdmin(box, r); box.querySelector(".ra-msg").innerHTML = okMsg(ok); }
       catch (e) { msg.innerHTML = errMsg(e); }
     };
+    box.querySelectorAll(".ra-tier").forEach((x) => { x.onclick = async () => {
+      try { await api("POST", "/admin/rsvp-tier", { sub: x.dataset.k, tier: x.dataset.tier }); await reload(okMsg("ra.changed")); }
+      catch (e) { msg.innerHTML = errMsg(e); }
+    }; });
     box.querySelectorAll(".ra-psel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { sub: x.dataset.k, size: +x.value }, "ra.changed"); });
     box.querySelectorAll(".ra-wsel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { walkinId: x.dataset.w, size: +x.value }, "ra.changed"); });
     box.querySelectorAll(".ra-wdel").forEach((x) => { x.onclick = () => { if (confirm(t("ra.confirmRemove", { n: x.dataset.n }))) post("/admin/rsvp-party", { walkinId: x.dataset.w, delete: true }, "ra.changed"); }; });

@@ -1489,6 +1489,7 @@ def rsvp_upcoming_sids():
 def rsvp_member_view(sub):
     """{sid: {time, closes, open, status?, note?}} for upcoming private screenings. Never the private details or counts."""
     mine = rsvp.mine(sub)
+    tier = rsvp.get_tier(sub) if mine else ""
     out = {}
     for sid in rsvp_upcoming_sids():
         conf = rsvp.get_conf(sid, rsvp_defaults())
@@ -1496,6 +1497,8 @@ def rsvp_member_view(sub):
         it = mine.get(sid)
         if it:
             e["status"] = rsvp.member_status(it, conf, rsvp.seats_taken(sid))
+            if e["status"] == "requested" and tier == "hold":
+                e["status"] = "waitlist"  # Hold: looks exactly like a full night
             e["note"] = it.get("note", "")
             e["guest"] = it.get("guest", "")
             if it.get("guestDropped"):
@@ -1526,7 +1529,7 @@ def rsvp_film_line(sid):
     return f"{s.get('title') or f.get('title') or sid}" + (f" ({f['year']})" if f.get("year") else "")
 
 
-def mail_new_request(sub, sid, note, profile, guest=""):
+def mail_new_request(sub, sid, note, profile, guest="", extra=""):
     to = settings().get("rsvpNotify", "")
     conf = rsvp.get_conf(sid, rsvp_defaults())
     items = rsvp.for_screening(sid)
@@ -1539,6 +1542,7 @@ def mail_new_request(sub, sid, note, profile, guest=""):
                + (" (CHECK NUMBER: not a valid phone number)" if whatsapp_view(profile["whatsapp"])[1] else "") + "\n" if profile.get("whatsapp") else "")
             + (f"Guest (+1): {guest}\n" if guest else "")
             + (f"Note: {note}\n" if note else "")
+            + (f"\n{extra}\n" if extra else "")
             + f"\nRequests: {len(items)}, seats taken: {rsvp.seats_taken(sid, items)}"
             + (f" of {conf['seats']}" if conf["seats"] is not None else "") + "\n"
             + f"\nReview: {site}/admin?tab=rsvps\n")
@@ -1616,6 +1620,38 @@ def mail_seat_change(sid, name, what, kind="rsvp-change"):
     mailer.send(settings().get("rsvpNotify", ""), f"Seat change: {rsvp_film_line(sid)} - {name}", text, kind)
 
 
+def rsvp_new_request(sub, sid, note, profile, guest, conf):
+    """A member's new seat request. VIP (Chad 2026-12-07): approved at once, with the normal approval email, when the
+    seats it needs are free; otherwise it waits like anyone else. Hold: just a request (the member sees "waitlist").
+    The admin address hears about every request, with the tier noted."""
+    rsvp.request(sub, sid, note, guest)
+    tier = rsvp.get_tier(sub)
+    extra = "HOLD: this member sees \"waitlist\"; approve only if you want them." if tier == "hold" else ""
+    if tier == "vip":
+        it = rsvp.get(sub, sid) or {}
+        taken = rsvp.seats_taken(sid) - (rsvp.seats_needed(it) if it.get("status") == "approved" else 0)
+        if conf.get("seats") is None or taken + rsvp.seats_needed(it) <= conf["seats"]:
+            rsvp.decide(sub, sid, "approved", "vip-auto")
+            mail_decision(sub, sid, "approved", "")
+            _elig_cache["data"] = None
+            extra = "VIP: approved automatically (approval email sent)."
+        else:
+            extra = "VIP, but not enough free seats: left as a request."
+    mail_new_request(sub, sid, note, profile, guest, extra)
+
+
+def h_admin_rsvp_tier(event, ctx):
+    """POST /admin/rsvp-tier {sub, tier: "hold" | "vip" | ""}. Admin-only member flag for private screenings; sends nothing."""
+    b = ctx["body"]
+    sub, tier = str(b.get("sub") or ""), str(b.get("tier") or "")
+    if tier not in ("",) + rsvp.TIERS:
+        return resp(400, {"error": "bad_tier"})
+    if not sub or not store.get_profile(sub):
+        return resp(404, {"error": "not_found"})
+    rsvp.set_tier(sub, tier, ctx["claims"]["email"])
+    return resp(200, {"sub": sub, "tier": tier})
+
+
 def h_rsvp(event, ctx):
     """POST /me/rsvp {screeningId, note} = request a seat (or update the note); {screeningId, cancel: true} = cancel."""
     c, b = ctx["claims"], ctx["body"]
@@ -1655,8 +1691,7 @@ def h_rsvp(event, ctx):
     if it and it.get("status") == "cancelled":  # Chad set them to 0; asking again = a fresh request
         if not rsvp.is_open(conf):
             return resp(400, {"error": "rsvp_closed"})
-        rsvp.request(c["sub"], sid, note, guest or "")
-        mail_new_request(c["sub"], sid, note, profile, guest or "")
+        rsvp_new_request(c["sub"], sid, note, profile, guest or "", conf)
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     if it:
         if it.get("status") == "declined":
@@ -1677,8 +1712,7 @@ def h_rsvp(event, ctx):
         return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
     if not rsvp.is_open(conf):
         return resp(400, {"error": "rsvp_closed"})
-    rsvp.request(c["sub"], sid, note, guest or "")
-    mail_new_request(c["sub"], sid, note, profile, guest or "")
+    rsvp_new_request(c["sub"], sid, note, profile, guest or "", conf)
     return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
 
 
@@ -1705,6 +1739,7 @@ def rsvp_admin_screening(sid):
         sub = it["PK"][7:]
         p = profs.get(sub) or {}
         rows.append({**admin_ident(sub, p), "sub": sub, "status": it.get("status", "requested"), "shown": rsvp.member_status(it, conf, taken),
+                     "tier": rsvp.get_tier(sub),
                      "decisionNote": it.get("decisionNote", ""),
                      "note": it.get("note", ""), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
                      "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
@@ -4508,6 +4543,7 @@ ROUTES = {
     ("POST", "/admin/rsvps"): (h_admin_rsvp_decide, "admin"),
     ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
     ("POST", "/admin/rsvp-party"): (h_admin_rsvp_party, "admin"),
+    ("POST", "/admin/rsvp-tier"): (h_admin_rsvp_tier, "admin"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
