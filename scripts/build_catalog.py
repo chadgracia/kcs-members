@@ -198,6 +198,11 @@ def _download(url):
     return None
 
 
+def poster_override(slug):
+    """/posters/<slug>.jpg when web/posters/<slug>.jpg exists (synced to the site bucket with the rest of web/)."""
+    return f"/posters/{slug}.jpg" if os.path.isfile(os.path.join(ROOT, "web", "posters", f"{slug}.jpg")) else ""
+
+
 def sync_posters(catalog, films, bucket):
     """Copy posters to s3://<bucket>/media/posters/ (never hotlinked). Only missing keys are downloaded; uploads go
     through boto3 in 8 threads (the first Future Films deploy copies ~1,000 posters)."""
@@ -212,6 +217,9 @@ def sync_posters(catalog, films, bucket):
     for slug, f in entries:
         url = (films.get(slug) or {}).get("posterUrl")
         f.pop("_posterUrl", None)
+        if poster_override(slug):  # Chad's own poster in web/posters/ wins over Letterboxd
+            f["poster"] = poster_override(slug)
+            continue
         if not url:
             missing += 1
             continue
