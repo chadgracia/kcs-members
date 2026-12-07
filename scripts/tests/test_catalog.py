@@ -137,3 +137,10 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PosterOverrideTests(unittest.TestCase):
+    def test_own_poster_wins(self):
+        import build_catalog
+        self.assertEqual(build_catalog.poster_override("casablanca"), "/posters/casablanca.jpg")
+        self.assertEqual(build_catalog.poster_override("no-such-film"), "")
