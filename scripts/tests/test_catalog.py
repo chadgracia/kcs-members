@@ -14,7 +14,7 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 71)
+        self.assertEqual(len(self.rows), 72)
         self.assertEqual(self.rows[0]["date"], "2024-08-28")
         self.assertEqual(self.rows[-1]["date"], "2027-02-17")
 
@@ -26,7 +26,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 71)  # Dog Day Afternoon 2026-09-23 never screened (removed)
+        self.assertEqual(len(c["screenings"]), 72)  # Dog Day Afternoon 2026-09-23 never screened (removed)
         self.assertEqual(len(c["films"]), 68)  # Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
@@ -89,7 +89,7 @@ class CatalogTests(unittest.TestCase):
     def test_screened_twice(self):
         c = bc.build(self.rows, {})
         dates = [s["date"] for s in c["screenings"] if s["slug"] == "casablanca"]
-        self.assertEqual(dates, ["2025-01-22", "2025-11-01"])
+        self.assertEqual(dates, ["2025-01-22", "2025-11-01", "2026-12-13"])  # + annual Intermission Casablanca
         lotr = [s for s in c["screenings"] if s["date"] == "2025-11-29"]
         self.assertEqual(len(lotr), 3)
 
