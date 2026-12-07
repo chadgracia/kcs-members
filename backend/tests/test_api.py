@@ -2590,6 +2590,26 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertEqual((r["remaining"], r["campaign"]["sent"]), (0, 2))
         self.assertNotIn("boss@example.com", [x[0] for x in self.raw_sent])
 
+    def test_auto_newsletter_sold_out_never_featured(self):
+        nl = self.nl
+        mk = lambda t, **k: {"title": t, "when_en": "Wed", "url": f"https://x/film/{t}", "status": "info", **k}
+        d = {"upcoming": [mk("Mood", status="soldout", soldOut=True), mk("Life"), mk("Charm", status="waitlist", soldOut=True), mk("Metro")],
+             "poll": None, "past": []}
+        h, t = nl.render_auto({"subject": "s"}, d, "https://x")
+        feat, rest = h.split("Also coming up", 1)
+        self.assertIn("film/Life", feat)
+        self.assertNotIn("film/Mood", feat)
+        self.assertNotIn("SOLD OUT", feat)
+        self.assertLess(rest.index("film/Mood"), rest.index("film/Charm"))
+        self.assertLess(rest.index("film/Charm"), rest.index("film/Metro"))
+        self.assertEqual(rest.count("SOLD OUT"), 2)
+        self.assertIn("Join the waiting list", rest)  # a full Stripe screening keeps its waiting-list button
+        self.assertLess(t.index("Life"), t.index("SOLD OUT: Mood"))
+        # everything sold out: no feature, one list
+        h2, _ = nl.render_auto({"subject": "s"}, {"upcoming": [mk("Mood", status="soldout", soldOut=True)], "poll": None, "past": []}, "https://x")
+        self.assertNotIn("Next screening", h2)
+        self.assertIn("SOLD OUT", h2)
+
     def test_unsubscribe_link_and_one_click_post(self):
         self.do_import()
         cid = self.campaign()
