@@ -613,9 +613,14 @@ def _title(x, size=24):
     return t
 
 
+SOLD_OUT_TAG = ('<p style="margin:0 0 6px"><span style="display:inline-block;background:#b3261e;color:#ffffff;font-size:13px;'
+                'font-weight:bold;letter-spacing:1px;padding:3px 10px;border-radius:4px">SOLD OUT</span>'
+                f' <span style="color:{mailhtml.GREY};font-size:13px">· Розпродано</span></p>')
+
+
 def _cta(x, small=False):
     if x["status"] == "soldout":
-        return f'<p style="margin:8px 0 0;font-size:15px;font-weight:bold;color:{mailhtml.GREY}">Sold out · Розпродано</p>'
+        return ""  # the SOLD OUT tag above the title says it
     return mailhtml.button(BUTTON_LABEL[x["status"]], x["url"], small=small)
 
 
@@ -633,7 +638,7 @@ def _row(x):
              + mailhtml.img(x["poster"], f'{x["title"]} poster', 64, 96) + "</a></td>") if x.get("poster") else ""
     return ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;'
             f'border-top:1px solid {mailhtml.TAN}"><tr>{thumb}<td valign="top" style="padding:14px 0">'
-            + _title(x, 18) + _meta_lines(x) + _cta(x, small=True) + "</td></tr></table>")
+            + (SOLD_OUT_TAG if x.get("soldOut") else "") + _title(x, 18) + _meta_lines(x) + _cta(x, small=True) + "</td></tr></table>")
 
 
 def render_auto(c, d, site):
@@ -648,14 +653,21 @@ def render_auto(c, d, site):
         H.append(greet + extra)
     T += [x for x in (g_en, g_uk, sig) if x] + [md_text(b) for b in (c.get("bodyEn", ""), c.get("bodyUk", "")) if (b or "").strip()]
     up = d.get("upcoming") or []
+    # Chad 2026-12-07: a sold-out screening is never the feature; it heads the smaller list with a SOLD OUT tag
+    # (a reminder of how fast tickets go), followed by the rest in date order.
+    sold = [x for x in up if x.get("soldOut")]
+    avail = [x for x in up if not x.get("soldOut")]
+    feature, rest = (avail[0], sold + avail[1:]) if avail else (None, sold)
     if up:
-        H.append(_feature(up[0]))
-        if len(up) > 1:
-            H.append(mailhtml.h2("Also coming up", "Також незабаром") + "".join(_row(x) for x in up[1:]))
-        for x in up:
-            T.append(f'{x["title"]}' + (f' ({x["year"]})' if x.get("year") else "") + f'\n{x["when_en"]}'
+        if feature:
+            H.append(_feature(feature))
+        if rest:
+            H.append(mailhtml.h2("Also coming up" if feature else "Coming up", "Також незабаром" if feature else "Незабаром")
+                     + "".join(_row(x) for x in rest))
+        for x in ([feature] if feature else []) + rest:
+            T.append(("SOLD OUT: " if x.get("soldOut") else "") + f'{x["title"]}' + (f' ({x["year"]})' if x.get("year") else "") + f'\n{x["when_en"]}'
                      + (f'\n{x.get("address_en") or x.get("venue")}' if x.get("address_en") or x.get("venue") else "")
-                     + (f'\nHosted by {x["host"]}' if x.get("host") else "") + f'\n{BUTTON_LABEL[x["status"]]}: {x["url"]}')
+                     + (f'\nHosted by {x["host"]}' if x.get("host") else "") + ("" if x["status"] == "soldout" else f'\n{BUTTON_LABEL[x["status"]]}: {x["url"]}'))
     poll = d.get("poll")
     inner = (f'<p style="margin:0 0 2px;font-size:20px;font-weight:bold;color:{mailhtml.GREEN}">Help choose what we watch next</p>'
              + mailhtml.uk("Допоможіть обрати, що дивимося далі").replace("margin:-8px 0 14px", "margin:0 0 10px"))

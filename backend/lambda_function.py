@@ -4132,7 +4132,11 @@ def nl_auto_data():
                 left = tickets.seats_left(s["id"], conf)
                 status = ("buy" if left > 0 else "waitlist") if tickets.is_open(conf, s["id"]) else ("soldout" if left == 0 else "info")
                 url += "#tickets"
-            up.append({**base, "status": status, "url": url, "host": conf.get("host", ""), "venue": "" if (conf.get("venue") or "-") in conf.get("address", "") else conf.get("venue", "") or s.get("venue", ""),
+            # Sold out = Squarespace CSV sold_out, or a Stripe screening with no seats left (sales open = waiting list).
+            sold = bool(s.get("soldOut")) or (conf.get("on") and live and tickets.seats_left(s["id"], conf) == 0)
+            if s.get("soldOut") and status == "info":
+                status = "soldout"
+            up.append({**base, "status": status, "url": url, "soldOut": bool(sold), "host": conf.get("host", ""), "venue": "" if (conf.get("venue") or "-") in conf.get("address", "") else conf.get("venue", "") or s.get("venue", ""),
                        "address_en": conf.get("address", ""), "mapUrl": conf.get("mapUrl", ""),
                        "when_en": short_when(s["id"], conf.get("time", ""), "en"), "when_uk": short_when(s["id"], conf.get("time", ""), "uk")})
         elif s["date"] < today:
