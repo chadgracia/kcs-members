@@ -134,6 +134,25 @@ def set_party(sub, sid, size, by):
     return None
 
 
+# ---------------- member tier for private screenings (admin-only; 2026-12-06) ----------------
+# MEMBER#<sub> / RSVPTIER  {tier: "hold" | "vip", by, at}. Never returned to the member.
+#   hold = their requests are never approved automatically and they always SEE "waitlist" (no decline, no email).
+#   vip  = a new request is approved at once (with the normal approval email) when the seats it needs are free.
+TIERS = ("hold", "vip")
+
+
+def get_tier(sub):
+    it = store.table().get_item(Key={"PK": f"MEMBER#{sub}", "SK": "RSVPTIER"}).get("Item") or {}
+    return it.get("tier", "") if it.get("tier") in TIERS else ""
+
+
+def set_tier(sub, tier, by):
+    if tier in TIERS:
+        store.table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": "RSVPTIER", "tier": tier, "by": by, "at": store.now_iso()})
+    else:
+        store.table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": "RSVPTIER"})
+
+
 def drop_guest_self(sub, sid):
     """The member's own "my guest can't come" after approval: one seat freed. Not guestDropped (that means Chad couldn't
     fit the guest), so the admin can't restore a guest the member removed."""
