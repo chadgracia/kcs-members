@@ -1,0 +1,29 @@
+name: Ops - newsletter resubscribe (on request)
+on:
+  workflow_dispatch:
+    inputs:
+      contact_hash:
+        description: sha256 prefix (12+ chars) of the lowercased address
+        default: ""
+      apply:
+        description: "1 = write (default dry run)"
+        default: "0"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  resub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Resubscribe (no addresses printed, no email sent)
+        env:
+          CONTACT_HASH: ${{ inputs.contact_hash }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/nl_resubscribe.py

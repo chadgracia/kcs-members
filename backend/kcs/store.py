@@ -91,13 +91,13 @@ def ensure_profile(sub, email, iat=None):
             table().update_item(
                 Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"},
                 UpdateExpression="SET email = :e, GSI1PK = :g",
-                ExpressionAttributeValues={":e": email, ":g": f"EMAIL#{email}"},
+                ExpressionAttributeValues={":e": email, ":g": email_gsi(email)},
             )
             item["email"] = email
         return item, False
     item = {
         "PK": f"MEMBER#{sub}", "SK": "PROFILE",
-        "GSI1PK": f"EMAIL#{email}", "GSI1SK": "MEMBER",
+        "GSI1PK": email_gsi(email), "GSI1SK": "MEMBER",
         "sub": sub, "email": email, "name": "", "telegram": "",
         "createdAt": now_iso(),
     }
@@ -116,7 +116,7 @@ def set_profile_email(sub, email):
     import time as _t
     table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": "PROFILE"},
                         UpdateExpression="SET email = :e, GSI1PK = :g, emailSetAt = :t",
-                        ExpressionAttributeValues={":e": email, ":g": f"EMAIL#{email}", ":t": int(_t.time())})
+                        ExpressionAttributeValues={":e": email, ":g": email_gsi(email), ":t": int(_t.time())})
 
 
 def add_edit_log(sub, by, changes):
@@ -172,6 +172,12 @@ def email_key(email):
     return e
 
 
+def email_gsi(email):
+    """GSI1PK for a member's sign-in or linked address: always the Gmail-normalised form, so emmet.green@gmail.com and
+    emmetgreen@gmail.com find the same member whichever spelling signed in or bought (member_by_email tries both)."""
+    return f"EMAIL#{email_key(email)}"
+
+
 def linked_emails(sub):
     return sorted(it["SK"][6:] for it in _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("EMAIL#")))
 
@@ -183,7 +189,7 @@ def link_email(sub, email, by):
     if owner and owner["sub"] != sub:
         return "in_use"
     table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"EMAIL#{email}", "sub": sub, "email": email,
-                           "GSI1PK": f"EMAIL#{email}", "GSI1SK": "MEMBER", "by": by, "at": now_iso()})
+                           "GSI1PK": email_gsi(email), "GSI1SK": "MEMBER", "by": by, "at": now_iso()})
     claim_pending(sub, email)
     return "ok"
 
@@ -647,7 +653,7 @@ def ticket_credit_item(sub, sid, order_id, line, qty, product):
 
 
 def pending_item(email, sid, order_id, line, n, product):
-    return {"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
+    return {"PK": f"PENDING#{email_key(email)}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
             "orderId": order_id, "line": line, "n": int(n), "product": product, "at": now_iso()}
 
 
@@ -668,7 +674,7 @@ def orderline_exists(order_id, line):
 
 
 def add_pending(email, sid, order_id, line, n, product):
-    table().put_item(Item={"PK": f"PENDING#{email}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
+    table().put_item(Item={"PK": f"PENDING#{email_key(email)}", "SK": f"CREDIT#{order_id}#{line}#{sid}", "screeningId": sid,
                            "orderId": order_id, "line": line, "n": int(n), "product": product, "at": now_iso()})
 
 
