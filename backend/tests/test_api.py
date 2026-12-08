@@ -143,6 +143,19 @@ class ApiTests(unittest.TestCase):
         return r["statusCode"], json.loads(r["body"])
 
     # ---- members ----
+    def test_gmail_dot_spellings_are_one_member(self):
+        # Squarespace bought as emmet.green@, signed up as emmetgreen@ (and the reverse): same Gmail inbox, same member.
+        sid = "2026-05-06_wings-of-desire"
+        store.add_pending("Emmet.Green@gmail.com", sid, "sq9", 0, 1, "Wings of Desire")
+        u = {"sub": "sub-emmet", "email": "emmetgreen@gmail.com", "token_use": "id"}
+        self.call("GET", "/me", u)
+        self.assertEqual(store.credit_total(store.credits("sub-emmet")), 1)
+        self.assertEqual(store.pending_count(), 0)
+        v = {"sub": "sub-ann", "email": "ann.lee@gmail.com", "token_use": "id"}
+        self.call("GET", "/me", v)
+        self.assertEqual(store.member_by_email("annlee+kcs@gmail.com")["sub"], "sub-ann")
+        self.assertEqual(store.member_by_email("ANN.LEE@gmail.com")["sub"], "sub-ann")
+
     def test_health_and_auth(self):
         self.assertEqual(self.call("GET", "/public/health")[0], 200)
         self.assertEqual(self.call("GET", "/me")[0], 401)

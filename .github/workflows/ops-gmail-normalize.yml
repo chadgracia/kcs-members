@@ -1,0 +1,29 @@
+name: Ops - Gmail spelling normalise
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "1 = write (default dry run: counts only)"
+        default: "0"
+      check_hash:
+        description: optional sha256 prefix (8+ chars) of a normalised Gmail address to report on
+        default: ""
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  normalise:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Normalise (counts only; no addresses)
+        env:
+          APPLY: ${{ inputs.apply }}
+          CHECK_HASH: ${{ inputs.check_hash }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/gmail_normalize.py
