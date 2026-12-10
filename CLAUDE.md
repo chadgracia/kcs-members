@@ -309,8 +309,8 @@ This project never handles payments.
   GSI1 `DISCUSSIONS / <at>#<slug>#<id>`; rate `MEMBER#<sub>/DISCUSSRATE#<UTC hour>` (10 posts/hour -> 429 rate_limited).
   `GET /me/discussion?slug=` (signed-in only; signed out sees just a sign-in link) = pinned first, then oldest first, replies
   under their post (ONE level: a reply to a reply -> 400 bad_parent), display name + avatar + pid (none if profile hidden),
-  never email / Telegram / internal name / ratings; `canPost`. `POST /me/discussion {slug, text <= 4000, parentId?}`: members
-  with a counting KCS credit for the film (same rule as ratings, 403 not_attended) and admins. Author: `POST
+  never email / Telegram / internal name / ratings; `canPost`. `POST /me/discussion {slug, text <= 4000, parentId?}`: ANY
+  signed-in member (Chad 2026-12-10; was attended-only the first hour). Author: `POST
   /me/discussion/edit|delete {slug, id}`. A deleted post with replies stays as "[deleted]" (replies kept), otherwise it is
   removed. Admin: `POST /admin/discussion {slug, id, action: pin | hide | delete, on}` (pin = top-level only; an admin's
   pinned post shows "Host notes"); `GET /admin/discussion` = latest 50 (Admin -> Discussions tab). Plain text: the browser

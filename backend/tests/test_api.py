@@ -482,13 +482,10 @@ class ApiTests(unittest.TestCase):
         # signed out: nothing; unknown / upcoming-only films refused
         self.assertEqual(self.call("GET", "/me/discussion", None, query={"slug": TT})[0], 401)
         self.assertEqual(self.call("GET", "/me/discussion", other, query={"slug": "no-such-film"})[1]["error"], "bad_film")
-        # not attended: reads (empty), can't post
+        # any signed-in member can post, attended or not (Chad 2026-12-10)
         r = self.call("GET", "/me/discussion", other, query={"slug": TT})[1]
-        self.assertEqual((r["posts"], r["canPost"]), ([], False))
-        self.assertEqual(self.call("POST", "/me/discussion", other, {"slug": TT, "text": "Hi"})[1]["error"], "not_attended")
-        # admin always posts; attended member posts and replies
+        self.assertEqual((r["posts"], r["canPost"]), ([], True))
         hid = self.call("POST", "/me/discussion", BOSS, {"slug": TT, "text": "Notes: https://example.com/x?a=1&b=2"})[1]["id"]
-        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
         self.call("PUT", "/me", MEMBER, {"name": "Olena"})
         self.assertTrue(self.call("GET", "/me/discussion", MEMBER, query={"slug": TT})[1]["canPost"])
         self.assertEqual(self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "   "})[1]["error"], "empty")
@@ -531,8 +528,7 @@ class ApiTests(unittest.TestCase):
         latest = self.call("GET", "/admin/discussion", BOSS)[1]["posts"]
         self.assertEqual(latest[0]["id"], rid)
         self.assertEqual(self.call("GET", "/admin/discussion", MEMBER)[0], 403)
-        # rate limit: 10 posts per hour
-        self.call("POST", "/me/claims", third, {"screeningId": PAST})
+        # rate limit: 10 posts per hour (third never attended)
         codes = [self.call("POST", "/me/discussion", third, {"slug": TT, "text": f"n{i}"})[0] for i in range(11)]
         self.assertEqual(codes, [200] * 10 + [429])
         # nothing in this feature sends email

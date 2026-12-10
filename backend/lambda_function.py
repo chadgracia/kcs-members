@@ -1265,8 +1265,8 @@ def h_admin_review_hide(event, ctx):
 
 
 # ---------------- film discussion board ----------------
-# One thread per film with a past KCS screening. Any signed-in member reads; members with a counting KCS credit for the
-# film (same rule as ratings) and admins post. One level of replies. Sends no email and no notifications, ever.
+# One thread per film with a past KCS screening. Any signed-in member reads and posts (Chad 2026-12-10: open to every
+# member, not only those who attended). One level of replies. Sends no email and no notifications, ever.
 
 MAX_POST = 4000
 POSTS_PER_HOUR = 10
@@ -1280,10 +1280,7 @@ def discussion_film(ctx):
 
 
 def can_discuss(ctx, slug):
-    if ctx["admin"]:
-        return True
-    summary, _, _ = member_payload(ctx["claims"]["sub"])
-    return slug in {a["slug"] for a in summary["attended"]}
+    return bool(ctx["claims"].get("sub"))  # every signed-in member
 
 
 def discussion_text(v):
