@@ -714,3 +714,4 @@ h2 .g-mark { width: 22px; height: 22px; }
 .bra-q, .bra-cq { width: 4.2em; }
 .bra-cl { flex: 1; min-width: 0; }
 .bra-who { margin: 0; padding-left: 18px; }
+.bra-form textarea { width: 100%; }
