@@ -425,13 +425,13 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Decision note (2026-12-04): optional "Note to the member" box above the list; applies to the next approve / decline
   click (one or bulk): `POST /admin/rsvps {..., note}` (<= 600) -> stored as `decisionNote` on the RSVP (shown in Admin
   only) and added to that email ("A note from us:" / «Наша примітка:») only when the email is sent.
-- Sleuth 2026-12-06 seats = 12 (ops-ticket-setup MODE=rsvpseats, 2026-12-04; nobody auto-approved, no emails).
+- 2046 2026-12-10 (Thursday, 19:00, requests close 18:00) added same day by Chad. Sleuth 2026-12-06 seats = 12 (ops-ticket-setup MODE=rsvpseats, 2026-12-04; nobody auto-approved, no emails).
 - Past Intermission attendance backfill (2026-12-04) from Chad's sheet "Intermission - seat requests": workflow
   `ops-intermission-backfill.yml` (`scripts/ops/intermission_backfill.py`): MODE=export dumps the member directory
   ENCRYPTED to a one-off RSA public key (log = ciphertext only; matching done offline), MODE=apply GRANTS="sid:sub,..."
   adds admin attendance credits (note "Intermission seat sheet") only where none exist. No emails, no accounts, guests
   never credited.
-- Admin: tab "RSVPs" (`GET /admin/rsvps`: Intermission screenings upcoming + last 60 days) and the same block on the film
+- Admin: tab "Intermission" (label renamed from "RSVPs" 2026-12-10; URL still ?tab=rsvps) (`GET /admin/rsvps`: Intermission screenings upcoming + last 60 days) and the same block on the film
   page (`?sid=`). `POST /admin/rsvps {action: approve|decline|noshow|attended, items, email}`;
   `POST /admin/rsvp-config {screeningId, seats, time HH:MM, closes YYYY-MM-DDTHH:MM (Kyiv), details}` -> `RSVPCONF/<sid>`.
   Defaults: `settings.json rsvpDefaults` (Sleuth seats 10), closes = screening day 12:00 Kyiv.
@@ -633,7 +633,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   email carries the private details, so it stays Chad's click.
 - WHAT TO BRING (Chad 2026-12-10; `backend/kcs/bring.py`, data model in its docstring): Chad orders the main dish; guests
   bring sides. Fixed catalog `bring.CATALOG` (8 categories, ~55 items, EN + UK, each under about $10; keep item ids stable).
-  Admin RSVP box "What guests bring" (`POST /admin/rsvp-bring {screeningId, items: {id: qty <= 6}, custom: [{id?, label,
+  Admin RSVP box "What guests bring" (top of each upcoming screening's box) (`POST /admin/rsvp-bring {screeningId, items: {id: qty <= 6}, custom: [{id?, label,
   qty}] (<= 12), note <= 600}` -> `BRINGCONF/<sid>`; `rsvp_admin_screening.bring` = conf, left, who brings what, catalog).
   Approved guests only (`/me/private-screenings` rsvp[sid].bring = note, still-free items, mine) pick ONE item: `POST /me/bring
   {screeningId, item | ""}`; a slot `BRING#<sid>/<item>#<n>` + `MEMBER#<sub>/BRING#<sid>` written in one conditional

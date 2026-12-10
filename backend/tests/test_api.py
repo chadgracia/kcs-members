@@ -1087,7 +1087,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
         b = self.call("GET", "/me/private-screenings", MEMBER)[1]
         self.assertEqual(b["screenings"], [])  # Intermission is in the public catalog since RSVPs; this carries RSVP state
-        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-13_casablanca"])  # upcoming on 11-28
+        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca"])  # upcoming on 11-28
         sl = screenings.get("2026-12-06_sleuth")
         self.assertEqual((sl["reserveUrl"], sl["invitation"]), ("", True))
         # past Intermission: claimable, counts for films seen + the Intermission badge

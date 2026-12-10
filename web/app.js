@@ -252,7 +252,7 @@
       "rv.helpDeclined": "Sorry, we couldn't offer you a seat this time.", "rv.closed": "Requests for this screening are closed.",
       "rv.closes": "Requests close {d}.", "rv.signIn": "Sign in to request a seat", "rv.confirmCancel": "Cancel your seat request?",
       "rv.err": "Couldn't save your request. Please try again.", "rv.none": "No upcoming private screenings right now.", "rv.time": "at {t}",
-      "adm.tab.rsvps": "RSVPs", "ra.none": "No private screenings in the last 60 days or coming up.", "ra.approvedOf": "{n} of {m} approved", "ra.approvedN": "{n} approved",
+      "adm.tab.rsvps": "Intermission", "ra.none": "No private screenings in the last 60 days or coming up.", "ra.approvedOf": "{n} of {m} approved", "ra.approvedN": "{n} approved",
       "ra.requests": "{n} requests", "ra.open": "Open for requests", "ra.closed": "Closed for requests", "ra.settings": "Screening settings",
       "ra.seats": "Seats (blank = no limit)", "ra.time": "Start time (Kyiv)", "ra.closes": "Requests close (Kyiv; blank = screening day 12:00)",
       "ra.details": "Private details (admin only)", "ra.detailsHelp": "Address and arrival notes. Never shown on the site; sent only in approval emails.",
@@ -580,7 +580,7 @@
       "rv.helpDeclined": "На жаль, цього разу ми не змогли запропонувати вам місце.", "rv.closed": "Запити на цей показ закрито.",
       "rv.closes": "Запити приймаємо до {d}.", "rv.signIn": "Увійдіть, щоб запитати місце", "rv.confirmCancel": "Скасувати запит на місце?",
       "rv.err": "Не вдалося зберегти запит. Спробуйте ще раз.", "rv.none": "Найближчим часом приватних показів немає.", "rv.time": "о {t}",
-      "adm.tab.rsvps": "RSVP", "ra.none": "Приватних показів за останні 60 днів і найближчим часом немає.", "ra.approvedOf": "Підтверджено {n} з {m}", "ra.approvedN": "Підтверджено: {n}",
+      "adm.tab.rsvps": "Intermission", "ra.none": "Приватних показів за останні 60 днів і найближчим часом немає.", "ra.approvedOf": "Підтверджено {n} з {m}", "ra.approvedN": "Підтверджено: {n}",
       "ra.requests": "Запитів: {n}", "ra.open": "Запити відкрито", "ra.closed": "Запити закрито", "ra.settings": "Налаштування показу",
       "ra.seats": "Місць (порожньо = без обмеження)", "ra.time": "Початок (Київ)", "ra.closes": "Запити до (Київ; порожньо = день показу 12:00)",
       "ra.details": "Приватні деталі (лише адмін)", "ra.detailsHelp": "Адреса та деталі прибуття. Ніколи не показуються на сайті; лише в листах-підтвердженнях.",
@@ -2166,7 +2166,7 @@
     box.innerHTML = `<div class="card rsvp-adm">
       <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
       <p><strong>${esc(count)}</strong> · ${esc(t("ra.requests", { n: d.requests.length }))} · ${esc(t(d.past ? "ra.past" : d.open ? "ra.open" : "ra.closed"))}</p>
-      ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : ""}
+      ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : bringAdmin(d)}
       ${d.requests.length ? `${d.past ? "" : `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("ra.approveSel"))}</button>
         <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
         <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>
@@ -2177,7 +2177,6 @@
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
       ${extra}
       ${morningBlock(d)}
-      ${d.past ? "" : bringAdmin(d)}
       <div class="ra-msg" aria-live="polite"></div>
       <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
         <form class="stack ra-conf">
