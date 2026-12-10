@@ -64,3 +64,31 @@ class NameBoxTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class DiscussionLinkifyTests(unittest.TestCase):
+    """Discussion posts are plain text: everything escaped, only http(s) URLs become links (no javascript: links)."""
+    def linkify(self, text):
+        esc = re.search(r"  const esc = .*?;\n", SRC).group(0)
+        fn = re.search(r"  function linkify\(text\) \{.*?\n  \}\n", SRC, re.S).group(0)
+        js = f"{esc}{fn}process.stdout.write(JSON.stringify(linkify({json.dumps(text)})));"
+        return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+
+    def test_escapes_and_links(self):
+        out = self.linkify('<script>alert(1)</script> see https://example.com/a?b=1&c=2. and javascript:alert(1) "x"')
+        self.assertNotIn("<script>", out)
+        self.assertIn("&lt;script&gt;", out)
+        self.assertIn('<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener nofollow ugc">', out)
+        self.assertIn("</a>.", out)  # trailing punctuation stays outside the link
+        self.assertNotIn('href="javascript', out)
+        self.assertEqual(out.count("<a "), 1)
+
+    def test_quote_breakout(self):
+        out = self.linkify('https://x.com/"onmouseover="alert(1)')
+        self.assertNotIn('"onmouseover', out)
+        self.assertIn("&quot;onmouseover=&quot;", out)
+
+    def test_strings_en_and_uk(self):
+        for k in ("dc.title", "dc.post", "dc.reply", "dc.locked", "dc.hostNotes", "adm.tab.discussions"):
+            self.assertTrue(string(k) and string(k, 1) and string(k) != string(k, 1), k)

@@ -141,6 +141,15 @@
       "rv.title": "Members' one-liners", "rv.yours": "Your one-liner (optional, max 280 characters)", "rv.save": "Save", "rv.delete": "Delete",
       "rv.saved": "Saved.", "rv.none": "No one-liners yet.", "rv.member": "KCS member", "rv.hidden": "Hidden by an admin", "rv.hide": "Hide",
       "rv.unhide": "Show", "rv.err": "Couldn't save. Try again.", "rv.rateFirst": "Rate the film first, then add a one-liner.",
+      "dc.title": "Discussion", "dc.lead": "Notes, links and thoughts from members who saw it at KCS.", "dc.empty": "No posts yet. Start the conversation.",
+      "dc.placeholder": "Share your thoughts, notes or links…", "dc.post": "Post", "dc.reply": "Reply", "dc.replyPh": "Write a reply…",
+      "dc.cancel": "Cancel", "dc.edit": "Edit", "dc.save": "Save", "dc.delete": "Delete", "dc.confirmDelete": "Delete this post?",
+      "dc.edited": "edited", "dc.deleted": "[deleted]", "dc.hostNotes": "Host notes", "dc.hidden": "Hidden by an admin",
+      "dc.pin": "Pin", "dc.unpin": "Unpin", "dc.hide": "Hide", "dc.unhide": "Show", "dc.member": "KCS member",
+      "dc.locked": "Mark “I was there” above to join the discussion.", "dc.signIn": "Sign in to read the discussion.",
+      "dc.err_rate_limited": "You've posted a lot in the last hour. Please try again a bit later.", "dc.err_too_long": "That's too long (max {n} characters).",
+      "dc.err_empty": "Write something first.", "dc.err": "Couldn't save. Try again.",
+      "adm.tab.discussions": "Discussions", "ad.none": "No posts yet.", "ad.film": "Film", "ad.author": "Author", "ad.post": "Post", "ad.when": "When", "ad.reply": "reply", "ad.pinned": "pinned",
       "em.title": "Emails", "em.signin": "Sign-in email", "em.linked": "Linked emails", "em.none": "No linked emails.", "em.add": "Link another email",
       "em.link": "Link", "em.remove": "Unlink", "em.help": "Tickets bought with a linked email (and any held for it) count for this member.",
       "em.inUse": "That email belongs to another member.", "em.bad": "That doesn't look like an email address.",
@@ -458,6 +467,15 @@
       "rv.title": "Коротко від учасників", "rv.yours": "Ваш відгук одним рядком (необов’язково, до 280 символів)", "rv.save": "Зберегти", "rv.delete": "Видалити",
       "rv.saved": "Збережено.", "rv.none": "Відгуків поки немає.", "rv.member": "Учасник KCS", "rv.hidden": "Приховано адміністратором", "rv.hide": "Приховати",
       "rv.unhide": "Показати", "rv.err": "Не вдалося зберегти. Спробуйте ще раз.", "rv.rateFirst": "Спершу оцініть фільм, потім додайте відгук.",
+      "dc.title": "Обговорення", "dc.lead": "Нотатки, посилання й думки учасників, які дивилися фільм у KCS.", "dc.empty": "Дописів ще немає. Почніть розмову.",
+      "dc.placeholder": "Поділіться думками, нотатками чи посиланнями…", "dc.post": "Опублікувати", "dc.reply": "Відповісти", "dc.replyPh": "Напишіть відповідь…",
+      "dc.cancel": "Скасувати", "dc.edit": "Редагувати", "dc.save": "Зберегти", "dc.delete": "Видалити", "dc.confirmDelete": "Видалити цей допис?",
+      "dc.edited": "змінено", "dc.deleted": "[видалено]", "dc.hostNotes": "Нотатки ведучого", "dc.hidden": "Приховано адміністратором",
+      "dc.pin": "Закріпити", "dc.unpin": "Відкріпити", "dc.hide": "Приховати", "dc.unhide": "Показати", "dc.member": "Учасник KCS",
+      "dc.locked": "Позначте вище «Я був(ла) там», щоб долучитися до обговорення.", "dc.signIn": "Увійдіть, щоб читати обговорення.",
+      "dc.err_rate_limited": "За останню годину ви написали багато дописів. Спробуйте трохи згодом.", "dc.err_too_long": "Задовго (максимум {n} символів).",
+      "dc.err_empty": "Спершу напишіть щось.", "dc.err": "Не вдалося зберегти. Спробуйте ще раз.",
+      "adm.tab.discussions": "Обговорення", "ad.none": "Дописів ще немає.", "ad.film": "Фільм", "ad.author": "Автор", "ad.post": "Допис", "ad.when": "Коли", "ad.reply": "відповідь", "ad.pinned": "закріплено",
       "em.title": "Email", "em.signin": "Email для входу", "em.linked": "Пов’язані адреси", "em.none": "Пов’язаних адрес немає.", "em.add": "Пов’язати ще одну адресу",
       "em.link": "Пов’язати", "em.remove": "Відв’язати", "em.help": "Квитки, куплені з пов’язаної адреси (і відкладені для неї), зараховуються цьому учаснику.",
       "em.inUse": "Ця адреса належить іншому учаснику.", "em.bad": "Це не схоже на адресу email.",
@@ -1186,6 +1204,77 @@
       ${avatarImg(r.avatar, "avatar-sm")}<div><p class="rv-text">“${esc(r.text)}”</p>
       <p class="hint">${esc(r.name || t("rv.member"))}${r.hidden ? " · " + esc(t("rv.hidden")) : ""}
       ${ME && ME.isAdmin && r.sub ? ` <button type="button" class="rate-clear rv-hide" data-sub="${esc(r.sub)}" data-slug="${esc(slug)}" data-hidden="${r.hidden ? 1 : 0}">${esc(t(r.hidden ? "rv.unhide" : "rv.hide"))}</button>` : ""}</p></div></li>`).join("")}</ul>`;
+  }
+
+  // ---- film discussion board (signed-in read; attended members + admins post; one level of replies; never emails) ----
+  // Plain text only: every piece is escaped; http(s) URLs become links (rel noopener nofollow ugc). Nothing else is HTML.
+  function linkify(text) {
+    return String(text || "").split(/(https?:\/\/[^\s<>"']+)/).map((part, i) => {
+      if (i % 2 === 0) return esc(part);
+      const m = part.match(/^(.*?)([.,;:!?)\]]*)$/);
+      const url = m[1], tail = m[2];
+      return `<a href="${esc(url)}" target="_blank" rel="noopener nofollow ugc">${esc(url)}</a>${esc(tail)}`;
+    }).join("");
+  }
+  async function loadDiscussion(slug) {
+    const box = document.getElementById("discussion");
+    if (!box) return;
+    let r;
+    try { r = await api("GET", "/me/discussion?slug=" + encodeURIComponent(slug)); } catch (e) { box.innerHTML = ""; return; }
+    const admin = ME && ME.isAdmin;
+    const who = (p) => p.deleted ? "" : `${p.pid ? `<a href="/member/${esc(p.pid)}" data-link>${esc(p.name || t("dc.member"))}</a>` : esc(p.name || t("dc.member"))}`;
+    const meta = (p) => [who(p), esc(fmtWhen(p.at)), p.edited ? esc(t("dc.edited")) : "", p.hidden ? esc(t("dc.hidden")) : ""].filter(Boolean).join(" · ");
+    const tools = (p, top) => p.deleted ? "" : [
+      top && r.canPost ? `<button type="button" class="linkish" data-dc="reply" data-id="${esc(p.id)}">${esc(t("dc.reply"))}</button>` : "",
+      p.mine ? `<button type="button" class="linkish" data-dc="edit" data-id="${esc(p.id)}">${esc(t("dc.edit"))}</button>` : "",
+      p.mine || admin ? `<button type="button" class="linkish" data-dc="delete" data-id="${esc(p.id)}">${esc(t("dc.delete"))}</button>` : "",
+      admin && top ? `<button type="button" class="linkish" data-dc="pin" data-on="${p.pinned ? 0 : 1}" data-id="${esc(p.id)}">${esc(t(p.pinned ? "dc.unpin" : "dc.pin"))}</button>` : "",
+      admin ? `<button type="button" class="linkish" data-dc="hide" data-on="${p.hidden ? 0 : 1}" data-id="${esc(p.id)}">${esc(t(p.hidden ? "dc.unhide" : "dc.hide"))}</button>` : ""].filter(Boolean).join(" ");
+    const post = (p, top) => `<li class="dc-post${p.pinned ? " is-pinned" : ""}${p.hidden ? " is-hidden" : ""}" data-id="${esc(p.id)}">
+      ${p.deleted ? `<span class="avatar avatar-sm dc-gone"></span>` : avatarImg(p.avatar, "avatar-sm")}<div class="dc-body">
+        ${p.pinned && p.host ? `<span class="badge dc-host">${esc(t("dc.hostNotes"))}</span>` : ""}
+        <p class="hint dc-meta">${meta(p)}</p>
+        <div class="dc-text">${p.deleted ? `<em class="hint">${esc(t("dc.deleted"))}</em>` : linkify(p.text)}</div>
+        <p class="dc-tools">${tools(p, top)}</p><div class="dc-slot"></div>
+        ${top && (p.replies || []).length ? `<ul class="dc-replies">${p.replies.map((x) => post(x, false)).join("")}</ul>` : ""}
+      </div></li>`;
+    const form = (cls, ph, val, btn) => `<form class="dc-form ${cls}"><textarea name="text" rows="${cls === "dc-new" ? 4 : 3}" maxlength="${r.max}" placeholder="${esc(ph)}">${esc(val || "")}</textarea>
+      <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t(btn))}</button>${cls === "dc-new" ? "" : `<button class="btn btn-small btn-ghost" type="button" data-dc="cancel">${esc(t("dc.cancel"))}</button>`}</div><div class="dc-msg" aria-live="polite"></div></form>`;
+    box.innerHTML = `<h2>${esc(t("dc.title"))}</h2><p class="hint">${esc(t("dc.lead"))}</p>
+      ${r.posts.length ? `<ul class="dc-list">${r.posts.map((p) => post(p, true)).join("")}</ul>` : `<p class="hint">${esc(t("dc.empty"))}</p>`}
+      ${r.canPost ? form("dc-new", t("dc.placeholder"), "", "dc.post") : `<p class="hint">${esc(t("dc.locked"))}</p>`}`;
+    const find = (id) => { for (const p of r.posts) { if (p.id === id) return p; const x = (p.replies || []).find((y) => y.id === id); if (x) return x; } return null; };
+    const fail = (f, e) => { const m = f.querySelector(".dc-msg"); const k = "dc.err_" + (e.code || ""); m.innerHTML = `<div class="msg err">${esc(t(STR.en[k] ? k : "dc.err", { n: r.max }))}</div>`; };
+    const bindForm = (f, send) => f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const b = f.querySelector("button[type=submit]");
+      b.disabled = true;
+      try { await send(f.text.value); await loadDiscussion(slug); } catch (e) { b.disabled = false; fail(f, e); }
+    });
+    const nf = box.querySelector(".dc-new");
+    if (nf) bindForm(nf, (text) => api("POST", "/me/discussion", { slug: slug, text: text }));
+    box.querySelectorAll("[data-dc]").forEach((b) => b.addEventListener("click", async () => {
+      const id = b.dataset.id, act = b.dataset.dc, li = b.closest(".dc-post");
+      if (act === "cancel") { loadDiscussion(slug); return; }
+      if (act === "reply" || act === "edit") {
+        const slot = li.querySelector(".dc-slot");
+        slot.innerHTML = act === "reply" ? form("dc-sub", t("dc.replyPh"), "", "dc.post") : form("dc-sub", "", find(id).text, "dc.save");
+        const f = slot.querySelector("form");
+        f.querySelector("[data-dc=cancel]").onclick = () => { slot.innerHTML = ""; };
+        bindForm(f, (text) => act === "reply" ? api("POST", "/me/discussion", { slug: slug, text: text, parentId: id }) : api("POST", "/me/discussion/edit", { slug: slug, id: id, text: text }));
+        f.text.focus();
+        return;
+      }
+      if (act === "delete" && !confirm(t("dc.confirmDelete"))) return;
+      b.disabled = true;
+      try {
+        const p = find(id);
+        if (act === "delete" && p && p.mine) await api("POST", "/me/discussion/delete", { slug: slug, id: id });
+        else await api("POST", "/admin/discussion", { slug: slug, id: id, action: act, on: b.dataset.on !== "0" });
+        await loadDiscussion(slug);
+      } catch (e) { b.disabled = false; alert(t("dc.err")); }
+    }));
+    if (location.hash === "#discussion" && !box.dataset.scrolled) { box.dataset.scrolled = "1"; box.scrollIntoView(); }
   }
 
   // ---- recap Stories image (1080x1920) and link-preview image (1200x630, uploaded for Open Graph) ----
@@ -2816,9 +2905,11 @@
             ${flagAdmin(f)}
             ${ME && ME.isAdmin ? shows.filter((s) => s.event === "intermission").map((s) => `<section class="rsvp-admin" data-sid="${esc(s.id)}"></section>`).join("") : ""}
             ${ME ? `<section id="reviews"></section>` : ""}
+            ${shows.some((s) => s.date < today) ? `<section id="discussion" class="discussion">${ME ? "" : `<h2>${esc(t("dc.title"))}</h2><p class="hint"><a href="/signin?next=${encodeURIComponent("/film/" + slug + "#discussion")}" data-link>${esc(t("dc.signIn"))}</a></p>`}</section>` : ""}
           </div>
         </article>`;
       if (ME) loadReviews(slug);
+      if (ME && shows.some((s) => s.date < today)) loadDiscussion(slug);
       bindRsvp(c);
       bindTickets(slug);
       if (ME && ME.isAdmin) view.querySelectorAll(".rsvp-admin").forEach(async (box) => {
@@ -3174,7 +3265,7 @@
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
+      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "orders";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -3726,6 +3817,15 @@
       if (all) all.onchange = () => box.querySelectorAll(".pcx").forEach((x) => { x.checked = all.checked; });
       box.querySelectorAll("button[data-bulk]").forEach((b) => { b.onclick = () => send(b.dataset.bulk, [...box.querySelectorAll(".pcx:checked")].map((x) => x.value)); });
       box.querySelectorAll("button[data-one]").forEach((b) => { b.onclick = () => send(b.dataset.one, [b.dataset.k]); });
+    },
+
+    async discussions(box) {
+      const r = await api("GET", "/admin/discussion");
+      box.innerHTML = r.posts.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("ad.film"))}</th><th>${esc(t("ad.author"))}</th><th>${esc(t("ad.post"))}</th><th>${esc(t("ad.when"))}</th></tr></thead>
+        <tbody>${r.posts.map((p) => `<tr${p.hidden ? ` class="is-hidden"` : ""}><td><a href="/film/${esc(p.slug)}#discussion" data-link>${esc(p.title)}</a></td>
+          <td><a href="/member/${esc(p.pid)}" data-link>${esc(p.name || p.internalName || t("dc.member"))}</a>${p.internalName && p.internalName !== p.name ? ` <span class="hint">(${esc(p.internalName)})</span>` : ""}</td>
+          <td>${p.deleted ? `<em class="hint">${esc(t("dc.deleted"))}</em>` : esc(p.text)}${p.reply ? ` <span class="hint">· ${esc(t("ad.reply"))}</span>` : ""}${p.pinned ? ` <span class="hint">· ${esc(t("ad.pinned"))}</span>` : ""}${p.hidden ? ` <span class="hint">· ${esc(t("dc.hidden"))}</span>` : ""}</td>
+          <td class="nowrap">${esc(fmtWhen(p.at))}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">${esc(t("ad.none"))}</p>`;
     },
 
     async candidates(box) {

@@ -86,7 +86,7 @@ This project never handles payments.
 - Cognito email OTP requires SES (DEVELOPER sending). SES must be out of the sandbox to email arbitrary members.
 
 ## Data model (single table; see `backend/kcs/store.py` docstring)
-- credit.source = ticket | honor | qr | admin | manual. Reserved prefixes for later: VOTE#, INTERMISSION#, COMMENT#.
+- credit.source = ticket | honor | qr | admin | manual. Reserved prefixes for later: VOTE#, INTERMISSION#, COMMENT#. DISCUSS# = film discussion board.
 - Screening id (sid) = `<date>_<letterboxd slug>`; screenings come only from `data/screenings.csv`. Deploy copies
   `web/catalog.json` into the Lambda zip (`backend/catalog.json`, gitignored) so the API can validate sids.
 
@@ -301,6 +301,17 @@ This project never handles payments.
 - One-line reviews: `POST /me/review {slug, text}` (<=280, needs your rating; "" deletes), stored on the rating item;
   `GET /me/reviews?slug=` (signed-in only) returns display name + avatar + text, NEVER the star value; admin
   `POST /admin/reviews/hide {sub, slug, hidden}` (hidden ones only shown to admins and the author).
+- Discussion board (2026-12-10, Chad): one thread per film with a past screening, section `#discussion` on the film page
+  (below one-liners). Items `DISCUSS#<slug>/POST#<id>` {sub, text, parent, at, editedAt, pinned, hidden, deleted, byAdmin},
+  GSI1 `DISCUSSIONS / <at>#<slug>#<id>`; rate `MEMBER#<sub>/DISCUSSRATE#<UTC hour>` (10 posts/hour -> 429 rate_limited).
+  `GET /me/discussion?slug=` (signed-in only; signed out sees just a sign-in link) = pinned first, then oldest first, replies
+  under their post (ONE level: a reply to a reply -> 400 bad_parent), display name + avatar + pid (none if profile hidden),
+  never email / Telegram / internal name / ratings; `canPost`. `POST /me/discussion {slug, text <= 4000, parentId?}`: members
+  with a counting KCS credit for the film (same rule as ratings, 403 not_attended) and admins. Author: `POST
+  /me/discussion/edit|delete {slug, id}`. A deleted post with replies stays as "[deleted]" (replies kept), otherwise it is
+  removed. Admin: `POST /admin/discussion {slug, id, action: pin | hide | delete, on}` (pin = top-level only; an admin's
+  pinned post shows "Host notes"); `GET /admin/discussion` = latest 50 (Admin -> Discussions tab). Plain text: the browser
+  escapes everything and links only http(s) URLs (`linkify`, rel noopener nofollow ugc). NO EMAIL, NO NOTIFICATIONS.
 - Recap: `/recap/<year>` (`GET /me/recap?year=`): films that year, % of the year's counted screenings, top pick (own highest
   rating), Zubyria / Intermission counts, tier at year end, achievements first earned that year. PUBLIC BY DEFAULT
   (Chad 2026-12-03, no per-recap checkbox): a recap is public exactly when the profile is (profiles are public by

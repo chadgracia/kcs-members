@@ -1264,6 +1264,169 @@ def h_admin_review_hide(event, ctx):
     return resp(200, {"ok": True})
 
 
+# ---------------- film discussion board ----------------
+# One thread per film with a past KCS screening. Any signed-in member reads; members with a counting KCS credit for the
+# film (same rule as ratings) and admins post. One level of replies. Sends no email and no notifications, ever.
+
+MAX_POST = 4000
+POSTS_PER_HOUR = 10
+
+
+def discussion_film(ctx):
+    slug = (ctx.get("query") or {}).get("slug") or ctx["body"].get("slug")
+    if not isinstance(slug, str) or slug not in screenings.archive_slugs():
+        raise HttpError(400, "bad_film")
+    return slug
+
+
+def can_discuss(ctx, slug):
+    if ctx["admin"]:
+        return True
+    summary, _, _ = member_payload(ctx["claims"]["sub"])
+    return slug in {a["slug"] for a in summary["attended"]}
+
+
+def discussion_text(v):
+    if not isinstance(v, str):
+        raise HttpError(400, "bad_text")
+    v = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", v.replace("\r\n", "\n").replace("\r", "\n"))
+    v = re.sub(r"\n{3,}", "\n\n", v).strip()
+    if not v:
+        raise HttpError(400, "empty")
+    if len(v) > MAX_POST:
+        raise HttpError(400, "too_long")
+    return v
+
+
+def h_discussion(event, ctx):
+    """GET /me/discussion?slug=: the film's thread (pinned first, then oldest first; replies under their post) with
+    display name + avatar (+ pid unless the profile is hidden). Never email, Telegram, internal name or ratings."""
+    ctx["query"] = event.get("queryStringParameters") or {}
+    slug = discussion_film(ctx)
+    me, admin = ctx["claims"]["sub"], ctx["admin"]
+    items = store.discussion_posts(slug)
+    profs = store.profiles([it["sub"] for it in items])
+
+    def view(it):
+        if it.get("hidden") and not admin and it["sub"] != me:
+            return None
+        p = profs.get(it["sub"]) or {"sub": it["sub"]}
+        gone = bool(it.get("deleted"))
+        v = {"id": it["id"], "parent": it.get("parent", ""), "at": it["at"], "edited": bool(it.get("editedAt")),
+             "pinned": bool(it.get("pinned")), "hidden": bool(it.get("hidden")), "deleted": gone,
+             "host": bool(it.get("byAdmin")), "mine": it["sub"] == me and not gone,
+             "text": "" if gone else it["text"],
+             "name": None if gone else ((p.get("name") or "").strip() or None),
+             "avatar": None if gone else photos.avatar_view(p),
+             "pid": None if gone or p.get("profileHidden") else public_id(it["sub"])}
+        if admin and not gone:
+            v["sub"] = it["sub"]
+        return v
+
+    tops, replies = [], {}
+    for it in sorted(items, key=lambda x: x["id"]):
+        v = view(it)
+        if v is None:
+            continue
+        if v["parent"]:
+            replies.setdefault(v["parent"], []).append(v)
+        else:
+            tops.append(v)
+    for v in tops:
+        v["replies"] = replies.get(v["id"], [])
+    # a deleted post with no visible replies disappears entirely
+    tops = [v for v in tops if not (v["deleted"] and not v["replies"])]
+    tops.sort(key=lambda v: (not v["pinned"], v["id"]))
+    return resp(200, {"posts": tops, "canPost": can_discuss(ctx, slug), "max": MAX_POST})
+
+
+def h_discussion_post(event, ctx):
+    """POST /me/discussion {slug, text, parentId?}: a new post or a reply (one level only)."""
+    slug = discussion_film(ctx)
+    text = discussion_text(ctx["body"].get("text"))
+    c = ctx["claims"]
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    if not can_discuss(ctx, slug):
+        return resp(403, {"error": "not_attended"})
+    parent = ctx["body"].get("parentId") or ""
+    if parent:
+        par = store.discussion_post(slug, str(parent)) if isinstance(parent, str) else None
+        if not par or par.get("parent") or par.get("deleted") or (par.get("hidden") and not ctx["admin"]):
+            return resp(400, {"error": "bad_parent"})
+    if not store.discussion_rate_take(c["sub"], POSTS_PER_HOUR):
+        return resp(429, {"error": "rate_limited"})
+    it = store.add_discussion_post(slug, c["sub"], text, parent, ctx["admin"])
+    return resp(200, {"id": it["id"]})
+
+
+def own_post(ctx):
+    slug = discussion_film(ctx)
+    pid = ctx["body"].get("id")
+    it = store.discussion_post(slug, pid) if isinstance(pid, str) and pid else None
+    if not it or it.get("deleted"):
+        raise HttpError(404, "no_post")
+    if it["sub"] != ctx["claims"]["sub"]:
+        raise HttpError(403, "forbidden")
+    return slug, it
+
+
+def h_discussion_edit(event, ctx):
+    """POST /me/discussion/edit {slug, id, text}: the author edits their own post."""
+    slug, it = own_post(ctx)
+    store.update_discussion_post(slug, it["id"], text=discussion_text(ctx["body"].get("text")), editedAt=store.now_iso())
+    return resp(200, {"ok": True})
+
+
+def remove_post(slug, it):
+    """A post with replies stays as "[deleted]" (replies kept); otherwise it is removed."""
+    has_replies = not it.get("parent") and any(x.get("parent") == it["id"] for x in store.discussion_posts(slug))
+    if has_replies:
+        store.update_discussion_post(slug, it["id"], deleted=True, text="", pinned=None)
+    else:
+        store.delete_discussion_post(slug, it["id"])
+
+
+def h_discussion_delete(event, ctx):
+    """POST /me/discussion/delete {slug, id}: the author deletes their own post."""
+    slug, it = own_post(ctx)
+    remove_post(slug, it)
+    return resp(200, {"ok": True})
+
+
+def h_admin_discussion(event, ctx):
+    """POST /admin/discussion {slug, id, action: pin | hide | delete, on?}: moderation. GET = the latest 50 posts."""
+    if (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper() == "GET":
+        items = store.latest_discussion_posts(50)
+        profs = store.profiles([it["sub"] for it in items])
+        out = []
+        for it in items:
+            p = profs.get(it["sub"]) or {}
+            f = screenings.film(it["slug"]) or {}
+            out.append({"slug": it["slug"], "id": it["id"], "title": f.get("title") or it["slug"], "at": it["at"],
+                        "text": "" if it.get("deleted") else it["text"][:120], "deleted": bool(it.get("deleted")),
+                        "hidden": bool(it.get("hidden")), "pinned": bool(it.get("pinned")), "reply": bool(it.get("parent")),
+                        "name": (p.get("name") or "").strip() or None, "internalName": p.get("internalName", ""),
+                        "pid": public_id(it["sub"])})
+        return resp(200, {"posts": out})
+    slug = discussion_film(ctx)
+    pid = ctx["body"].get("id")
+    it = store.discussion_post(slug, pid) if isinstance(pid, str) and pid else None
+    if not it:
+        return resp(404, {"error": "no_post"})
+    action, on = ctx["body"].get("action"), ctx["body"].get("on", True) is not False
+    if action == "pin":
+        if it.get("parent") or it.get("deleted"):
+            return resp(400, {"error": "cant_pin"})
+        store.update_discussion_post(slug, it["id"], pinned=True if on else None)
+    elif action == "hide":
+        store.update_discussion_post(slug, it["id"], hidden=True if on else None)
+    elif action == "delete":
+        remove_post(slug, it)
+    else:
+        return resp(400, {"error": "bad_action"})
+    return resp(200, {"ok": True})
+
+
 # ---------------- (F) year recap ----------------
 
 def recap_data(sub, year):
@@ -4555,6 +4718,12 @@ ROUTES = {
     ("POST", "/me/rating"): (h_rating, "member"),
     ("POST", "/me/review"): (h_review, "member"),
     ("GET", "/me/reviews"): (h_reviews, "member"),
+    ("GET", "/me/discussion"): (h_discussion, "member"),
+    ("POST", "/me/discussion"): (h_discussion_post, "member"),
+    ("POST", "/me/discussion/edit"): (h_discussion_edit, "member"),
+    ("POST", "/me/discussion/delete"): (h_discussion_delete, "member"),
+    ("GET", "/admin/discussion"): (h_admin_discussion, "admin"),
+    ("POST", "/admin/discussion"): (h_admin_discussion, "admin"),
     ("POST", "/me/want"): (h_want, "member"),
     ("GET", "/me/polls"): (h_polls, "member"),
     ("POST", "/me/vote"): (h_vote, "member"),

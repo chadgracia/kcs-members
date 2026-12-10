@@ -26,6 +26,9 @@ Credits count ONCE per member per screening (credit_total), however many tickets
                                                          (private: only averages are ever returned)
   MEMBER#<sub>   SEEN#<film slug>                       "seen elsewhere" flag (outside KCS). Never a credit.
   MEMBER#<sub>   EDIT#<ts>#<n>                          admin edit log {by, field, old, new, at} (admin member page)
+  DISCUSS#<film slug> POST#<id>                       discussion post {sub, text, parent, at, editedAt, pinned, hidden,
+                                                         deleted, byAdmin}   GSI1: DISCUSSIONS / <at>#<slug>#<id>
+  MEMBER#<sub>   DISCUSSRATE#<YYYYmmddHH>               discussion posts this clock hour (rate limit)
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
@@ -557,6 +560,66 @@ def hide_review(sub, slug, hidden):
 def my_reviews(sub):
     items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("RATING#"))
     return {it["SK"][7:]: {"text": it["review"], "hidden": bool(it.get("hidden"))} for it in items if it.get("review")}
+
+
+# ---------------- film discussion board ----------------
+
+def discussion_posts(slug):
+    return _query_all(KeyConditionExpression=Key("PK").eq(f"DISCUSS#{slug}") & Key("SK").begins_with("POST#"))
+
+
+def discussion_post(slug, pid):
+    return table().get_item(Key={"PK": f"DISCUSS#{slug}", "SK": f"POST#{pid}"}).get("Item")
+
+
+def add_discussion_post(slug, sub, text, parent, by_admin):
+    at = now_iso()
+    pid = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S%f") + "-" + os.urandom(3).hex()
+    item = {"PK": f"DISCUSS#{slug}", "SK": f"POST#{pid}", "id": pid, "slug": slug, "sub": sub, "text": text,
+            "parent": parent or "", "at": at, "byAdmin": bool(by_admin),
+            "GSI1PK": "DISCUSSIONS", "GSI1SK": f"{at}#{slug}#{pid}"}
+    table().put_item(Item=item)
+    return item
+
+
+def update_discussion_post(slug, pid, **fields):
+    names, vals, sets, removes = {}, {}, [], []
+    for i, (k, v) in enumerate(fields.items()):
+        names[f"#f{i}"] = k
+        if v is None:
+            removes.append(f"#f{i}")
+        else:
+            vals[f":v{i}"] = v
+            sets.append(f"#f{i} = :v{i}")
+    expr = (("SET " + ", ".join(sets)) if sets else "") + ((" REMOVE " + ", ".join(removes)) if removes else "")
+    kw = {"Key": {"PK": f"DISCUSS#{slug}", "SK": f"POST#{pid}"}, "UpdateExpression": expr.strip(),
+          "ExpressionAttributeNames": names, "ConditionExpression": "attribute_exists(PK)"}
+    if vals:
+        kw["ExpressionAttributeValues"] = vals
+    table().update_item(**kw)
+
+
+def delete_discussion_post(slug, pid):
+    table().delete_item(Key={"PK": f"DISCUSS#{slug}", "SK": f"POST#{pid}"})
+
+
+def latest_discussion_posts(limit=50):
+    r = table().query(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq("DISCUSSIONS"), ScanIndexForward=False, Limit=limit)
+    return r.get("Items", [])
+
+
+def discussion_rate_take(sub, limit):
+    """Counts one post in the member's current clock hour (UTC); False when `limit` were already posted this hour."""
+    hour = datetime.now(timezone.utc).strftime("%Y%m%d%H")
+    try:
+        table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"DISCUSSRATE#{hour}"}, UpdateExpression="ADD n :one",
+                            ConditionExpression="attribute_not_exists(n) OR n < :lim",
+                            ExpressionAttributeValues={":one": 1, ":lim": limit})
+        return True
+    except Exception as e:
+        if _is_conditional_fail(e):
+            return False
+        raise
 
 
 def profiles(subs):

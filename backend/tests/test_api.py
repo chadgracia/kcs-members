@@ -475,6 +475,71 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/me/review", MEMBER, {"slug": TT, "text": ""})[1]["myReviews"], {})
         self.assertEqual(self.call("GET", "/me/reviews", BOSS, query={"slug": TT})[1]["reviews"], [])
 
+    def test_discussion(self):
+        TT = "the-royal-tenenbaums"
+        other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
+        third = {"sub": "sub-t", "email": "t@example.com", "token_use": "id"}
+        # signed out: nothing; unknown / upcoming-only films refused
+        self.assertEqual(self.call("GET", "/me/discussion", None, query={"slug": TT})[0], 401)
+        self.assertEqual(self.call("GET", "/me/discussion", other, query={"slug": "no-such-film"})[1]["error"], "bad_film")
+        # not attended: reads (empty), can't post
+        r = self.call("GET", "/me/discussion", other, query={"slug": TT})[1]
+        self.assertEqual((r["posts"], r["canPost"]), ([], False))
+        self.assertEqual(self.call("POST", "/me/discussion", other, {"slug": TT, "text": "Hi"})[1]["error"], "not_attended")
+        # admin always posts; attended member posts and replies
+        hid = self.call("POST", "/me/discussion", BOSS, {"slug": TT, "text": "Notes: https://example.com/x?a=1&b=2"})[1]["id"]
+        self.call("POST", "/me/claims", MEMBER, {"screeningId": PAST})
+        self.call("PUT", "/me", MEMBER, {"name": "Olena"})
+        self.assertTrue(self.call("GET", "/me/discussion", MEMBER, query={"slug": TT})[1]["canPost"])
+        self.assertEqual(self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "   "})[1]["error"], "empty")
+        self.assertEqual(self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "x" * 4001})[1]["error"], "too_long")
+        mid = self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "<script>alert(1)</script>\r\n\n\n\nok"})[1]["id"]
+        rid = self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "Agreed", "parentId": hid})[1]["id"]
+        # reply depth = 1
+        self.assertEqual(self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "x", "parentId": rid})[1]["error"], "bad_parent")
+        # pin the host notes
+        self.assertEqual(self.call("POST", "/admin/discussion", MEMBER, {"slug": TT, "id": hid, "action": "pin"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/discussion", BOSS, {"slug": TT, "id": hid, "action": "pin"})[0], 200)
+        self.assertEqual(self.call("POST", "/admin/discussion", BOSS, {"slug": TT, "id": rid, "action": "pin"})[1]["error"], "cant_pin")
+        posts = self.call("GET", "/me/discussion", other, query={"slug": TT})[1]["posts"]
+        self.assertEqual([p["id"] for p in posts], [hid, mid])  # pinned first, then oldest first
+        self.assertTrue(posts[0]["pinned"] and posts[0]["host"])
+        self.assertEqual([x["id"] for x in posts[0]["replies"]], [rid])
+        self.assertEqual(posts[1]["text"], "<script>alert(1)</script>\n\nok")  # stored as text; the browser escapes it
+        self.assertEqual(posts[1]["name"], "Olena")
+        for k in ("sub", "email", "rating", "telegram"):
+            self.assertNotIn(k, posts[1])
+        # hide: others don't see it, author + admin do
+        self.call("POST", "/admin/discussion", BOSS, {"slug": TT, "id": mid, "action": "hide"})
+        self.assertEqual([p["id"] for p in self.call("GET", "/me/discussion", other, query={"slug": TT})[1]["posts"]], [hid])
+        mine = self.call("GET", "/me/discussion", MEMBER, query={"slug": TT})[1]["posts"]
+        self.assertTrue([p for p in mine if p["id"] == mid][0]["hidden"])
+        adm = self.call("GET", "/me/discussion", BOSS, query={"slug": TT})[1]["posts"]
+        self.assertEqual([p for p in adm if p["id"] == mid][0]["sub"], "sub-member")
+        # author edits; others can't
+        self.assertEqual(self.call("POST", "/me/discussion/edit", other, {"slug": TT, "id": mid, "text": "hacked"})[0], 403)
+        self.call("POST", "/me/discussion/edit", MEMBER, {"slug": TT, "id": mid, "text": "Edited"})
+        p = [p for p in self.call("GET", "/me/discussion", MEMBER, query={"slug": TT})[1]["posts"] if p["id"] == mid][0]
+        self.assertEqual((p["text"], p["edited"]), ("Edited", True))
+        # deleting a post with replies leaves "[deleted]" and keeps the replies; without replies it disappears
+        self.call("POST", "/me/discussion/delete", MEMBER, {"slug": TT, "id": mid})
+        self.assertNotIn(mid, [p["id"] for p in self.call("GET", "/me/discussion", BOSS, query={"slug": TT})[1]["posts"]])
+        self.call("POST", "/admin/discussion", BOSS, {"slug": TT, "id": hid, "action": "delete"})
+        posts = self.call("GET", "/me/discussion", other, query={"slug": TT})[1]["posts"]
+        self.assertEqual((posts[0]["deleted"], posts[0]["text"], posts[0]["name"], len(posts[0]["replies"])), (True, "", None, 1))
+        # admin list
+        latest = self.call("GET", "/admin/discussion", BOSS)[1]["posts"]
+        self.assertEqual(latest[0]["id"], rid)
+        self.assertEqual(self.call("GET", "/admin/discussion", MEMBER)[0], 403)
+        # rate limit: 10 posts per hour
+        self.call("POST", "/me/claims", third, {"screeningId": PAST})
+        codes = [self.call("POST", "/me/discussion", third, {"slug": TT, "text": f"n{i}"})[0] for i in range(11)]
+        self.assertEqual(codes, [200] * 10 + [429])
+        # nothing in this feature sends email
+        with mock.patch.object(lf.mailer, "send") as send:
+            self.call("POST", "/me/discussion", MEMBER, {"slug": TT, "text": "quiet"})
+            send.assert_not_called()
+
     def test_recap(self):
         self.call("PUT", "/me", MEMBER, {"name": "Olena Test"})
         y25 = [s for s in screenings.all_screenings() if s["date"].startswith("2025")]

@@ -683,3 +683,20 @@ h2 .g-mark { width: 22px; height: 22px; }
 .ra-walks li, .ra-mlist li { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; padding: .4em 0; border-bottom: 1px solid #d8d8de; }
 .ra-addbox, .ra-msgbox { margin: 1em 0; }
 .ra-mtext { width: 100%; }
+
+/* film discussion board */
+.discussion { margin-top: 28px; }
+.dc-list, .dc-replies { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.dc-replies { margin-top: 12px; padding-left: 14px; border-left: 2px solid var(--line); }
+.dc-post { display: flex; gap: 12px; align-items: flex-start; }
+.dc-post.is-hidden { opacity: .55; }
+.dc-post.is-pinned > .dc-body { background: #fff; padding: 10px 12px; border: 1px solid var(--line); }
+.dc-body { flex: 1; min-width: 0; }
+.dc-meta { margin: 0 0 4px; }
+.dc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dc-tools { margin: 4px 0 0; display: flex; gap: 12px; flex-wrap: wrap; font-size: .9em; }
+.dc-host { display: inline-block; margin-bottom: 4px; }
+.dc-gone { display: inline-block; width: 36px; height: 36px; flex: none; background: var(--line); border-radius: 50%; }
+.dc-form { margin: 14px 0 0; max-width: 640px; display: grid; gap: 8px; }
+.dc-form textarea { width: 100%; min-height: 80px; }
+.dc-sub textarea { min-height: 56px; }
