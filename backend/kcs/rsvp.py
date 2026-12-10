@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 from boto3.dynamodb.conditions import Key
 
-from kcs import screenings, store
+from kcs import bring, screenings, store
 
 STATUSES = ("requested", "approved", "declined", "cancelled")
 MAX_PARTY = 2  # member + one guest
@@ -124,6 +124,7 @@ def set_party(sub, sid, size, by):
                                   UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b REMOVE noShow",
                                   ExpressionAttributeNames=names, ExpressionAttributeValues={":s": "cancelled", ":t": t, ":b": by})
         store.remove_admin_screening_credit(sub, sid)
+        bring.release(sub, sid)
         return None
     g, dropped = (guest, "") if size == 2 else ("", guest)
     store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
@@ -218,6 +219,7 @@ def set_note(sub, sid, note, guest=None):
 
 def cancel(sub, sid, had_credit):
     store.table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"})
+    bring.release(sub, sid)  # their "what to bring" pick goes back on the list
     if had_credit:
         store.remove_admin_screening_credit(sub, sid)
 
@@ -238,6 +240,7 @@ def decide(sub, sid, status, by, drop_guest=False, note=""):
         store.add_admin_screening_credit(sub, sid, "RSVP", by)
     else:
         store.remove_admin_screening_credit(sub, sid)
+        bring.release(sub, sid)
 
 
 def set_no_show(sub, sid, no_show, by):

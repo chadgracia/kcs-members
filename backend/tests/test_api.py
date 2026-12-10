@@ -1302,6 +1302,67 @@ class RsvpTests(unittest.TestCase):
         self.assertEqual((a["conf"]["seats"], a["conf"]["closes"], a["open"]), (10, "2026-12-06T12:00", True))
 
 
+class BringListTests(RsvpTests):
+    """"What to bring" for private screenings: the host ticks what he needs, approved guests pick one each."""
+    test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None
+    def approve(self, c):
+        self.call("POST", "/me/rsvp", c, {"screeningId": SLEUTH})
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "email": False, "items": [{"sub": c["sub"], "screeningId": SLEUTH}]})
+
+    def test_bring_flow(self):
+        a, b, c = self.member(1), self.member(2), self.member(3)
+        self.approve(a)
+        self.approve(b)
+        self.call("POST", "/me/rsvp", c, {"screeningId": SLEUTH})  # requested only
+        # nothing asked yet: no bring box
+        self.assertNotIn("bring", self.call("GET", "/me/private-screenings", a)[1]["rsvp"][SLEUTH])
+        # admin: catalog, quantities, a custom item, note; members can't
+        self.assertEqual(self.call("POST", "/admin/rsvp-bring", a, {"screeningId": SLEUTH})[0], 403)
+        r = self.call("POST", "/admin/rsvp-bring", BOSS, {"screeningId": SLEUTH, "note": "Moroccan-inspired food tonight!",
+                      "items": {"red-wine": 2, "baguette": 1, "nope": 3, "cola": 0}, "custom": [{"label": "Mint tea", "qty": 1}]})[1]
+        self.assertTrue(any(x["id"] == "drinks" for x in r["bring"]["catalog"]))
+        cid = [k for k in r["bring"]["custom"]][0]
+        self.assertEqual(r["bring"]["items"], {"red-wine": 2, "baguette": 1, cid: 1})
+        # approved guest sees what's left + note; a requested member doesn't
+        v = self.call("GET", "/me/private-screenings", a)[1]["rsvp"][SLEUTH]["bring"]
+        self.assertEqual(v["note"], "Moroccan-inspired food tonight!")
+        self.assertEqual([x["id"] for x in v["items"]], ["red-wine", "baguette", cid])
+        self.assertNotIn("bring", self.call("GET", "/me/private-screenings", c)[1]["rsvp"][SLEUTH])
+        self.assertEqual(self.call("POST", "/me/bring", c, {"screeningId": SLEUTH, "item": "baguette"})[1]["error"], "not_approved")
+        # picks: one each; a taken slot disappears for others
+        r = self.call("POST", "/me/bring", a, {"screeningId": SLEUTH, "item": "baguette"})[1]
+        self.assertEqual(r["rsvp"][SLEUTH]["bring"]["mine"], "baguette")
+        self.assertEqual(self.call("POST", "/me/bring", b, {"screeningId": SLEUTH, "item": "baguette"})[1]["error"], "taken")
+        ids = [x["id"] for x in self.call("GET", "/me/private-screenings", b)[1]["rsvp"][SLEUTH]["bring"]["items"]]
+        self.assertNotIn("baguette", ids)
+        self.assertEqual(self.call("POST", "/me/bring", b, {"screeningId": SLEUTH, "item": "cola"})[1]["error"], "taken")  # not asked for
+        self.call("POST", "/me/bring", b, {"screeningId": SLEUTH, "item": "red-wine"})
+        # changing your pick frees the old one
+        self.call("POST", "/me/bring", a, {"screeningId": SLEUTH, "item": "red-wine"})  # 2 bottles asked: second slot
+        adm = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["bring"]
+        self.assertEqual(adm["left"], {"red-wine": 0, "baguette": 1, cid: 1})
+        self.assertEqual(sorted(x["name"] for x in adm["claims"]), ["Guest 1", "Guest 2"])
+        self.assertEqual(self.call("POST", "/me/bring", c, {"screeningId": SLEUTH, "item": "red-wine"})[1]["error"], "not_approved")
+        # cancelling the seat puts the pick back
+        self.call("POST", "/me/rsvp", a, {"screeningId": SLEUTH, "cancel": True})
+        self.assertEqual(self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["bring"]["left"]["red-wine"], 1)
+        # un-pick
+        self.call("POST", "/me/bring", b, {"screeningId": SLEUTH, "item": ""})
+        self.assertEqual(self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["bring"]["left"]["red-wine"], 2)
+        # the approval email links to the list (only when something is asked for)
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": c["sub"], "screeningId": SLEUTH}]})
+        text = self.sent[-1][2]
+        self.assertIn("Moroccan-inspired food tonight!", text)
+        self.assertIn("/film/sleuth#bring", text)
+        self.assertIn("Оберіть одну позицію", text)
+
+    def test_catalog_items_and_translations(self):
+        from kcs import bring
+        self.assertGreaterEqual(len(bring.ITEMS), 50)
+        for i, x in bring.ITEMS.items():
+            self.assertTrue(x["en"] and x["uk"] and x["en"] != x["uk"], i)
+
+
 class RsvpGuestTests(RsvpTests):
     """+1 guests and the contact rule (inherits RsvpTests' fixtures; its own tests only)."""
     test_request_flow_details_never_public = test_waitlist_decline_close_cancel = test_sleuth_default_seats = None

@@ -700,3 +700,17 @@ h2 .g-mark { width: 22px; height: 22px; }
 .dc-form { margin: 14px 0 0; max-width: 640px; display: grid; gap: 8px; }
 .dc-form textarea { width: 100%; min-height: 80px; }
 .dc-sub textarea { min-height: 56px; }
+
+/* "What to bring" (private screenings) */
+.bring { margin: 14px 0; padding: 12px 14px; background: #fff; border: 1px solid var(--line); }
+.bring h3 { margin: 0 0 6px; }
+.br-note { white-space: pre-wrap; margin: 0 0 8px; }
+.br-list { display: grid; gap: 10px; }
+.br-cat { border: 1px solid var(--line); padding: 8px 12px; margin: 0; display: grid; gap: 4px; }
+.br-cat legend { font-weight: 500; padding: 0 6px; }
+.bra-cats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.bra-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bra-row .check { flex: 1; min-width: 0; }
+.bra-q, .bra-cq { width: 4.2em; }
+.bra-cl { flex: 1; min-width: 0; }
+.bra-who { margin: 0; padding-left: 18px; }

@@ -247,6 +247,8 @@
       "rv.help": "Seats are limited and every request is confirmed by email. The address is sent only to approved guests.",
       "rv.helpRequested": "We'll email you once your seat is confirmed.", "rv.helpWaitlist": "Every seat is taken for now. You're on the waitlist and we'll email you if one frees up.",
       "rv.helpApproved": "Your seat is confirmed. The address and arrival details are in your confirmation email.",
+      "br.title": "What to bring", "br.ask": "Could you bring something? Pick one thing: once you pick it, it's off the list for everyone else, so nothing doubles up.", "br.pick": "I'll bring this", "br.mine": "You're bringing: {i}", "br.change": "Change", "br.none": "Not this time", "br.allTaken": "Everything on the list is covered. Thank you!", "br.err_taken": "Someone just picked that. Please choose another.", "br.err": "Couldn't save. Try again.", "br.choose": "Choose one",
+      "bra.title": "What guests bring", "bra.help": "Tick what you need this time (and how many). Approved guests pick one thing each; a picked item disappears for everyone else. Every catalog item costs under about $10.", "bra.note": "Note to guests (shown above the list and in the approval email)", "bra.notePh": "I'll be serving Moroccan-inspired food, but would love it if you could bring something.", "bra.custom": "Your own items", "bra.customPh": "e.g. Mint tea", "bra.save": "Save list", "bra.who": "Who's bringing what", "bra.nobody": "Nobody has picked anything yet.", "bra.left": "{n} left", "bra.qty": "How many", "bra.insert": "Insert “bring something” message", "bra.msg": "{note}Could you bring something? Pick one thing from the list (once picked, it's off the list): {link}", "bra.saved": "Saved.", "bra.count": "{n} item(s) asked for",
       "rv.helpDeclined": "Sorry, we couldn't offer you a seat this time.", "rv.closed": "Requests for this screening are closed.",
       "rv.closes": "Requests close {d}.", "rv.signIn": "Sign in to request a seat", "rv.confirmCancel": "Cancel your seat request?",
       "rv.err": "Couldn't save your request. Please try again.", "rv.none": "No upcoming private screenings right now.", "rv.time": "at {t}",
@@ -573,6 +575,8 @@
       "rv.help": "Кількість місць обмежена, кожен запит підтверджуємо електронним листом. Адресу надсилаємо лише підтвердженим гостям.",
       "rv.helpRequested": "Ми напишемо вам, щойно місце буде підтверджено.", "rv.helpWaitlist": "Наразі всі місця зайняті. Ви в списку очікування, і ми напишемо, якщо місце звільниться.",
       "rv.helpApproved": "Ваше місце підтверджено. Адреса й деталі прибуття — у листі-підтвердженні.",
+      "br.title": "Що принести", "br.ask": "Чи могли б ви щось принести? Оберіть одну позицію: щойно ви її оберете, вона зникне зі списку для інших, тож ніщо не повториться.", "br.pick": "Я принесу це", "br.mine": "Ви приносите: {i}", "br.change": "Змінити", "br.none": "Цього разу ні", "br.allTaken": "Усе зі списку вже розібрали. Дякуємо!", "br.err_taken": "Це щойно хтось обрав. Будь ласка, оберіть інше.", "br.err": "Не вдалося зберегти. Спробуйте ще раз.", "br.choose": "Оберіть одне",
+      "bra.title": "Що приносять гості", "bra.help": "Позначте, що потрібно цього разу (і скільки). Підтверджені гості обирають по одній позиції; обране зникає для інших. Кожна позиція з каталогу коштує менше приблизно $10.", "bra.note": "Примітка для гостей (над списком і в листі-підтвердженні)", "bra.notePh": "Я готую страви в марокканському стилі, але буду радий, якщо ви щось принесете.", "bra.custom": "Власні позиції", "bra.customPh": "напр. мʼятний чай", "bra.save": "Зберегти список", "bra.who": "Хто що приносить", "bra.nobody": "Ще ніхто нічого не обрав.", "bra.left": "залишилось {n}", "bra.qty": "Скільки", "bra.insert": "Вставити повідомлення «принесіть щось»", "bra.msg": "{note}Чи могли б ви щось принести? Оберіть одну позицію зі списку (обране зникає зі списку): {link}", "bra.saved": "Збережено.", "bra.count": "Потрібно позицій: {n}",
       "rv.helpDeclined": "На жаль, цього разу ми не змогли запропонувати вам місце.", "rv.closed": "Запити на цей показ закрито.",
       "rv.closes": "Запити приймаємо до {d}.", "rv.signIn": "Увійдіть, щоб запитати місце", "rv.confirmCancel": "Скасувати запит на місце?",
       "rv.err": "Не вдалося зберегти запит. Спробуйте ще раз.", "rv.none": "Найближчим часом приватних показів немає.", "rv.time": "о {t}",
@@ -1993,11 +1997,30 @@
     } else {
       const help = { requested: "rv.helpRequested", waitlist: "rv.helpWaitlist", approved: "rv.helpApproved", declined: "rv.helpDeclined" }[st];
       body = `<p><span class="badge ${RV_STATUS[st] || ""}">${esc(t("rv." + st))}</span></p><p class="hint">${esc(t(help))}</p>
+        ${st === "approved" && rv.bring ? bringBox(rv.bring) : ""}
         ${st === "declined" ? "" : `${guest}${noteField}<div class="row-actions"><button class="btn btn-ghost" type="submit">${esc(t(editable ? "rv.save" : "rv.saveNote"))}</button>
         <button class="btn btn-ghost rv-cancel" type="button">${esc(t("rv.cancel"))}</button></div>`}`;
     }
     return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}" data-new="${st && st !== "cancelled" ? 0 : 1}" data-edit="${editable ? 1 : 0}" novalidate>
       <h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when(rv))}</p>${body}<div class="rv-msg" aria-live="polite"></div></form>`;
+  }
+  // "What to bring" (approved guests of a private screening): one pick each; picked items vanish for everyone else.
+  const L = (x, k) => (lang === "uk" ? x[k + "Uk"] || x.uk : x[k + "En"] || x.en);
+  function bringBox(b) {
+    const label = (x) => (lang === "uk" ? x.uk : x.en);
+    const groups = [];
+    b.items.filter((x) => x.id !== b.mine).forEach((x) => { const g = L(x, "cat"); let e = groups.find((y) => y.g === g); if (!e) groups.push(e = { g: g, items: [] }); e.items.push(x); });
+    const list = groups.length ? `<div class="br-list">${groups.map((g) => `<fieldset class="br-cat"><legend>${esc(g.g)}</legend>
+        ${g.items.map((x) => `<label class="check"><input type="radio" name="bringItem" value="${esc(x.id)}"> ${esc(label(x))}</label>`).join("")}</fieldset>`).join("")}
+        <div class="row-actions"><button type="button" class="btn btn-small br-pick">${esc(t("br.pick"))}</button>
+        ${b.mine ? `<button type="button" class="btn btn-small btn-ghost br-none">${esc(t("br.none"))}</button>` : ""}</div></div>`
+      : `<p class="hint">${esc(t("br.allTaken"))}</p>`;
+    return `<div class="bring" id="bring"><h3>${esc(t("br.title"))}</h3>
+      ${b.note ? `<p class="br-note">${esc(b.note)}</p>` : ""}
+      ${b.mine ? `<p class="br-mine"><strong>${esc(t("br.mine", { i: lang === "uk" ? b.mineUk : b.mineEn }))}</strong>
+        ${groups.length ? `<button type="button" class="linkish br-change">${esc(t("br.change"))}</button>` : ""}</p><div class="br-more" hidden>${list}</div>`
+        : `<p class="hint">${esc(t("br.ask"))}</p>${list}`}
+      <div class="br-msg" aria-live="polite"></div></div>`;
   }
   function bindRsvp(c) {
     bindWa(view);
@@ -2034,11 +2057,50 @@
         }
         send(body);
       });
+      const bx = f.querySelector(".bring");
+      if (bx) {
+        const pickSend = async (item) => {
+          bx.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+          try { const r = await api("POST", "/me/bring", { screeningId: sid, item: item }); c.rsvp = r.rsvp || c.rsvp; render(); }
+          catch (e) {
+            bx.querySelector(".br-msg").innerHTML = `<div class="msg err">${esc(t(e.code === "taken" ? "br.err_taken" : "br.err"))}</div>`;
+            if (e.code === "taken") { try { c.rsvp = (await api("GET", "/me/private-screenings")).rsvp; } catch (e2) { /* keep */ } setTimeout(render, 1500); }
+            else bx.querySelectorAll("button").forEach((b) => { b.disabled = false; });
+          }
+        };
+        const pb = bx.querySelector(".br-pick");
+        if (pb) pb.onclick = () => { const x = bx.querySelector("input[name=bringItem]:checked"); if (!x) { bx.querySelector(".br-msg").innerHTML = `<div class="msg err">${esc(t("br.choose"))}</div>`; return; } pickSend(x.value); };
+        const nb = bx.querySelector(".br-none");
+        if (nb) nb.onclick = () => pickSend("");
+        const cb = bx.querySelector(".br-change");
+        if (cb) cb.onclick = () => { bx.querySelector(".br-more").hidden = false; cb.hidden = true; };
+        if (location.hash === "#bring" && !bx.dataset.scrolled) { bx.dataset.scrolled = "1"; bx.scrollIntoView(); }
+      }
       const dg = f.querySelector(".rv-dropguest");
       if (dg) dg.onclick = () => { if (confirm(t("rv.confirmDropGuest"))) send({ note: f.note ? f.note.value : "", guest: false, guestName: "" }); };
       const cx = f.querySelector(".rv-cancel");
       if (cx) cx.onclick = () => { if (confirm(t("rv.confirmCancel"))) send({ cancel: true }); };
     });
+  }
+  function bringAdmin(d) {
+    const b = d.bring || { items: {}, custom: {}, note: "", left: {}, claims: [], catalog: [] };
+    const nm = (x) => (lang === "uk" ? x.uk : x.en);
+    const asked = Object.values(b.items).filter((q) => q > 0).length;
+    const left = (id) => (b.items[id] ? ` <span class="hint">${esc(t("bra.left", { n: b.left[id] || 0 }))}</span>` : "");
+    const customRows = Object.entries(b.custom).map(([id, lab]) => ({ id: id, lab: lab, q: b.items[id] || 1 })).concat([{ id: "", lab: "", q: 1 }, { id: "", lab: "", q: 1 }]);
+    return `<details class="bra"${asked ? "" : ""}><summary>${esc(t("bra.title"))}${asked ? ` <span class="hint">· ${esc(t("bra.count", { n: asked }))} · ${b.claims.length}/${Object.values(b.items).reduce((a, q) => a + q, 0)}</span>` : ""}</summary>
+      <p class="hint">${esc(t("bra.help"))}</p>
+      <form class="stack bra-form">
+        <label>${esc(t("bra.note"))}<textarea name="note" rows="2" maxlength="600" placeholder="${esc(t("bra.notePh"))}">${esc(b.note)}</textarea></label>
+        <div class="bra-cats">${b.catalog.map((c) => `<fieldset class="br-cat"><legend>${esc(nm(c))}</legend>${c.items.map((x) => `<div class="bra-row">
+          <label class="check"><input type="checkbox" class="bra-on" data-id="${esc(x.id)}"${b.items[x.id] ? " checked" : ""}> ${esc(nm(x))}</label>
+          <input type="number" class="bra-q" data-id="${esc(x.id)}" min="1" max="6" value="${b.items[x.id] || 1}" aria-label="${esc(t("bra.qty"))}">${left(x.id)}</div>`).join("")}</fieldset>`).join("")}
+          <fieldset class="br-cat"><legend>${esc(t("bra.custom"))}</legend>${customRows.map((x) => `<div class="bra-row">
+            <input class="bra-cl" data-id="${esc(x.id)}" maxlength="60" placeholder="${esc(t("bra.customPh"))}" value="${esc(x.lab)}">
+            <input type="number" class="bra-cq" min="1" max="6" value="${x.q}" aria-label="${esc(t("bra.qty"))}">${x.id ? left(x.id) : ""}</div>`).join("")}</fieldset></div>
+        <div><button class="btn btn-small" type="submit">${esc(t("bra.save"))}</button></div></form>
+      <h3>${esc(t("bra.who"))}</h3>${b.claims.length ? `<ul class="bra-who">${b.claims.map((x) => `<li><strong>${esc(x.label)}</strong> · <a href="/member/${esc(x.pid)}" data-link>${esc(x.name)}</a>${x.internalName && x.internalName !== x.name ? ` <span class="hint">(${esc(x.internalName)})</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("bra.nobody"))}</p>`}
+    </details>`;
   }
   function rsvpAdmin(box, d) {
     const cf = d.conf;
@@ -2080,6 +2142,7 @@
           <div><button class="btn btn-small" type="submit">${esc(t("ra.walkAdd"))}</button></div></form></details>
       <details class="ra-msgbox"><summary>${esc(t("ra.msgTitle"))}</summary>
         ${going.length ? `<p class="hint">${esc(t("ra.msgHelp"))}</p>
+        ${d.bring && Object.keys(d.bring.items || {}).length ? `<div><button type="button" class="btn btn-small btn-ghost bra-insert">${esc(t("bra.insert"))}</button></div>` : ""}
         <textarea class="ra-mtext" rows="3" maxlength="2000" placeholder="${esc(t("ra.msgPh"))}"></textarea>
         <ul class="ra-mlist">${going.map((g, i) => `<li><strong>${esc(g.name || "—")}</strong>
           ${g.whatsapp ? `<a class="btn btn-small ra-mwa" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${esc(g.whatsapp.replace(/\D/g, ""))}">WhatsApp</a>` : ""}
@@ -2114,6 +2177,7 @@
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
       ${extra}
       ${morningBlock(d)}
+      ${d.past ? "" : bringAdmin(d)}
       <div class="ra-msg" aria-live="polite"></div>
       <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
         <form class="stack ra-conf">
@@ -2198,6 +2262,24 @@
         } catch (e) { msg.innerHTML = errMsg(e); }
       };
     }
+    const bf = box.querySelector(".bra-form");
+    if (bf) bf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const items = {};
+      bf.querySelectorAll(".bra-on:checked").forEach((x) => { items[x.dataset.id] = +bf.querySelector(`.bra-q[data-id="${x.dataset.id}"]`).value || 1; });
+      const custom = [...bf.querySelectorAll(".bra-cl")].map((x) => ({ id: x.dataset.id || undefined, label: x.value.trim(), qty: +x.parentNode.querySelector(".bra-cq").value || 1 })).filter((x) => x.label);
+      try {
+        const r = await api("POST", "/admin/rsvp-bring", { screeningId: d.screeningId, items: items, custom: custom, note: bf.note.value });
+        rsvpAdmin(box, r); box.querySelector(".ra-msg").innerHTML = okMsg("bra.saved");
+        const det = box.querySelector(".bra"); if (det) det.open = true;
+      } catch (err) { msg.innerHTML = errMsg(err); }
+    });
+    const ins = box.querySelector(".bra-insert");
+    if (ins && mt) ins.onclick = () => {
+      const note = (d.bring && d.bring.note) ? d.bring.note + "\n\n" : "";
+      mt.value = t("bra.msg", { note: note, link: location.origin + "/film/" + d.slug + "#bring" });
+      mt.dispatchEvent(new Event("input"));
+    };
     const f = box.querySelector(".ra-conf");
     f.addEventListener("submit", async (e) => {
       e.preventDefault();

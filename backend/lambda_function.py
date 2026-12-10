@@ -14,7 +14,7 @@ import time
 import traceback
 from datetime import datetime
 
-from kcs import achievements, badges, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, badges, bring, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -1663,8 +1663,113 @@ def rsvp_member_view(sub):
             e["guest"] = it.get("guest", "")
             if it.get("guestDropped"):
                 e["guestDropped"] = it["guestDropped"]
+            if e["status"] == "approved":
+                b = bring_member_view(sub, sid)
+                if b:
+                    e["bring"] = b
         out[sid] = e
     return out
+
+
+def bring_member_view(sub, sid):
+    """For an approved guest: the host's note and what is still needed (one pick per guest; taken slots disappear).
+    None when the host hasn't asked for anything. Never says who brings what."""
+    conf = bring.get_conf(sid)
+    if not bring.active(conf):
+        return None
+    mine = bring.my_pick(sub, sid)
+    free = bring.left(conf, bring.claims(sid))
+    items = []
+    cats = {c: (en, uk) for c, en, uk, _ in bring.CATALOG}
+    for c, _, _, its in bring.CATALOG:
+        for i, _, _ in its:
+            if free.get(i, 0) > 0 or (mine and mine["item"] == i):
+                items.append({"id": i, "en": bring.ITEMS[i]["en"], "uk": bring.ITEMS[i]["uk"], "catEn": cats[c][0], "catUk": cats[c][1]})
+    for i, lab in conf["custom"].items():
+        if free.get(i, 0) > 0 or (mine and mine["item"] == i):
+            items.append({"id": i, "en": lab, "uk": lab, "catEn": "Other", "catUk": "Інше"})
+    out = {"note": conf["note"], "items": items, "mine": mine["item"] if mine else ""}
+    if mine:
+        out["mineEn"], out["mineUk"] = bring.label(conf, mine["item"], "en"), bring.label(conf, mine["item"], "uk")
+    return out
+
+
+def h_bring(event, ctx):
+    """POST /me/bring {screeningId, item}: an approved guest picks one thing to bring ("" = un-pick). Sends nothing."""
+    c, b = ctx["claims"], ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.upcoming(sid):
+        return resp(400, {"error": "bad_screening"})
+    it = rsvp.get(c["sub"], sid)
+    if not it or it.get("status") != "approved":
+        return resp(403, {"error": "not_approved"})
+    conf = bring.get_conf(sid)
+    item = b.get("item") or ""
+    if not isinstance(item, str):
+        return resp(400, {"error": "bad_item"})
+    mine = bring.my_pick(c["sub"], sid)
+    if item and mine and mine["item"] == item:
+        return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+    if item and bring.left(conf, bring.claims(sid)).get(item, 0) <= 0:
+        return resp(409, {"error": "taken"})
+    bring.release(c["sub"], sid)
+    if item:
+        err = bring.claim(c["sub"], sid, item, conf)
+        if err:
+            return resp(409, {"error": err})
+    return resp(200, {"rsvp": rsvp_member_view(c["sub"])})
+
+
+def bring_admin_view(sid):
+    conf = bring.get_conf(sid)
+    taken = bring.claims(sid)
+    profs = store.profiles(list(set(taken.values())))
+    who = []
+    for (item, n), sub in sorted(taken.items()):
+        p = profs.get(sub) or {}
+        who.append({"item": item, "label": bring.label(conf, item), "name": p.get("name") or p.get("internalName") or "A member",
+                    "internalName": p.get("internalName", ""), "pid": public_id(sub)})
+    return {"items": conf["items"], "custom": conf["custom"], "note": conf["note"], "left": bring.left(conf, taken),
+            "claims": who, "catalog": bring.catalog_view()}
+
+
+def h_admin_rsvp_bring(event, ctx):
+    """POST /admin/rsvp-bring {screeningId, items: {itemId: qty}, custom: [{id?, label, qty}], note}: what the host needs
+    this time. Lowering a quantity never removes a guest's pick. Sends nothing."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+        return resp(400, {"error": "bad_screening"})
+    raw = b.get("items") or {}
+    if not isinstance(raw, dict):
+        return resp(400, {"error": "bad_items"})
+    items = {}
+    for k, v in raw.items():
+        try:
+            q = int(v)
+        except (TypeError, ValueError):
+            return resp(400, {"error": "bad_items"})
+        if k in bring.ITEMS and q > 0:
+            items[k] = min(q, bring.MAX_QTY)
+    custom = {}
+    old = bring.get_conf(sid)["custom"]
+    for x in (b.get("custom") or [])[:bring.MAX_CUSTOM]:
+        if not isinstance(x, dict):
+            continue
+        lab = clean_text(x.get("label"), bring.MAX_LABEL)
+        try:
+            q = int(x.get("qty", 1))
+        except (TypeError, ValueError):
+            q = 1
+        if not lab or q <= 0:
+            continue
+        cid = x.get("id") if isinstance(x.get("id"), str) and bring.CUSTOM_RE.match(x.get("id")) and x.get("id") in old else bring.new_custom_id()
+        custom[cid] = lab
+        items[cid] = min(q, bring.MAX_QTY)
+    note = str(b.get("note") or "").replace("\r\n", "\n")
+    note = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", note).strip()[:bring.MAX_NOTE]
+    bring.put_conf(sid, items, custom, note, ctx["claims"]["email"])
+    return resp(200, rsvp_admin_screening(sid))
 
 
 def show_label(sid, conf, lang):
@@ -1736,12 +1841,21 @@ def mail_decision(sub, sid, status, note=""):
                 f"\nUnfortunately we couldn't fit your guest, {dropped}, this time: the seat is for you only.\n" if dropped else "")
         g_uk = (f"\nВашого гостя ({guest}) теж підтверджено (2 місця).\n" if guest else
                 f"\nНа жаль, цього разу ми не змогли знайти місце для вашого гостя ({dropped}): місце лише для вас.\n" if dropped else "")
+        bconf = bring.get_conf(sid)
+        s_ = screenings.get(sid) or {}
+        blink = f"{os.environ.get('SITE_URL', '')}/film/{s_.get('slug', '')}#bring"
+        b_en = (("\n" + bconf["note"] + "\n" if bconf["note"] else "")
+                + f"\nCould you bring something? Pick one thing from the list (once picked, it's off the list, so nothing doubles up):\n{blink}\n"
+                if bring.active(bconf) else "")
+        b_uk = (("\n" + bconf["note"] + "\n" if bconf["note"] else "")
+                + f"\nЧи могли б ви щось принести? Оберіть одну позицію зі списку (обране зникає зі списку, тож ніщо не повториться):\n{blink}\n"
+                if bring.active(bconf) else "")
         text = (f"{hi_en}\n\nYour seat is confirmed for the private screening of {film} on {show_label(sid, conf, 'en')}.\n" + g_en
-                + (f"\n{details}\n" if details else "\nWe'll send you the address and arrival details separately.\n")
+                + (f"\n{details}\n" if details else "\nWe'll send you the address and arrival details separately.\n") + b_en
                 + "\nPlease keep these details to yourself. If you can no longer come, cancel your request on the film page so someone"
                   " on the waitlist can take your seat.\n\nSee you there,\nKyiv Cinema Society\n\n---\n\n"
                 + f"{hi_uk}\n\nВаше місце на приватному показі фільму {film} підтверджено: {show_label(sid, conf, 'uk')}.\n" + g_uk
-                + (f"\n{details}\n" if details else "\nАдресу та деталі прибуття надішлемо окремо.\n")
+                + (f"\n{details}\n" if details else "\nАдресу та деталі прибуття надішлемо окремо.\n") + b_uk
                 + "\nБудь ласка, не поширюйте ці деталі. Якщо не зможете прийти, скасуйте запит на сторінці фільму, щоб місце отримав"
                   " хтось зі списку очікування.\n\nДо зустрічі,\nKyiv Cinema Society\n")
         subject = f"Your seat is confirmed: {film} / Місце підтверджено"
@@ -1911,7 +2025,7 @@ def rsvp_admin_screening(sid):
              "telegram": show_telegram(w.get("telegram")), **whatsapp_fields(w)} for w in rsvp.walkins(sid)]
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
             "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows,
-            "walkins": walk, "morning": morning_view(sid, True if past else None)}
+            "walkins": walk, "morning": morning_view(sid, True if past else None), "bring": bring_admin_view(sid)}
 
 
 def h_admin_rsvps(event, ctx):
@@ -4668,6 +4782,8 @@ ROUTES = {
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
     ("POST", "/me/rsvp"): (h_rsvp, "member"),
+    ("POST", "/me/bring"): (h_bring, "member"),
+    ("POST", "/admin/rsvp-bring"): (h_admin_rsvp_bring, "admin"),
     ("GET", "/public/tickets"): (h_public_tickets, "public"),
     ("GET", "/public/auth"): (h_public_auth, "public"),
     ("GET", "/admin/google"): (h_admin_google, "admin"),

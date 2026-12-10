@@ -631,6 +631,16 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   add / rename one (409 guest_locked). The admin address gets `mail_seat_change` (seat count + who is waiting, oldest first)
   when a confirmed member cancels, drops their +1, or changes their note. No auto-approval from the waitlist: an approval
   email carries the private details, so it stays Chad's click.
+- WHAT TO BRING (Chad 2026-12-10; `backend/kcs/bring.py`, data model in its docstring): Chad orders the main dish; guests
+  bring sides. Fixed catalog `bring.CATALOG` (8 categories, ~55 items, EN + UK, each under about $10; keep item ids stable).
+  Admin RSVP box "What guests bring" (`POST /admin/rsvp-bring {screeningId, items: {id: qty <= 6}, custom: [{id?, label,
+  qty}] (<= 12), note <= 600}` -> `BRINGCONF/<sid>`; `rsvp_admin_screening.bring` = conf, left, who brings what, catalog).
+  Approved guests only (`/me/private-screenings` rsvp[sid].bring = note, still-free items, mine) pick ONE item: `POST /me/bring
+  {screeningId, item | ""}`; a slot `BRING#<sid>/<item>#<n>` + `MEMBER#<sub>/BRING#<sid>` written in one conditional
+  transaction (409 taken / already_picked). A picked slot disappears for everyone else; members never see who brings what.
+  Cancel / decline / party 0 releases the pick (`bring.release` in rsvp.py). The approval email adds the note + "Pick one
+  thing" link to /film/<slug>#bring when anything is asked for; already-approved guests: "Message everyone coming" has an
+  "Insert 'bring something' message" button (Chad still sends it himself). Sends no email by itself.
 - Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal
