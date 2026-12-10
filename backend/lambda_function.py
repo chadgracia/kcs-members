@@ -3400,15 +3400,21 @@ def morning_mail(sid, email, sub, poll=None, preview=False):
          "uk": (f"Як вам «{title}»?", "Торкніться зірки, щоб оцінити. Один дотик, без входу.",
                 "Допоможіть обрати, що дивимося далі", "Позначайте сердечком фільми, які хочете побачити, у розділі «Майбутні фільми».",
                 "Відкрити «Майбутні фільми»", "Дякуємо, що прийшли на приватний показ!" if private else "Дякуємо, що прийшли!")}
+    # film page discussion (notes, links, members' comments): signed-in members read it; the page asks others to sign in
+    talk_url = f"{site}/film/{s.get('slug', '')}#discussion"
+    TALK = {"en": "Read more about the film, including members' comments:", "uk": "Більше про фільм, зокрема коментарі учасників:"}
+    TALK_LINK = {"en": "Film page and discussion", "uk": "Сторінка фільму та обговорення"}
     parts, texts = [], []
     for lang in ("en", "uk"):
         q, help_, h2, hearts, btn, thanks = T[lang]
         parts.append(f'<p style="margin:0 0 4px;font-size:20px;font-weight:700">{mailhtml.esc(q)}</p>'
                      f'<p style="margin:0 0 10px">{mailhtml.esc(thanks)} {mailhtml.esc(help_)}</p>' + stars()
+                     + f'<p style="margin:10px 0">{mailhtml.esc(TALK[lang])} {mailhtml.text_link(TALK_LINK[lang], talk_url)}</p>'
                      + mailhtml.box(f'<p style="margin:0 0 4px;font-weight:700">{mailhtml.esc(h2)}</p>'
                                     f'<p style="margin:0 0 8px">{mailhtml.esc(hearts)}' + (f" {mailhtml.esc(poll_line[lang])}" if poll else "") + "</p>"
                                     + mailhtml.button(btn, f"{site}/future")))
         texts.append(f"{q}\n{thanks} {help_}\n" + "".join(f"{n}★ {site}/rate?t={tok}&s={n}\n" for n in range(1, 6))
+                     + f"\n{TALK[lang]}\n{talk_url}\n"
                      + f"\n{h2}\n{hearts}" + (f" {poll_line[lang]}" if poll else "") + f"\n{site}/future\n")
     subject = f"{'[Preview] ' if preview else ''}How was {title}? / Як вам «{title}»?"
     foot = ("You get this because you had a seat at this private screening. / Ви отримали цей лист, бо мали місце на цьому приватному показі."

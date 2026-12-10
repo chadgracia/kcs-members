@@ -3292,6 +3292,9 @@ class MorningAfterTests(GuestCheckoutTests):
         n, m = self.morning()[0]
         self.assertIn("How was In the Mood for Love?", m[1])
         self.assertIn("/rate?t=", self.htmls[n])
+        self.assertIn("/film/in-the-mood-for-love#discussion", m[2])  # link to the film page discussion (text + HTML)
+        self.assertIn("/film/in-the-mood-for-love#discussion", self.htmls[n])
+        self.assertIn("members' comments", m[2])
         # once per person: later ticks (even after the hourly re-check) send nothing new
         store.table().update_item(Key={"PK": "MORNING", "SK": self.SID}, UpdateExpression="SET checkedEpoch = :z", ExpressionAttributeValues={":z": 0})
         self.tick_at("2026-12-10T12:00")

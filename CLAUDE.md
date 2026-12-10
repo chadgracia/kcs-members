@@ -619,7 +619,8 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   (Stripe or Squarespace), guest Stripe buyers without an account, PENDING# imported tickets; Intermission = approved RSVPs
   (not no-show), worded only as "private screening". Excluded: newsletter unsubscribed/cleaned/bounced/complained, newsOff.
   Email: 1-5 star links `/rate?t=<token>&s=N` (MATOKEN, 45 days, random token: no secret needed) + "Help choose what we watch
-  next" -> /future (+ the open poll for eligible voters). `POST /public/rate {t, stars}`: member -> their rating (no attended
+  next" -> /future (+ the open poll for eligible voters) + "Read more about the film, including members' comments:" ->
+  /film/<slug>#discussion (EN + UK; added 2026-12-10). `POST /public/rate {t, stars}`: member -> their rating (no attended
   check: the ticket proves it); no account -> PENDING#<email_key>/RATING#<slug>, moved by store.claim_pending on sign-up
   (never overwrites their own). Preview tokens never save. Admin: `POST /admin/morning {off}` | `{screeningId, skip}` |
   `{screeningId, action: preview}` (clicking admin) | `{..., action: send, confirm, count}` (past, after a preview, once).
