@@ -198,6 +198,28 @@ def _download(url):
     return None
 
 
+def apply_film_text(catalog, path):
+    """data/film_text.json {slug: {tagline?, synopsis?}}: Chad's own wording beats Letterboxd's (which the weekly
+    enrichment rewrites in data/films.json). An empty string removes the field. Keys starting with "_" are notes."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = json.load(f)
+    except (OSError, ValueError):
+        return
+    for slug, o in text.items():
+        if slug.startswith("_") or not isinstance(o, dict):
+            continue
+        for rec in (catalog["films"].get(slug), catalog.get("candidates", {}).get(slug)):
+            if not rec:
+                continue
+            for k in ("tagline", "synopsis"):
+                if k in o:
+                    if o[k]:
+                        rec[k] = o[k]
+                    else:
+                        rec.pop(k, None)
+
+
 def poster_override(slug):
     """/posters/<slug>.jpg when web/posters/<slug>.jpg exists (synced to the site bucket with the rest of web/)."""
     return f"/posters/{slug}.jpg" if os.path.isfile(os.path.join(ROOT, "web", "posters", f"{slug}.jpg")) else ""
@@ -287,6 +309,7 @@ def main():
     catalog = build(rows, films)
     build_candidates(catalog, load_candidates(os.path.join(ROOT, "data", "candidates.csv")), films,
                      load_overrides(os.path.join(ROOT, "data", "candidate_overrides.json")))
+    apply_film_text(catalog, os.path.join(ROOT, "data", "film_text.json"))
     if a.bucket:
         sync_posters(catalog, films, a.bucket)
     public, full = split_public(catalog, a.today or today_kyiv())

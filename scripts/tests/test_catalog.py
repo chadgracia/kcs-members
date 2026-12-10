@@ -144,3 +144,23 @@ class PosterOverrideTests(unittest.TestCase):
         import build_catalog
         self.assertEqual(build_catalog.poster_override("casablanca"), "/posters/casablanca.jpg")
         self.assertEqual(build_catalog.poster_override("no-such-film"), "")
+
+
+class FilmTextTests(unittest.TestCase):
+    def test_our_wording_wins_and_empty_removes(self):
+        import json as _json
+        import tempfile as _tf
+        cat = {"films": {"a": {"tagline": "Lurid.", "synopsis": "Wrong."}, "b": {"tagline": "Keep"}}, "candidates": {}}
+        with _tf.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            _json.dump({"_note": "x", "a": {"tagline": "", "synopsis": "Right."}}, f)
+        bc.apply_film_text(cat, f.name)
+        self.assertEqual(cat["films"]["a"], {"synopsis": "Right."})
+        self.assertEqual(cat["films"]["b"], {"tagline": "Keep"})
+
+    def test_repo_file_is_valid(self):
+        import json as _json
+        d = _json.load(open(os.path.join(ROOT, "data", "film_text.json"), encoding="utf-8"))
+        for slug, o in d.items():
+            if not slug.startswith("_"):
+                self.assertLessEqual(len(o.get("tagline", "")), 160, slug)
+                self.assertLessEqual(len(o.get("synopsis", "")), 320, slug)

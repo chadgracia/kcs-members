@@ -26,6 +26,9 @@ This project never handles payments.
 - `scripts/enrich_letterboxd.py` (workflow `enrich.yml`, Mondays 03:17 UTC + manual) scrapes letterboxd.com/film/{slug}/
   into `data/films.json` (a failed film keeps its previous entry), commits only if changed, then dispatches deploy.
   The sandbox cannot reach letterboxd.com; it works from GitHub runners (61/61 on first run).
+- `data/film_text.json` {slug: {tagline?, synopsis?}} = Chad's own wording, applied last by build_catalog (`apply_film_text`),
+  so the weekly Letterboxd enrichment never overwrites it; "" hides the field. In the Mood for Love fixed 2026-12-10 (TMDB
+  tagline was lurid; its synopsis claimed the pair "agree to keep their bond platonic", which the film leaves ambiguous).
 - Deploy runs `scripts/build_catalog.py --bucket ...`: merges CSV + films.json into `web/catalog.json` (generated,
   gitignored) and copies posters to `s3://<site bucket>/media/posters/<slug>-<hash>.jpg` (never hotlinked).
 - Frontend uses path routes (`/archive`, `/film/{slug}`, `/tag/{type}/{slug}`, `/tags`); CloudFront's 403/404 ->
