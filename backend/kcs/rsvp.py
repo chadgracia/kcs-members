@@ -23,7 +23,8 @@ STATUSES = ("requested", "approved", "declined", "cancelled")
 MAX_PARTY = 2  # member + one guest
 MAX_NOTE = 280
 MAX_DETAILS = 1500
-DEFAULT_CLOSE_TIME = "12:00"  # Kyiv, on the screening day
+DEFAULT_START_TIME = "19:00"  # every KCS screening starts at 19:00 unless set
+CLOSE_BEFORE_MIN = 60  # default: requests close 1 hour before the start (Chad 2026-12-10)
 
 
 def now_kyiv():
@@ -52,11 +53,18 @@ def get_conf(sid, defaults=None):
     d = (defaults or {}).get(sid) or {}
     s = screenings.get(sid) or {}
     seats = it.get("seats", d.get("seats"))
+    time = it.get("time", d.get("time", "")) or ""
     return {"seats": int(seats) if seats not in (None, "") else None,
-            "time": it.get("time", d.get("time", "")) or "",
-            "closes": it.get("closes") or d.get("closes") or (f"{s.get('date', sid[:10])}T{DEFAULT_CLOSE_TIME}"),
+            "time": time,
+            "closes": it.get("closes") or d.get("closes") or default_closes(s.get("date", sid[:10]), time),
             "closesSet": bool(it.get("closes")),
             "details": it.get("details", "") or ""}
+
+
+def default_closes(date, time=""):
+    """Requests close CLOSE_BEFORE_MIN minutes before the start (start = saved time, else 19:00), Kyiv."""
+    start = datetime.strptime(f"{date}T{time or DEFAULT_START_TIME}", "%Y-%m-%dT%H:%M")
+    return (start - timedelta(minutes=CLOSE_BEFORE_MIN)).strftime("%Y-%m-%dT%H:%M")
 
 
 def put_conf(sid, seats, time, closes, details, by):

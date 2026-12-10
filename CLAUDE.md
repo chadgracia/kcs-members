@@ -434,7 +434,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
 - Admin: tab "Intermission" (label renamed from "RSVPs" 2026-12-10; URL still ?tab=rsvps) (`GET /admin/rsvps`: Intermission screenings upcoming + last 60 days) and the same block on the film
   page (`?sid=`). `POST /admin/rsvps {action: approve|decline|noshow|attended, items, email}`;
   `POST /admin/rsvp-config {screeningId, seats, time HH:MM, closes YYYY-MM-DDTHH:MM (Kyiv), details}` -> `RSVPCONF/<sid>`.
-  Defaults: `settings.json rsvpDefaults` (Sleuth seats 10), closes = screening day 12:00 Kyiv.
+  Defaults: `settings.json rsvpDefaults` (Sleuth seats 10), closes = 1 hour before the start time (saved time, else 19:00; `rsvp.default_closes`, Chad 2026-12-10; was screening day 12:00). A saved closing time still wins. Full screenings keep taking requests as waitlist until then.
 - PRIVATE DETAILS (address, arrival notes) live only in `RSVPCONF/<sid>.details`: returned only by admin endpoints and
   put only in the approval email. Never in catalog files, member responses or the site.
 - Emails (`kcs/mailer.py`, SES from MAIL_FROM no-reply@kyivcinemasociety.org, plain text EN + UK in one mail, best effort):

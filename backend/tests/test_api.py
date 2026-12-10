@@ -1213,13 +1213,13 @@ class RsvpTests(unittest.TestCase):
         r = self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "time": "18:30",
                                                           "closes": "", "details": "Secret Street 7, ring twice"})
         self.assertEqual(r[0], 200)
-        self.assertEqual((r[1]["conf"]["seats"], r[1]["conf"]["closes"]), (10, "2026-12-06T12:00"))
+        self.assertEqual((r[1]["conf"]["seats"], r[1]["conf"]["closes"]), (10, "2026-12-06T17:30"))
         self.assertEqual(self.call("POST", "/admin/rsvp-config", MEMBER, {"screeningId": SLEUTH})[0], 403)
         self.assertEqual(self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "time": "7pm"})[1]["error"], "bad_time")
         self.assertEqual(self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": FUTURE})[1]["error"], "bad_screening")
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "time": "18:30", "details": "Secret Street 7, ring twice"})
         ps = self.call("GET", "/me/private-screenings", MEMBER)[1]
-        self.assertEqual(ps["rsvp"][SLEUTH], {"time": "18:30", "closes": "2026-12-06T12:00", "open": True})
+        self.assertEqual(ps["rsvp"][SLEUTH], {"time": "18:30", "closes": "2026-12-06T17:30", "open": True})
         self.assertNotIn("Secret", json.dumps(ps))
         # request: admin emailed, member status requested
         self.assertEqual(self.call("POST", "/me/rsvp", MEMBER, {"screeningId": FUTURE})[1]["error"], "bad_screening")
@@ -1290,16 +1290,18 @@ class RsvpTests(unittest.TestCase):
         self.assertNotIn("Hidden Lane", self.sent[-1][2])
         self.assertEqual(st(guests[3]), "declined")
         self.assertEqual(self.call("POST", "/me/rsvp", guests[3], {"screeningId": SLEUTH})[1]["error"], "declined")
-        # closing time: default screening day 12:00 Kyiv
-        self.now = "2026-12-06T12:00"
+        # closing time: default 1 hour before the start (seats 2 conf has no time: 19:00 -> 18:00)
+        self.now = "2026-12-06T17:59"
+        self.assertTrue(self.call("GET", "/me/private-screenings", guests[0])[1]["rsvp"][SLEUTH]["open"])
+        self.now = "2026-12-06T18:00"
         self.assertEqual(self.call("POST", "/me/rsvp", guests[0], {"screeningId": SLEUTH})[1]["error"], "rsvp_closed")
         self.assertFalse(self.call("GET", "/me/private-screenings", guests[0])[1]["rsvp"][SLEUTH]["open"])
-        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 2, "closes": "2026-12-06T17:00"})
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 2, "closes": "2026-12-06T18:30"})
         self.assertEqual(self.call("POST", "/me/rsvp", guests[0], {"screeningId": SLEUTH})[0], 200)
 
     def test_sleuth_default_seats(self):
         a = self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]
-        self.assertEqual((a["conf"]["seats"], a["conf"]["closes"], a["open"]), (10, "2026-12-06T12:00", True))
+        self.assertEqual((a["conf"]["seats"], a["conf"]["closes"], a["open"]), (10, "2026-12-06T18:00", True))
 
 
 class BringListTests(RsvpTests):
