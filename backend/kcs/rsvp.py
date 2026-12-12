@@ -195,6 +195,29 @@ def invite_link(sid, by="", reset=False):
     return tok
 
 
+VANITY_RE = r"^[a-z0-9][a-z0-9-]{3,39}$"
+RESERVED = {"film", "auth", "recap", "member", "unsubscribe", "rate", "newsletter", "tag", "tags", "candidates", "calendar",
+            "archive", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms",
+            "invite", "media", "vendor", "avatars", "index", "public", "me"}
+
+
+def set_invite_token(sid, token, by):
+    """A readable link name (e.g. christmas-feast-2026) instead of the random token. Returns an error code or ""."""
+    import re
+    token = (token or "").strip().lower()
+    if not re.match(VANITY_RE, token) or token in RESERVED:
+        return "bad_token"
+    other = invite_token_sid(token)
+    if other and other != sid:
+        return "token_taken"
+    cur = store.table().get_item(Key={"PK": "RSVPINVLINK", "SK": sid}).get("Item") or {}
+    if cur.get("token") and cur["token"] != token:
+        store.table().delete_item(Key={"PK": "RSVPINVTOKEN", "SK": cur["token"]})
+    store.table().put_item(Item={"PK": "RSVPINVTOKEN", "SK": token, "sid": sid, "at": store.now_iso()})
+    store.table().put_item(Item={"PK": "RSVPINVLINK", "SK": sid, "token": token, "at": store.now_iso(), "by": by})
+    return ""
+
+
 def invite_token_sid(token):
     if not token or not isinstance(token, str) or len(token) > 64:
         return None

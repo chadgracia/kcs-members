@@ -320,7 +320,7 @@
       "ra.tierHelp_vip": "Approved automatically (with the address email) whenever a seat is free when they request.",
       "ra.party": "Seats", "ra.party0": "0 (cancelled)", "ra.partyHelp": "Change seats any time (0 = they dropped out). No email is sent.",
       "ra.walkins": "Added by you (not members)", "ra.add": "Add someone", "ra.addSearch": "Search members by name, email or Telegram",
-      "ra.addNone": "No members found.", "ra.addMember": "Add", "inv.title": "Invite only", "inv.help": "Only the members on this list (and anyone you add as a guest below) can see this screening or request a seat. Nobody else sees it anywhere on the site. Adding someone sends nothing: send them the link yourself.", "inv.none": "Nobody invited yet.", "inv.search": "Invite a member: search by name, email or Telegram", "inv.add": "Invite", "inv.remove": "Remove", "inv.link": "Link for invited members", "inv.added": "Invited.", "inv.removed": "Removed from the invite list.", "inv.count": "{n} invited", "inv.plink": "Private invite link: send it to anyone you want to invite. Opening it (signed in) adds them to the list; they then request a seat and you approve as usual.", "inv.copy": "Copy link", "inv.copied": "Link copied.", "inv.reset": "Reset link", "inv.resetConfirm": "Make a new link? The old one stops working (people already on the list stay).", "inv.reset_ok": "New link made. The old one no longer works.", "inv.opening": "Opening your invitation…", "inv.bad": "This invitation link isn't valid any more. Please ask the host for a new one.", "inv.signin": "Sign in to open your invitation.", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
+      "ra.addNone": "No members found.", "ra.addMember": "Add", "inv.title": "Invite only", "inv.help": "Only the members on this list (and anyone you add as a guest below) can see this screening or request a seat. Nobody else sees it anywhere on the site. Adding someone sends nothing: send them the link yourself.", "inv.none": "Nobody invited yet.", "inv.search": "Invite a member: search by name, email or Telegram", "inv.add": "Invite", "inv.remove": "Remove", "inv.link": "Link for invited members", "inv.added": "Invited.", "inv.removed": "Removed from the invite list.", "inv.count": "{n} invited", "inv.plink": "Private invite link: send it to anyone you want to invite. Opening it (signed in) adds them to the list; they then request a seat and you approve as usual.", "inv.copy": "Copy link", "inv.copied": "Link copied.", "inv.reset": "Reset link", "inv.resetConfirm": "Make a new link? The old one stops working (people already on the list stay).", "inv.reset_ok": "New link made. The old one no longer works.", "inv.opening": "Opening your invitation…", "inv.bad": "This invitation link isn't valid any more. Please ask the host for a new one.", "inv.signin": "Sign in to open your invitation.", "inv.name": "Readable link name (lowercase letters, numbers, dashes)", "inv.nameSave": "Use this name", "inv.nameSaved": "Link renamed. The old link no longer works.", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
       "ra.walkName": "Name", "ra.walkWa": "WhatsApp (with +country code)", "ra.walkAdd": "Add walk-in", "ra.remove": "Remove",
       "ra.confirmRemove": "Remove {n} from the list?", "ra.added": "Added.", "ra.changed": "Seats updated.",
       "ra.msgTitle": "Message everyone coming", "ra.msgPh": "e.g. See you soon! Pizza at 6:30 and the movie right after.",
@@ -648,7 +648,7 @@
       "ra.tierHelp_vip": "Підтверджується автоматично (з листом з адресою), якщо є вільне місце в момент запиту.",
       "ra.party": "Місця", "ra.party0": "0 (скасовано)", "ra.partyHelp": "Змінюйте кількість місць будь-коли (0 = не прийде). Лист не надсилається.",
       "ra.walkins": "Додані вами (не учасники)", "ra.add": "Додати когось", "ra.addSearch": "Пошук учасників за імʼям, email чи Telegram",
-      "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "inv.title": "Лише за запрошенням", "inv.help": "Цей показ бачать і можуть запросити місце лише учасники з цього списку (та ті, кого ви додали як гостей нижче). Більше ніхто на сайті його не бачить. Додавання нічого не надсилає: надішліть посилання самі.", "inv.none": "Ще нікого не запрошено.", "inv.search": "Запросити учасника: пошук за імʼям, email чи Telegram", "inv.add": "Запросити", "inv.remove": "Прибрати", "inv.link": "Посилання для запрошених", "inv.added": "Запрошено.", "inv.removed": "Прибрано зі списку запрошених.", "inv.count": "Запрошено: {n}", "inv.plink": "Приватне посилання-запрошення: надішліть його тим, кого хочете запросити. Відкривши його (після входу), людина потрапляє до списку; далі вона запитує місце, а ви підтверджуєте як зазвичай.", "inv.copy": "Копіювати посилання", "inv.copied": "Посилання скопійовано.", "inv.reset": "Нове посилання", "inv.resetConfirm": "Створити нове посилання? Старе перестане працювати (люди, вже додані до списку, залишаться).", "inv.reset_ok": "Нове посилання створено. Старе більше не працює.", "inv.opening": "Відкриваємо запрошення…", "inv.bad": "Це посилання-запрошення більше не дійсне. Попросіть у господаря нове.", "inv.signin": "Увійдіть, щоб відкрити запрошення.", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
+      "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "inv.title": "Лише за запрошенням", "inv.help": "Цей показ бачать і можуть запросити місце лише учасники з цього списку (та ті, кого ви додали як гостей нижче). Більше ніхто на сайті його не бачить. Додавання нічого не надсилає: надішліть посилання самі.", "inv.none": "Ще нікого не запрошено.", "inv.search": "Запросити учасника: пошук за імʼям, email чи Telegram", "inv.add": "Запросити", "inv.remove": "Прибрати", "inv.link": "Посилання для запрошених", "inv.added": "Запрошено.", "inv.removed": "Прибрано зі списку запрошених.", "inv.count": "Запрошено: {n}", "inv.plink": "Приватне посилання-запрошення: надішліть його тим, кого хочете запросити. Відкривши його (після входу), людина потрапляє до списку; далі вона запитує місце, а ви підтверджуєте як зазвичай.", "inv.copy": "Копіювати посилання", "inv.copied": "Посилання скопійовано.", "inv.reset": "Нове посилання", "inv.resetConfirm": "Створити нове посилання? Старе перестане працювати (люди, вже додані до списку, залишаться).", "inv.reset_ok": "Нове посилання створено. Старе більше не працює.", "inv.opening": "Відкриваємо запрошення…", "inv.bad": "Це посилання-запрошення більше не дійсне. Попросіть у господаря нове.", "inv.signin": "Увійдіть, щоб відкрити запрошення.", "inv.name": "Зручна назва посилання (малі латинські літери, цифри, дефіси)", "inv.nameSave": "Використати назву", "inv.nameSaved": "Посилання перейменовано. Старе більше не працює.", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
       "ra.walkName": "Імʼя", "ra.walkWa": "WhatsApp (з +кодом країни)", "ra.walkAdd": "Додати гостя", "ra.remove": "Прибрати",
       "ra.confirmRemove": "Прибрати {n} зі списку?", "ra.added": "Додано.", "ra.changed": "Місця оновлено.",
       "ra.msgTitle": "Повідомлення всім, хто прийде", "ra.msgPh": "напр. До зустрічі! Піца о 18:30, фільм одразу після.",
@@ -2112,9 +2112,11 @@
     return `<details class="inv-box" open><summary><strong>${esc(t("inv.title"))}</strong> · ${esc(t("inv.count", { n: (d.invited || []).length }))}</summary>
       <p class="hint">${esc(t("inv.help"))}</p>
       ${d.inviteToken ? `<p class="hint">${esc(t("inv.plink"))}</p>
-      <p><input class="inv-url" readonly value="${esc(location.origin + "/invite/" + d.inviteToken)}" onclick="this.select()">
+      <p><input class="inv-url" readonly value="${esc(location.origin + (/^[a-z0-9-]+$/.test(d.inviteToken) ? "/" : "/invite/") + d.inviteToken)}" onclick="this.select()">
         <button type="button" class="btn btn-small inv-copy">${esc(t("inv.copy"))}</button>
-        <button type="button" class="btn btn-small btn-ghost inv-reset">${esc(t("inv.reset"))}</button></p>` : ""}
+        <button type="button" class="btn btn-small btn-ghost inv-reset">${esc(t("inv.reset"))}</button></p>
+      <form class="inv-namef row-actions"><label>${esc(t("inv.name"))} <input name="linkname" maxlength="40" pattern="[a-z0-9][a-z0-9-]{3,39}" placeholder="christmas-feast-2026"></label>
+        <button class="btn btn-small btn-ghost" type="submit">${esc(t("inv.nameSave"))}</button></form>` : ""}
       ${list ? `<ul class="ra-walks">${list}</ul>` : `<p class="hint">${esc(t("inv.none"))}</p>`}
       <label>${esc(t("inv.search"))}<input class="inv-q" type="search" autocomplete="off"></label><ul class="inv-res host-results"></ul></details>`;
   }
@@ -2240,6 +2242,12 @@
     box.querySelectorAll(".inv-del").forEach((x) => { x.onclick = () => invite(x.dataset.sub, false); });
     const icp = box.querySelector(".inv-copy");
     if (icp) icp.onclick = async () => { const u = box.querySelector(".inv-url"); try { await navigator.clipboard.writeText(u.value); msg.innerHTML = okMsg("inv.copied"); } catch (e) { u.select(); } };
+    const inf = box.querySelector(".inv-namef");
+    if (inf) inf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try { await api("POST", "/admin/rsvp-invite-link", { screeningId: d.screeningId, name: inf.linkname.value.trim().toLowerCase() }); await reload(okMsg("inv.nameSaved")); }
+      catch (err) { msg.innerHTML = errMsg(err); }
+    });
     const irs = box.querySelector(".inv-reset");
     if (irs) irs.onclick = async () => {
       if (!confirm(t("inv.resetConfirm"))) return;
@@ -3471,6 +3479,15 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       });
     },
 
+    async vanity(name) {
+      // /<name>: a readable invite link name if it is one, else the home page.
+      let ok = false;
+      try { ok = (await (await fetch(CFG.apiUrl + "/public/invite-check?t=" + encodeURIComponent(name))).json()).ok; } catch (e) { /* home */ }
+      if (ok) { history.replaceState(null, "", "/invite/" + encodeURIComponent(name)); return VIEWS.invite(name); }
+      history.replaceState(null, "", "/");
+      return VIEWS.home();
+    },
+
     async invite(token) {
       // Private invite link for an invite-only screening: signed in -> join its invite list, then its film page.
       if (!ME) { try { sessionStorage.setItem("kcs.next", "/invite/" + encodeURIComponent(token)); } catch (e) { /* ignore */ } go("/signin", true); return; }
@@ -4516,6 +4533,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
     if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms"].includes(a)) return [a];
+    if (!b && /^[a-z0-9][a-z0-9-]{3,39}$/.test(a)) return ["vanity", a];  // readable invite link, e.g. /christmas-feast-2026
     return ["home"];
   }
   const NAV_FOR = { invite: "calendar", intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too

@@ -651,7 +651,7 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   signed out -> sign-in and back via kcs.next) -> `POST /me/invite {token}` puts the member on the invite list (upcoming
   invite-only only; 404 invite_invalid otherwise) -> film page #rsvp; they still request and Chad approves. Token items
   `RSVPINVLINK/<sid>` + `RSVPINVTOKEN/<token>`, created on first admin view (`inviteToken` in the admin box, Copy / Reset);
-  `POST /admin/rsvp-invite-link {screeningId, reset}` = new token, old link dead. Sends nothing. First one: 2026-12-25 Scrooge (1951, "A Christmas Carol"), Christmas Day with a catered dinner.
+  `POST /admin/rsvp-invite-link {screeningId, reset}` = new token, old link dead. Sends nothing. Readable link name: `POST /admin/rsvp-invite-link {screeningId, name}` (e.g. christmas-feast-2026; `rsvp.set_invite_token`, `^[a-z0-9][a-z0-9-]{3,39}$`, not a route name; 409 token_taken), served at /<name> (SPA `vanity` route -> `GET /public/invite-check?t=` {ok} -> /invite/<name>; otherwise home). First one: 2026-12-25 A Christmas Carol (1951; Letterboxd slug scrooge-1951, UK title "Scrooge": NEVER call it Scrooge on the site, Chad 2026-12-12), catered Christmas dinner, link /christmas-feast-2026, 12 seats, arrive 18:00 / film 18:30 sharp / dinner ~20:00 (CSV note).
 - EVENT TITLE (Chad 2026-12-12): optional `data/screenings.csv` column `event_title` = the SCREENING's own title (calendar,
   admin, emails use screening `title`); the film keeps its title; the film page shows the part before ":" above the film title
   while upcoming. `data/film_text.json` may also set a film `title` (beats Letterboxd: scrooge-1951 = "A Christmas Carol").

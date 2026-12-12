@@ -1472,6 +1472,17 @@ class RsvpGuestTests(RsvpTests):
         self.assertTrue(all(m[0] != a["email"] and m[0] != b["email"] for m in self.sent[n:]))
         self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", a, {"screeningId": xmas})[0], 403)
         self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": SLEUTH})[0], 400)
+        # readable link name
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": xmas, "name": "admin"})[0], 400)
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": xmas, "name": "Bad Name"})[0], 400)
+        pretty = "christmas-feast-2026"
+        r = self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": xmas, "name": pretty})[1]
+        self.assertEqual(r["name"], pretty)
+        self.assertEqual(self.call("GET", "/public/invite-check", query={"t": pretty})[1]["ok"], True)
+        self.assertEqual(self.call("GET", "/public/invite-check", query={"t": new})[1]["ok"], False)
+        self.assertEqual(self.call("GET", "/public/invite-check", query={"t": "nothing-here"})[1]["ok"], False)
+        c = self.member(7)
+        self.assertEqual(self.call("POST", "/me/invite", c, {"token": pretty})[1]["slug"], "scrooge-1951")
 
     def test_rsvp_sort_and_decision_note(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})

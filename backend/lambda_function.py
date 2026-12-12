@@ -2054,7 +2054,21 @@ def h_admin_rsvp_invite_link(event, ctx):
     sid = b.get("screeningId")
     if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.is_invite_only(sid):
         return resp(400, {"error": "bad_screening"})
+    if b.get("name"):  # readable link name, e.g. christmas-feast-2026
+        err = rsvp.set_invite_token(sid, str(b["name"]), ctx["claims"]["email"])
+        if err:
+            return resp(400 if err == "bad_token" else 409, {"error": err})
+        cur = rsvp.invite_link(sid)
+        return resp(200, {"token": cur, "name": cur})
     return resp(200, {"token": rsvp.invite_link(sid, ctx["claims"]["email"], bool(b.get("reset")))})
+
+
+def h_public_invite_check(event, ctx):
+    """GET /public/invite-check?t=: is this a live invite link name? Only yes / no (never which screening). Lets the
+    site turn /christmas-feast-2026 into the invite flow."""
+    t = (event.get("queryStringParameters") or {}).get("t", "")
+    sid = rsvp.invite_token_sid(t)
+    return resp(200, {"ok": bool(sid and rsvp.is_invite_only(sid) and rsvp.upcoming(sid))})
 
 
 def h_me_invite(event, ctx):
@@ -4888,6 +4902,7 @@ ROUTES = {
     ("POST", "/admin/rsvp-invite"): (h_admin_rsvp_invite, "admin"),
     ("POST", "/admin/rsvp-invite-link"): (h_admin_rsvp_invite_link, "admin"),
     ("POST", "/me/invite"): (h_me_invite, "member"),
+    ("GET", "/public/invite-check"): (h_public_invite_check, "public"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),
