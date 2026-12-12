@@ -79,6 +79,9 @@ def build(rows, films):
             "venue": r.get("venue", ""), "special": r.get("event", "") == "special",
             # Private screenings (series "Intermission"): seats by invitation only, never a Reserve Seat link.
             "invitation": (r.get("series") or "") == "Intermission",
+            # invite_only = "1": an Intermission screening only invited members can see (Admin -> Intermission invite list).
+            # Kept out of the public catalog while upcoming; joins the archive after the date like any other.
+            "inviteOnly": (r.get("invite_only") or "").strip() in ("1", "true", "yes"),
             "reserveUrl": "" if (r.get("series") or "") == "Intermission" else (r.get("reserve_url") or DEFAULT_RESERVE),
             # sold_out = "1": sold out on Squarespace -> the site shows "Sold out" instead of Reserve Seat
             "soldOut": (r.get("sold_out") or "").strip() in ("1", "true", "yes"),
@@ -282,7 +285,8 @@ def split_public(catalog, today):
     `private` stays in the schema (always False) so GET /me/private-screenings keeps working."""
     full = json.loads(json.dumps(catalog))
     for s in full["screenings"]:
-        s["private"] = False
+        # Only UPCOMING invite-only screenings are private (served per member by GET /me/private-screenings).
+        s["private"] = bool(s.get("inviteOnly")) and s["date"] >= today
     public = {k: v for k, v in full.items() if k not in ("screenings", "films", "candidates")}
     public["screenings"] = [dict(s, private=False) for s in full["screenings"] if not s["private"]]
     used = {s["slug"] for s in public["screenings"]}

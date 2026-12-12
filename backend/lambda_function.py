@@ -1626,8 +1626,14 @@ def h_admin_recap_mail(event, ctx):
 
 
 def h_private_screenings(event, ctx):
+    """Upcoming invite-only screenings the member may see (admins: all) + their RSVP view."""
+    sub = ctx["claims"]["sub"]
     out = screenings.private_payload()
-    out["rsvp"] = rsvp_member_view(ctx["claims"]["sub"])
+    if not ctx.get("admin"):
+        out["screenings"] = [s for s in out["screenings"] if rsvp.can_see(s["id"], sub)]
+        keep = {s["slug"] for s in out["screenings"]}
+        out["films"] = {k: v for k, v in out["films"].items() if k in keep}
+    out["rsvp"] = rsvp_member_view(sub)
     return resp(200, out)
 
 
@@ -1652,6 +1658,8 @@ def rsvp_member_view(sub):
     tier = rsvp.get_tier(sub) if mine else ""
     out = {}
     for sid in rsvp_upcoming_sids():
+        if not rsvp.can_see(sid, sub):
+            continue  # invite-only and not invited: the member never learns it exists
         conf = rsvp.get_conf(sid, rsvp_defaults())
         e = {"time": conf["time"], "closes": conf["closes"], "open": rsvp.is_open(conf)}
         it = mine.get(sid)
@@ -1930,7 +1938,7 @@ def h_rsvp(event, ctx):
     """POST /me/rsvp {screeningId, note} = request a seat (or update the note); {screeningId, cancel: true} = cancel."""
     c, b = ctx["claims"], ctx["body"]
     sid = b.get("screeningId")
-    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid):
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.can_see(sid, c["sub"]):
         return resp(400, {"error": "bad_screening"})
     if not rsvp.upcoming(sid):
         return resp(400, {"error": "not_upcoming"})
@@ -2025,7 +2033,31 @@ def rsvp_admin_screening(sid):
              "telegram": show_telegram(w.get("telegram")), **whatsapp_fields(w)} for w in rsvp.walkins(sid)]
     return {"screeningId": sid, "date": s.get("date", sid[:10]), "slug": s.get("slug", ""), "title": s.get("title", ""),
             "past": past, "open": rsvp.is_open(conf), "conf": conf, "approved": approved, "seatsTaken": taken, "requests": rows,
-            "walkins": walk, "morning": morning_view(sid, True if past else None), "bring": bring_admin_view(sid)}
+            "walkins": walk, "morning": morning_view(sid, True if past else None), "bring": bring_admin_view(sid),
+            **invite_admin_view(sid)}
+
+
+def invite_admin_view(sid):
+    """{inviteOnly, invited: [...]} for the admin RSVP box. Admin only."""
+    if not rsvp.is_invite_only(sid):
+        return {"inviteOnly": False, "invited": []}
+    subs = rsvp.invited(sid)
+    profs = store.profiles(subs)
+    return {"inviteOnly": True, "invited": [{**admin_ident(x, profs.get(x) or {}), "sub": x,
+                                              "telegram": show_telegram((profs.get(x) or {}).get("telegram"))} for x in subs]}
+
+
+def h_admin_rsvp_invite(event, ctx):
+    """POST /admin/rsvp-invite {screeningId, sub, invite: bool}: add / remove a member on an invite-only screening's
+    invite list. Sends nothing (Chad invites people himself)."""
+    b = ctx["body"]
+    sid, sub = b.get("screeningId"), str(b.get("sub") or "")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.is_invite_only(sid):
+        return resp(400, {"error": "bad_screening"})
+    if not sub or not store.get_profile(sub):
+        return resp(404, {"error": "not_found"})
+    rsvp.set_invite(sid, sub, bool(b.get("invite", True)), ctx["claims"]["email"])
+    return resp(200, invite_admin_view(sid))
 
 
 def h_admin_rsvps(event, ctx):
@@ -4830,6 +4862,7 @@ ROUTES = {
     ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
     ("POST", "/admin/rsvp-party"): (h_admin_rsvp_party, "admin"),
     ("POST", "/admin/rsvp-tier"): (h_admin_rsvp_tier, "admin"),
+    ("POST", "/admin/rsvp-invite"): (h_admin_rsvp_invite, "admin"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),

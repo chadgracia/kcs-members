@@ -641,6 +641,13 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   Cancel / decline / party 0 releases the pick (`bring.release` in rsvp.py). The approval email adds the note + "Pick one
   thing" link to /film/<slug>#bring when anything is asked for; already-approved guests: "Message everyone coming" has an
   "Insert 'bring something' message" button (Chad still sends it himself). Sends no email by itself.
+- INVITE-ONLY private screenings (Chad 2026-12-12): `data/screenings.csv` column `invite_only` = "1" (Intermission rows).
+  While upcoming, `split_public` marks them `private` (kept out of web/catalog.json; after the date they join the archive
+  like any other). Invite list `RSVPINVITE#<sid>/<sub>` (`rsvp.invited / set_invite / can_see`): only invited members, or
+  members with an RSVP item for it (e.g. added by the admin), get it from `/me/private-screenings`, see it in the RSVP view
+  or can `POST /me/rsvp` (others: 400 bad_screening, as if it didn't exist). Admins see all. Admin RSVP box "Invite only"
+  (`inviteOnly`, `invited`) with member search; `POST /admin/rsvp-invite {screeningId, sub, invite}` sends NOTHING (Chad sends
+  the /film/<slug> link himself). First one: 2026-12-25 Scrooge (1951, "A Christmas Carol"), Christmas Day with a catered dinner.
 - Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal

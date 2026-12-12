@@ -14,7 +14,7 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 73)
+        self.assertEqual(len(self.rows), 74)
         self.assertEqual(self.rows[0]["date"], "2024-08-28")
         self.assertEqual(self.rows[-1]["date"], "2027-02-17")
 
@@ -26,8 +26,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 73)  # Dog Day Afternoon 2026-09-23 never screened (removed)
-        self.assertEqual(len(c["films"]), 69)  # Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
+        self.assertEqual(len(c["screenings"]), 74)  # Dog Day Afternoon 2026-09-23 never screened (removed)
+        self.assertEqual(len(c["films"]), 70)  # Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",
@@ -66,7 +66,12 @@ class CatalogTests(unittest.TestCase):
             self.assertIn(sid, ids)
         self.assertIn("sleuth", public["films"])
         self.assertFalse(any("private" in s for s in public["screenings"]))
-        self.assertFalse(any(s["private"] for s in full["screenings"]))
+        # only upcoming invite-only screenings are private (Christmas 2026), and they never reach the public file
+        self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-12-25_scrooge-1951"])
+        self.assertNotIn("2026-12-25_scrooge-1951", ids)
+        self.assertNotIn("scrooge-1951", public["films"])
+        later, _ = bc.split_public(bc.build(self.rows, {}), "2026-12-26")
+        self.assertIn("2026-12-25_scrooge-1951", [s["id"] for s in later["screenings"]])  # joins the archive after the date
         sl = [s for s in public["screenings"] if s["slug"] == "sleuth"][0]
         self.assertEqual((sl["invitation"], sl["reserveUrl"], sl["venue"], sl["note"]), (True, "", "Private screening", ""))
 

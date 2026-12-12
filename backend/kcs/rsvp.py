@@ -10,6 +10,10 @@ Items (single table):
                                  email, at, by}. Counts seats only: no account, no credit, never in the morning-after email.
                                  A guest (+1, max one, no account, no credit) uses a second seat.
                                  GSI1: RSVP#<sid> / <at>#<sub>
+  RSVPINVITE#<sid> <sub>         invite list of an INVITE-ONLY screening (CSV invite_only = 1) {at, by}. Only invited
+                                 members (or anyone with an RSVP item for it, e.g. added by the admin) can see the
+                                 screening or request a seat; everyone else gets nothing (not in the public catalog,
+                                 /me/private-screenings or the RSVP view). Adding / removing an invite sends no email.
 An approved RSVP also writes an admin attendance credit (CREDIT#<sid>#admin#-, note "RSVP"), which counts only once
 the screening date has passed (store.counts_now); "no-show" removes it again.
 """
@@ -148,6 +152,41 @@ def set_party(sub, sid, size, by):
 #   hold = their requests are never approved automatically and they always SEE "waitlist" (no decline, no email).
 #   vip  = a new request is approved at once (with the normal approval email) when the seats it needs are free.
 TIERS = ("hold", "vip")
+
+
+def is_invite_only(sid):
+    s = screenings.get(sid)
+    return bool(s) and bool(s.get("inviteOnly"))
+
+
+def invited(sid):
+    """Subs on the invite list (oldest first)."""
+    items, kw = [], {"KeyConditionExpression": Key("PK").eq(f"RSVPINVITE#{sid}")}
+    while True:
+        r = store.table().query(**kw)
+        items += r.get("Items", [])
+        if not r.get("LastEvaluatedKey"):
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    return [it["SK"] for it in sorted(items, key=lambda x: x.get("at", ""))]
+
+
+def set_invite(sid, sub, on, by):
+    if on:
+        store.table().put_item(Item={"PK": f"RSVPINVITE#{sid}", "SK": sub, "at": store.now_iso(), "by": by})
+    else:
+        store.table().delete_item(Key={"PK": f"RSVPINVITE#{sid}", "SK": sub})
+
+
+def can_see(sid, sub):
+    """Invite-only screenings: invited members, or members with an RSVP item for it. Other screenings: everyone."""
+    if not is_invite_only(sid):
+        return True
+    if not sub:
+        return False
+    if store.table().get_item(Key={"PK": f"RSVPINVITE#{sid}", "SK": sub}).get("Item"):
+        return True
+    return bool(get(sub, sid))
 
 
 def get_tier(sub):

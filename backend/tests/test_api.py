@@ -1421,6 +1421,35 @@ class RsvpGuestTests(RsvpTests):
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
             self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
 
+    def test_invite_only_screening(self):
+        xmas = "2026-12-25_scrooge-1951"
+        self.assertTrue(screenings.get(xmas)["private"] and screenings.get(xmas)["inviteOnly"])
+        a, b = self.member(0), self.member(1)
+        # not invited: invisible everywhere a member looks, and a seat request is refused like an unknown screening
+        for c in (a, b):
+            p = self.call("GET", "/me/private-screenings", c)[1]
+            self.assertEqual((p["screenings"], xmas in p["rsvp"], "scrooge-1951" in p["films"]), ([], False, False))
+        self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[1]["error"], "bad_screening")
+        # admin invites a: a sees it and can request; b still sees nothing; nothing is emailed by inviting
+        n = len(self.sent)
+        r = self.call("POST", "/admin/rsvp-invite", BOSS, {"screeningId": xmas, "sub": a["sub"], "invite": True})[1]
+        self.assertEqual((r["inviteOnly"], [x["sub"] for x in r["invited"]]), (True, [a["sub"]]))
+        self.assertEqual(len(self.sent), n)
+        p = self.call("GET", "/me/private-screenings", a)[1]
+        self.assertEqual(([s["id"] for s in p["screenings"]], xmas in p["rsvp"], "scrooge-1951" in p["films"]), ([xmas], True, True))
+        self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[0], 200)
+        self.assertEqual(self.call("GET", "/me/private-screenings", b)[1]["screenings"], [])
+        self.assertEqual(self.call("POST", "/me/rsvp", b, {"screeningId": xmas})[1]["error"], "bad_screening")
+        # admin sees the list; members can't call the admin route; non invite-only screenings refuse invites
+        adm = self.call("GET", "/admin/rsvps", BOSS, query={"sid": xmas})[1]["screenings"][0]
+        self.assertEqual(([x["sub"] for x in adm["invited"]], len(adm["requests"])), ([a["sub"]], 1))
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite", a, {"screeningId": xmas, "sub": b["sub"]})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite", BOSS, {"screeningId": SLEUTH, "sub": b["sub"]})[0], 400)
+        # removed from the list: a keeps access through the request already made
+        self.call("POST", "/admin/rsvp-invite", BOSS, {"screeningId": xmas, "sub": a["sub"], "invite": False})
+        self.assertEqual(len(self.call("GET", "/me/private-screenings", a)[1]["screenings"]), 1)
+        self.assertFalse(self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["inviteOnly"])
+
     def test_rsvp_sort_and_decision_note(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})
         g = [self.member(i) for i in range(5)]

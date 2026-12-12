@@ -320,7 +320,7 @@
       "ra.tierHelp_vip": "Approved automatically (with the address email) whenever a seat is free when they request.",
       "ra.party": "Seats", "ra.party0": "0 (cancelled)", "ra.partyHelp": "Change seats any time (0 = they dropped out). No email is sent.",
       "ra.walkins": "Added by you (not members)", "ra.add": "Add someone", "ra.addSearch": "Search members by name, email or Telegram",
-      "ra.addNone": "No members found.", "ra.addMember": "Add", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
+      "ra.addNone": "No members found.", "ra.addMember": "Add", "inv.title": "Invite only", "inv.help": "Only the members on this list (and anyone you add as a guest below) can see this screening or request a seat. Nobody else sees it anywhere on the site. Adding someone sends nothing: send them the link yourself.", "inv.none": "Nobody invited yet.", "inv.search": "Invite a member: search by name, email or Telegram", "inv.add": "Invite", "inv.remove": "Remove", "inv.link": "Link for invited members", "inv.added": "Invited.", "inv.removed": "Removed from the invite list.", "inv.count": "{n} invited", "ra.walkHelp": "Not a member? Add them here (no account, no email):",
       "ra.walkName": "Name", "ra.walkWa": "WhatsApp (with +country code)", "ra.walkAdd": "Add walk-in", "ra.remove": "Remove",
       "ra.confirmRemove": "Remove {n} from the list?", "ra.added": "Added.", "ra.changed": "Seats updated.",
       "ra.msgTitle": "Message everyone coming", "ra.msgPh": "e.g. See you soon! Pizza at 6:30 and the movie right after.",
@@ -648,7 +648,7 @@
       "ra.tierHelp_vip": "Підтверджується автоматично (з листом з адресою), якщо є вільне місце в момент запиту.",
       "ra.party": "Місця", "ra.party0": "0 (скасовано)", "ra.partyHelp": "Змінюйте кількість місць будь-коли (0 = не прийде). Лист не надсилається.",
       "ra.walkins": "Додані вами (не учасники)", "ra.add": "Додати когось", "ra.addSearch": "Пошук учасників за імʼям, email чи Telegram",
-      "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
+      "ra.addNone": "Учасників не знайдено.", "ra.addMember": "Додати", "inv.title": "Лише за запрошенням", "inv.help": "Цей показ бачать і можуть запросити місце лише учасники з цього списку (та ті, кого ви додали як гостей нижче). Більше ніхто на сайті його не бачить. Додавання нічого не надсилає: надішліть посилання самі.", "inv.none": "Ще нікого не запрошено.", "inv.search": "Запросити учасника: пошук за імʼям, email чи Telegram", "inv.add": "Запросити", "inv.remove": "Прибрати", "inv.link": "Посилання для запрошених", "inv.added": "Запрошено.", "inv.removed": "Прибрано зі списку запрошених.", "inv.count": "Запрошено: {n}", "ra.walkHelp": "Не учасник? Додайте тут (без акаунта, без листа):",
       "ra.walkName": "Імʼя", "ra.walkWa": "WhatsApp (з +кодом країни)", "ra.walkAdd": "Додати гостя", "ra.remove": "Прибрати",
       "ra.confirmRemove": "Прибрати {n} зі списку?", "ra.added": "Додано.", "ra.changed": "Місця оновлено.",
       "ra.msgTitle": "Повідомлення всім, хто прийде", "ra.msgPh": "напр. До зустрічі! Піца о 18:30, фільм одразу після.",
@@ -2102,6 +2102,20 @@
       <h3>${esc(t("bra.who"))}</h3>${b.claims.length ? `<ul class="bra-who">${b.claims.map((x) => `<li><strong>${esc(x.label)}</strong> · <a href="/member/${esc(x.pid)}" data-link>${esc(x.name)}</a>${x.internalName && x.internalName !== x.name ? ` <span class="hint">(${esc(x.internalName)})</span>` : ""}</li>`).join("")}</ul>` : `<p class="hint">${esc(t("bra.nobody"))}</p>`}
     </details>`;
   }
+  // Invite-only private screenings: the invite list (admin only; adding / removing sends nothing).
+  function inviteAdmin(d) {
+    if (!d.inviteOnly || d.past) return "";
+    const list = (d.invited || []).map((m) => `<li class="ra-walk-row">${adminPic(m, "avatar-xs")}
+      ${m.pid ? `<a href="/member/${esc(m.pid)}" data-link><strong>${esc(m.name || m.internalName || "—")}</strong></a>` : `<strong>${esc(m.name || m.internalName || "—")}</strong>`}
+      ${realName(m)} <span class="hint">${esc(m.telegram || "")}</span>
+      <button type="button" class="btn btn-small btn-ghost inv-del" data-sub="${esc(m.sub)}">${esc(t("inv.remove"))}</button></li>`).join("");
+    return `<details class="inv-box" open><summary><strong>${esc(t("inv.title"))}</strong> · ${esc(t("inv.count", { n: (d.invited || []).length }))}</summary>
+      <p class="hint">${esc(t("inv.help"))}</p>
+      <p class="hint">${esc(t("inv.link"))}: ${esc(location.origin)}/film/${esc(d.slug)}</p>
+      ${list ? `<ul class="ra-walks">${list}</ul>` : `<p class="hint">${esc(t("inv.none"))}</p>`}
+      <label>${esc(t("inv.search"))}<input class="inv-q" type="search" autocomplete="off"></label><ul class="inv-res host-results"></ul></details>`;
+  }
+
   function rsvpAdmin(box, d) {
     const cf = d.conf;
     const key = (r) => r.sub;
@@ -2166,6 +2180,7 @@
     box.innerHTML = `<div class="card rsvp-adm">
       <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
       <p><strong>${esc(count)}</strong> · ${esc(t("ra.requests", { n: d.requests.length }))} · ${esc(t(d.past ? "ra.past" : d.open ? "ra.open" : "ra.closed"))}</p>
+      ${inviteAdmin(d)}
       ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : bringAdmin(d)}
       ${d.requests.length ? `${d.past ? "" : `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("ra.approveSel"))}</button>
         <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
@@ -2215,6 +2230,28 @@
       try { await api("POST", "/admin/rsvp-tier", { sub: x.dataset.k, tier: x.dataset.tier }); await reload(okMsg("ra.changed")); }
       catch (e) { msg.innerHTML = errMsg(e); }
     }; });
+    const invite = async (sub, on) => {
+      try { await api("POST", "/admin/rsvp-invite", { screeningId: d.screeningId, sub: sub, invite: on }); await reload(okMsg(on ? "inv.added" : "inv.removed")); }
+      catch (e) { msg.innerHTML = errMsg(e); }
+    };
+    box.querySelectorAll(".inv-del").forEach((x) => { x.onclick = () => invite(x.dataset.sub, false); });
+    const iq = box.querySelector(".inv-q");
+    if (iq) {
+      let iqn = 0;
+      iq.oninput = async () => {
+        const v = iq.value.trim(), n = ++iqn, ul = box.querySelector(".inv-res");
+        if (v.length < 2) { ul.innerHTML = ""; return; }
+        try {
+          const r = await api("GET", "/admin/member-search?q=" + encodeURIComponent(v));
+          if (n !== iqn) return;
+          const have = new Set((d.invited || []).map((m) => m.sub));
+          ul.innerHTML = r.members.length ? r.members.map((m) => `<li><button type="button" class="host-pick inv-pick" data-sub="${esc(m.sub)}"${have.has(m.sub) ? " disabled" : ""}>
+            ${avatarImg(m.avatar, "avatar-xs")} ${esc(m.name || "—")}${m.internalName && m.internalName !== m.name ? ` <span class="hint">(${esc(m.internalName)})</span>` : ""}
+            <span class="hint">${esc([m.email, m.telegram].filter(Boolean).join(" · "))}</span> · ${esc(t("inv.add"))}</button></li>`).join("") : `<li class="hint">${esc(t("ra.addNone"))}</li>`;
+          ul.querySelectorAll(".inv-pick").forEach((b) => { b.onclick = () => invite(b.dataset.sub, true); });
+        } catch (e) { /* ignore */ }
+      };
+    }
     box.querySelectorAll(".ra-psel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { sub: x.dataset.k, size: +x.value }, "ra.changed"); });
     box.querySelectorAll(".ra-wsel").forEach((x) => { x.onchange = () => post("/admin/rsvp-party", { walkinId: x.dataset.w, size: +x.value }, "ra.changed"); });
     box.querySelectorAll(".ra-wdel").forEach((x) => { x.onclick = () => { if (confirm(t("ra.confirmRemove", { n: x.dataset.n }))) post("/admin/rsvp-party", { walkinId: x.dataset.w, delete: true }, "ra.changed"); }; });
