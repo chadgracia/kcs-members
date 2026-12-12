@@ -324,8 +324,9 @@
       "ra.walkName": "Name", "ra.walkWa": "WhatsApp (with +country code)", "ra.walkAdd": "Add walk-in", "ra.remove": "Remove",
       "ra.confirmRemove": "Remove {n} from the list?", "ra.added": "Added.", "ra.changed": "Seats updated.",
       "ra.msgTitle": "Message everyone coming", "ra.msgPh": "e.g. See you soon! Pizza at 6:30 and the movie right after.",
-      "ra.msgHelp": "Type once, then tap each WhatsApp / Telegram link (Telegram copies the text: paste it in the chat), or email everyone at once.",
-      "ra.msgCopy": "Telegram (copy + open)", "ra.msgCopied": "Copied: paste it in the Telegram chat.", "ra.msgNone": "Nobody is confirmed yet.",
+      "ra.msgHelp": "Type once, then click WhatsApp or Telegram for each person: the chat opens in the app and this page stays put (WhatsApp fills in the text; Telegram copies it, so just paste and send). \"web\" opens the browser version if the app isn't installed. Or email everyone at once.",
+      "ra.msgWeb": "web", "ra.msgDone": "opened",
+      "ra.msgCopy": "Telegram", "ra.msgCopied": "Copied: paste it in the Telegram chat.", "ra.msgNone": "Nobody is confirmed yet.",
       "ra.msgEmail": "Email {n} people", "ra.msgConfirm": "Send this email to {n} people now?", "ra.msgAgain": "You already sent this exact text a few minutes ago. Send it again?",
       "ra.msgSent": "Emailed {n} people.", "ra.msgNoEmail": "no email",
       "rv.err_contact_required": "Please add your display name and Telegram or WhatsApp.", "rv.err_guest_name_required": "Please enter your guest's name.",
@@ -652,8 +653,9 @@
       "ra.walkName": "Імʼя", "ra.walkWa": "WhatsApp (з +кодом країни)", "ra.walkAdd": "Додати гостя", "ra.remove": "Прибрати",
       "ra.confirmRemove": "Прибрати {n} зі списку?", "ra.added": "Додано.", "ra.changed": "Місця оновлено.",
       "ra.msgTitle": "Повідомлення всім, хто прийде", "ra.msgPh": "напр. До зустрічі! Піца о 18:30, фільм одразу після.",
-      "ra.msgHelp": "Напишіть один раз, потім натисніть кожне посилання WhatsApp / Telegram (Telegram копіює текст: вставте його в чат) або надішліть усім email.",
-      "ra.msgCopy": "Telegram (копіювати + відкрити)", "ra.msgCopied": "Скопійовано: вставте в чат Telegram.", "ra.msgNone": "Ще ніхто не підтверджений.",
+      "ra.msgHelp": "Напишіть один раз, потім натисніть WhatsApp або Telegram для кожної людини: чат відкриється в застосунку, а ця сторінка лишиться на місці (WhatsApp вставляє текст сам; Telegram копіює його, тож просто вставте й надішліть). «веб» відкриває браузерну версію, якщо застосунку немає. Або надішліть усім email.",
+      "ra.msgWeb": "веб", "ra.msgDone": "відкрито",
+      "ra.msgCopy": "Telegram", "ra.msgCopied": "Скопійовано: вставте в чат Telegram.", "ra.msgNone": "Ще ніхто не підтверджений.",
       "ra.msgEmail": "Надіслати email {n} людям", "ra.msgConfirm": "Надіслати цей лист {n} людям зараз?", "ra.msgAgain": "Ви вже надіслали цей самий текст кілька хвилин тому. Надіслати ще раз?",
       "ra.msgSent": "Надіслано {n} людям.", "ra.msgNoEmail": "без email",
       "rv.err_contact_required": "Додайте імʼя для відображення і Telegram або WhatsApp.", "rv.err_guest_name_required": "Введіть імʼя гостя.",
@@ -2202,8 +2204,11 @@
         ${d.bring && Object.keys(d.bring.items || {}).length ? `<div><button type="button" class="btn btn-small btn-ghost bra-insert">${esc(t("bra.insert"))}</button></div>` : ""}
         <textarea class="ra-mtext" rows="3" maxlength="2000" placeholder="${esc(t("ra.msgPh"))}"></textarea>
         <ul class="ra-mlist">${going.map((g, i) => `<li><strong>${esc(g.name || "—")}</strong>
-          ${g.whatsapp ? `<a class="btn btn-small ra-mwa" data-i="${i}" target="_blank" rel="noopener" href="https://wa.me/${esc(g.whatsapp.replace(/\D/g, ""))}">WhatsApp</a>` : ""}
-          ${g.telegram ? `<button type="button" class="btn btn-small btn-ghost ra-mtg" data-tg="${esc(g.telegram.slice(1))}">${esc(t("ra.msgCopy"))}</button>` : ""}
+          ${g.whatsapp ? `<button type="button" class="btn btn-small ra-mwa" data-wa="${esc(g.whatsapp.replace(/\D/g, ""))}">WhatsApp</button>
+            <a class="hint ra-web ra-mwaweb" target="_blank" rel="noopener" href="https://wa.me/${esc(g.whatsapp.replace(/\D/g, ""))}">${esc(t("ra.msgWeb"))}</a>` : ""}
+          ${g.telegram ? `<button type="button" class="btn btn-small btn-ghost ra-mtg" data-tg="${esc(g.telegram.slice(1))}">${esc(t("ra.msgCopy"))}</button>
+            <a class="hint ra-web" target="_blank" rel="noopener" href="https://t.me/${esc(g.telegram.slice(1))}">${esc(t("ra.msgWeb"))}</a>` : ""}
+          <span class="ra-done" hidden>✓ ${esc(t("ra.msgDone"))}</span>
           ${g.email ? "" : `<span class="hint">${esc(t("ra.msgNoEmail"))}</span>`}</li>`).join("")}</ul>
         <div><button type="button" class="btn btn-small ra-memail">${esc(t("ra.msgEmail", { n: going.filter((g) => g.email).length }))}</button></div>`
         : `<p class="hint">${esc(t("ra.msgNone"))}</p>`}</details>`;
@@ -2337,12 +2342,28 @@
     });
     const mt = box.querySelector(".ra-mtext");
     if (mt) {
-      const sync = () => box.querySelectorAll(".ra-mwa").forEach((a) => { a.href = a.href.split("?")[0] + (mt.value.trim() ? "?text=" + encodeURIComponent(mt.value.trim()) : ""); });
+      // Open the chat in the desktop/phone app through its URL scheme, in a hidden iframe: the admin page never
+      // navigates and no browser tab opens (Chad 2026-12-12). The small "web" link next to each button is the fallback.
+      const openApp = (url) => {
+        const f = document.createElement("iframe");
+        f.style.display = "none"; f.src = url; document.body.appendChild(f);
+        setTimeout(() => f.remove(), 2000);
+      };
+      const done = (b) => { const li = b.closest("li"); if (!li) return; li.classList.add("ra-sent"); const m = li.querySelector(".ra-done"); if (m) m.hidden = false; };
+      const sync = () => box.querySelectorAll(".ra-mwaweb").forEach((a) => { a.href = a.href.split("?")[0] + (mt.value.trim() ? "?text=" + encodeURIComponent(mt.value.trim()) : ""); });
       mt.oninput = sync;
-      box.querySelectorAll(".ra-mtg").forEach((b) => { b.onclick = async () => {
-        try { await navigator.clipboard.writeText(mt.value.trim()); msg.innerHTML = okMsg("ra.msgCopied"); } catch (e) { /* clipboard blocked: open anyway */ }
-        window.open("https://t.me/" + b.dataset.tg, "_blank", "noopener");
+      box.querySelectorAll(".ra-mwa").forEach((b) => { b.onclick = () => {
+        const text = mt.value.trim();
+        openApp("whatsapp://send?phone=" + b.dataset.wa + (text ? "&text=" + encodeURIComponent(text) : ""));
+        done(b);
       }; });
+      box.querySelectorAll(".ra-mtg").forEach((b) => { b.onclick = async () => {
+        const text = mt.value.trim();
+        if (text) { try { await navigator.clipboard.writeText(text); msg.innerHTML = okMsg("ra.msgCopied"); } catch (e) { /* clipboard blocked: open anyway */ } }
+        openApp("tg://resolve?domain=" + encodeURIComponent(b.dataset.tg));
+        done(b);
+      }; });
+      box.querySelectorAll(".ra-web").forEach((a) => a.addEventListener("click", () => done(a)));
       const eb = box.querySelector(".ra-memail");
       const n = going.filter((g) => g.email).length;
       if (eb) eb.onclick = async () => {
