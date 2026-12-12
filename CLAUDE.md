@@ -652,6 +652,16 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   invite-only only; 404 invite_invalid otherwise) -> film page #rsvp; they still request and Chad approves. Token items
   `RSVPINVLINK/<sid>` + `RSVPINVTOKEN/<token>`, created on first admin view (`inviteToken` in the admin box, Copy / Reset);
   `POST /admin/rsvp-invite-link {screeningId, reset}` = new token, old link dead. Sends nothing. Readable link name: `POST /admin/rsvp-invite-link {screeningId, name}` (e.g. christmas-feast-2026; `rsvp.set_invite_token`, `^[a-z0-9][a-z0-9-]{3,39}$`, not a route name; 409 token_taken), served at /<name> (SPA `vanity` route -> `GET /public/invite-check?t=` {ok} -> /invite/<name>; otherwise home). First one: 2026-12-25 A Christmas Carol (1951; Letterboxd slug scrooge-1951, UK title "Scrooge": NEVER call it Scrooge on the site, Chad 2026-12-12), catered Christmas dinner, link /christmas-feast-2026, 12 seats, arrive 18:00 / film 18:30 sharp / dinner ~20:00 (CSV note).
+- CLUB EMAILS = MEMBERSHIP (Chad 2026-12-12): ONE switch replaces the newsletter checkbox + "Email me KCS news". `/me`
+  clubEmails = ok (newsletter contact subscribed) | off | blocked (bounced / complained / cleaned). `POST /me/club-emails
+  {on}`: on = `newsletter.member_rejoin` (signed in = address proven: NO confirm email; blocked -> 409 club_email_blocked)
+  + newsletter True + newsOff False; off = unsubscribed + newsOff True. GATE (`club_gate`, admins exempt): a NEW seat request,
+  a +1 accept, ticket checkout and a waiting-list join need clubEmails ok -> else 409 club_emails_required /
+  club_email_blocked. Note edits, cancels, "I can't come" are never gated. SPA `clubCheck()` pop-up (<dialog>) before those
+  actions ("Turn club emails on and continue"; blocked -> change email on /profile#club) + `clubErr()` for the server's 409.
+  Name prompt shows the membership line and joins never-listed addresses (no checkbox); the ticket step has no newsletter
+  box. Unsubscribe page says it means leaving the club; the email unsubscribe link (and one-click header) also sets newsOff
+  on the member; a confirm click sets newsOff False. Tests patch `lf.club_status` to "ok" (test_club_emails_gate stops it).
 - +1 = ACCOUNT ONLY (Chad 2026-12-12): typed-in guest names are refused (`POST /me/rsvp` guest name != the current one ->
   400 guest_account_required; older requests keep theirs; removing is fine). A member with a pending request gets a
   single-use "+1 link" (`POST /me/rsvp-guest-link {screeningId, reset?}` -> token; /plusone/<token> SPA route, signed out ->

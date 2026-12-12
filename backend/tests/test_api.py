@@ -134,6 +134,10 @@ class ApiTests(unittest.TestCase):
         self.ticket_history = mock.patch.object(store, "has_ticket_history", return_value=True)
         self.ticket_history.start()
         self.addCleanup(self.ticket_history.stop)
+        # Club emails (2026-12-12) are on for fixture members; test_club_emails_gate stops this patch.
+        self.club = mock.patch.object(lf, "club_status", return_value="ok")
+        self.club.start()
+        self.addCleanup(self.club.stop)
         os.environ["ADMIN_EMAIL_HASHES"] = lf.email_hash("boss@example.com")
 
     def tearDown(self):
@@ -1431,6 +1435,35 @@ class RsvpGuestTests(RsvpTests):
         # guests get no credit: g0's credit is one screening after the date
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
             self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
+
+    def test_club_emails_gate(self):
+        from kcs import newsletter as nl
+        self.club.stop()
+        m = self.member(0)
+        email = self.call("GET", "/me", m)[1]["member"]["email"]
+        self.assertEqual(self.call("GET", "/me", m)[1]["member"]["clubEmails"], "off")
+        n = len(self.sent)
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})[1]["error"], "club_emails_required")
+        self.assertEqual(self.call("POST", "/me/rsvp", BOSS, {"screeningId": SLEUTH, "name": "Boss", "telegram": "bossname"})[0], 200)  # admins never gated
+        r = self.call("POST", "/me/club-emails", m, {"on": True})[1]["member"]
+        self.assertEqual((r["clubEmails"], r["newsEmails"], nl.get_contact(email)["status"]), ("ok", True, "subscribed"))
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})[0], 200)
+        # off = leaving: unsubscribed + news off; an existing request can still be edited / cancelled
+        r = self.call("POST", "/me/club-emails", m, {"on": False})[1]["member"]
+        self.assertEqual((r["clubEmails"], r["newsEmails"], nl.get_contact(email)["status"]), ("off", False, "unsubscribed"))
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "note": "hi"})[0], 200)
+        # unsubscribed earlier: turning it back on needs no confirm email (signed in = address proven)
+        self.assertEqual(self.call("POST", "/me/club-emails", m, {"on": True})[1]["member"]["clubEmails"], "ok")
+        # the email's unsubscribe link also turns KCS news off on the account
+        tok = nl.get_contact(email)["token"] if nl.get_contact(email).get("token") else None
+        if tok:
+            self.call("POST", "/public/newsletter/unsubscribe", None, {"t": tok})
+            self.assertEqual(self.call("GET", "/me", m)[1]["member"]["newsEmails"], False)
+        # bounced: can't be turned on, must change email
+        nl.suppress(email, "bounced")
+        self.assertEqual(self.call("POST", "/me/club-emails", m, {"on": True})[1]["error"], "club_email_blocked")
+        self.assertEqual(self.call("GET", "/me", m)[1]["member"]["clubEmails"], "blocked")
+        self.assertEqual(len([x for x in self.sent[n:] if x[0] == email]), 0)  # nothing emailed to the member
 
     def test_plus_one_link_needs_an_account(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "details": "Lane 9"})

@@ -719,3 +719,7 @@ h2 .g-mark { width: 22px; height: 22px; }
 
 /* screening-level title shown above the film title on the film page (CSV event_title) */
 .event-title { margin: 0.4rem 0 0; font-family: var(--display); font-size: 1.15rem; color: #1470AF; }
+
+/* club-emails pop-up (Chad 2026-12-12) */
+.club-dlg { max-width: 30rem; border: 0; padding: 1.5rem; }
+.club-dlg::backdrop { background: rgba(0, 0, 0, 0.45); }

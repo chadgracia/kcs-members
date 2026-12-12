@@ -103,6 +103,27 @@ def subscribe(email, first="", last="", source="site", sub=""):
     return "subscribed"
 
 
+def member_rejoin(email, first="", sub=""):
+    """A SIGNED-IN member turns club emails back on themselves (they proved the address by signing in, so no double
+    opt-in). Bounced / complained / cleaned addresses can't be: returns "blocked". Else "subscribed" | "invalid"."""
+    e = norm(email)
+    if not EMAIL_RE.match(e):
+        return "invalid"
+    c = get_contact(e)
+    if c and c.get("status") in ("cleaned", "bounced", "complained"):
+        return "blocked"
+    now = store.now_iso()
+    item = dict(c or {"PK": PK_C, "SK": e, "email": e, "source": "member", "signupAt": now})
+    item.update(status="subscribed", optinAt=now, resubscribedAt=now if c else "", updatedAt=now)
+    item.pop("confirmToken", None)
+    if first and not item.get("first"):
+        item["first"] = first[:80]
+    if sub:
+        item["sub"] = sub
+    _put_contact(item)
+    return "subscribed"
+
+
 def request_confirm(email):
     """Suppressed / pending contact asked to re-subscribe: a confirm token (at most one new email per 24 h).
     Returns the token to put in the link, or None when one was sent in the last 24 h."""

@@ -156,7 +156,7 @@
 "poll.endsIn": "Closes in {t}", "poll.hiddenRes": "Results are revealed when voting closes.", "poll.target": "The winner screens on {d}.", "poll.chose": "Members chose: {f}", "poll.tie": "Members' vote tied: {f}", "poll.noVotes": "No votes were cast.", "cd.d": "{n}d", "cd.h": "{n}h", "cd.m": "{n}m", "cd.soon": "less than a minute",
       "admc.closesAt": "Voting closes (Kyiv time)", "admc.target": "Target screening date for the winner", "admc.createScreening": "Create screening: {f} on {d}", "admc.screeningAdded": "Screening added ({s}). It appears on the site after the next deploy (nightly, or run Deploy).", "admc.mailSent": "Results emailed {d}", "admc.winner": "Winner: {f}", "admc.tiePick": "Tie: create the screening for", "admc.date": "Date", "admc.err_bad_closes": "Pick a closing time in the future.", "admc.err_bad_target": "The target date must be on or after the closing date.",
       "ta.announce": "Public announcement (Kyiv; Cinephiles get a heads-up email 24 hours before)", "ta.hsSent": "Cinephile heads-up sent {d} to {n} member(s).", "ta.hsSkipped": "No Cinephile heads-up: the announcement was less than 24 hours away when saved.", "ta.hsPending": "Cinephile heads-up goes out {d} (if sales are open then).", "ta.hsSending": "Cinephile heads-up is sending…", "ta.warn_headsup_too_late": "Saved. The announcement is less than 24 hours away, so no Cinephile heads-up will be sent.", "ta.cinephiles": "Export Cinephiles CSV (Mailchimp)",
-      "nl.label": "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.",
+      "nl.label": "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.", "club.join": "Kyiv Cinema Society is a members' club. Membership includes club emails: screenings, Intermission invitations and a weekly note.", "club.switch": "Club emails (screenings, Intermission invitations, weekly note)", "club.switchHelp": "Part of membership. Turning them off means leaving the club: you won't be able to request Intermission seats or buy tickets until you turn them back on.", "club.offConfirm": "Turn off club emails? That means leaving the club: you won't be able to request Intermission seats or buy tickets until you turn them back on.", "club.on": "Club emails are on. Welcome back!", "club.off": "Club emails are off.", "club.gateTitle": "Club emails are part of membership", "club.gateText": "Kyiv Cinema Society is a members' club, and club emails (screenings, Intermission invitations and a weekly note) come with membership. Yours are turned off at the moment. Turn them back on to continue.", "club.gateBtn": "Turn club emails on and continue", "club.notNow": "Not now", "club.blocked": "Emails to {e} can't be delivered (the address bounced or was marked as spam). Please change your email on your profile, then try again.", "club.toProfile": "Go to my profile", "club.err": "Couldn't turn club emails on. Please try again.",
       "nl.kept": "This address was unsubscribed earlier. We've emailed you a link: click it to confirm and you're back on the list.",
       "adm.tab.newsletter": "Newsletter", "nla.title": "Newsletter list", "nla.empty": "No contacts yet: import the Mailchimp export below.",
       "nla.st.subscribed": "Subscribed", "nla.st.pending": "Waiting to confirm", "nla.st.unsubscribed": "Unsubscribed", "nla.st.cleaned": "Cleaned (bad address)",
@@ -281,7 +281,7 @@
       "ta.noDefaults": "No Squarespace price on record yet: re-upload the latest orders CSV in Ticket import to set the default.",
       "ta.on": "Selling tickets", "ta.price": "Price per ticket", "ta.currency": "Currency (ISO, e.g. UAH)", "ta.capacity": "Capacity (seats)",
       "tk.soldOutWl": "Sold out · waiting list", "tk.guestHint": "No account needed: your ticket goes to the email above. Have an account?", "tk.signInShort": "Sign in", "wl.title": "Sold out: join the waiting list", "wl.help": "If seats free up, we offer them in waiting-list order by email and hold them for you for a while (12 hours; 2 hours in the last 2 days; 30 minutes on the day).", "wl.seats": "Seats wanted", "wl.join": "Join waiting list", "wl.signIn": "Sign in to join the waiting list", "wl.waiting": "You're #{p} on the waiting list ({n} seat(s)).", "wl.leave": "Leave the waiting list", "wl.offerTitle": "Seats are held for you", "wl.offer": "{n} seat(s) held for you until {d}. If you don't buy by then, they go to the next person.", "wl.decline": "I don't need them", "wl.confirmLeave": "Leave the waiting list?", "wl.inList": "Waiting list", "wl.offeredShort": "Seats held for you until {d}", "wl.err_not_sold_out": "Seats are available: buy them above.", "wl.err_already_waiting": "You're already on the waiting list.", "tk.cantCome": "I can't come", "tk.cantComeConfirm": "Release your ticket(s) to the waiting list?\n\nYou'll be refunded automatically, per seat, ONLY when someone else buys your seat(s). If nobody does, there's no refund and the ticket stays yours (you can still come).", "tk.cantComeRule": "Can't come? Release your seat(s) to the waiting list. You're refunded only if someone else buys them; if nobody does, you keep your ticket and there's no refund.", "tk.released": "Released to the waiting list · {s} of {n} resold", "tk.releasedHint": "You're refunded per seat when someone buys it. Unsold seats stay yours, with no refund.", "tk.cantComeSignIn": "Bought without an account? Sign in with the same email to release your ticket.", "tk.paidGuest": "Payment received. Your ticket email is on its way.", "ta.waitlist": "Waiting list", "ta.wlNone": "Nobody on the waiting list.", "ta.wlWaiting": "waiting (#{p})", "ta.wlOffered": "offered until {d}", "ta.wlBought": "bought {n}", "ta.wlExpired": "expired", "ta.wlLeft": "left", "ta.wlRemoved": "removed", "ta.wlOffer": "Offer now", "ta.wlRemove": "Remove", "ta.wlSeats": "{n} seat(s)", "ta.wlConfirmRemove": "Remove {b} from the waiting list?", "ta.guest": "Guest", "ta.seatsLine": "Offers holding {o} seat(s) · released, not yet resold: {r}", "ta.err_not_enough_free": "Not enough free seats for this request.", "ta.time": "Start time (Kyiv)", "ta.address": "Venue address (film page, My tickets and ticket email)", "ta.addressDefault": "(default for this venue)", "ta.mapUrl": "Google Maps link (https://)", "tk.map": "Map", "ta.venue": "Venue (shown in the ticket email)", "ta.host": "Hosted by (name; shown on the film page, calendar and ticket email; blank = none)", "film.hostedBy": "Hosted by {n}", "ta.hostShort": "Hosted by", "tk.signinHead": "Sign in to buy tickets", "tk.membersOnly": "Members only: sign in once, stays signed in for a year. Then you come straight back here.", "tk.emailCode": "or get a code by email", "tk.emailIs": "Ticket goes to your account email:", "ta.noAccount": "Show only orders without an account", "in.once": "Sign in once and you stay signed in for a year on this device.", "nla.autoTitle": "Newsletter", "nla.autoHelp": "Write a short greeting; everything else is built automatically from the site: upcoming public screenings (poster, date, venue, host, Buy ticket / Join waiting list / Sold out), Future Films and the open poll, and the last 3 screenings to rate. Private screenings are never included. Nothing goes to subscribers without your confirm click.", "nla.defSubject": "Kyiv Cinema Society: upcoming screenings", "nla.greetEn": "Personal greeting (English)", "nla.greetUk": "Personal greeting (Ukrainian)", "nla.greetPh": "Thanks for making 2026 a great one, happy holidays and see you in 2027!", "nla.signature": "Signed", "nla.advanced": "Advanced: extra text (optional)", "nla.advHelp": "Shown after the greeting.", "nla.testMe": "Send test to me ({to})", "nla.tested": "Test sent {d}.", "nla.testFirst": "Send a test to yourself first; then “Send to {n} subscribers” appears here.", "nla.testSent": "Test sent to {to}.", "nla.changedTestAgain": "You changed the email since the last test. Send a test again first.", "nla.livePreview": "Live preview", "nla.phone": "Phone", "nla.desktop": "Desktop", "tk.step1": "Step 1 of 2: Your details", "tk.name": "Full name", "tk.contact": "Telegram or WhatsApp", "tk.optional": "(optional)", "tk.continue": "Continue to payment", "tk.step2": "Step 2 of 2: Payment on Stripe's secure page (card, Apple Pay or Google Pay). Your name and email go with it; you won't type them again. Seats are held for 15 minutes.", "tk.err_name_required": "Please enter your full name.", "tk.email": "Email for your ticket", "tk.email2": "Type your email again", "tk.didYouMean": "Did you mean {e}?", "tk.useIt": "Use {e}", "tk.keepMine": "No, my address is right", "tk.err_bad_email": "Please enter a valid email address: your ticket is sent there.", "tk.err_email_mismatch": "The two email addresses don't match.", "tk.err_email_typo": "Please check your email address.", "ta.editBuyer": "Edit buyer name/email", "ta.resend": "Resend ticket email", "ta.buyerName": "Buyer name", "ta.buyerEmail": "Buyer email", "ta.saveBuyer": "Save", "ta.confirmResend": "Send the ticket email again to {e}?", "ta.resent": "Ticket email sent to {e}.", "ta.buyerSaved": "Saved.{l}", "ta.linkedNote": " Linked to the member account with that email.", "ta.emailWas": "was: {e}", "ta.checkoutName": "Name at checkout: {n}", "ta.previewTicket": "[Preview] ticket email to me", "ma.title": "Morning-after email", "ma.on": "Send morning-after emails (10:00 Kyiv the day after each screening)", "ma.help": "“How was [film]?” with one-tap star ratings and a link to Future Films, to everyone who had a ticket (private screenings: approved seats), once per person. Unsubscribed / bounced addresses and members with KCS news off are skipped. Previews go to {to}.", "ma.autoOn": "Morning-after emails are on.", "ma.autoOff": "Morning-after emails are off for every screening.", "ma.block": "Morning-after email", "ma.sentLine": "Sent {d} to {n} ({m}).", "ma.mode.auto": "automatic", "ma.mode.manual": "sent by an admin", "ma.skipped": "Skipped for this screening.", "ma.recipients": "Recipients: {n}", "ma.auto": "Goes out automatically at 10:00 Kyiv the day after.", "ma.previewed": "preview sent {d}", "ma.preview": "[Preview] to me", "ma.skip": "Skip this screening", "ma.send": "Send now to {n}", "ma.confirmSend": "Send the morning-after email for {f} to {n} people now?", "ma.sentN": "Sent to {n}.", "ma.previewSent": "[Preview] sent to {to}.", "ma.err_preview_first": "Send a [Preview] first.", "ma.err_already_sent": "Already sent for this screening.", "ma.err_count_changed": "The number of recipients changed. Reload and check again.", "ma.err_not_past": "The screening hasn't happened yet.", "tg.title": "Guests (bought without an account)", "tg.help": "People who bought through guest checkout: name at checkout, email, screenings, newsletter, and when they registered (if they have since).", "tg.load": "Show guests", "tg.name": "Name", "tg.email": "Email", "tg.bought": "Screenings", "tg.news": "Newsletter", "tg.registered": "Registered", "tg.ticked": "Ticked at checkout", "tg.unticked": "Not ticked", "tg.notYet": "Not yet", "tg.none": "No guest purchases yet.", "rate.title": "Rate the film", "rate.how": "How was {f}?", "rate.expired": "This link has expired.", "rate.err": "Something went wrong. Please try again.", "rate.preview": "Preview: this rating isn't saved.", "rate.saved": "Saved: {n} of 5. Tap another star to change it.", "rate.heldForEmail": "Your rating is saved to your email and joins your account when you sign up with it.", "rate.choose": "Help choose what we watch next", "rate.chooseHelp": "Heart the films you want to see on Future Films.", "rate.future": "Open Future Films", "rate.seeFilm": "See the film page", "rate.joinTitle": "Join KCS (free)", "rate.join": "Vote on what we screen next, rate films, get badges and your year recap, and hear about new screenings early. Your tickets are saved to your email and show up when you sign in.", "rate.emailSignIn": "Sign in with email",
-      "nlu.title": "Unsubscribe", "nlu.ask": "Stop getting the Kyiv Cinema Society newsletter at this address?", "nlu.btn": "Unsubscribe", "nlu.done": "Done: you won't get the newsletter any more.", "nlu.bad": "This link isn't valid (or was already used).",
+      "nlu.title": "Leave club emails?", "nlu.ask": "Kyiv Cinema Society is a members' club, and club emails come with membership. Unsubscribing means leaving the club: you won't be able to request Intermission seats or buy tickets. You can rejoin anytime from your profile.", "nlu.btn": "Unsubscribe and leave the club", "nlu.done": "Done: you won't get club emails any more. To rejoin, turn club emails back on in your profile.", "nlu.bad": "This link isn't valid (or was already used).",
       "nlc.title": "Confirm newsletter", "nlc.ask": "Get the Kyiv Cinema Society newsletter again at this address?", "nlc.btn": "Yes, subscribe me", "nlc.done": "Confirmed: you're back on the list.", "nlc.bad": "This link isn't valid (or was already used).",
       "ha.linked": "Linked to a member account.", "ha.plain": "Plain name (no account linked).", "ha.unlink": "Unlink", "ha.find": "Link a member:",
       "ha.findPh": "Name, email or Telegram", "ha.none": "No member found.", "ha.needName": "This member has no display name yet: type the name to show first.", "ha.useName": "Show the name as \"{n}\"? (Cancel keeps the name you typed.)", "ta.opens": "Sales open (Kyiv; blank = now)", "ta.closes": "Sales close (Kyiv; blank = start time)",
@@ -484,7 +484,7 @@
 "poll.endsIn": "Закриється через {t}", "poll.hiddenRes": "Результати покажемо, коли голосування закриється.", "poll.target": "Переможець буде показаний {d}.", "poll.chose": "Учасники обрали: {f}", "poll.tie": "Нічия: {f}", "poll.noVotes": "Ніхто не проголосував.", "cd.d": "{n} д", "cd.h": "{n} год", "cd.m": "{n} хв", "cd.soon": "менше хвилини",
       "admc.closesAt": "Голосування закривається (за Києвом)", "admc.target": "Дата показу переможця", "admc.createScreening": "Створити показ: {f}, {d}", "admc.screeningAdded": "Показ додано ({s}). Він зʼявиться на сайті після наступного деплою (вночі або запустіть Deploy).", "admc.mailSent": "Результати надіслано {d}", "admc.winner": "Переможець: {f}", "admc.tiePick": "Нічия: створити показ для", "admc.date": "Дата", "admc.err_bad_closes": "Оберіть час закриття в майбутньому.", "admc.err_bad_target": "Дата показу має бути не раніше дати закриття.",
       "ta.announce": "Публічний анонс (Київ; Кінофіли отримають лист за 24 години до нього)", "ta.hsSent": "Лист для Кінофілів надіслано {d}, отримувачів: {n}.", "ta.hsSkipped": "Листа для Кінофілів не буде: на момент збереження до анонсу було менше 24 годин.", "ta.hsPending": "Лист для Кінофілів піде {d} (якщо продаж буде відкритий).", "ta.hsSending": "Лист для Кінофілів надсилається…", "ta.warn_headsup_too_late": "Збережено. До анонсу менше 24 годин, тож листа для Кінофілів не буде.", "ta.cinephiles": "Експорт Кінофілів CSV (Mailchimp)",
-      "nl.label": "Надсилайте мені щотижневу розсилку KCS (покази та події). Відписатися можна будь-коли.",
+      "nl.label": "Надсилайте мені щотижневу розсилку KCS (покази та події). Відписатися можна будь-коли.", "club.join": "Kyiv Cinema Society — це клуб для учасників. Членство включає листи клубу: покази, запрошення на Intermission і щотижневу записку.", "club.switch": "Листи клубу (покази, запрошення на Intermission, щотижнева записка)", "club.switchHelp": "Це частина членства. Вимкнути їх означає вийти з клубу: ви не зможете запитувати місця на Intermission чи купувати квитки, доки не увімкнете їх знову.", "club.offConfirm": "Вимкнути листи клубу? Це означає вийти з клубу: ви не зможете запитувати місця на Intermission чи купувати квитки, доки не увімкнете їх знову.", "club.on": "Листи клубу увімкнено. З поверненням!", "club.off": "Листи клубу вимкнено.", "club.gateTitle": "Листи клубу — частина членства", "club.gateText": "Kyiv Cinema Society — клуб для учасників, і листи клубу (покази, запрошення на Intermission і щотижнева записка) йдуть разом із членством. Зараз вони у вас вимкнені. Увімкніть їх, щоб продовжити.", "club.gateBtn": "Увімкнути листи клубу і продовжити", "club.notNow": "Не зараз", "club.blocked": "Листи на {e} не доходять (адреса повернула лист або позначила його як спам). Змініть email у профілі й спробуйте ще раз.", "club.toProfile": "До мого профілю", "club.err": "Не вдалося увімкнути листи клубу. Спробуйте ще раз.",
       "nl.kept": "Ця адреса раніше відписалася. Ми надіслали вам посилання: натисніть його, щоб підтвердити, і ви знову в списку.",
       "adm.tab.newsletter": "Розсилка", "nla.title": "Список розсилки", "nla.empty": "Контактів ще немає: імпортуйте експорт Mailchimp нижче.",
       "nla.st.subscribed": "Підписані", "nla.st.pending": "Чекають підтвердження", "nla.st.unsubscribed": "Відписалися", "nla.st.cleaned": "Очищені (погана адреса)",
@@ -609,7 +609,7 @@
       "ta.noDefaults": "Ціни зі Squarespace ще немає: повторно завантажте останній CSV замовлень в «Імпорт квитків».",
       "ta.on": "Продаж увімкнено", "ta.price": "Ціна квитка", "ta.currency": "Валюта (ISO, напр. UAH)", "ta.capacity": "Місткість (місць)",
       "tk.soldOutWl": "Розпродано · черга", "tk.guestHint": "Обліковий запис не потрібен: квиток надійде на email вище. Маєте обліковий запис?", "tk.signInShort": "Увійти", "wl.title": "Розпродано: станьте в чергу", "wl.help": "Якщо місця звільняться, ми запропонуємо їх за порядком черги листом і потримаємо для вас якийсь час (12 годин; 2 години в останні 2 дні; 30 хвилин у день показу).", "wl.seats": "Скільки місць", "wl.join": "Стати в чергу", "wl.signIn": "Увійдіть, щоб стати в чергу", "wl.waiting": "Ви №{p} у черзі (місць: {n}).", "wl.leave": "Вийти з черги", "wl.offerTitle": "Місця тримаємо для вас", "wl.offer": "Місць: {n}, тримаємо для вас до {d}. Якщо ви не купите до цього часу, вони перейдуть до наступної людини.", "wl.decline": "Мені не потрібно", "wl.confirmLeave": "Вийти з черги?", "wl.inList": "Черга", "wl.offeredShort": "Місця тримаємо для вас до {d}", "wl.err_not_sold_out": "Місця є: купіть їх вище.", "wl.err_already_waiting": "Ви вже в черзі.", "tk.cantCome": "Не зможу прийти", "tk.cantComeConfirm": "Звільнити квиток(и) для черги?\n\nКошти повернуться автоматично (за кожне місце) ЛИШЕ тоді, коли хтось інший купить ваше місце. Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим (ви все ще можете прийти).", "tk.cantComeRule": "Не зможете прийти? Звільніть місця для черги. Кошти повернуться, лише якщо їх хтось купить; якщо ні, квиток залишиться вашим, без повернення.", "tk.released": "Звільнено для черги · продано {s} з {n}", "tk.releasedHint": "Кошти повертаються за кожне місце, яке хтось купить. Непродані місця залишаються вашими, без повернення.", "tk.cantComeSignIn": "Купили без облікового запису? Увійдіть з тією ж адресою, щоб звільнити квиток.", "tk.paidGuest": "Оплату отримано. Лист із квитком уже в дорозі.", "ta.waitlist": "Черга", "ta.wlNone": "У черзі нікого.", "ta.wlWaiting": "чекає (№{p})", "ta.wlOffered": "запропоновано до {d}", "ta.wlBought": "купив(ла) {n}", "ta.wlExpired": "час минув", "ta.wlLeft": "вийшов(ла)", "ta.wlRemoved": "видалено", "ta.wlOffer": "Запропонувати", "ta.wlRemove": "Видалити", "ta.wlSeats": "місць: {n}", "ta.wlConfirmRemove": "Видалити {b} з черги?", "ta.guest": "Гість", "ta.seatsLine": "Пропозиції тримають місць: {o} · звільнено, ще не продано: {r}", "ta.err_not_enough_free": "Недостатньо вільних місць для цього запиту.", "ta.time": "Початок (Київ)", "ta.address": "Адреса місця (сторінка фільму, Мої квитки та лист з квитком)", "ta.addressDefault": "(типова для цього місця)", "ta.mapUrl": "Посилання на Google Maps (https://)", "tk.map": "Мапа", "ta.venue": "Місце (у листі з квитком)", "ta.host": "Веде показ (імʼя; на сторінці фільму, в календарі та в листі з квитком; порожньо = нікого)", "film.hostedBy": "Веде показ: {n}", "ta.hostShort": "Веде показ", "tk.signinHead": "Увійдіть, щоб купити квитки", "tk.membersOnly": "Лише для учасників: увійдіть один раз, і вхід збережеться на рік. Потім ви одразу повернетеся сюди.", "tk.emailCode": "або отримайте код на email", "tk.emailIs": "Квиток надійде на email вашого облікового запису:", "ta.noAccount": "Показати лише замовлення без облікового запису", "in.once": "Увійдіть один раз, і на цьому пристрої вхід збережеться на рік.", "nla.autoTitle": "Розсилка", "nla.autoHelp": "Напишіть коротке привітання; решта збирається автоматично із сайту: найближчі публічні покази (постер, дата, місце, ведучий, Купити квиток / Стати в чергу / Розпродано), «Майбутні фільми» й поточне голосування та 3 останні покази для оцінки. Приватні покази ніколи не включаються. Підписникам нічого не надходить без вашого підтвердження.", "nla.defSubject": "Kyiv Cinema Society: upcoming screenings", "nla.greetEn": "Особисте привітання (англійською)", "nla.greetUk": "Особисте привітання (українською)", "nla.greetPh": "Thanks for making 2026 a great one, happy holidays and see you in 2027!", "nla.signature": "Підпис", "nla.advanced": "Додатково: інший текст (необовʼязково)", "nla.advHelp": "Показується після привітання.", "nla.testMe": "Надіслати тест мені ({to})", "nla.tested": "Тест надіслано {d}.", "nla.testFirst": "Спершу надішліть тест собі; тоді тут зʼявиться «Надіслати {n} підписникам».", "nla.testSent": "Тест надіслано на {to}.", "nla.changedTestAgain": "Ви змінили лист після останнього тесту. Спершу надішліть тест ще раз.", "nla.livePreview": "Попередній перегляд", "nla.phone": "Телефон", "nla.desktop": "Компʼютер", "tk.step1": "Крок 1 з 2: Ваші дані", "tk.name": "Імʼя та прізвище", "tk.contact": "Telegram або WhatsApp", "tk.optional": "(необовʼязково)", "tk.continue": "Перейти до оплати", "tk.step2": "Крок 2 з 2: оплата на захищеній сторінці Stripe (картка, Apple Pay або Google Pay). Ваше імʼя та email передаються туди, вводити їх ще раз не потрібно. Місця тримаємо 15 хвилин.", "tk.err_name_required": "Введіть імʼя та прізвище.", "tk.email": "Email для квитка", "tk.email2": "Введіть email ще раз", "tk.didYouMean": "Можливо, {e}?", "tk.useIt": "Так, {e}", "tk.keepMine": "Ні, моя адреса правильна", "tk.err_bad_email": "Введіть правильну адресу email: на неї надійде квиток.", "tk.err_email_mismatch": "Адреси email не збігаються.", "tk.err_email_typo": "Перевірте адресу email.", "ta.editBuyer": "Змінити імʼя/email покупця", "ta.resend": "Надіслати лист із квитком ще раз", "ta.buyerName": "Імʼя покупця", "ta.buyerEmail": "Email покупця", "ta.saveBuyer": "Зберегти", "ta.confirmResend": "Надіслати лист із квитком ще раз на {e}?", "ta.resent": "Лист із квитком надіслано на {e}.", "ta.buyerSaved": "Збережено.{l}", "ta.linkedNote": " Привʼязано до облікового запису з цією адресою.", "ta.emailWas": "було: {e}", "ta.checkoutName": "Імʼя під час оплати: {n}", "ta.previewTicket": "[Preview] листа з квитком мені", "ma.title": "Лист наступного ранку", "ma.on": "Надсилати лист наступного ранку (10:00 за Києвом після кожного показу)", "ma.help": "«Як вам [фільм]?» з оцінкою в один дотик і посиланням на «Майбутні фільми», усім, хто мав квиток (приватні покази: підтверджені місця), один раз на людину. Відписані / недоставлені адреси та учасники з вимкненими новинами KCS пропускаються. Preview надходить на {to}.", "ma.autoOn": "Листи наступного ранку увімкнено.", "ma.autoOff": "Листи наступного ранку вимкнено для всіх показів.", "ma.block": "Лист наступного ранку", "ma.sentLine": "Надіслано {d}: {n} ({m}).", "ma.mode.auto": "автоматично", "ma.mode.manual": "надіслав адмін", "ma.skipped": "Для цього показу пропущено.", "ma.recipients": "Отримувачів: {n}", "ma.auto": "Надійде автоматично о 10:00 за Києвом наступного дня.", "ma.previewed": "preview надіслано {d}", "ma.preview": "[Preview] мені", "ma.skip": "Пропустити цей показ", "ma.send": "Надіслати зараз ({n})", "ma.confirmSend": "Надіслати лист наступного ранку про {f} для {n} людей зараз?", "ma.sentN": "Надіслано: {n}.", "ma.previewSent": "[Preview] надіслано на {to}.", "ma.err_preview_first": "Спершу надішліть [Preview].", "ma.err_already_sent": "Для цього показу вже надіслано.", "ma.err_count_changed": "Кількість отримувачів змінилася. Оновіть сторінку й перевірте.", "ma.err_not_past": "Показ ще не відбувся.", "tg.title": "Гості (купили без облікового запису)", "tg.help": "Ті, хто купив як гість: імʼя під час оплати, email, покази, розсилка і коли зареєструвалися (якщо вже).", "tg.load": "Показати гостей", "tg.name": "Імʼя", "tg.email": "Email", "tg.bought": "Покази", "tg.news": "Розсилка", "tg.registered": "Зареєструвалися", "tg.ticked": "Позначили під час оплати", "tg.unticked": "Не позначили", "tg.notYet": "Ще ні", "tg.none": "Гостьових покупок ще немає.", "rate.title": "Оцініть фільм", "rate.how": "Як вам «{f}»?", "rate.expired": "Термін дії посилання минув.", "rate.err": "Щось пішло не так. Спробуйте ще раз.", "rate.preview": "Preview: ця оцінка не зберігається.", "rate.saved": "Збережено: {n} з 5. Торкніться іншої зірки, щоб змінити.", "rate.heldForEmail": "Вашу оцінку збережено за вашою адресою; вона додасться до облікового запису, коли ви зареєструєтеся з нею.", "rate.choose": "Допоможіть обрати, що дивимося далі", "rate.chooseHelp": "Позначайте сердечком фільми, які хочете побачити, у «Майбутніх фільмах».", "rate.future": "Відкрити «Майбутні фільми»", "rate.seeFilm": "Сторінка фільму", "rate.joinTitle": "Приєднуйтеся до KCS (безкоштовно)", "rate.join": "Голосуйте за наступні покази, оцінюйте фільми, отримуйте значки й підсумки року та дізнавайтеся про нові покази раніше. Ваші квитки збережено за вашою адресою, вони зʼявляться, коли ви увійдете.", "rate.emailSignIn": "Увійти з email",
-      "nlu.title": "Відписатися", "nlu.ask": "Більше не отримувати розсилку Kyiv Cinema Society на цю адресу?", "nlu.btn": "Відписатися", "nlu.done": "Готово: розсилки більше не буде.", "nlu.bad": "Посилання недійсне (або вже використане).",
+      "nlu.title": "Відписатися від листів клубу?", "nlu.ask": "Kyiv Cinema Society — клуб для учасників, і листи клубу йдуть разом із членством. Відписатися означає вийти з клубу: ви не зможете запитувати місця на Intermission чи купувати квитки. Повернутися можна будь-коли у профілі.", "nlu.btn": "Відписатися і вийти з клубу", "nlu.done": "Готово: листів клубу більше не буде. Щоб повернутися, увімкніть листи клубу у профілі.", "nlu.bad": "Посилання недійсне (або вже використане).",
       "nlc.title": "Підтвердження розсилки", "nlc.ask": "Знову отримувати розсилку Kyiv Cinema Society на цю адресу?", "nlc.btn": "Так, підписати мене", "nlc.done": "Підтверджено: ви знову в списку.", "nlc.bad": "Посилання недійсне (або вже використане).",
       "ha.linked": "Повʼязано з обліковим записом.", "ha.plain": "Лише імʼя (без облікового запису).", "ha.unlink": "Відвʼязати", "ha.find": "Повʼязати з учасником:",
       "ha.findPh": "Імʼя, email або Telegram", "ha.none": "Нікого не знайдено.", "ha.needName": "У цього учасника ще немає імені на сайті: спершу введіть імʼя для показу.", "ha.useName": "Показувати імʼя «{n}»? (Скасувати = залишити введене.)", "ta.opens": "Продаж з (Київ; порожньо = зараз)", "ta.closes": "Продаж до (Київ; порожньо = початок)",
@@ -1804,7 +1804,6 @@
         ${waField("tkwa", ME.whatsapp || "")}</div>
         <label class="tk-qty">${esc(t("tk.qty"))} ${qtySel(max)}</label>
         <div class="tk-guests"></div>
-        ${ME.newsletter ? "" : `<label class="check tk-nl"><input type="checkbox" name="newsletter" checked> ${esc(t("nl.label"))}</label>`}
         <button class="btn btn-big tk-continue" type="submit">${esc(t("tk.continue"))}</button>
         <p class="hint tk-step2">${esc(t("tk.step2"))}</p></div>`;
     }
@@ -1874,8 +1873,9 @@
             <button type="button" class="btn" data-join>${esc(t("wl.join"))}</button></div>`;
           wb.querySelector("[data-join]").onclick = async (e) => {
             e.target.disabled = true;
+            if (!(await clubCheck())) { e.target.disabled = false; return; }
             try { await api("POST", "/me/tickets/waitlist", { screeningId: f.dataset.sid, qty: Number(wb.querySelector("select").value) }); await loadRatings(); render(); }
-            catch (err) { e.target.disabled = false; msg(`<div class="msg err">${esc(t(STR.en["wl.err_" + err.code] ? "wl.err_" + err.code : "tk.err"))}</div>`); }
+            catch (err) { e.target.disabled = false; if (clubErr(err)) return; msg(`<div class="msg err">${esc(t(STR.en["wl.err_" + err.code] ? "wl.err_" + err.code : "tk.err"))}</div>`); }
           };
         }
       }
@@ -1907,10 +1907,12 @@
         if (offer) body.offer = true;
         const nl = f.querySelector("input[name=newsletter]");
         if (nl) body.newsletter = nl.checked;  // the buyer's choice travels with the order; acted on once paid
+        if (!(await clubCheck())) { btn.disabled = false; return; }
         const r = await api("POST", "/me/tickets/checkout", body);
         location.href = r.url;  // Stripe Checkout (hosted)
       } catch (err) {
         btn.disabled = false;
+        if (clubErr(err)) return;
         f.querySelector(".tk-msg").innerHTML = `<div class="msg err">${esc(t(STR.en["tk.err_" + err.code] ? "tk.err_" + err.code : "tk.err"))}</div>`;
         if (err.code === "sold_out" || err.code === "sales_closed") { await loadRatings(); }
       }
@@ -2052,11 +2054,12 @@
           render();
         } catch (e) {
           if (e.code === "rsvp_closed" || e.code === "declined") { CAT = null; render(); return; }
+          if (clubErr(e)) { f.querySelectorAll("button").forEach((b) => { b.disabled = false; }); return; }
           msg({ bad_whatsapp: "prof.badWhatsapp", name_required: "dn.required" }[e.code] || (STR.en["rv.err_" + e.code] ? "rv.err_" + e.code : "rv.err"));
           f.querySelectorAll("button").forEach((b) => { b.disabled = false; });
         }
       };
-      f.addEventListener("submit", (e) => {
+      f.addEventListener("submit", async (e) => {
         e.preventDefault();
         const body = { note: f.note ? f.note.value : "" };
         if (f.dataset.new === "1") {
@@ -2065,6 +2068,7 @@
           Object.assign(body, { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value });
           if (!body.name.trim()) { msg("dn.required"); f.name.focus(); return; }
           if (!body.telegram.trim() && !body.whatsapp.trim()) { msg("rv.contactNeed"); f.telegram.focus(); return; }
+          if (!(await clubCheck())) return;
         }
         if (f.dataset.edit === "1" && f.guest) {
           body.guest = f.guest.checked; body.guestName = f.guestName.value;
@@ -3346,9 +3350,9 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
             <p class="hint field-hint" id="tg-hint">${esc(t("prof.telegramHint"))}</p>
             ${waField("pfwa", ME.whatsapp || "", { describedby: "wa-hint" })}
             <p class="hint field-hint" id="wa-hint">${esc(t("prof.whatsappHint"))}</p>
-            <label class="check"><input type="checkbox" name="newsletter"${ME.newsletter ? " checked" : ""}> ${esc(t("nl.label"))}</label>
-            ${["unsubscribed", "cleaned", "bounced", "complained", "pending"].includes(ME.newsletterStatus) && ME.newsletter ? `<p class="hint field-hint nl-kept">${esc(t("nl.kept"))}</p>` : ""}
-            <label class="check"><input type="checkbox" name="newsEmails"${ME.newsEmails === false ? "" : " checked"}> ${esc(t("prof.news"))}</label>
+            <label class="check" id="club"><input type="checkbox" name="clubEmails"${ME.clubEmails === "ok" ? " checked" : ""}> ${esc(t("club.switch"))}</label>
+            <p class="hint field-hint">${esc(t("club.switchHelp"))}</p>
+            ${ME.clubEmails === "blocked" ? `<p class="msg err">${esc(t("club.blocked", { e: ME.email || "" }))}</p>` : ""}<div class="club-msg" aria-live="polite"></div>
             <label class="check"><input type="checkbox" name="leaderboard"${ME.leaderboard === false ? "" : " checked"}> ${esc(t("lb.optIn"))}</label>
             <p class="hint field-hint">${esc(t("lb.optHelp"))}</p>
             <fieldset class="mp-fields"><legend>${esc(t("mp.section"))}</legend>
@@ -3417,6 +3421,15 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       favIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); favIn.dispatchEvent(new Event("change")); } });
       f.bio.addEventListener("input", () => { document.getElementById("bio-n").textContent = f.bio.value.length; });
       bindWa(f);
+      const cb = f.clubEmails;
+      if (cb) cb.onchange = async () => {
+        const on = cb.checked, cm = view.querySelector(".club-msg");
+        if (!on && !confirm(t("club.offConfirm"))) { cb.checked = true; return; }
+        cb.disabled = true;
+        try { ME = (await api("POST", "/me/club-emails", { on: on })).member; cm.innerHTML = `<div class="msg ok">${esc(t(on ? "club.on" : "club.off"))}</div>`; }
+        catch (e) { cb.checked = !on; cm.innerHTML = `<div class="msg err">${esc(t(e.code === "club_email_blocked" ? "club.blocked" : "club.err", { e: ME.email || "" }))}</div>`; }
+        finally { cb.disabled = false; }
+      };
       if (ME.whatsappInvalid) view.insertAdjacentHTML("afterbegin", `<div class="msg err wa-banner">${esc(t("wa.fix"))} <a href="#pfwa">${esc(t("wa.check"))}</a></div>`);
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
@@ -3425,7 +3438,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         if (!wa.ok) { msg.innerHTML = `<div class="msg err">${esc(t("prof.badWhatsapp"))}</div>`; f.querySelector(".wa-num").focus(); return; }
         const btn = f.querySelector("button[type=submit]") || f.querySelector("button"); btn.disabled = true;
         try {
-          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked, newsEmails: f.newsEmails.checked, newsletter: f.newsletter.checked,
+          ME = (await api("PUT", "/me", { name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value, leaderboard: f.leaderboard.checked,
             profileHidden: f.profileHidden.checked, twinOptIn: f.twinOptIn.checked, bio: f.bio.value, bioUk: f.bioUk.value, favourites: favSel })).member;
           f.telegram.value = ME.telegram;  // show the normalised handle (@name)
           const wb = view.querySelector(".wa-banner"); if (wb && !ME.whatsappInvalid) wb.remove();
@@ -3565,6 +3578,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         const body = { token: token, accept: true, name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value };
         if (!body.name.trim()) { msg("dn.required"); f.name.focus(); return; }
         if (!body.telegram.trim() && !body.whatsapp.trim()) { msg("rv.contactNeed"); f.telegram.focus(); return; }
+        if (!(await clubCheck())) return;
         f.querySelector("button[type=submit]").disabled = true;
         try {
           const r = await api("POST", "/me/plusone", body);
@@ -3574,7 +3588,8 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           await VIEWS.film(r.slug);
           const el = document.getElementById("rsvp"); if (el) el.scrollIntoView();
         } catch (err) {
-          f.querySelector(".rv-msg").innerHTML = bad(err).replace("msg err", "msg err");
+          if (clubErr(err)) { f.querySelector("button[type=submit]").disabled = false; return; }
+          f.querySelector(".rv-msg").innerHTML = bad(err);
           if (!STR.en["po.err_" + err.code]) msg({ bad_whatsapp: "prof.badWhatsapp", bad_telegram: "rv.err_bad_telegram", contact_required: "rv.err_contact_required", name_required: "dn.required" }[err.code] || "po.err");
           f.querySelector("button[type=submit]").disabled = false;
         }
@@ -4627,6 +4642,42 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     try { await VIEWS[name](...args); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; }
     applyStatic();
   }
+  // Club emails are part of membership (Chad 2026-12-12). Before a seat request, a +1 join, a ticket or a waiting list:
+  // resolves true when they're on (or the member turns them on in this pop-up), false otherwise. Admins are never asked.
+  function clubCheck() {
+    if (!ME || ME.isAdmin || ME.clubEmails === "ok") return Promise.resolve(true);
+    return new Promise((done) => {
+      const d = document.createElement("dialog");
+      d.className = "card club-dlg";
+      const blocked = ME.clubEmails === "blocked";
+      d.innerHTML = `<h2>${esc(t("club.gateTitle"))}</h2>
+        <p>${esc(blocked ? t("club.blocked", { e: ME.email || "" }) : t("club.gateText"))}</p>
+        <div class="row-actions">${blocked ? `<a class="btn" href="/profile#club" data-link>${esc(t("club.toProfile"))}</a>` : `<button type="button" class="btn club-on">${esc(t("club.gateBtn"))}</button>`}
+        <button type="button" class="btn btn-ghost club-no">${esc(t("club.notNow"))}</button></div><div class="club-msg" aria-live="polite"></div>`;
+      document.body.appendChild(d);
+      const close = (v) => { d.close(); d.remove(); done(v); };
+      d.querySelector(".club-no").onclick = () => close(false);
+      d.addEventListener("cancel", (e) => { e.preventDefault(); close(false); });
+      const a = d.querySelector("a[data-link]"); if (a) a.onclick = (e) => { e.preventDefault(); close(false); go("/profile#club"); };
+      const on = d.querySelector(".club-on");
+      if (on) on.onclick = async () => {
+        on.disabled = true;
+        try { ME = (await api("POST", "/me/club-emails", { on: true })).member; close(true); }
+        catch (e) {
+          if (e.code === "club_email_blocked") { ME.clubEmails = "blocked"; close(false); clubCheck(); return; }
+          on.disabled = false; d.querySelector(".club-msg").innerHTML = `<div class="msg err">${esc(t("club.err"))}</div>`;
+        }
+      };
+      d.showModal();
+    });
+  }
+  // The server's gate answered (e.g. club emails turned off in another tab): refresh, show the pop-up. true = handled.
+  function clubErr(err) {
+    if (!err || (err.code !== "club_emails_required" && err.code !== "club_email_blocked")) return false;
+    if (ME) ME.clubEmails = err.code === "club_email_blocked" ? "blocked" : "off";
+    clubCheck();
+    return true;
+  }
   // Display name is required (Chad 2026-12-04): a signed-in member without one sees only this box until they save one.
   // Every route is blocked except sign-in / sign-out; existing nameless accounts get it on their next visit.
   const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/|rate)/.test(location.pathname);
@@ -4636,7 +4687,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       <p class="hint">${esc(t("dn.block"))}</p>
       <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" aria-describedby="dn-hint"></label>
       <p class="hint" id="dn-hint">${esc(t("dn.hint"))}</p>
-      ${ME.newsletter ? "" : `<label class="check"><input type="checkbox" name="newsletter" checked> ${esc(t("nl.label"))}</label>`}
+      <p class="hint">${esc(t("club.join"))}</p>
       <div class="row-actions"><button class="btn" type="submit">${esc(t("dn.save"))}</button>
       <a class="btn btn-ghost" href="/signout" data-link>${esc(t("nav.signout"))}</a></div><div id="dnm" aria-live="polite"></div></form>`;
     const f = document.getElementById("dnf");
@@ -4644,7 +4695,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       e.preventDefault();
       if (!f.name.value.trim()) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t("dn.required"))}</div>`; return; }
       const body = { name: f.name.value };
-      if (f.newsletter) body.newsletter = f.newsletter.checked;
+      if (ME.clubEmails !== "ok" && !ME.newsletterStatus) body.newsletter = true;  // joining = club emails (never-listed addresses only)
       try { ME = (await api("PUT", "/me", body)).member; NEW_MEMBER = false; render(); }
       catch (err) { document.getElementById("dnm").innerHTML = `<div class="msg err">${esc(t(err.code === "name_required" ? "dn.required" : "in.error"))}</div>`; }
     });

@@ -154,6 +154,7 @@ def public_view(profile, admin):
         "newsEmails": not profile.get("newsOff"),
         "newsletter": profile.get("newsletter") is True,  # weekly KCS newsletter (explicit opt-in only; kcs/newsletter.py)
         "newsletterStatus": nl_member_status(profile),
+        "clubEmails": club_status(profile),  # ok | off | blocked (Chad 2026-12-12: club emails are part of membership)
         "bio": profile.get("bio", ""),
         "bioUk": profile.get("bioUk", ""),
         "favourites": list(profile.get("favourites") or []),
@@ -1996,6 +1997,8 @@ def h_rsvp(event, ctx):
         if not b.get("guest") and it and it.get("status") == "requested" and (it.get("guestSub") or it.get("guestToken")):
             rsvp.unlink_guest(c["sub"], sid, it)
             it = rsvp.get(c["sub"], sid)
+    if (not it or it.get("status") == "cancelled") and club_gate(profile, ctx):
+        return club_gate(profile, ctx)  # a NEW seat request needs club emails on (note edits / cancels never do)
     if it and it.get("status") == "cancelled":  # Chad set them to 0; asking again = a fresh request
         if not rsvp.is_open(conf):
             return resp(400, {"error": "rsvp_closed"})
@@ -2173,6 +2176,9 @@ def h_plusone(event, ctx):
     has_wa = bool(profile.get("whatsapp")) and not whatsapp_view(profile["whatsapp"])[1]
     if not (profile.get("name") or "").strip() or not (profile.get("telegram") or has_wa):
         return resp(400, {"error": "contact_required"})
+    gate = club_gate(profile, ctx)
+    if gate:
+        return gate
     try:
         rsvp.accept_guest(b.get("token"), sub, profile["name"].strip())
     except ValueError as e:
@@ -2975,6 +2981,9 @@ def h_ticket_waitlist(event, ctx):
         return resp(400, {"error": "sales_closed"})
     if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
         return resp(403, {"error": "test_mode_admin_only"})
+    gate = club_gate(store.ensure_profile(c["sub"], c["email"], c.get("iat"))[0], ctx)
+    if gate:
+        return gate
     try:
         qty = int(b.get("qty", 1))
     except (TypeError, ValueError):
@@ -3163,6 +3172,9 @@ def h_ticket_checkout(event, ctx):
     if stripe_api.status()["mode"] != "live" and not ctx["admin"]:
         return resp(403, {"error": "test_mode_admin_only"})  # members must never pay with a real card on a test checkout
     profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    gate = club_gate(profile, ctx)
+    if gate:
+        return gate  # members' club: club emails on before buying (Chad 2026-12-12)
     # Step 1 of 2 on OUR page: name on the ticket (required; becomes the display name if the account has none), optional
     # Telegram / WhatsApp saved to the profile (same validation as Profile / RSVP). The email is the account's own.
     fields, ferr = contact_fields({k: b[k] for k in ("telegram", "whatsapp", "whatsappCountry") if k in b})
@@ -4525,6 +4537,51 @@ def nl_join(email, first="", sub="", source="site"):
         return "error"
 
 
+def club_status(profile):
+    """Club emails (Chad 2026-12-12): membership includes them. ok = on our list; blocked = the address bounced / complained /
+    was cleaned (they must change their email); off = unsubscribed / never joined / waiting for a confirm click."""
+    st = nl_member_status(profile)
+    if st == "subscribed":
+        return "ok"
+    return "blocked" if st in ("cleaned", "bounced", "complained") else "off"
+
+
+def club_gate(profile, ctx):
+    """None, or the 409 that asks the member to turn club emails back on before requesting a seat, joining as a +1, buying
+    a ticket or joining a waiting list. Admins are never gated."""
+    if ctx.get("admin"):
+        return None
+    st = club_status(profile)
+    if st == "ok":
+        return None
+    return resp(409, {"error": "club_email_blocked" if st == "blocked" else "club_emails_required"})
+
+
+def h_club_emails(event, ctx):
+    """POST /me/club-emails {on: bool}: the ONE club-emails switch (newsletter + KCS news). on = back on the list at once
+    (signed in = address proven; bounced / complained -> 409 club_email_blocked). off = unsubscribed + news off: that is
+    leaving the club (seat requests and tickets then ask them to turn it back on). Sends nothing."""
+    c, b = ctx["claims"], ctx["body"]
+    profile, _ = store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    email = profile.get("email", "")
+    if not email:
+        return resp(400, {"error": "no_email"})
+    if b.get("on") is True:
+        r = newsletter.member_rejoin(email, first=(profile.get("name") or "").split(" ")[0], sub=c["sub"])
+        if r == "blocked":
+            return resp(409, {"error": "club_email_blocked"})
+        if r != "subscribed":
+            return resp(400, {"error": "bad_email"})
+        profile = store.update_profile(c["sub"], {"newsletter": True, "newsOff": False})
+    elif b.get("on") is False:
+        if newsletter.get_contact(email):
+            newsletter.unsubscribe(email=email, by="profile")
+        profile = store.update_profile(c["sub"], {"newsletter": False, "newsOff": True})
+    else:
+        return resp(400, {"error": "bad_request"})
+    return resp(200, {"member": public_view(profile, ctx["admin"])})
+
+
 def nl_member_status(profile):
     c = newsletter.get_contact(profile.get("email", "")) if profile.get("email") else None
     return (c or {}).get("status", "")
@@ -4916,8 +4973,15 @@ def h_newsletter_unsubscribe(event, ctx):
     q = nl_query(event)
     tok = str(q.get("t") or ctx["body"].get("t") or "")[:64]
     cid = str(q.get("c") or ctx["body"].get("c") or "")[:40]
-    ok = bool(tok) and tok != "preview" and bool(newsletter.unsubscribe(token=tok, cid=cid, by="link"))
-    return resp(200, {"ok": ok})
+    email = newsletter.unsubscribe(token=tok, cid=cid, by="link") if tok and tok != "preview" else None
+    if email:  # one club-emails switch: a member who unsubscribes also has KCS news off
+        try:
+            m = store.member_by_email(email)
+            if m:
+                store.update_profile(m["sub"], {"newsletter": False, "newsOff": True})
+        except Exception as e:  # noqa: BLE001 - the unsubscribe itself already happened
+            print("newsletter: member sync failed:", type(e).__name__)
+    return resp(200, {"ok": bool(email)})
 
 
 def h_newsletter_confirm(event, ctx):
@@ -4926,7 +4990,7 @@ def h_newsletter_confirm(event, ctx):
     if email:
         c = newsletter.get_contact(email) or {}
         if c.get("sub"):
-            store.update_profile(c["sub"], {"newsletter": True})
+            store.update_profile(c["sub"], {"newsletter": True, "newsOff": False})
     return resp(200, {"ok": bool(email)})
 
 
@@ -5019,6 +5083,7 @@ ROUTES = {
     ("POST", "/me/invite"): (h_me_invite, "member"),
     ("POST", "/me/rsvp-guest-link"): (h_rsvp_guest_link, "member"),
     ("POST", "/me/plusone"): (h_plusone, "member"),
+    ("POST", "/me/club-emails"): (h_club_emails, "member"),
     ("GET", "/public/invite-check"): (h_public_invite_check, "public"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
