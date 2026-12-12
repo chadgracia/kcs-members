@@ -31,7 +31,17 @@ import build_catalog  # noqa: E402
 from kcs import mailer as _mailer  # noqa: E402
 REAL_SEND = _mailer.send  # before any test patches it
 import lambda_function as lf  # noqa: E402
-from kcs import achievements, orders, photos, screenings, store  # noqa: E402
+from kcs import achievements, orders, photos, rsvp, screenings, store  # noqa: E402
+
+
+def typed_guest(t, m, name, note=None, sid="2026-12-06_sleuth"):
+    """A request with a TYPED-IN guest name, as made before 2026-12-12 (members now bring a +1 only via the +1 link)."""
+    body = {"screeningId": sid}
+    if note is not None:
+        body["note"] = note
+    r = t.call("POST", "/me/rsvp", m, body)
+    rsvp.set_note(m["sub"], sid, note or "", name)
+    return r
 
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 200).decode()
 GIF = base64.b64encode(b"GIF89a" + b"0" * 200).decode()
@@ -1392,15 +1402,16 @@ class RsvpGuestTests(RsvpTests):
     def test_guest_seats_and_approve_without_guest(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})
         g = [self.member(i) for i in range(4)]
-        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": ""})[1]["error"], "guest_name_required")
-        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": "Anna"})[0], 200)
-        self.assertIn("Guest (+1): Anna", self.sent[-1][2])
-        self.call("POST", "/me/rsvp", g[1], {"screeningId": SLEUTH, "guest": True, "guestName": "Bob"})
+        # typed-in guest names are refused since 2026-12-12 (the +1 needs an account); older requests keep theirs
+        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": "Anna"})[1]["error"], "guest_account_required")
+        typed_guest(self, g[0], "Anna")
+        typed_guest(self, g[1], "Bob")
         self.call("POST", "/me/rsvp", g[2], {"screeningId": SLEUTH})
-        self.call("POST", "/me/rsvp", g[3], {"screeningId": SLEUTH, "guest": True, "guestName": "Dee"})
-        # member edits their guest before approval
-        r = self.call("POST", "/me/rsvp", g[1], {"screeningId": SLEUTH, "guest": True, "guestName": "Bobby"})[1]
-        self.assertEqual(r["rsvp"][SLEUTH]["guest"], "Bobby")
+        typed_guest(self, g[3], "Dee")
+        self.assertEqual(self.call("POST", "/me/rsvp", g[1], {"screeningId": SLEUTH, "guest": True, "guestName": "Bobby"})[1]["error"], "guest_account_required")
+        r = self.call("POST", "/me/rsvp", g[1], {"screeningId": SLEUTH, "guest": True, "guestName": "Bob", "note": "x"})[1]  # unchanged = fine
+        self.assertEqual(r["rsvp"][SLEUTH]["guest"], "Bob")
+        rsvp.set_note(g[1]["sub"], SLEUTH, "", "Bobby")
         self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": g[0]["sub"], "screeningId": SLEUTH}]})
         self.assertIn("Your guest Anna is confirmed too", self.sent[-1][2])
         self.assertIn("Lane 9", self.sent[-1][2])
@@ -1412,7 +1423,7 @@ class RsvpGuestTests(RsvpTests):
         shown = {r["sub"]: r["shown"] for r in a["requests"]}
         self.assertEqual((shown[g[2]["sub"]], shown[g[3]["sub"]]), ("requested", "waitlist"))  # 1 seat left: +1 doesn't fit
         # after approval a guest can't be added or renamed (removing is allowed since 2026-12-06), note still editable
-        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": "New"})[1]["error"], "guest_locked")
+        self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "guest": True, "guestName": "New"})[1]["error"], "guest_account_required")
         self.assertEqual(self.call("POST", "/me/rsvp", g[0], {"screeningId": SLEUTH, "note": "hi"})[0], 200)
         # g3 drops the guest while still requested: fits again
         r = self.call("POST", "/me/rsvp", g[3], {"screeningId": SLEUTH, "guest": False})[1]
@@ -1420,6 +1431,50 @@ class RsvpGuestTests(RsvpTests):
         # guests get no credit: g0's credit is one screening after the date
         with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
             self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 1)
+
+    def test_plus_one_link_needs_an_account(self):
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "details": "Lane 9"})
+        h, g, x = self.member(0), self.member(1), self.member(2)
+        self.assertEqual(self.call("POST", "/me/rsvp-guest-link", h, {"screeningId": SLEUTH})[1]["error"], "guest_locked")  # no request yet
+        self.call("POST", "/me/rsvp", h, {"screeningId": SLEUTH})
+        n = len(self.sent)
+        tok = self.call("POST", "/me/rsvp-guest-link", h, {"screeningId": SLEUTH})[1]["token"]
+        self.assertEqual(self.call("GET", "/me/private-screenings", h)[1]["rsvp"][SLEUTH]["guestToken"], tok)
+        self.assertEqual(self.call("POST", "/me/rsvp-guest-link", h, {"screeningId": SLEUTH})[1]["token"], tok)  # same link
+        # preview changes nothing; own link refused; a member with their own request can't join
+        info = self.call("POST", "/me/plusone", g, {"token": tok})[1]
+        self.assertEqual((info["screeningId"], info["host"]), (SLEUTH, h.get("name") or self.call("GET", "/me", h)[1]["member"]["name"]))
+        self.assertEqual(self.call("POST", "/me/plusone", h, {"token": tok, "accept": True})[1]["error"], "own_link")
+        self.call("POST", "/me/rsvp", x, {"screeningId": SLEUTH})
+        self.assertEqual(self.call("POST", "/me/plusone", x, {"token": tok, "accept": True})[1]["error"], "has_own_request")
+        n = len(self.sent)  # (x's request emailed the admin)
+        # g joins (contact rule applies), the link is used up
+        r = self.call("POST", "/me/plusone", g, {"token": tok, "accept": True})
+        self.assertEqual(r[0], 200)
+        gname = self.call("GET", "/me", g)[1]["member"]["name"]
+        self.assertEqual(r[1]["rsvp"][SLEUTH]["guestOf"]["status"], "requested")
+        self.assertEqual(self.call("POST", "/me/plusone", x, {"token": tok})[1]["error"], "guest_link_invalid")
+        hv = self.call("GET", "/me/private-screenings", h)[1]["rsvp"][SLEUTH]
+        self.assertEqual((hv["guest"], hv["guestLinked"], "guestToken" in hv), (gname, True, False))
+        self.assertEqual(len(self.sent), n)  # nothing emailed so far
+        adm = [q for q in self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["requests"] if q["sub"] == h["sub"]][0]
+        self.assertEqual(adm["guestMember"]["sub"], g["sub"])
+        # approve: both credited, both emailed (the +1 gets the details too)
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": h["sub"], "screeningId": SLEUTH}]})
+        to = [m[0] for m in self.sent[n:]]
+        self.assertEqual(len(to), 2)
+        self.assertIn("as ", self.sent[-1][2])
+        self.assertIn("Lane 9", self.sent[-1][2])
+        self.assertEqual(self.call("GET", "/me/private-screenings", g)[1]["rsvp"][SLEUTH]["guestOf"]["status"], "approved")
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
+            self.assertEqual(self.call("GET", "/me", g)[1]["credits"]["total"], 1)
+        # the guest drops out: host keeps their seat, guest credit gone, admin told
+        self.call("POST", "/me/plusone", g, {"screeningId": SLEUTH, "leave": True})
+        hv = self.call("GET", "/me/private-screenings", h)[1]["rsvp"][SLEUTH]
+        self.assertEqual((hv["status"], hv["guest"]), ("approved", ""))
+        self.assertNotIn(SLEUTH, [k for k, v in self.call("GET", "/me/private-screenings", g)[1]["rsvp"].items() if v.get("guestOf")])
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
+            self.assertEqual(self.call("GET", "/me", g)[1]["credits"]["total"], 0)
 
     def test_invite_only_screening(self):
         xmas = "2026-12-25_scrooge-1951"
@@ -1550,7 +1605,7 @@ class MemberAdminPanelTests(RsvpTests):
         self.assertEqual(self.call("POST", "/admin/member/profile", MEMBER, {"sub": g["sub"], "adminNotes": "x"})[0], 403)
         r = self.call("POST", "/admin/member/profile", BOSS, {"sub": g["sub"], "adminNotes": "Met at Zubyria.\nPrefers WhatsApp."})[1]
         self.assertEqual(r["member"]["adminNotes"], "Met at Zubyria.\nPrefers WhatsApp.")
-        self.call("POST", "/me/rsvp", g, {"screeningId": SLEUTH, "note": "late", "guest": True, "guestName": "Pal"})
+        typed_guest(self, g, "Pal", note="late")
         self.call("POST", "/admin/credits", BOSS, {"sub": g["sub"], "screeningId": PAST})
         self.call("POST", "/me/claims", g, {"screeningId": PAST2})
         self.call("POST", "/me/rating", g, {"slug": "the-royal-tenenbaums", "rating": 4.5})
@@ -3177,7 +3232,7 @@ class RsvpPartyTests(RsvpTests):
 
     def approved_with_guest(self, n):
         m = self.member(n)
-        self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": True, "guestName": "Pal"})
+        typed_guest(self, m, "Pal")
         self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": m["sub"], "screeningId": SLEUTH}]})
         return m
 
@@ -3205,7 +3260,7 @@ class RsvpPartyTests(RsvpTests):
         self.call("POST", "/me/rsvp", w, {"screeningId": SLEUTH})
         self.sent.clear()
         # can't add or rename a guest after approval
-        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": True, "guestName": "Other"})[1]["error"], "guest_locked")
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": True, "guestName": "Other"})[1]["error"], "guest_account_required")
         r = self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH, "guest": False, "guestName": "", "note": "Pal is sick"})
         self.assertEqual((r[0], r[1]["rsvp"][SLEUTH]["guest"], r[1]["rsvp"][SLEUTH]["status"]), (200, "", "approved"))
         self.assertEqual(len(self.sent), 1)

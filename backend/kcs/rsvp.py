@@ -17,6 +17,13 @@ Items (single table):
   RSVPINVLINK     <sid>          {token, at, by}: the screening's private invite link (/invite/<token>). Opening it signed
   RSVPINVTOKEN    <token>        {sid}        in puts the member on the invite list (they still request a seat and the
                                  admin still approves). Reset = new token; the old one stops working.
+  RSVPGUESTTOKEN  <token>        {sid, host, at}: a member's single-use "+1" link (/plusone/<token>; Chad 2026-12-12).
+                                 The guest must have their OWN account: opening the link signed in (with name + Telegram /
+                                 WhatsApp) attaches them to the host's request as its +1 (host RSVP item: guest = their
+                                 display name, guestSub = their sub, guestToken removed) and the token is deleted.
+  MEMBER#<guest>  RSVPGUEST#<sid> {host, at}: pointer from the linked guest to the host's request (their view, can_see).
+                                 Approving the host with the guest also credits the guest (admin credit "RSVP guest") and
+                                 sends them the same approval email. Typed-in guest names are no longer accepted (old ones stay).
 An approved RSVP also writes an admin attendance credit (CREDIT#<sid>#admin#-, note "RSVP"), which counts only once
 the screening date has passed (store.counts_now); "no-show" removes it again.
 """
@@ -134,6 +141,9 @@ def set_party(sub, sid, size, by):
         return "no_guest"
     t = store.now_iso()
     names = {"#s": "status", "#b": "by"}
+    if size < 2 and it.get("guestSub"):
+        unlink_guest(sub, sid, it, keep_name_as_dropped=True)  # a linked +1 removed by Chad: their credit goes too
+        it = get(sub, sid) or {}
     if size == 0:
         store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"},
                                   UpdateExpression="SET #s = :s, decidedAt = :t, #b = :b REMOVE noShow",
@@ -233,7 +243,7 @@ def can_see(sid, sub):
         return False
     if store.table().get_item(Key={"PK": f"RSVPINVITE#{sid}", "SK": sub}).get("Item"):
         return True
-    return bool(get(sub, sid))
+    return bool(get(sub, sid)) or bool(guest_of(sub, sid))
 
 
 def get_tier(sub):
@@ -251,6 +261,10 @@ def set_tier(sub, tier, by):
 def drop_guest_self(sub, sid):
     """The member's own "my guest can't come" after approval: one seat freed. Not guestDropped (that means Chad couldn't
     fit the guest), so the admin can't restore a guest the member removed."""
+    it = get(sub, sid) or {}
+    if it.get("guestSub") or it.get("guestToken"):
+        unlink_guest(sub, sid, it)
+        return
     store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression="SET guest = :e",
                               ExpressionAttributeValues={":e": ""})
 
@@ -312,6 +326,9 @@ def set_note(sub, sid, note, guest=None):
 
 
 def cancel(sub, sid, had_credit):
+    it = get(sub, sid) or {}
+    if it.get("guestSub") or it.get("guestToken"):
+        unlink_guest(sub, sid, it)  # the host's +1 goes with them
     store.table().delete_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"})
     bring.release(sub, sid)  # their "what to bring" pick goes back on the list
     if had_credit:
@@ -325,16 +342,23 @@ def decide(sub, sid, status, by, drop_guest=False, note=""):
     vals = {":s": status, ":t": store.now_iso(), ":b": by, ":dn": note}
     if drop_guest:
         it = get(sub, sid) or {}
-        if it.get("guest"):
+        if it.get("guestSub"):
+            unlink_guest(sub, sid, it, keep_name_as_dropped=True)
+        elif it.get("guest"):
             expr += ", guest = :e, guestDropped = :g"
             vals.update({":e": "", ":g": it["guest"]})
     store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression=expr + " REMOVE noShow",
                               ExpressionAttributeNames={"#s": "status", "#b": "by"}, ExpressionAttributeValues=vals)
+    g = (get(sub, sid) or {}).get("guestSub")
     if status == "approved":
         store.add_admin_screening_credit(sub, sid, "RSVP", by)
+        credit_guest(sub, sid, by)
     else:
         store.remove_admin_screening_credit(sub, sid)
         bring.release(sub, sid)
+        if g:
+            store.remove_admin_screening_credit(g, sid)
+            bring.release(g, sid)
 
 
 def set_no_show(sub, sid, no_show, by):
@@ -353,3 +377,102 @@ def member_status(it, conf, taken):
     if st == "requested" and conf.get("seats") is not None and taken + seats_needed(it) > conf["seats"]:
         return "waitlist"
     return st
+
+
+# ---------------- account-linked +1 (Chad 2026-12-12) ----------------
+
+def guest_link(host, sid, reset=False):
+    """The host's single-use +1 link token (created on first ask). Only for a request with no linked guest yet."""
+    import secrets
+    it = get(host, sid) or {}
+    tok = it.get("guestToken")
+    if tok and not reset:
+        return tok
+    if tok:
+        store.table().delete_item(Key={"PK": "RSVPGUESTTOKEN", "SK": tok})
+    tok = secrets.token_urlsafe(9)
+    store.table().put_item(Item={"PK": "RSVPGUESTTOKEN", "SK": tok, "sid": sid, "host": host, "at": store.now_iso()})
+    store.table().update_item(Key={"PK": f"MEMBER#{host}", "SK": f"RSVP#{sid}"}, UpdateExpression="SET guestToken = :t",
+                              ExpressionAttributeValues={":t": tok})
+    return tok
+
+
+def guest_token(tok):
+    if not isinstance(tok, str) or not 6 <= len(tok) <= 40:
+        return None
+    return store.table().get_item(Key={"PK": "RSVPGUESTTOKEN", "SK": tok}).get("Item")
+
+
+def guest_of(gsub, sid):
+    """Host sub when gsub is the linked +1 on someone's request for sid, else None."""
+    it = store.table().get_item(Key={"PK": f"MEMBER#{gsub}", "SK": f"RSVPGUEST#{sid}"}).get("Item")
+    return it.get("host") if it else None
+
+
+def guest_of_all(gsub):
+    """{sid: host} for every request this member is the linked +1 on."""
+    items = store._query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{gsub}") & Key("SK").begins_with("RSVPGUEST#"))
+    return {it["SK"][10:]: it.get("host") for it in items}
+
+
+def accept_guest(tok, gsub, name):
+    """Attach gsub as the +1 on the token's request. Returns (sid, host) or raises ValueError(code)."""
+    t = guest_token(tok)
+    if not t:
+        raise ValueError("guest_link_invalid")
+    sid, host = t["sid"], t["host"]
+    if host == gsub:
+        raise ValueError("own_link")
+    it = get(host, sid)
+    if not it or it.get("guestToken") != tok or it.get("status") not in ("requested",):
+        raise ValueError("guest_link_invalid")
+    mine = get(gsub, sid)
+    if mine and mine.get("status") in ("requested", "approved"):
+        raise ValueError("has_own_request")
+    if guest_of(gsub, sid):
+        raise ValueError("already_guest")
+    from botocore.exceptions import ClientError
+    try:
+        store.table().update_item(Key={"PK": f"MEMBER#{host}", "SK": f"RSVP#{sid}"},
+                                  UpdateExpression="SET guest = :g, guestSub = :s REMOVE guestToken",
+                                  ConditionExpression="guestToken = :t",
+                                  ExpressionAttributeValues={":g": name, ":s": gsub, ":t": tok})
+    except ClientError:
+        raise ValueError("guest_link_invalid")
+    store.table().delete_item(Key={"PK": "RSVPGUESTTOKEN", "SK": tok})
+    store.table().put_item(Item={"PK": f"MEMBER#{gsub}", "SK": f"RSVPGUEST#{sid}", "host": host, "at": store.now_iso()})
+    return sid, host
+
+
+def unlink_guest(host, sid, it=None, keep_name_as_dropped=False):
+    """Remove the linked +1 from the host's request: pointer, credit and (unless kept as guestDropped) the name.
+    Also kills an unused +1 link. Sends nothing."""
+    it = it if it is not None else (get(host, sid) or {})
+    g = it.get("guestSub")
+    if it.get("guestToken"):
+        store.table().delete_item(Key={"PK": "RSVPGUESTTOKEN", "SK": it["guestToken"]})
+    if g:
+        store.table().delete_item(Key={"PK": f"MEMBER#{g}", "SK": f"RSVPGUEST#{sid}"})
+        store.remove_admin_screening_credit(g, sid)
+        bring.release(g, sid)
+    if not it:
+        return
+    expr = "REMOVE guestSub, guestToken"
+    vals = {}
+    if keep_name_as_dropped and it.get("guest"):
+        expr = "SET guest = :e, guestDropped = :d " + expr
+        vals = {":e": "", ":d": it["guest"]}
+    elif not keep_name_as_dropped:
+        expr = "SET guest = :e " + expr
+        vals = {":e": ""}
+    store.table().update_item(Key={"PK": f"MEMBER#{host}", "SK": f"RSVP#{sid}"}, UpdateExpression=expr,
+                              **({"ExpressionAttributeValues": vals} if vals else {}))
+
+
+def credit_guest(host, sid, by):
+    """Host approved with their linked +1: the guest gets their own attendance credit (counts after the date)."""
+    it = get(host, sid) or {}
+    if it.get("guestSub") and it.get("guest"):
+        store.add_admin_screening_credit(it["guestSub"], sid, "RSVP guest", by)
+        return it["guestSub"]
+    return None

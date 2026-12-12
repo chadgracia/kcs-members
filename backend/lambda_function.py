@@ -1656,6 +1656,7 @@ def rsvp_member_view(sub):
     """{sid: {time, closes, open, status?, note?}} for upcoming private screenings. Never the private details or counts."""
     mine = rsvp.mine(sub)
     tier = rsvp.get_tier(sub) if mine else ""
+    as_guest = rsvp.guest_of_all(sub)
     out = {}
     for sid in rsvp_upcoming_sids():
         if not rsvp.can_see(sid, sub):
@@ -1669,12 +1670,28 @@ def rsvp_member_view(sub):
                 e["status"] = "waitlist"  # Hold: looks exactly like a full night
             e["note"] = it.get("note", "")
             e["guest"] = it.get("guest", "")
+            e["guestLinked"] = bool(it.get("guestSub"))
+            if it.get("guestToken"):
+                e["guestToken"] = it["guestToken"]  # the host's own unused +1 link (only ever in their own view)
             if it.get("guestDropped"):
                 e["guestDropped"] = it["guestDropped"]
             if e["status"] == "approved":
                 b = bring_member_view(sub, sid)
                 if b:
                     e["bring"] = b
+        elif sid in as_guest:
+            host = as_guest[sid]
+            hit = rsvp.get(host, sid) or {}
+            if hit.get("guestSub") == sub and hit.get("status") in ("requested", "approved"):
+                hp = store.get_profile(host) or {}
+                st = rsvp.member_status(hit, conf, rsvp.seats_taken(sid))
+                if st == "requested" and rsvp.get_tier(host) == "hold":
+                    st = "waitlist"
+                e["guestOf"] = {"name": hp.get("name") or "A member", "status": st}
+                if st == "approved":
+                    b = bring_member_view(sub, sid)
+                    if b:
+                        e["bring"] = b
         out[sid] = e
     return out
 
@@ -1709,7 +1726,7 @@ def h_bring(event, ctx):
     if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.upcoming(sid):
         return resp(400, {"error": "bad_screening"})
     it = rsvp.get(c["sub"], sid)
-    if not it or it.get("status") != "approved":
+    if (not it or it.get("status") != "approved") and not linked_guest_approved(c["sub"], sid):
         return resp(403, {"error": "not_approved"})
     conf = bring.get_conf(sid)
     item = b.get("item") or ""
@@ -1834,14 +1851,15 @@ def decision_note(text, note):
     return en + sep + uk
 
 
-def mail_decision(sub, sid, status, note=""):
+def mail_decision(sub, sid, status, note="", guest_of=None):
+    """guest_of = the host's sub when sub is their linked +1 (approval only): same email, plus "you're X's guest"."""
     p = store.get_profile(sub) or {}
     to = p.get("email", "")
     conf = rsvp.get_conf(sid, rsvp_defaults())
     film = rsvp_film_line(sid)
     hi_en = f"Hi {p['name']}," if p.get("name") else "Hello,"
     hi_uk = f"Вітаємо, {p['name']}!" if p.get("name") else "Вітаємо!"
-    it = rsvp.get(sub, sid) or {}
+    it = {} if guest_of else (rsvp.get(sub, sid) or {})
     guest, dropped = it.get("guest", ""), it.get("guestDropped", "")
     if status == "approved":
         details = conf["details"].strip()
@@ -1849,6 +1867,9 @@ def mail_decision(sub, sid, status, note=""):
                 f"\nUnfortunately we couldn't fit your guest, {dropped}, this time: the seat is for you only.\n" if dropped else "")
         g_uk = (f"\nВашого гостя ({guest}) теж підтверджено (2 місця).\n" if guest else
                 f"\nНа жаль, цього разу ми не змогли знайти місце для вашого гостя ({dropped}): місце лише для вас.\n" if dropped else "")
+        if guest_of:
+            hn = (store.get_profile(guest_of) or {}).get("name") or "a member"
+            g_en, g_uk = f"\nYou're coming as {hn}'s guest.\n", f"\nВи приходите як гість {hn}.\n"
         bconf = bring.get_conf(sid)
         s_ = screenings.get(sid) or {}
         blink = f"{os.environ.get('SITE_URL', '')}/film/{s_.get('slug', '')}#bring"
@@ -1968,8 +1989,13 @@ def h_rsvp(event, ctx):
     guest = None  # None = leave the guest as it is (older pages that don't send the field)
     if "guest" in b:
         guest = clean_text(b.get("guestName"), rsvp.MAX_GUEST) if b.get("guest") else ""
-        if b.get("guest") and not guest:
-            return resp(400, {"error": "guest_name_required"})
+        # Chad 2026-12-12: a +1 must have their own account (the "+1 link"). A typed name is accepted only if it is the
+        # guest already on the request (older requests keep theirs); removing a guest is always fine.
+        if guest and guest != ((it or {}).get("guest") or ""):
+            return resp(400, {"error": "guest_account_required"})
+        if not b.get("guest") and it and it.get("status") == "requested" and (it.get("guestSub") or it.get("guestToken")):
+            rsvp.unlink_guest(c["sub"], sid, it)
+            it = rsvp.get(c["sub"], sid)
     if it and it.get("status") == "cancelled":  # Chad set them to 0; asking again = a fresh request
         if not rsvp.is_open(conf):
             return resp(400, {"error": "rsvp_closed"})
@@ -2005,6 +2031,15 @@ def admin_ident(sub, p):
             "photo": photos.private_url(sub) if sub else None, "avatar": photos.avatar_view(p) if p else None}
 
 
+def rsvp_guest_admin(gsub):
+    """Admin only: who the linked +1 is (photo, names, contacts, member page)."""
+    if not gsub:
+        return None
+    gp = store.get_profile(gsub) or {}
+    return {**admin_ident(gsub, gp), "sub": gsub, "email": gp.get("email", ""), "telegram": show_telegram(gp.get("telegram")),
+            **whatsapp_fields(gp)}
+
+
 RSVP_ORDER = {"requested": 0, "waitlist": 1, "approved": 2, "cancelled": 3, "declined": 4}
 
 
@@ -2024,6 +2059,7 @@ def rsvp_admin_screening(sid):
                      "tier": rsvp.get_tier(sub),
                      "decisionNote": it.get("decisionNote", ""),
                      "note": it.get("note", ""), "guest": it.get("guest", ""), "guestDropped": it.get("guestDropped", ""), "at": it.get("at", ""), "decidedAt": it.get("decidedAt", ""),
+                     "guestMember": rsvp_guest_admin(it.get("guestSub")), "guestLinkOut": bool(it.get("guestToken")),
                      "noShow": bool(it.get("noShow")), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
                      "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")), **whatsapp_fields(p),
                      "credits": store.credit_total(store.credits(sub))})
@@ -2069,6 +2105,79 @@ def h_public_invite_check(event, ctx):
     t = (event.get("queryStringParameters") or {}).get("t", "")
     sid = rsvp.invite_token_sid(t)
     return resp(200, {"ok": bool(sid and rsvp.is_invite_only(sid) and rsvp.upcoming(sid))})
+
+
+def linked_guest_approved(sub, sid):
+    """True when sub is the linked +1 on an approved request for sid."""
+    host = rsvp.guest_of(sub, sid)
+    hit = rsvp.get(host, sid) if host else None
+    return bool(hit) and hit.get("status") == "approved" and hit.get("guestSub") == sub
+
+
+def h_rsvp_guest_link(event, ctx):
+    """POST /me/rsvp-guest-link {screeningId, reset?}: the member's single-use +1 link (/plusone/<token>). Only while their
+    request is still a request (not yet approved) and has no guest. Sends nothing: they send the link to their friend."""
+    sub, b = ctx["claims"]["sub"], ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.upcoming(sid):
+        return resp(400, {"error": "bad_screening"})
+    it = rsvp.get(sub, sid)
+    if not it or it.get("status") != "requested":
+        return resp(409, {"error": "guest_locked"})
+    if it.get("guest"):
+        return resp(409, {"error": "has_guest"})
+    tok = rsvp.guest_link(sub, sid, reset=bool(b.get("reset")))
+    return resp(200, {"token": tok, "rsvp": rsvp_member_view(sub)})
+
+
+def h_plusone(event, ctx):
+    """POST /me/plusone {token}             = what the link is for (host name, film, date; nothing changes)
+                        {token, accept: true, name?, telegram?, whatsapp?} = become the host's +1 (contact rule applies)
+                        {screeningId, leave: true} = the linked guest drops out (host keeps their own seat).
+    Sends nothing to members; an approved host's guest leaving emails the admin (seat freed)."""
+    c, b = ctx["claims"], ctx["body"]
+    sub = c["sub"]
+    profile, _ = store.ensure_profile(sub, c["email"], c.get("iat"))
+    if b.get("leave"):
+        sid = b.get("screeningId")
+        host = rsvp.guest_of(sub, sid) if valid_sid(sid) else None
+        if not host:
+            return resp(404, {"error": "not_found"})
+        hit = rsvp.get(host, sid) or {}
+        rsvp.unlink_guest(host, sid, hit if hit.get("guestSub") == sub else None)
+        if hit.get("status") == "approved" and hit.get("guestSub") == sub:
+            hp = store.get_profile(host) or {}
+            mail_seat_change(sid, hp.get("name") or hp.get("internalName") or "A member",
+                             f"is now coming alone: their guest {profile.get('name') or 'their +1'} dropped out (1 seat freed).")
+        _elig_cache["data"] = None
+        return resp(200, {"rsvp": rsvp_member_view(sub)})
+    t = rsvp.guest_token(b.get("token"))
+    if not t or not rsvp.upcoming(t["sid"]):
+        return resp(404, {"error": "guest_link_invalid"})
+    sid, host = t["sid"], t["host"]
+    hit = rsvp.get(host, sid) or {}
+    if hit.get("guestToken") != b.get("token") or hit.get("status") != "requested":
+        return resp(404, {"error": "guest_link_invalid"})
+    s = screenings.get(sid) or {}
+    hp = store.get_profile(host) or {}
+    info = {"screeningId": sid, "slug": s.get("slug", ""), "title": s.get("title", ""), "date": s.get("date", ""),
+            "host": hp.get("name") or "A member"}
+    if not b.get("accept"):
+        return resp(200, info)
+    fields, err = contact_fields(b)
+    if err:
+        return resp(400, {"error": err})
+    if fields:
+        profile = store.update_profile(sub, fields)
+        _board_cache.clear()
+    has_wa = bool(profile.get("whatsapp")) and not whatsapp_view(profile["whatsapp"])[1]
+    if not (profile.get("name") or "").strip() or not (profile.get("telegram") or has_wa):
+        return resp(400, {"error": "contact_required"})
+    try:
+        rsvp.accept_guest(b.get("token"), sub, profile["name"].strip())
+    except ValueError as e:
+        return resp(409 if str(e) != "guest_link_invalid" else 404, {"error": str(e)})
+    return resp(200, {**info, "rsvp": rsvp_member_view(sub)})
 
 
 def h_me_invite(event, ctx):
@@ -2138,6 +2247,9 @@ def h_admin_rsvp_decide(event, ctx):
             rsvp.decide(sub, sid, status, ctx["claims"]["email"], drop_guest=solo, note=note)
             if send and not screenings.is_past(sid) and mail_decision(sub, sid, status, note):
                 mailed += 1
+            g = (rsvp.get(sub, sid) or {}).get("guestSub") if status == "approved" else None
+            if g and send and not screenings.is_past(sid) and mail_decision(g, sid, "approved", note, guest_of=sub):
+                mailed += 1  # the linked +1 gets their own approval email (same address + details), from Chad's click
         done += 1
     _elig_cache["data"] = None
     return resp(200, {"done": done, "mailed": mailed})
@@ -4902,6 +5014,8 @@ ROUTES = {
     ("POST", "/admin/rsvp-invite"): (h_admin_rsvp_invite, "admin"),
     ("POST", "/admin/rsvp-invite-link"): (h_admin_rsvp_invite_link, "admin"),
     ("POST", "/me/invite"): (h_me_invite, "member"),
+    ("POST", "/me/rsvp-guest-link"): (h_rsvp_guest_link, "member"),
+    ("POST", "/me/plusone"): (h_plusone, "member"),
     ("GET", "/public/invite-check"): (h_public_invite_check, "public"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),

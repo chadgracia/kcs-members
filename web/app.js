@@ -243,7 +243,7 @@
       "wt.title": "Want to see", "wt.member": "A member", "wt.more": "+{n} more", "wt.less": "Show fewer", "wt.you": "you",
       "rv.title": "Private screening", "rv.request": "Request a seat", "rv.note": "Note for the host (optional)", "rv.noteHint": "Up to 280 characters, e.g. dietary needs or arriving late.",
       "rv.cancel": "Cancel request", "rv.saveNote": "Update note", "rv.requested": "Requested", "rv.waitlist": "Waitlist", "rv.approved": "Approved", "rv.declined": "Declined", "rv.cancelled": "Cancelled",
-      "rv.helpCancelled": "Your seat was cancelled. If you can come after all, request a seat again.",
+      "rv.helpCancelled": "Your seat was cancelled. If you can come after all, request a seat again.", "po.bring": "Bring someone (+1)", "po.bringHelp": "Your +1 needs their own account. Tap below to get a link, send it to them, and they join your request after signing in. The link works once.", "po.newHint": "Bringing someone? Request your seat first: you'll then get a +1 link to send them (they need their own account).", "po.linkHelp": "Send this link to your guest. They sign in (or make an account) and join your request as your +1. It works once.", "po.copy": "Copy link", "po.copied": "Link copied.", "po.cancelLink": "Cancel link", "po.guest": "Your +1: {g}", "po.remove": "Remove guest", "po.confirmRemove": "Remove your guest from this request?", "po.waiting": "Waiting for your guest to open the link.", "po.asGuest": "You're coming as {h}'s +1.", "po.asGuestHelp": "{h}'s request covers you both. You'll get your own email when it's confirmed.", "po.leave": "I can't come", "po.confirmLeave": "Drop out as {h}'s +1? They keep their own seat.", "po.title": "You're invited as a +1", "po.invite": "{h} wants to bring you as their +1 to the private screening of {f} on {d}.", "po.accept": "Join as {h}'s +1", "po.acceptHelp": "Your seat is confirmed together with theirs by the host; you'll get your own email with the details.", "po.err_guest_link_invalid": "This +1 link isn't valid any more. Ask your friend to send a new one.", "po.err_own_link": "This is your own +1 link: send it to the person you're bringing.", "po.err_has_own_request": "You already have your own seat request for this screening. Cancel it first if you'd rather come as a guest.", "po.err_already_guest": "You're already someone's +1 for this screening.", "po.err": "Something went wrong. Please try again.", "rv.err_guest_account_required": "Guests need their own account now: use the +1 link instead.", "ra.guestLinked": "+1 (member): {g}", "ra.guestLinkOut": "+1 link sent, not used yet",
       "rv.help": "Seats are limited and every request is confirmed by email. The address is sent only to approved guests.",
       "rv.helpRequested": "We'll email you once your seat is confirmed.", "rv.helpWaitlist": "Every seat is taken for now. You're on the waitlist and we'll email you if one frees up.",
       "rv.helpApproved": "Your seat is confirmed. The address and arrival details are in your confirmation email.",
@@ -571,7 +571,7 @@
       "wt.title": "Хочуть подивитися", "wt.member": "Учасник", "wt.more": "+ще {n}", "wt.less": "Згорнути", "wt.you": "ви",
       "rv.title": "Приватний показ", "rv.request": "Запитати місце", "rv.note": "Нотатка для організатора (необовʼязково)", "rv.noteHint": "До 280 символів, напр. харчові обмеження чи запізнення.",
       "rv.cancel": "Скасувати запит", "rv.saveNote": "Оновити нотатку", "rv.requested": "Запит надіслано", "rv.waitlist": "Список очікування", "rv.approved": "Підтверджено", "rv.declined": "Відхилено", "rv.cancelled": "Скасовано",
-      "rv.helpCancelled": "Ваше місце скасовано. Якщо все ж зможете прийти, надішліть запит ще раз.",
+      "rv.helpCancelled": "Ваше місце скасовано. Якщо все ж зможете прийти, надішліть запит ще раз.", "po.bring": "Взяти когось (+1)", "po.bringHelp": "Вашому гостю потрібен власний акаунт. Натисніть нижче, щоб отримати посилання, надішліть його гостю, і після входу він приєднається до вашого запиту. Посилання одноразове.", "po.newHint": "Хочете взяти когось? Спершу запитайте місце: потім отримаєте посилання +1 для гостя (йому потрібен власний акаунт).", "po.linkHelp": "Надішліть це посилання гостю. Він увійде (або створить акаунт) і приєднається до вашого запиту як +1. Посилання одноразове.", "po.copy": "Копіювати посилання", "po.copied": "Посилання скопійовано.", "po.cancelLink": "Скасувати посилання", "po.guest": "Ваш +1: {g}", "po.remove": "Прибрати гостя", "po.confirmRemove": "Прибрати гостя з цього запиту?", "po.waiting": "Чекаємо, поки гість відкриє посилання.", "po.asGuest": "Ви приходите як +1 учасника {h}.", "po.asGuestHelp": "Запит {h} покриває вас обох. Коли його підтвердять, ви отримаєте власний лист.", "po.leave": "Я не зможу прийти", "po.confirmLeave": "Відмовитися бути +1 для {h}? Його місце залишиться.", "po.title": "Вас запрошено як +1", "po.invite": "{h} хоче взяти вас як +1 на приватний показ фільму {f}, {d}.", "po.accept": "Приєднатися як +1 до {h}", "po.acceptHelp": "Ваше місце господар підтверджує разом із місцем {h}; ви отримаєте власний лист з деталями.", "po.err_guest_link_invalid": "Це посилання +1 більше не дійсне. Попросіть друга надіслати нове.", "po.err_own_link": "Це ваше власне посилання +1: надішліть його тому, кого берете з собою.", "po.err_has_own_request": "У вас уже є власний запит на цей показ. Скасуйте його, якщо хочете прийти як гість.", "po.err_already_guest": "Ви вже чийсь +1 на цей показ.", "po.err": "Щось пішло не так. Спробуйте ще раз.", "rv.err_guest_account_required": "Тепер гостям потрібен власний акаунт: скористайтеся посиланням +1.", "ra.guestLinked": "+1 (учасник): {g}", "ra.guestLinkOut": "Посилання +1 надіслано, ще не використано",
       "rv.help": "Кількість місць обмежена, кожен запит підтверджуємо електронним листом. Адресу надсилаємо лише підтвердженим гостям.",
       "rv.helpRequested": "Ми напишемо вам, щойно місце буде підтверджено.", "rv.helpWaitlist": "Наразі всі місця зайняті. Ви в списку очікування, і ми напишемо, якщо місце звільниться.",
       "rv.helpApproved": "Ваше місце підтверджено. Адреса й деталі прибуття — у листі-підтвердженні.",
@@ -1974,6 +1974,15 @@
         <div class="signin-choices"><a class="btn" href="/signin" data-link>${esc(t("rv.signedOut"))}</a>${googleBtn("/film/" + s.slug + "#rsvp")}</div></section>`;
     }
     const rv = c.rsvp[s.id] || {};
+    if (rv.guestOf && !rv.status) {
+      const g = rv.guestOf, gs = g.status;
+      return `<form class="card rsvp" id="rsvp" data-sid="${esc(s.id)}" novalidate><h2>${esc(t("rv.title"))}</h2><p class="rsvp-when">${esc(when(rv))}</p>
+        <p><span class="badge ${RV_STATUS[gs] || ""}">${esc(t("rv." + gs))}</span></p>
+        <p>${esc(t("po.asGuest", { h: g.name }))}</p><p class="hint">${esc(t(gs === "approved" ? "rv.helpApproved" : "po.asGuestHelp", { h: g.name }))}</p>
+        ${gs === "approved" && rv.bring ? bringBox(rv.bring) : ""}
+        <div class="row-actions"><button class="btn btn-ghost po-leave" type="button" data-h="${esc(g.name)}">${esc(t("po.leave"))}</button></div>
+        <div class="rv-msg" aria-live="polite"></div></form>`;
+    }
     const st = rv.status;
     const editable = !st || st === "requested" || st === "waitlist" || st === "cancelled";
     const needName = !(ME.name || "").trim(), needReach = !(ME.telegram || (ME.whatsapp && !ME.whatsappInvalid));
@@ -1983,9 +1992,15 @@
       <div class="ra-grid"><label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram || "")}"${needReach ? " required" : ""}></label>
       ${waField("rvwa", ME.whatsapp || "")}</div>
       ${needReach ? `<p class="hint">${esc(t("rv.contactNeed"))}</p>` : ""}</fieldset>`;
-    const guest = editable ? `<label class="check"><input type="checkbox" name="guest"${rv.guest ? " checked" : ""}> ${esc(t("rv.guest"))}</label>
-      <div class="rv-guest"${rv.guest ? "" : " hidden"}><label>${esc(t("rv.guestName"))}<input name="guestName" maxlength="80" value="${esc(rv.guest || "")}"${rv.guest ? " required" : ""}></label>
-      <p class="hint">${esc(t("rv.guestHint"))}</p></div>`
+    // +1 (Chad 2026-12-12): the guest needs their own account. New request: just a hint. Pending request: a single-use
+    // "+1 link" to send them (they join after signing in), or the guest already on it with Remove.
+    const guest = editable ? (!st || st === "cancelled" ? `<p class="hint">${esc(t("po.newHint"))}</p>`
+      : rv.guest ? `<p>${esc(t("po.guest", { g: rv.guest }))} <button type="button" class="btn btn-small btn-ghost po-remove">${esc(t("po.remove"))}</button></p>`
+      : rv.guestToken ? `<div class="po-link"><p class="hint">${esc(t("po.linkHelp"))}</p>
+          <p><input class="inv-url po-url" readonly value="${esc(location.origin + "/plusone/" + rv.guestToken)}" onclick="this.select()">
+          <button type="button" class="btn btn-small po-copy">${esc(t("po.copy"))}</button>
+          <button type="button" class="btn btn-small btn-ghost po-remove">${esc(t("po.cancelLink"))}</button></p><p class="hint">${esc(t("po.waiting"))}</p></div>`
+      : `<p><button type="button" class="btn btn-small btn-ghost po-make">${esc(t("po.bring"))}</button></p><p class="hint">${esc(t("po.bringHelp"))}</p>`)
       : (rv.guest ? `<p>${esc(t("rv.guestShown", { g: rv.guest }))} ${st === "approved" ? `<button type="button" class="btn btn-small btn-ghost rv-dropguest">${esc(t("rv.dropGuest"))}</button>` : ""}</p>` : rv.guestDropped ? `<p class="hint">${esc(t("rv.guestDropped", { g: rv.guestDropped }))}</p>` : "");
     const noteField = `<label>${esc(t("rv.note"))}<textarea name="note" maxlength="280" rows="2" aria-describedby="rv-nh">${esc(rv.note || "")}</textarea></label>
       <p class="hint" id="rv-nh">${esc(t("rv.noteHint"))}</p>`;
@@ -2076,6 +2091,25 @@
         if (cb) cb.onclick = () => { bx.querySelector(".br-more").hidden = false; cb.hidden = true; };
         if (location.hash === "#bring" && !bx.dataset.scrolled) { bx.dataset.scrolled = "1"; bx.scrollIntoView(); }
       }
+      const poErr = (e) => { f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t(STR.en["po.err_" + e.code] ? "po.err_" + e.code : "po.err"))}</div>`; f.querySelectorAll("button").forEach((b) => { b.disabled = false; }); };
+      const pm = f.querySelector(".po-make");
+      if (pm) pm.onclick = async () => {
+        pm.disabled = true;
+        try { const r = await api("POST", "/me/rsvp-guest-link", { screeningId: sid }); c.rsvp = r.rsvp || c.rsvp; render(); } catch (e) { poErr(e); }
+      };
+      const pc = f.querySelector(".po-copy");
+      if (pc) pc.onclick = async () => {
+        const u = f.querySelector(".po-url");
+        try { await navigator.clipboard.writeText(u.value); } catch (e) { u.select(); document.execCommand && document.execCommand("copy"); }
+        f.querySelector(".rv-msg").innerHTML = `<div class="msg ok">${esc(t("po.copied"))}</div>`;
+      };
+      f.querySelectorAll(".po-remove").forEach((x) => { x.onclick = () => { if (confirm(t("po.confirmRemove"))) send({ note: f.note ? f.note.value : "", guest: false, guestName: "" }); }; });
+      const pl = f.querySelector(".po-leave");
+      if (pl) pl.onclick = async () => {
+        if (!confirm(t("po.confirmLeave", { h: pl.dataset.h }))) return;
+        pl.disabled = true;
+        try { const r = await api("POST", "/me/plusone", { screeningId: sid, leave: true }); c.rsvp = r.rsvp || c.rsvp; CAT = null; render(); } catch (e) { poErr(e); }
+      };
       const dg = f.querySelector(".rv-dropguest");
       if (dg) dg.onclick = () => { if (confirm(t("rv.confirmDropGuest"))) send({ note: f.note ? f.note.value : "", guest: false, guestName: "" }); };
       const cx = f.querySelector(".rv-cancel");
@@ -2175,9 +2209,11 @@
         ${r.pid ? `<a class="ra-name" href="/member/${esc(r.pid)}" data-link>${esc(r.name || r.internalName || "—")}</a>` : `<span class="ra-name">${esc(r.name || r.internalName || "—")}</span>`}
         ${realName(r)}
         ${r.tier ? `<span class="badge ${r.tier === "vip" ? "badge-ok" : "badge-special"}">${esc(t("ra.tier_" + r.tier))}</span>` : ""}
-        ${r.guest ? `<strong class="ra-guest">${esc(t("ra.guest", { g: r.guest }))}</strong>` : r.guestDropped ? `<s class="hint">${esc(t("ra.guest", { g: r.guestDropped }))}</s>` : ""}
+        ${r.guest && r.guestMember ? `<strong class="ra-guest">${esc(t("ra.guestLinked", { g: "" }))}<a href="/member/${esc(r.guestMember.pid)}" data-link>${esc(r.guestMember.name || r.guest)}</a></strong>${realName(r.guestMember)}`
+          : r.guest ? `<strong class="ra-guest">${esc(t("ra.guest", { g: r.guest }))}</strong>` : r.guestDropped ? `<s class="hint">${esc(t("ra.guest", { g: r.guestDropped }))}</s>` : ""}
+        ${r.guestLinkOut ? `<span class="hint">${esc(t("ra.guestLinkOut"))}</span>` : ""}
         <span class="hint">${esc(t("ra.credits"))}: ${r.credits}</span></div></div>
-      <div class="ra-contact">${contact(r) || "—"}</div>
+      <div class="ra-contact">${contact(r) || "—"}${r.guestMember && r.guest && contact(r.guestMember) ? `<div class="hint">+1: ${contact(r.guestMember)}</div>` : ""}</div>
       <div class="ra-note">${r.note ? esc(r.note) : `<span class="hint">—</span>`}</div>
       <div class="ra-st"><span class="badge ${RV_STATUS[r.shown] || ""}">${esc(t("rv." + r.shown))}</span><span class="hint">${esc(fmtShort(r.at.slice(0, 10)))}</span></div>
       ${r.decisionNote ? `<div class="hint ra-dnote">${esc(t("ra.noteSent"))}: “${esc(r.decisionNote)}”</div>` : ""}
@@ -3501,6 +3537,50 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("inv.bad"))}</div>`; }
     },
 
+    async plusone(token) {
+      // A member's +1 link: the guest (signed in, own account) joins that member's seat request.
+      if (!ME) { try { sessionStorage.setItem("kcs.next", "/plusone/" + encodeURIComponent(token)); } catch (e) { /* ignore */ } go("/signin", true); return; }
+      view.innerHTML = `<p class="hint">${esc(t("inv.opening"))}</p>`;
+      const bad = (e) => `<div class="msg err">${esc(t(STR.en["po.err_" + (e && e.code)] ? "po.err_" + e.code : "po.err"))}</div>`;
+      let info;
+      try { info = await api("POST", "/me/plusone", { token: token }); } catch (e) { view.innerHTML = `<section class="card narrow"><h1>${esc(t("po.title"))}</h1>${bad(e)}</section>`; return; }
+      const needReach = !(ME.telegram || (ME.whatsapp && !ME.whatsappInvalid));
+      setTitle(t("po.title"));
+      view.innerHTML = `<form class="card narrow rsvp" id="po-form" novalidate><h1>${esc(t("po.title"))}</h1>
+        <p>${esc(t("po.invite", { h: info.host, f: info.title, d: fmtLong(info.date) }))}</p>
+        <fieldset class="rv-contact"><legend>${esc(t("rv.contact"))}</legend>
+          <label>${esc(t("prof.name"))}<input name="name" maxlength="80" required autocomplete="nickname" value="${esc(ME.name || "")}"></label>
+          <div class="ra-grid"><label>${esc(t("prof.telegram"))}<input name="telegram" maxlength="200" placeholder="@username" value="${esc(ME.telegram || "")}"${needReach ? " required" : ""}></label>
+          ${waField("powa", ME.whatsapp || "")}</div>
+          ${needReach ? `<p class="hint">${esc(t("rv.contactNeed"))}</p>` : ""}</fieldset>
+        <p class="hint">${esc(t("po.acceptHelp", { h: info.host }))}</p>
+        <div class="row-actions"><button class="btn" type="submit">${esc(t("po.accept", { h: info.host }))}</button></div><div class="rv-msg" aria-live="polite"></div></form>`;
+      bindWa(view);
+      const f = document.getElementById("po-form");
+      const msg = (k) => { f.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t(k))}</div>`; };
+      f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const wa = waCheck(f.querySelector("[data-wa]"));
+        if (!wa.ok) { f.querySelector(".wa-num").focus(); return; }
+        const body = { token: token, accept: true, name: f.name.value, telegram: f.telegram.value, whatsapp: wa.value };
+        if (!body.name.trim()) { msg("dn.required"); f.name.focus(); return; }
+        if (!body.telegram.trim() && !body.whatsapp.trim()) { msg("rv.contactNeed"); f.telegram.focus(); return; }
+        f.querySelector("button[type=submit]").disabled = true;
+        try {
+          const r = await api("POST", "/me/plusone", body);
+          try { ME = (await api("GET", "/me")).member; } catch (e2) { /* keep */ }
+          CAT = null;
+          history.replaceState(null, "", "/film/" + encodeURIComponent(r.slug) + "#rsvp");
+          await VIEWS.film(r.slug);
+          const el = document.getElementById("rsvp"); if (el) el.scrollIntoView();
+        } catch (err) {
+          f.querySelector(".rv-msg").innerHTML = bad(err).replace("msg err", "msg err");
+          if (!STR.en["po.err_" + err.code]) msg({ bad_whatsapp: "prof.badWhatsapp", bad_telegram: "rv.err_bad_telegram", contact_required: "rv.err_contact_required", name_required: "dn.required" }[err.code] || "po.err");
+          f.querySelector("button[type=submit]").disabled = false;
+        }
+      });
+    },
+
     async intermission() {
       // Short link for Telegram / WhatsApp: the next upcoming private screening, through sign-in if needed.
       if (!ME) { try { sessionStorage.setItem("kcs.next", "/intermission"); } catch (e) { /* ignore */ } go("/signin", true); return; }
@@ -4527,6 +4607,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];
     if (a === "member" && /^[0-9a-f]{12}$/.test(b || "")) return ["member", b];
     if (a === "invite" && b) return ["invite", b];
+    if (a === "plusone" && b) return ["plusone", b];
     if (a === "unsubscribe") return ["unsubscribe"];
     if (a === "rate") return ["rate"];
     if (a === "newsletter" && b === "confirm") return ["nlConfirm"];
@@ -4536,7 +4617,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     if (!b && /^[a-z0-9][a-z0-9-]{3,39}$/.test(a)) return ["vanity", a];  // readable invite link, e.g. /christmas-feast-2026
     return ["home"];
   }
-  const NAV_FOR = { invite: "calendar", intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
+  const NAV_FOR = { invite: "calendar", plusone: "calendar", intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
   async function render() {
     const [name, ...args] = route();
     const navName = NAV_FOR[name] || name;
