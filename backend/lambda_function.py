@@ -2359,12 +2359,14 @@ RSVP_MSG_MAX = 30
 
 
 def rsvp_message_recipients(sid):
-    """[(email, name)] for a note to everyone coming: approved members (not no-show) + walk-ins with seats and an email."""
+    """[(email, name)] for a note to everyone coming: approved members (not no-show) + their linked +1s + walk-ins with
+    seats and an email."""
     out, seen = [], set()
     items = [it for it in rsvp.for_screening(sid) if it.get("status") == "approved" and not it.get("noShow")]
-    profs = store.profiles([it["PK"][7:] for it in items])
-    for it in items:
-        p = profs.get(it["PK"][7:]) or {}
+    subs = [it["PK"][7:] for it in items] + [it["guestSub"] for it in items if it.get("guestSub") and it.get("guest")]  # + linked +1s
+    profs = store.profiles(subs)
+    for x in subs:
+        p = profs.get(x) or {}
         e = (p.get("email") or "").strip().lower()
         if e and e not in seen:
             seen.add(e)
@@ -3625,7 +3627,8 @@ def morning_recipients(sid, paid=None):
     from boto3.dynamodb.conditions import Attr
     subs, emails = [], []
     if rsvp.is_rsvp_screening(sid):
-        subs = [it["PK"].split("#", 1)[1] for it in rsvp.for_screening(sid) if it.get("status") == "approved" and not it.get("noShow")]
+        appr = [it for it in rsvp.for_screening(sid) if it.get("status") == "approved" and not it.get("noShow")]
+        subs = [it["PK"].split("#", 1)[1] for it in appr] + [it["guestSub"] for it in appr if it.get("guestSub") and it.get("guest")]
     else:
         subs = [it["PK"].split("#", 1)[1] for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq(f"SCREENING#{sid}"))
                 if it.get("source") == "ticket"]

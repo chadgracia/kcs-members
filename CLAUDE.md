@@ -661,7 +661,8 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   an admin credit ("RSVP guest") and the same approval email (`mail_decision(..., guest_of=host)`), from Chad's click.
   Guest view: rsvp[sid].guestOf {name, status} + "I can't come" (`{screeningId, leave}`; host keeps their seat; admin
   told if approved). Host cancel / drop guest / approve without guest / party size < 2 unlink the guest (credit removed).
-  Linked guests can see invite-only screenings and pick "what to bring". Admin card shows the +1 as a member link + contacts.
+  Linked guests can see invite-only screenings, pick "what to bring", and are included in "Message everyone coming" and
+  the morning-after email. Admin card shows the +1 as a member link + contacts.
 - EVENT TITLE (Chad 2026-12-12): optional `data/screenings.csv` column `event_title` = the SCREENING's own title (calendar,
   admin, emails use screening `title`); the film keeps its title; the film page shows the part before ":" above the film title
   while upcoming. `data/film_text.json` may also set a film `title` (beats Letterboxd: scrooge-1951 = "A Christmas Carol").
