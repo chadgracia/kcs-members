@@ -44,13 +44,16 @@ class RecapEntryPointTests(unittest.TestCase):
         self.assertEqual(string("rcc.btn"), "See your year →")
 
 
-class NewsletterCheckboxTests(unittest.TestCase):
-    def test_three_places_ticked_by_default(self):
-        self.assertEqual(string("nl.label"), "Send me the weekly KCS newsletter (screenings and events). Unsubscribe anytime.")
-        self.assertTrue(string("nl.label", 1) and string("nl.label", 1) != string("nl.label"))  # UK
-        self.assertEqual(SRC.count('<input type="checkbox" name="newsletter" checked>'), 2)  # sign-up prompt + ticket box
-        self.assertIn('name="newsletter"${ME.newsletter ? " checked" : ""}', SRC)  # Profile shows the saved choice
-        self.assertIn("body.newsletter = nl.checked", SRC)  # passed to checkout (member and guest)
+class ClubEmailsTests(unittest.TestCase):
+    """Club emails are part of membership (Chad 2026-12-12): no opt-in checkboxes, one switch, a pop-up gate."""
+    def test_one_switch_no_checkboxes(self):
+        self.assertEqual(SRC.count('name="newsletter" checked'), 0)  # no newsletter boxes on sign-up or the ticket step
+        self.assertNotIn('name="newsEmails"', SRC)  # merged into the one switch
+        self.assertIn('name="clubEmails"', SRC)
+        for k in ("club.join", "club.switch", "club.gateTitle", "club.gateText", "club.gateBtn", "club.blocked", "club.offConfirm"):
+            self.assertTrue(string(k) and string(k, 1) and string(k, 1) != string(k), k)  # EN + UK
+        self.assertIn("leave", string("nlu.ask").lower() + string("nlu.btn").lower())  # unsubscribe = leaving the club
+        self.assertEqual(SRC.count("if (!(await clubCheck()))"), 4)  # seat request, +1 join, checkout, waiting list
         self.assertIn('"newsletter"]', SRC)  # Admin -> Newsletter tab
 
 
