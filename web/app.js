@@ -2998,7 +2998,8 @@
           <div class="film-poster">${poster(f, "poster poster-lg")}</div>
           <div class="film-main">
             <div class="badges">${[...new Set(shows.map((s) => s.invitation ? t("film.private") : s.series))].map((s) => `<span class="badge">${esc(s)}</span>`).join("")}${flagChips(f)}</div>
-            <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
+${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return ev ? `<p class="event-title">${esc(ev.eventTitle.split(":")[0])}</p>` : ""; })()}
+                        <h1>${esc(f.title)} ${f.year ? `<span class="film-year">${esc(f.year)}</span>` : ""}</h1>
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
             ${shows.filter((s) => s.invitation && s.date >= today && (!ME || (c.rsvp || {})[s.id])).map((s) => rsvpBox(c, s)).join("")}

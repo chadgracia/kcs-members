@@ -74,7 +74,10 @@ def build(rows, films):
     for r in sorted(rows, key=lambda r: r["date"]):
         slug = r["letterboxd_slug"]
         screenings.append({
-            "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": r["title"],
+            # event_title (optional): this screening's own title, e.g. "Catered Christmas Dinner & Film: A Christmas Carol".
+            # Used wherever the SCREENING is listed (calendar, admin, emails); the film keeps its own title.
+            "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": (r.get("event_title") or "").strip() or r["title"],
+            "eventTitle": (r.get("event_title") or "").strip(),
             "series": r.get("series") or "KCS", "note": r.get("note", ""), "event": r.get("event", ""),
             "venue": r.get("venue", ""), "special": r.get("event", "") == "special",
             # Private screenings (series "Intermission"): seats by invitation only, never a Reserve Seat link.
@@ -202,7 +205,7 @@ def _download(url):
 
 
 def apply_film_text(catalog, path):
-    """data/film_text.json {slug: {tagline?, synopsis?}}: Chad's own wording beats Letterboxd's (which the weekly
+    """data/film_text.json {slug: {title?, tagline?, synopsis?}}: Chad's own wording beats Letterboxd's (which the weekly
     enrichment rewrites in data/films.json). An empty string removes the field. Keys starting with "_" are notes."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -215,6 +218,8 @@ def apply_film_text(catalog, path):
         for rec in (catalog["films"].get(slug), catalog.get("candidates", {}).get(slug)):
             if not rec:
                 continue
+            if o.get("title"):  # Chad's title beats Letterboxd's (e.g. scrooge-1951 = "A Christmas Carol")
+                rec["title"] = o["title"]
             for k in ("tagline", "synopsis"):
                 if k in o:
                     if o[k]:

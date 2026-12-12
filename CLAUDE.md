@@ -652,6 +652,10 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   invite-only only; 404 invite_invalid otherwise) -> film page #rsvp; they still request and Chad approves. Token items
   `RSVPINVLINK/<sid>` + `RSVPINVTOKEN/<token>`, created on first admin view (`inviteToken` in the admin box, Copy / Reset);
   `POST /admin/rsvp-invite-link {screeningId, reset}` = new token, old link dead. Sends nothing. First one: 2026-12-25 Scrooge (1951, "A Christmas Carol"), Christmas Day with a catered dinner.
+- EVENT TITLE (Chad 2026-12-12): optional `data/screenings.csv` column `event_title` = the SCREENING's own title (calendar,
+  admin, emails use screening `title`); the film keeps its title; the film page shows the part before ":" above the film title
+  while upcoming. `data/film_text.json` may also set a film `title` (beats Letterboxd: scrooge-1951 = "A Christmas Carol").
+  Christmas 2026-12-25 = "Catered Christmas Dinner & Film: A Christmas Carol".
 - Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal
