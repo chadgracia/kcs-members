@@ -2043,8 +2043,31 @@ def invite_admin_view(sid):
         return {"inviteOnly": False, "invited": []}
     subs = rsvp.invited(sid)
     profs = store.profiles(subs)
-    return {"inviteOnly": True, "invited": [{**admin_ident(x, profs.get(x) or {}), "sub": x,
+    return {"inviteOnly": True, "inviteToken": rsvp.invite_link(sid, "auto"), "invited": [{**admin_ident(x, profs.get(x) or {}), "sub": x,
                                               "telegram": show_telegram((profs.get(x) or {}).get("telegram"))} for x in subs]}
+
+
+def h_admin_rsvp_invite_link(event, ctx):
+    """POST /admin/rsvp-invite-link {screeningId, reset?}: the invite-only screening's private link token (reset = new
+    token, old link dead). Sends nothing."""
+    b = ctx["body"]
+    sid = b.get("screeningId")
+    if not valid_sid(sid) or not rsvp.is_rsvp_screening(sid) or not rsvp.is_invite_only(sid):
+        return resp(400, {"error": "bad_screening"})
+    return resp(200, {"token": rsvp.invite_link(sid, ctx["claims"]["email"], bool(b.get("reset")))})
+
+
+def h_me_invite(event, ctx):
+    """POST /me/invite {token}: a member opened a private invite link (/invite/<token>): put them on that screening's
+    invite list. Upcoming invite-only screenings only. Sends nothing; the seat still needs a request + admin approval."""
+    sid = rsvp.invite_token_sid((ctx["body"] or {}).get("token"))
+    if not sid or not rsvp.is_invite_only(sid) or not rsvp.upcoming(sid):
+        return resp(404, {"error": "invite_invalid"})
+    sub = ctx["claims"]["sub"]
+    store.ensure_profile(sub, ctx["claims"]["email"], ctx["claims"].get("iat"))
+    if not rsvp.can_see(sid, sub):
+        rsvp.set_invite(sid, sub, True, "link")
+    return resp(200, {"screeningId": sid, "slug": (screenings.get(sid) or {}).get("slug", "")})
 
 
 def h_admin_rsvp_invite(event, ctx):
@@ -4863,6 +4886,8 @@ ROUTES = {
     ("POST", "/admin/rsvp-party"): (h_admin_rsvp_party, "admin"),
     ("POST", "/admin/rsvp-tier"): (h_admin_rsvp_tier, "admin"),
     ("POST", "/admin/rsvp-invite"): (h_admin_rsvp_invite, "admin"),
+    ("POST", "/admin/rsvp-invite-link"): (h_admin_rsvp_invite_link, "admin"),
+    ("POST", "/me/invite"): (h_me_invite, "member"),
     ("POST", "/admin/rsvp-add"): (h_admin_rsvp_add, "admin"),
     ("POST", "/admin/rsvp-message"): (h_admin_rsvp_message, "admin"),
     ("GET", "/me/private-screenings"): (h_private_screenings, "member"),

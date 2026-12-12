@@ -1450,6 +1450,29 @@ class RsvpGuestTests(RsvpTests):
         self.assertEqual(len(self.call("GET", "/me/private-screenings", a)[1]["screenings"]), 1)
         self.assertFalse(self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["inviteOnly"])
 
+    def test_invite_link(self):
+        xmas = "2026-12-25_scrooge-1951"
+        a, b = self.member(5), self.member(6)
+        tok = self.call("GET", "/admin/rsvps", BOSS, query={"sid": xmas})[1]["screenings"][0]["inviteToken"]
+        self.assertTrue(tok)
+        n = len(self.sent)
+        r = self.call("POST", "/me/invite", a, {"token": tok})
+        self.assertEqual((r[0], r[1]["slug"]), (200, "scrooge-1951"))
+        self.assertEqual(self.call("POST", "/me/invite", a, {"token": tok})[0], 200)  # again: harmless
+        self.assertEqual([s["id"] for s in self.call("GET", "/me/private-screenings", a)[1]["screenings"]], [xmas])
+        self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[0], 200)
+        self.assertEqual(self.call("POST", "/me/invite", b, {"token": "nope"})[1]["error"], "invite_invalid")
+        self.assertEqual(self.call("POST", "/me/invite", b, {})[0], 404)
+        # reset: the old link is dead, a's place on the list stays; nothing emailed except a's seat-request notice
+        new = self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": xmas, "reset": True})[1]["token"]
+        self.assertNotEqual(new, tok)
+        self.assertEqual(self.call("POST", "/me/invite", b, {"token": tok})[0], 404)
+        self.assertEqual(self.call("POST", "/me/invite", b, {"token": new})[0], 200)
+        self.assertEqual(self.call("GET", "/admin/rsvps", BOSS, query={"sid": xmas})[1]["screenings"][0]["inviteToken"], new)
+        self.assertTrue(all(m[0] != a["email"] and m[0] != b["email"] for m in self.sent[n:]))
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", a, {"screeningId": xmas})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/rsvp-invite-link", BOSS, {"screeningId": SLEUTH})[0], 400)
+
     def test_rsvp_sort_and_decision_note(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})
         g = [self.member(i) for i in range(5)]

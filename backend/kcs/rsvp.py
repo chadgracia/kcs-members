@@ -14,6 +14,9 @@ Items (single table):
                                  members (or anyone with an RSVP item for it, e.g. added by the admin) can see the
                                  screening or request a seat; everyone else gets nothing (not in the public catalog,
                                  /me/private-screenings or the RSVP view). Adding / removing an invite sends no email.
+  RSVPINVLINK     <sid>          {token, at, by}: the screening's private invite link (/invite/<token>). Opening it signed
+  RSVPINVTOKEN    <token>        {sid}        in puts the member on the invite list (they still request a seat and the
+                                 admin still approves). Reset = new token; the old one stops working.
 An approved RSVP also writes an admin attendance credit (CREDIT#<sid>#admin#-, note "RSVP"), which counts only once
 the screening date has passed (store.counts_now); "no-show" removes it again.
 """
@@ -176,6 +179,27 @@ def set_invite(sid, sub, on, by):
         store.table().put_item(Item={"PK": f"RSVPINVITE#{sid}", "SK": sub, "at": store.now_iso(), "by": by})
     else:
         store.table().delete_item(Key={"PK": f"RSVPINVITE#{sid}", "SK": sub})
+
+
+def invite_link(sid, by="", reset=False):
+    """The screening's invite token (created on first use; reset = a new one, the old one is deleted)."""
+    import secrets
+    cur = store.table().get_item(Key={"PK": "RSVPINVLINK", "SK": sid}).get("Item") or {}
+    if cur.get("token") and not reset:
+        return cur["token"]
+    if cur.get("token"):
+        store.table().delete_item(Key={"PK": "RSVPINVTOKEN", "SK": cur["token"]})
+    tok = secrets.token_urlsafe(12)
+    store.table().put_item(Item={"PK": "RSVPINVTOKEN", "SK": tok, "sid": sid, "at": store.now_iso()})
+    store.table().put_item(Item={"PK": "RSVPINVLINK", "SK": sid, "token": tok, "at": store.now_iso(), "by": by})
+    return tok
+
+
+def invite_token_sid(token):
+    if not token or not isinstance(token, str) or len(token) > 64:
+        return None
+    it = store.table().get_item(Key={"PK": "RSVPINVTOKEN", "SK": token}).get("Item")
+    return it.get("sid") if it else None
 
 
 def can_see(sid, sub):

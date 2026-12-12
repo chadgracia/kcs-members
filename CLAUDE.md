@@ -647,7 +647,11 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   members with an RSVP item for it (e.g. added by the admin), get it from `/me/private-screenings`, see it in the RSVP view
   or can `POST /me/rsvp` (others: 400 bad_screening, as if it didn't exist). Admins see all. Admin RSVP box "Invite only"
   (`inviteOnly`, `invited`) with member search; `POST /admin/rsvp-invite {screeningId, sub, invite}` sends NOTHING (Chad sends
-  the /film/<slug> link himself). First one: 2026-12-25 Scrooge (1951, "A Christmas Carol"), Christmas Day with a catered dinner.
+  the /film/<slug> link himself). PRIVATE INVITE LINK (Chad 2026-12-12, his preferred way): `/invite/<token>` (SPA route;
+  signed out -> sign-in and back via kcs.next) -> `POST /me/invite {token}` puts the member on the invite list (upcoming
+  invite-only only; 404 invite_invalid otherwise) -> film page #rsvp; they still request and Chad approves. Token items
+  `RSVPINVLINK/<sid>` + `RSVPINVTOKEN/<token>`, created on first admin view (`inviteToken` in the admin box, Copy / Reset);
+  `POST /admin/rsvp-invite-link {screeningId, reset}` = new token, old link dead. Sends nothing. First one: 2026-12-25 Scrooge (1951, "A Christmas Carol"), Christmas Day with a catered dinner.
 - Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal
