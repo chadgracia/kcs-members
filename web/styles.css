@@ -726,3 +726,6 @@ h2 .g-mark { width: 22px; height: 22px; }
 /* club-emails pop-up (Chad 2026-12-12) */
 .club-dlg { max-width: 30rem; border: 0; padding: 1.5rem; }
 .club-dlg::backdrop { background: rgba(0, 0, 0, 0.45); }
+
+.bio-uk { margin: 0.25rem 0 0.75rem; }
+.bio-uk summary { cursor: pointer; color: #0F64A0; }

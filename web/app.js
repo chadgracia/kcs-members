@@ -229,7 +229,7 @@
       "dn.later": "Not now", "dn.block": "Please choose a display name to continue. You can change it later on your Profile.", "dn.required": "Please enter a display name.", "in.internal": "Internal name (admin only)",
       "in.internalHelp": "Only admins see this. It never replaces the member's own display name.", "in.saved": "Internal name saved.",
       "mp.section": "Your public profile", "mp.hide": "Hide my profile", "mp.publicHelp": "Your profile is visible to signed-in members only, never public: display name, avatar, badge, screening count, badges, bio, favourite films, Future Films hearts and the films you've seen at KCS. Your yearly recap is also shareable: anyone with its link can see it. Tick to hide both.", "mp.films": "Films seen at KCS",
-      "mp.bio": "About me", "mp.bioUk": "About me in Ukrainian (optional)", "mp.bioHelp": "Up to 600 characters. Shown on your member profile (and next to screenings you host).", "mp.hosted": "Screenings hosted", "mp.hostView": "Host", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
+      "mp.bio": "About me", "mp.bioUk": "About me in Ukrainian (optional)", "mp.bioUkAdd": "Add a Ukrainian version (optional)", "mp.bioUkHelp": "Shown to people browsing the site in Ukrainian. Leave it empty and they see the text above.", "mp.bioHelp": "Up to 600 characters. Shown on your member profile (and next to screenings you host).", "mp.hosted": "Screenings hosted", "mp.hostView": "Host", "mp.favs": "Favourite films (up to 4)", "mp.favAdd": "Add a film (KCS screenings or Future Films)", "mp.favRemove": "Remove",
       "mp.view": "View my profile", "mp.twin": "Find my Cinema Twin", "mp.twinHelp": "Compares your ratings with other members who also opted in. Only the films are shown, never your star ratings.",
       "mp.screenings": "screenings", "mp.badges": "Badges", "mp.hearts": "Wants to see", "mp.preview": "Your profile is hidden: only you can see this (Profile).",
       "mp.notFound": "This profile isn't available.", "mp.bioTooLong": "Bio: 160 characters at most.", "mp.badFavs": "Favourites: up to 4 different films.",
@@ -558,7 +558,7 @@
       "dn.later": "Не зараз", "dn.block": "Щоб продовжити, оберіть ім’я для відображення. Змінити його можна пізніше в Профілі.", "dn.required": "Введіть ім’я для відображення.", "in.internal": "Внутрішнє ім’я (лише для адмінів)",
       "in.internalHelp": "Бачать лише адміністратори. Не замінює ім’я, яке обрав учасник.", "in.saved": "Внутрішнє ім’я збережено.",
       "mp.section": "Ваш профіль для учасників", "mp.hide": "Приховати мій профіль", "mp.publicHelp": "Ваш профіль бачать лише учасники, які увійшли, ніколи не публічно: ім’я, аватар, значок, кількість показів, досягнення, біо, улюблені фільми, серця в «Майбутніх фільмах» і фільми, які ви бачили в KCS. Ваші річні підсумки теж можна поширити: їх побачить кожен, хто має посилання. Позначте, щоб приховати і те, і інше.", "mp.films": "Фільми, переглянуті в KCS",
-      "mp.bio": "Про мене", "mp.bioUk": "Про мене українською (необовʼязково)", "mp.bioHelp": "До 600 символів. Видно у вашому профілі (і біля показів, які ви ведете).", "mp.hosted": "Веде покази", "mp.hostView": "Ведучий", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
+      "mp.bio": "Про мене", "mp.bioUk": "Про мене українською (необовʼязково)", "mp.bioUkAdd": "Додати українську версію (необовʼязково)", "mp.bioUkHelp": "Її бачать ті, хто переглядає сайт українською. Якщо порожньо, вони бачать текст вище.", "mp.bioHelp": "До 600 символів. Видно у вашому профілі (і біля показів, які ви ведете).", "mp.hosted": "Веде покази", "mp.hostView": "Ведучий", "mp.favs": "Улюблені фільми (до 4)", "mp.favAdd": "Додати фільм (покази KCS або «Майбутні фільми»)", "mp.favRemove": "Прибрати",
       "mp.view": "Переглянути мій профіль", "mp.twin": "Знайти мого Кіноблизнюка", "mp.twinHelp": "Порівнює ваші оцінки з іншими учасниками, які теж увімкнули цю опцію. Показуємо лише фільми, а не ваші зірки.",
       "mp.screenings": "показів", "mp.badges": "Досягнення", "mp.hearts": "Хоче подивитися", "mp.preview": "Ваш профіль приховано: це бачите лише ви (Профіль).",
       "mp.notFound": "Цей профіль недоступний.", "mp.bioTooLong": "Біо: щонайбільше 160 символів.", "mp.badFavs": "Улюблені: до 4 різних фільмів.",
@@ -3381,7 +3381,9 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
               <p class="hint field-hint">${esc(t("mp.publicHelp"))}</p>
               <label id="about">${esc(t("mp.bio"))}<textarea name="bio" maxlength="600" rows="5">${esc(ME.bio || "")}</textarea></label>
               <p class="hint field-hint"><span id="bio-n">${(ME.bio || "").length}</span>/600 · ${esc(t("mp.bioHelp"))}</p>
-              <label>${esc(t("mp.bioUk"))}<textarea name="bioUk" maxlength="600" rows="5">${esc(ME.bioUk || "")}</textarea></label>
+              <details class="bio-uk"${ME.bioUk ? " open" : ""}><summary>${esc(t("mp.bioUkAdd"))}</summary>
+                <label>${esc(t("mp.bioUk"))}<textarea name="bioUk" maxlength="600" rows="5">${esc(ME.bioUk || "")}</textarea></label>
+                <p class="hint field-hint">${esc(t("mp.bioUkHelp"))}</p></details>
               <div class="fav-pick"><span class="fav-label">${esc(t("mp.favs"))}</span><ul class="fav-list" id="favs"></ul>
                 <label>${esc(t("mp.favAdd"))}<input id="fav-add" list="fav-options" autocomplete="off"></label><datalist id="fav-options"></datalist></div>
               <label class="check"><input type="checkbox" name="twinOptIn"${ME.twinOptIn ? " checked" : ""}> ${esc(t("mp.twin"))}</label>
