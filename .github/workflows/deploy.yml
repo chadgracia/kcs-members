@@ -109,6 +109,8 @@ jobs:
           # Future Films admin adds/removes/confirmations, then Letterboxd data for newly added films only
           python3 scripts/candidate_overrides.py
           timeout 900 python3 scripts/enrich_letterboxd.py --new-only || echo "enrich (new only) skipped: $?"
+          # member-suggested films the Lambda couldn't rate: show (Letterboxd >= 3.5) or reject them (prints counts only)
+          python3 scripts/resolve_member_films.py || echo "resolve member films skipped: $?"
           python3 scripts/build_catalog.py --bucket "${{ steps.out.outputs.SiteBucketName }}"
 
       - name: Lambda code

@@ -200,6 +200,18 @@
       "fut.count": "{n} films", "fut.more": "Show more", "fut.heart": "Want to see", "fut.heartOn": "On your list", "fut.badge": "Future Films",
       "fut.confirmedBadge": "Coming up", "fut.adminConfirm": "Mark as coming up", "fut.adminUnconfirm": "Unmark coming up", "fut.adminRemove": "Remove from Future Films",
       "fut.removed": "Removed.", "fut.pending": "Poster and details arrive with the next deploy.",
+      "fs.title": "Suggest a film", "fs.hint": "Paste a Letterboxd film link. Films rated {r}+ on Letterboxd, up to {n} a week.",
+      "fs.url": "Letterboxd link", "fs.btn": "Add to Future Films", "fs.locked": "Attend {need} screenings to suggest films (you have {have}).",
+      "fs.added": "Added: {t}. Poster and details arrive with the next site update.",
+      "fs.pendingOk": "Thanks! We couldn't reach Letterboxd just now, so we'll check the rating of {t} overnight. If it's {r} or higher, it appears on Future Films.",
+      "fs.err_bad_url": "Paste a letterboxd.com/film/... link.", "fs.err_already_screened": "KCS has already screened that film.",
+      "fs.err_already_listed": "That film is already on Future Films.", "fs.err_already_pending": "That film is already waiting for its rating check.",
+      "fs.err_not_allowed": "That film can't be added.", "fs.err_weekly_limit": "You've added {n} films this week. Try again in a few days.",
+      "fs.err_low_rating": "Letterboxd rating {a}: below the club's {r} minimum.", "fs.err_no_rating": "That film has no Letterboxd rating yet, so it can't be added.",
+      "fs.by": "Suggested by {n}", "fs.byMember": "a member", "fs.rm": "Remove", "fs.rmQ": "Remove this film?", "fs.rmYes": "Yes, remove", "fs.cancel": "Cancel",
+      "admf.sugg": "Member suggestions", "admf.suggNew": "{n} added in the last 7 days", "admf.suggBy": "By", "admf.suggWhen": "Added", "admf.suggStatus": "Status",
+      "admf.st_live": "On Future Films", "admf.st_pending": "Waiting for rating check", "admf.st_removed": "Removed", "admf.st_rejected": "Rejected",
+      "admf.rej_low_rating": "rating too low", "admf.rej_no_rating": "no rating", "admf.rej_lookup_failed": "Letterboxd unreachable",
       "admf.add": "Add a film", "admf.url": "Letterboxd URL (e.g. https://letterboxd.com/film/perfect-days-2023/)", "admf.addBtn": "Add",
       "admf.added": "Added: {t}", "admf.badUrl": "Paste a letterboxd.com/film/... link.", "admf.screened": "KCS has already screened that film.",
       "admf.confirmed": "Coming up (confirmed)", "admf.removed": "Removed films", "admf.restore": "Restore", "admf.pollSearch": "Add another film to the poll",
@@ -529,6 +541,18 @@
       "fut.count": "Фільмів: {n}", "fut.more": "Показати ще", "fut.heart": "Хочу подивитися", "fut.heartOn": "У вашому списку", "fut.badge": "Майбутні фільми",
       "fut.confirmedBadge": "Незабаром", "fut.adminConfirm": "Позначити «Незабаром»", "fut.adminUnconfirm": "Зняти «Незабаром»", "fut.adminRemove": "Прибрати з «Майбутніх фільмів»",
       "fut.removed": "Прибрано.", "fut.pending": "Постер і деталі з’являться після наступного оновлення сайту.",
+      "fs.title": "Запропонувати фільм", "fs.hint": "Вставте посилання на фільм на Letterboxd. Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.",
+      "fs.url": "Посилання Letterboxd", "fs.btn": "Додати до «Майбутніх фільмів»", "fs.locked": "Відвідайте {need} покази, щоб пропонувати фільми (у вас {have}).",
+      "fs.added": "Додано: {t}. Постер і деталі з’являться після наступного оновлення сайту.",
+      "fs.pendingOk": "Дякуємо! Зараз не вдалося зв’язатися з Letterboxd, тож рейтинг фільму {t} перевіримо вночі. Якщо він {r} або вищий, фільм з’явиться в «Майбутніх фільмах».",
+      "fs.err_bad_url": "Вставте посилання letterboxd.com/film/...", "fs.err_already_screened": "KCS уже показував цей фільм.",
+      "fs.err_already_listed": "Цей фільм уже є в «Майбутніх фільмах».", "fs.err_already_pending": "Цей фільм уже чекає на перевірку рейтингу.",
+      "fs.err_not_allowed": "Цей фільм не можна додати.", "fs.err_weekly_limit": "Цього тижня ви вже додали {n} фільми. Спробуйте за кілька днів.",
+      "fs.err_low_rating": "Рейтинг на Letterboxd {a}: нижче за мінімум клубу {r}.", "fs.err_no_rating": "У цього фільму ще немає рейтингу на Letterboxd, тож його не можна додати.",
+      "fs.by": "Запропонував(ла): {n}", "fs.byMember": "учасник", "fs.rm": "Прибрати", "fs.rmQ": "Прибрати цей фільм?", "fs.rmYes": "Так, прибрати", "fs.cancel": "Скасувати",
+      "admf.sugg": "Пропозиції учасників", "admf.suggNew": "Додано за останні 7 днів: {n}", "admf.suggBy": "Хто", "admf.suggWhen": "Додано", "admf.suggStatus": "Статус",
+      "admf.st_live": "У «Майбутніх фільмах»", "admf.st_pending": "Чекає на перевірку рейтингу", "admf.st_removed": "Прибрано", "admf.st_rejected": "Відхилено",
+      "admf.rej_low_rating": "низький рейтинг", "admf.rej_no_rating": "немає рейтингу", "admf.rej_lookup_failed": "Letterboxd недоступний",
       "admf.add": "Додати фільм", "admf.url": "Посилання Letterboxd (напр. https://letterboxd.com/film/perfect-days-2023/)", "admf.addBtn": "Додати",
       "admf.added": "Додано: {t}", "admf.badUrl": "Вставте посилання letterboxd.com/film/...", "admf.screened": "KCS уже показував цей фільм.",
       "admf.confirmed": "Незабаром (підтверджено)", "admf.removed": "Прибрані фільми", "admf.restore": "Повернути", "admf.pollSearch": "Додати інший фільм до голосування",
@@ -1056,7 +1080,7 @@
     </div>`;
   }
   // ---- Future Films (candidates; lazy-loaded from /candidates.json + live overrides) ----
-  let FUT = null;
+  let FUT = null, SUGG = {};  // SUGG: {slug: {name, pid}} who suggested member-added films (signed in)
   async function future() {
     if (FUT) return FUT;
     const [cj, live] = await Promise.all([
@@ -1070,7 +1094,9 @@
     list.forEach((f) => { f.confirmed = confirmed.has(f.slug); });
     Object.assign(FLAGS, live.flags || {});
     Object.assign(WANTS, live.wants || {});
-    FUT = { list: list, bySlug: Object.fromEntries(list.map((f) => [f.slug, f])) };
+    FUT = { list: list, bySlug: Object.fromEntries(list.map((f) => [f.slug, f])), minRating: live.memberFilmMinRating || 3.5, perWeek: live.memberFilmsPerWeek || 3 };
+    SUGG = {};
+    if (ME) { try { SUGG = (await api("GET", "/me/future-credits")).credits || {}; } catch (e) { /* credits are optional */ } }
     return FUT;
   }
   const wantsLabel = (slug) => { const n = WANTS[slug] || 0; return n ? (n === 1 ? t("cand.wants1") : t("cand.wants", { n: n })) : ""; };
@@ -1093,8 +1119,27 @@
     return `<div class="cf-wrap cand-card"><a class="card-film" href="/film/${encodeURIComponent(f.slug)}" data-link>
       ${poster(f)}<span class="cf-title">${esc(f.title)}</span>
       <span class="cf-meta">${esc([f.year, (f.dirs || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span>
-      ${f.rating ? `<span class="cf-rate">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</span>` : ""}</a>
-      <div class="cand-actions">${wantCtl(f.slug)}</div></div>`;
+      ${f.rating ? `<span class="cf-rate">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</span>` : ""}${SUGG[f.slug] ? `<span class="cf-meta cf-by">${esc(t("fs.by", { n: SUGG[f.slug].name || t("fs.byMember") }))}</span>` : ""}</a>
+      <div class="cand-actions">${wantCtl(f.slug)}${ME && ME.isAdmin ? candRm(f.slug) : ""}</div></div>`;
+  }
+  // Admin "Remove" on a Future Films film (card or film page): inline confirm, then POST /admin/candidates/set removed.
+  // Quiet: nobody is emailed or told.
+  const candRm = (slug, big) => `<span class="cand-rm-wrap"><button type="button" class="${big ? "btn btn-small btn-ghost" : "rate-clear"} cand-rm" data-slug="${esc(slug)}">${esc(t(big ? "fut.adminRemove" : "fs.rm"))}</button></span>`;
+  const suggByHtml = (slug) => {
+    const x = SUGG[slug];
+    if (!x) return "";
+    const who = x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("fs.byMember"))}</a>` : esc(x.name || t("fs.byMember"));
+    return `<p class="hint">${esc(t("fs.by", { n: "\u0001" })).replace("\u0001", who)}</p>`;
+  };
+  // "Suggest a film" box on /future (signed-in members; locked below voteMinScreenings)
+  function suggestBox(F) {
+    if (!ME) return "";
+    const v = voting();
+    return `<section class="card fut-suggest" id="fut-suggest"><h2>${esc(t("fs.title"))}</h2>
+      ${v.eligible ? `<p class="hint">${esc(t("fs.hint", { r: F.minRating, n: F.perWeek }))}</p>
+      <form class="inline-form" id="fsf"><label class="grow">${esc(t("fs.url"))}<input name="url" required autocomplete="off" inputmode="url" placeholder="https://letterboxd.com/film/..."></label>
+        <button class="btn" type="submit">${esc(t("fs.btn"))}</button></form><div id="fsm" aria-live="polite"></div>`
+      : `<p class="hint">${esc(t("fs.locked", { need: v.need, have: v.have }))}</p>`}</section>`;
   }
   // Countdown to a Kyiv deadline (epoch seconds): "Closes in 2d 5h"; refreshed every 30 s by tickCountdowns().
   function countdownText(until) {
@@ -1171,6 +1216,7 @@
           ${(f.dirs || []).length ? `<p class="film-by">${list("dirs")}</p>` : ""}
           <p class="rating"><a href="https://letterboxd.com/film/${encodeURIComponent(f.slug)}/" target="_blank" rel="noopener">${f.rating ? esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) })) : "Letterboxd"}</a></p>
           <p class="film-seen">${wantCtl(f.slug, true)} ${ME ? "" : `<a href="/signin" data-link class="hint">${esc(t("cand.signIn"))}</a>`}</p>
+          ${suggByHtml(f.slug)}
           ${ME ? `<section class="wanters" id="wanters" data-slug="${esc(f.slug)}"></section>` : ""}
           ${f.pending ? `<p class="hint">${esc(t("fut.pending"))}</p>` : ""}
           ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
@@ -1184,10 +1230,13 @@
           ${flagAdmin(f)}
           ${ME && ME.isAdmin ? `<div class="row-actions admin-cand">
             <button type="button" class="btn btn-small btn-ghost" data-cand-set="confirmed" data-v="${f.confirmed ? 0 : 1}" data-slug="${esc(f.slug)}">${esc(t(f.confirmed ? "fut.adminUnconfirm" : "fut.adminConfirm"))}</button>
-            <button type="button" class="btn btn-small btn-ghost" data-cand-set="removed" data-v="1" data-slug="${esc(f.slug)}">${esc(t("fut.adminRemove"))}</button></div>` : ""}
+            ${candRm(f.slug, true)}</div>` : ""}
         </div>
       </article>`;
     if (ME) loadWanters(f.slug);
+    let added = null;
+    try { added = sessionStorage.getItem("kcs.fsAdded"); sessionStorage.removeItem("kcs.fsAdded"); } catch (e) { /* ignore */ }
+    if (added) view.querySelector(".film-main h1").insertAdjacentHTML("beforebegin", `<div class="msg ok">${esc(t("fs.added", { t: added }))}</div>`);
   }
 
   // ---- one-line reviews (display name + avatar; never the star value) ----
@@ -3126,7 +3175,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const confirmedL = F.list.filter((f) => f.confirmed);
       const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
       const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
-      view.innerHTML = header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + `
+      view.innerHTML = header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + suggestBox(F) + `
         ${confirmedL.length || ME ? `<section class="fut-coming" id="fut-coming">${confirmedL.length ? `<h2>${esc(t("fut.coming"))}</h2><p class="hint">${esc(t("fut.comingLead"))}</p>
           <div class="strip">${confirmedL.map((f) => candCard(c, f)).join("")}</div>` : ""}<div id="fut-poll"></div></section>` : ""}
         ${most.length ? `<h2>${esc(t("fut.mostWanted"))}</h2><div class="strip">${most.map((f) => candCard(c, f)).join("")}</div>` : ""}
@@ -3142,6 +3191,25 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         </form>
         <p class="hint arc-count" id="fc"></p><div class="film-grid" id="fg"></div>
         <p class="fut-more"><button type="button" class="btn btn-ghost" id="fmore" hidden>${esc(t("fut.more"))}</button></p>`;
+      const fsf = document.getElementById("fsf");
+      if (fsf) fsf.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const m = document.getElementById("fsm"), btn = fsf.querySelector("button");
+        btn.disabled = true;
+        try {
+          const a = await api("POST", "/me/candidates/add", { url: fsf.url.value });
+          FUT = null;
+          if (a.pending) { m.innerHTML = okMsg("fs.pendingOk", { t: a.title, r: F.minRating }); fsf.reset(); btn.disabled = false; return; }
+          try { sessionStorage.setItem("kcs.fsAdded", a.title); } catch (err) { /* ignore */ }
+          go("/film/" + encodeURIComponent(a.slug));
+        } catch (err) {
+          btn.disabled = false;
+          const k = "fs.err_" + (err.code || "");
+          const b = err.body || {};
+          m.innerHTML = `<div class="msg err">${esc(t(k) !== k ? t(k, { n: b.limit || F.perWeek, a: b.rating != null ? Number(b.rating).toFixed(2) : "", r: b.min || F.minRating })
+            : err.code === "not_eligible" ? t("fs.locked", { need: b.need, have: b.have }) : t("rv.err"))}</div>`;
+        }
+      });
       if (ME) loadPolls().then((p) => { const el = document.getElementById("fut-poll"); if (el && (p.open || p.closed)) el.innerHTML = pollBox(c, p.open, p.closed); });
       // Daily shuffle: stable within a day (seeded by today's Kyiv date), different tomorrow.
       let seed = 0;
@@ -4116,6 +4184,15 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       box.innerHTML = `<h2>${esc(t("admf.add"))}</h2>
         <form class="inline-form" id="faf"><label class="grow">${esc(t("admf.url"))}<input name="url" required autocomplete="off" inputmode="url"></label>
           <button class="btn" type="submit">${esc(t("admf.addBtn"))}</button></form><div id="fam" aria-live="polite"></div>
+        <h2>${esc(t("admf.sugg"))}${(r.suggestions || []).filter((x) => x.recent).length ? ` <span class="badge badge-ok">${esc(t("admf.suggNew", { n: r.suggestions.filter((x) => x.recent).length }))}</span>` : ""}</h2>
+        ${(r.suggestions || []).length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("admc.film"))}</th><th>Letterboxd</th><th>${esc(t("admf.suggBy"))}</th><th>${esc(t("admf.suggWhen"))}</th><th>${esc(t("admf.suggStatus"))}</th><th></th></tr></thead>
+        <tbody>${r.suggestions.map((x) => `<tr><td>${x.status === "live" ? `<a href="/film/${encodeURIComponent(x.slug)}" data-link>${esc(x.title)}</a>` : `<a href="https://letterboxd.com/film/${encodeURIComponent(x.slug)}/" target="_blank" rel="noopener">${esc(x.title)}</a>`}${x.year ? ` <span class="hint">${esc(x.year)}</span>` : ""}</td>
+          <td>${x.rating != null ? esc(Number(x.rating).toFixed(2)) : "—"}</td>
+          <td>${x.pid ? `${adminPic(x, "avatar-xs")}<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || x.internalName || "—")}</a>${realName(x)}` : "—"}</td>
+          <td class="nowrap">${esc(x.addedAt ? fmtWhen(x.addedAt) : "")}</td>
+          <td>${esc(t("admf.st_" + x.status))}${x.rejected ? ` <span class="hint">(${esc(t("admf.rej_" + x.rejected))})</span>` : ""}</td>
+          <td>${x.status === "live" || x.status === "pending" ? `<button type="button" class="btn btn-small btn-ghost" data-cs="${esc(x.slug)}" data-k="removed" data-v="1">${esc(t("fs.rm"))}</button>`
+            : x.status === "removed" ? `<button type="button" class="btn btn-small btn-ghost" data-cs="${esc(x.slug)}" data-k="removed" data-v="0">${esc(t("admf.restore"))}</button>` : ""}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">—</p>`}
         <h2>${esc(t("admf.confirmed"))}</h2>
         ${confirmedL.length ? `<ul class="email-list">${confirmedL.map((w) => `<li><a href="/film/${encodeURIComponent(w.slug)}" data-link>${esc(w.title)}</a>
           <button type="button" class="btn btn-small btn-ghost" data-cs="${esc(w.slug)}" data-k="confirmed" data-v="0">${esc(t("fut.adminUnconfirm"))}</button></li>`).join("")}</ul>` : `<p class="hint">—</p>`}
@@ -4481,6 +4558,28 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     const claim = document.querySelector("#shows button.claim");
     if (claim) { claim.classList.add("pulse"); claim.focus(); setTimeout(() => claim.classList.remove("pulse"), 1600); }
     else if (!ME) go("/signin");
+  });
+  // Admin: Remove on Future Films cards / film pages, with an inline "Remove this film? Yes / Cancel"
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.cand-rm, button.cand-rm-yes, button.cand-rm-no");
+    if (!b || !ME || !ME.isAdmin) return;
+    e.preventDefault();
+    const w = b.closest(".cand-rm-wrap");
+    const slug = b.dataset.slug, big = !!w.closest(".admin-cand");
+    if (b.classList.contains("cand-rm")) {
+      w.innerHTML = `<span class="hint">${esc(t("fs.rmQ"))}</span> <button type="button" class="btn btn-small cand-rm-yes" data-slug="${esc(slug)}">${esc(t("fs.rmYes"))}</button>
+        <button type="button" class="btn btn-small btn-ghost cand-rm-no" data-slug="${esc(slug)}">${esc(t("fs.cancel"))}</button>`;
+      return;
+    }
+    if (b.classList.contains("cand-rm-no")) { w.outerHTML = candRm(slug, big); return; }
+    b.disabled = true;
+    try {
+      await api("POST", "/admin/candidates/set", { slug: slug, removed: true });
+      FUT = null;
+      if (big) { go("/future"); return; }
+      const card = w.closest(".cand-card");
+      document.querySelectorAll(".cand-card").forEach((c) => { if (c.querySelector(`button[data-slug="${CSS.escape(slug)}"]`) || c === card) c.remove(); });
+    } catch (err) { b.disabled = false; alert(t("in.error")); }
   });
   // Admin: confirm / remove a Future Films candidate from its page
   document.addEventListener("click", async (e) => {

@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from unittest import mock
 from zoneinfo import ZoneInfo
 
@@ -686,6 +686,86 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["summary"]["total"], len(counted))  # still covered by the ticket
         srcs = {a["screeningId"]: a["sources"] for a in r["summary"]["attended"]}
         self.assertEqual(srcs[PAST], ["ticket"])
+
+    def test_member_film_suggestions(self):
+        """Members add Future Films by Letterboxd link (Chad 2026-12-14): 3+ screenings, Letterboxd >= 3.5, 3 a week,
+        unreachable -> pending (hidden), admin-removed films stay out, credit is signed-in only, nothing is emailed."""
+        url = lambda s: {"url": f"https://letterboxd.com/film/{s}/"}
+        info = lambda r, t="Film", y=2001: mock.patch.object(lf, "letterboxd_info", return_value={"title": t, "year": y, "rating": r})
+        self.assertEqual(self.call("POST", "/me/candidates/add", None, url("x-2001"))[0], 401)
+        self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("x-2001"))[1]["error"], "not_eligible")
+        self.make_eligible(MEMBER)
+        self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, {"url": "https://example.com/film/x/"})[1]["error"], "bad_url")
+        self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("paris-texas"))[1]["error"], "already_screened")
+        self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("vertigo"))[1]["error"], "already_listed")
+        with info(3.2):
+            s, b = self.call("POST", "/me/candidates/add", MEMBER, url("meh-2001"))
+        self.assertEqual((s, b["error"], b["rating"], b["min"]), (422, "low_rating", 3.2, 3.5))
+        with info(None):
+            self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("new-2026"))[1]["error"], "no_rating")
+        self.assertIsNone(lf.cand("meh-2001"))
+        # good rating -> live at once, credited (signed-in endpoint only)
+        with info(4.1, "Good One", 1999):
+            s, b = self.call("POST", "/me/candidates/add", MEMBER, url("good-one"))
+        self.assertEqual((s, b["title"], b["pending"], b["rating"]), (200, "Good One", False, 4.1))
+        self.assertTrue(lf.cand("good-one"))
+        self.assertIn({"slug": "good-one", "title": "Good One", "year": 1999}, self.call("GET", "/public/future")[1]["added"])
+        self.assertNotIn(MEMBER["sub"], json.dumps(self.call("GET", "/public/future")[1]))
+        cr = self.call("GET", "/me/future-credits", MEMBER)[1]["credits"]
+        self.assertEqual(set(cr), {"good-one"})
+        self.assertEqual(cr["good-one"]["pid"], lf.public_id(MEMBER["sub"]))
+        # Letterboxd unreachable -> pending: hidden, not creditable, can't be re-added meanwhile
+        with mock.patch.object(lf, "letterboxd_info", return_value=None):
+            b = self.call("POST", "/me/candidates/add", MEMBER, url("far-away-2010"))[1]
+        self.assertTrue(b["pending"])
+        self.assertIsNone(lf.cand("far-away-2010"))
+        self.assertNotIn("far-away-2010", [a["slug"] for a in self.call("GET", "/public/future")[1]["added"]])
+        self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("far-away-2010"))[1]["error"], "already_pending")
+        # weekly limit: 3 counted additions (good-one, far-away + one more), the 4th is refused
+        with info(3.9):
+            self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, url("third-2002"))[0], 200)
+            s, b = self.call("POST", "/me/candidates/add", MEMBER, url("fourth-2003"))
+        self.assertEqual((s, b["error"], b["limit"]), (429, "weekly_limit", 3))
+        # admin sees every suggestion with its status; removing is quiet and blocks re-adding
+        sg = {x["slug"]: x for x in self.call("GET", "/admin/candidates", BOSS)[1]["suggestions"]}
+        self.assertEqual((sg["good-one"]["status"], sg["far-away-2010"]["status"]), ("live", "pending"))
+        self.assertTrue(sg["good-one"]["recent"])
+        self.assertEqual(self.call("GET", "/admin/candidates", MEMBER)[0], 403)
+        self.call("POST", "/admin/candidates/set", BOSS, {"slug": "good-one", "removed": True})
+        self.assertIsNone(lf.cand("good-one"))
+        other = {"sub": "sub-other", "email": "other@example.com", "token_use": "id"}
+        self.make_eligible(other)
+        with info(4.5):
+            self.assertEqual(self.call("POST", "/me/candidates/add", other, url("good-one"))[1]["error"], "not_allowed")
+        self.assertIn("good-one", [x["slug"] for x in self.call("GET", "/admin/candidates", BOSS)[1]["removed"]])
+        # restore clears it; an earlier low-rating refusal isn't stored, so another member may try and gets the reason
+        self.call("POST", "/admin/candidates/set", BOSS, {"slug": "good-one", "removed": False})
+        self.assertTrue(lf.cand("good-one"))
+        with info(3.0):
+            self.assertEqual(self.call("POST", "/me/candidates/add", other, url("meh-2001"))[1]["error"], "low_rating")
+        # the nightly resolver: pending rated 3.6 -> shown; 3.1 -> rejected low_rating (member then sees the reason)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("resolve_member_films", os.path.join(os.path.dirname(__file__), "..", "..", "scripts", "resolve_member_films.py"))
+        rmf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rmf)
+        now = datetime.now(timezone.utc)
+        self.assertEqual(rmf.decide({}, {"rating": 3.6}, 3.5, now)[1], "shown")
+        self.assertEqual(rmf.decide({}, {"rating": 3.1}, 3.5, now), ({"pending": None, "removed": True, "rejected": "low_rating", "rating": "3.10"}, "low_rating"))
+        self.assertEqual(rmf.decide({}, {"title": "x"}, 3.5, now)[1], "no_rating")
+        self.assertEqual(rmf.decide({"addedAt": now.isoformat()}, None, 3.5, now)[1], "wait")
+        self.assertEqual(rmf.decide({"addedAt": "2020-01-01T00:00:00Z"}, None, 3.5, now)[1], "lookup_failed")
+        store.set_candidate_override("far-away-2010", {"pending": None, "removed": True, "rejected": "low_rating", "rating": "3.10"}, "ci")
+        lf._cand_cache["data"] = None
+        b = self.call("POST", "/me/candidates/add", other, url("far-away-2010"))[1]
+        self.assertEqual((b["error"], b["rating"]), ("low_rating", 3.1))
+        self.assertNotIn("far-away-2010", [x["slug"] for x in self.call("GET", "/admin/candidates", BOSS)[1]["removed"]])
+
+    def test_parse_letterboxd(self):
+        html = ('<meta property="og:title" content="Perfect Days (2023)"><script type="application/ld+json">\n/* <![CDATA[ */\n'
+                '{"@type":"Movie","aggregateRating":{"ratingValue":4.18,"ratingCount":9}}\n/* ]]> */\n</script>')
+        self.assertEqual(lf.parse_letterboxd(html), {"title": "Perfect Days", "year": 2023, "rating": 4.18})
+        self.assertEqual(lf.parse_letterboxd('<meta property="og:title" content="Brand New (2026)">')["rating"], None)
+        self.assertIsNone(lf.parse_letterboxd("<html>Just a moment...</html>"))
 
     def test_vote_eligibility(self):
         """Hearts and poll votes need settings.voteMinScreenings (3) attended screenings; counts only include eligible members."""

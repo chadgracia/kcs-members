@@ -359,6 +359,10 @@ input, select, textarea { background: #fff; border-radius: 0; font-family: var(-
 .fut-tabs { margin-top: 28px; }
 .fut-more { text-align: center; margin-top: 18px; }
 .fut-coming { margin-bottom: 8px; }
+.fut-suggest { margin: 12px 0 20px; }
+.fut-suggest h2 { margin-top: 0; }
+.cf-by { display: block; font-size: 12px; }
+.cand-rm-wrap { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .stars-locked .star::before { color: #CFD0D8; }
 .stars-locked { cursor: pointer; }
 .rate-locked { font: 400 13px/1.3 var(--mono); border: 1px dashed var(--line); background: none; padding: 4px 8px; cursor: pointer; color: var(--link); }

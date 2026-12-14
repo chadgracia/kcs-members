@@ -497,6 +497,16 @@ def set_candidate_override(slug, fields, by):
         table().delete_item(Key={"PK": "CANDIDATE", "SK": slug})
 
 
+def record_member_film_add(sub, slug):
+    """MEMBER#<sub>/CANDADD#<iso>#<slug>: one row per Future Films film a member added (weekly limit)."""
+    table().put_item(Item={"PK": f"MEMBER#{sub}", "SK": f"CANDADD#{now_iso()}#{slug}", "slug": slug, "at": now_iso()})
+
+
+def member_film_adds_since(sub, since_iso):
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CANDADD#"))
+    return [it for it in items if it.get("at", "") >= since_iso]
+
+
 # ---------------- polls ----------------
 
 def create_poll(poll_id, options, closes, by, closes_at="", target=""):

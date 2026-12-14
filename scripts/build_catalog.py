@@ -153,7 +153,7 @@ def build_candidates(catalog, rows, films, overrides=None):
     out = {}
     for slug, title, year, row in order:
         o = overrides.get(slug) or {}
-        if not slug or slug in screened or slug in out or o.get("removed"):
+        if not slug or slug in screened or slug in out or o.get("removed") or o.get("pending"):
             continue
         f = candidate_record(slug, (title or "").strip(), year, films.get(slug) or {})
         if o.get("confirmed"):

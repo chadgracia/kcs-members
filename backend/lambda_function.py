@@ -12,7 +12,7 @@ import os
 import re
 import time
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from kcs import achievements, badges, bring, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
@@ -893,7 +893,7 @@ def cand_index():
             if not o.get("removed") and slug not in screened:
                 out[slug] = dict(f, confirmed=bool(o.get("confirmed") or f.get("confirmed")))
         for slug, o in ov.items():
-            if o.get("added") and not o.get("removed") and slug not in out and slug not in screened:
+            if o.get("added") and not o.get("removed") and not o.get("pending") and slug not in out and slug not in screened:
                 out[slug] = {"slug": slug, "title": o.get("title") or slug, "year": int(o["year"]) if o.get("year") else None, "added": True,
                              "confirmed": bool(o.get("confirmed"))}
         _cand_cache.update(at=time.monotonic(), data=out, overrides=ov)
@@ -917,6 +917,7 @@ def h_public_future(event, ctx):
     return resp(200, {
         "wants": {s: n for s, n in counts.items() if s in idx},
         "voteMinScreenings": vote_min(),
+        "memberFilmMinRating": member_film_rules()[0], "memberFilmsPerWeek": member_film_rules()[1],
         "flags": {k: v for k, v in film_flags().items() if k in idx},
         "removed": sorted(s for s, o in ov.items() if o.get("removed")),
         "confirmed": sorted(s for s, f in idx.items() if f.get("confirmed")),
@@ -927,22 +928,47 @@ def h_public_future(event, ctx):
 LB_URL = re.compile(r"^(?:https?://)?(?:www\.)?letterboxd\.com/(?:[^/]+/)?film/([a-z0-9][a-z0-9-]{0,120})/?(?:[?#].*)?$", re.I)
 
 
-def letterboxd_title(slug):
-    """Best effort: title/year from the Letterboxd page (og:title "Title (1999)"); None if unreachable."""
+def letterboxd_info(slug):
+    """Best effort: {title, year, rating} from the Letterboxd page (og:title "Title (1999)", ld+json aggregateRating;
+    rating None when the film has no rating yet). None when the page can't be reached or read (blocked, challenge page)."""
     import urllib.request
     try:
-        req = urllib.request.Request(f"https://letterboxd.com/film/{slug}/", headers={"User-Agent": "Mozilla/5.0 (KCS Members)"})
-        with urllib.request.urlopen(req, timeout=4) as r:
-            html = r.read(200000).decode("utf-8", "replace")
-        m = re.search(r'<meta property="og:title" content="([^"]+)"', html)
-        if m:
-            import html as h
-            t = h.unescape(m.group(1))
-            ym = re.match(r"^(.*) \((\d{4})\)$", t)
-            return (ym.group(1), int(ym.group(2))) if ym else (t, None)
+        req = urllib.request.Request(f"https://letterboxd.com/film/{slug}/", headers={
+            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            html = r.read(400000).decode("utf-8", "replace")
     except Exception as e:
         print(f"letterboxd lookup failed for {slug}: {type(e).__name__}")
-    return None
+        return None
+    return parse_letterboxd(html)
+
+
+def parse_letterboxd(html):
+    import html as h
+    m = re.search(r'<meta property="og:title" content="([^"]+)"', html)
+    if not m:
+        return None  # not a film page (e.g. a challenge page)
+    t = h.unescape(m.group(1))
+    ym = re.match(r"^(.*) \((\d{4})\)$", t)
+    title, year = (ym.group(1), int(ym.group(2))) if ym else (t, None)
+    rating = None
+    for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+        try:
+            ld = json.loads(re.sub(r"/\*.*?\*/", "", raw, flags=re.S).strip())
+        except ValueError:
+            continue
+        v = ((ld or {}).get("aggregateRating") or {}).get("ratingValue") if isinstance(ld, dict) else None
+        if v is not None:
+            rating = round(float(v), 2)
+            break
+    return {"title": title, "year": year, "rating": rating}
+
+
+def letterboxd_title(slug):
+    """Best effort: (title, year) from the Letterboxd page; None if unreachable."""
+    got = letterboxd_info(slug)
+    return (got["title"], got["year"]) if got else None
 
 
 def h_admin_candidate_add(event, ctx):
@@ -973,11 +999,88 @@ def h_admin_candidate_set(event, ctx):
         fields["removed"] = bool(b["removed"])
         if b["removed"]:
             fields["confirmed"] = None
+            fields["pending"] = None
+        else:
+            fields["rejected"] = None
+            fields["pending"] = None
     if "confirmed" in b:
         fields["confirmed"] = bool(b["confirmed"])
     store.set_candidate_override(slug, fields, ctx["claims"]["email"])
     _cand_cache["data"] = None
     return resp(200, {"ok": True, "candidate": cand(slug)})
+
+
+def member_film_rules():
+    return float(settings().get("memberFilmMinRating", 3.5)), int(settings().get("memberFilmsPerWeek", 3))
+
+
+def h_member_candidate_add(event, ctx):
+    """POST /me/candidates/add {url}: a member adds a film to Future Films by its Letterboxd URL (Chad 2026-12-14).
+    Members with voteMinScreenings only; settings memberFilmsPerWeek (3) per rolling 7 days; the Letterboxd rating must
+    be >= memberFilmMinRating (3.5). Rating known now -> live at once (or refused). Letterboxd unreachable from the
+    Lambda -> saved as `pending` (hidden); the nightly deploy checks the rating from GitHub's runner
+    (scripts/resolve_member_films.py) and shows or rejects it. Films an admin removed can't be added again. No email."""
+    c = ctx["claims"]
+    store.ensure_profile(c["sub"], c["email"], c.get("iat"))
+    st = voting_status(c["sub"])
+    if not st["eligible"]:
+        return not_eligible(st)
+    m = LB_URL.match(str(ctx["body"].get("url") or "").strip())
+    if not m:
+        return resp(400, {"error": "bad_url"})
+    slug = m.group(1).lower()
+    if slug in screenings.screened_slugs():
+        return resp(409, {"error": "already_screened"})
+    o = store.candidate_overrides().get(slug) or {}
+    if o.get("pending"):
+        return resp(409, {"error": "already_pending"})
+    if cand(slug):
+        return resp(409, {"error": "already_listed"})
+    if o.get("removed"):
+        if o.get("rejected") in ("low_rating", "no_rating"):
+            return resp(422, {"error": o["rejected"], "rating": float(o["rating"]) if o.get("rating") else None,
+                              "min": member_film_rules()[0]})
+        if o.get("rejected") != "lookup_failed":
+            return resp(409, {"error": "not_allowed"})
+    min_rating, per_week = member_film_rules()
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+    if len(store.member_film_adds_since(c["sub"], since)) >= per_week:
+        return resp(429, {"error": "weekly_limit", "limit": per_week})
+    got = letterboxd_info(slug)
+    fields = {"added": True, "removed": None, "rejected": None, "source": "member", "addedBySub": c["sub"],
+              "addedAt": store.now_iso()}
+    if got and got.get("rating") is None:
+        return resp(422, {"error": "no_rating", "min": min_rating})
+    if got and got["rating"] < min_rating:
+        return resp(422, {"error": "low_rating", "rating": got["rating"], "min": min_rating})
+    title, year = (got["title"], got["year"]) if got else (slug.replace("-", " ").title(), None)
+    fields.update(title=title, year=year, rating=f"{got['rating']:.2f}" if got else None, pending=None if got else True)
+    store.set_candidate_override(slug, fields, c["email"])
+    store.record_member_film_add(c["sub"], slug)
+    _cand_cache["data"] = None
+    return resp(200, {"slug": slug, "title": title, "year": year, "pending": not got,
+                      "rating": got["rating"] if got else None})
+
+
+def member_suggestions():
+    """Member-added Future Films overrides, newest first (admin view + credits)."""
+    ov = store.candidate_overrides()
+    return sorted(((s, o) for s, o in ov.items() if o.get("source") == "member"), key=lambda x: x[1].get("addedAt", ""), reverse=True)
+
+
+def h_future_credits(event, ctx):
+    """GET /me/future-credits: {slug: {name, pid}} = who suggested each member-added film that is on Future Films now.
+    Signed-in only (like profiles); hidden profiles -> no name, no link."""
+    idx = cand_index()
+    rows = [(s, o) for s, o in member_suggestions() if s in idx]
+    profs = store.profiles([o["addedBySub"] for _, o in rows if o.get("addedBySub")])
+    out = {}
+    for s, o in rows:
+        p = profs.get(o.get("addedBySub")) or {}
+        hidden = bool(p.get("profileHidden"))
+        out[s] = {"name": None if hidden else ((p.get("name") or "").strip() or None),
+                  "pid": None if hidden or not o.get("addedBySub") else public_id(o["addedBySub"])}
+    return resp(200, {"credits": out})
 
 
 def not_eligible(st):
@@ -1129,8 +1232,19 @@ def h_admin_candidates(event, ctx):
                     key=lambda x: (-x["n"], x["title"].lower()))
     ov = _cand_cache.get("overrides") or {}
     removed = [{"slug": s, "title": film_title(s) if screenings.catalog_candidate(s) else (o.get("title") or s)}
-               for s, o in sorted(ov.items()) if o.get("removed")]
-    return resp(200, {"wanted": wanted, "removed": removed,
+               for s, o in sorted(ov.items()) if o.get("removed") and not o.get("rejected")]
+    rows = member_suggestions()
+    profs = store.profiles([o["addedBySub"] for _, o in rows if o.get("addedBySub")])
+    since = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%S")
+    sugg = []
+    for s, o in rows:
+        sub = o.get("addedBySub") or ""
+        status = "rejected" if o.get("rejected") else "removed" if o.get("removed") else "pending" if o.get("pending") else "live"
+        sugg.append({"slug": s, "title": o.get("title") or s, "year": int(o["year"]) if o.get("year") else None,
+                     "rating": float(o["rating"]) if o.get("rating") else None, "addedAt": o.get("addedAt", ""),
+                     "status": status, "rejected": o.get("rejected") or "", "recent": o.get("addedAt", "") >= since,
+                     **(admin_ident(sub, profs.get(sub) or {}) if sub else {})})
+    return resp(200, {"wanted": wanted, "removed": removed, "suggestions": sugg,
                       "polls": [poll_view(p, ctx["claims"]["sub"], admin=True) for p in store.polls()]})
 
 
@@ -5106,6 +5220,8 @@ ROUTES = {
     ("GET", "/public/wants"): (h_public_wants, "public"),
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
+    ("POST", "/me/candidates/add"): (h_member_candidate_add, "member"),
+    ("GET", "/me/future-credits"): (h_future_credits, "member"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
     ("POST", "/admin/member/profile"): (h_admin_member_profile, "admin"),
     ("POST", "/admin/member/edit"): (h_admin_member_edit, "admin"),

@@ -257,6 +257,18 @@ This project never handles payments.
   (top 12), full grid (daily seeded shuffle, 48 per page + infinite scroll, decade/search title-director-actor/sort),
   My list tab. Admin tab "Future Films": add by Letterboxd URL, confirmed/removed lists, most wanted, polls; candidate
   pages have admin Confirm/Remove buttons.
+- MEMBER SUGGESTIONS (Chad 2026-12-14): "Suggest a film" box at the top of /future. `POST /me/candidates/add {url}`
+  (Letterboxd link): voteMinScreenings members only (403 not_eligible), settings `memberFilmsPerWeek` (3) per rolling 7
+  days (`MEMBER#<sub>/CANDADD#<iso>#<slug>`; 429 weekly_limit), Letterboxd rating >= `memberFilmMinRating` (3.5) read live
+  by `letterboxd_info` / `parse_letterboxd` (422 low_rating {rating, min} / no_rating). Refused: already_screened,
+  already_listed, already_pending, not_allowed (an admin removed it). OK -> CANDIDATE/<slug> {added, source "member",
+  addedBySub, addedAt, rating (string), title, year}: live at once. Letterboxd unreachable from the Lambda -> `pending`
+  (hidden from Future Films); deploy step `scripts/resolve_member_films.py` (after enrich --new-only, which fetches it from
+  the runner) shows it (rating >= 3.5) or sets removed + `rejected` low_rating / no_rating (lookup_failed after 7 days:
+  may be re-added). Rejected films aren't in the admin Removed list. Credit "Suggested by <name>" on cards + film page via
+  `GET /me/future-credits` (signed-in only; hidden profile = "a member"). Admin: Remove on every Future Films card and the
+  film page with an inline confirm (no dialog); tab "Future Films" has "Member suggestions" (status, rating, who, when,
+  Remove / Restore). Removal is QUIET: no email, no notice to the member. Nothing here sends email.
 - Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser
   in /public/future) = attended screenings (ticket / admin / "I was there", one per screening, past, specials excluded;
   `store.screenings_attended`) needed to heart or vote. API: `POST /me/want` (want=true) and `POST /me/vote` -> 403

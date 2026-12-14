@@ -18,7 +18,7 @@ while True:
         break
     kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
 ov = {it["SK"]: {k: (int(v) if k == "year" and v is not None else v) for k, v in it.items()
-                 if k in ("added", "removed", "confirmed", "title", "year")} for it in items}
+                 if k in ("added", "removed", "confirmed", "title", "year", "pending", "source", "addedAt", "rating", "rejected")} for it in items}
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(ov, f, ensure_ascii=False, indent=1, default=str)
 print(f"candidate overrides: {sum(1 for o in ov.values() if o.get('added'))} added, "
