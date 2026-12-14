@@ -3599,9 +3599,10 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     async admin() {
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
-      const tabs = ["orders", "members", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
+      // "Ticket import" (orders) tab removed 2026-12-14: Squarespace is closed and every order was imported (ADMIN.orders kept, unused)
+      const tabs = ["members", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
       let tab = new URLSearchParams(location.search).get("tab");
-      if (!tabs.includes(tab)) tab = "orders";
+      if (!tabs.includes(tab)) tab = "members";
       view.innerHTML = header("adm.title", "adm.lead") +
         `<nav class="tabs">${tabs.map((x) => `<a href="/admin?tab=${x}" data-link class="${x === tab ? "on" : ""}">${esc(t("adm.tab." + x))}</a>`).join("")}</nav><div id="adm"></div>`;
       await ADMIN[tab](document.getElementById("adm"));

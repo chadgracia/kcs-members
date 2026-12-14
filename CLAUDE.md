@@ -278,6 +278,7 @@ This project never handles payments.
   `resolve_boxd` reads the redirect; 400 short_link_failed). Verified in a browser 2026-12-14: Perfect Days, In the Mood for
   Love, Stalker, «Тіні забутих предків» all resolve to the right Letterboxd slugs.
 - CLUB GROUPS (Chad 2026-12-14, the club's main channels): header icons (web/index.html `.social`, before the language switch) + footer links for WhatsApp https://chat.whatsapp.com/KLU4uFl7S0NBnQhRrOD6Vj and Telegram https://t.me/kyivcinema (same as the email footer). Instagram https://www.instagram.com/kyivcinemasociety_org/ (`.soc-ig`, header + footer). Labels `soc.*` EN/UK via `data-i18n-label` (aria-label + title). The old footer link to kyivcinemasociety.org was replaced (the domain now 301-redirects here via a Cloudflare redirect rule; Squarespace website plan cancelled, ends 2027-08-08; domain registration stays at Squarespace, DNS on Cloudflare).
+- Admin "Ticket import" tab REMOVED from the menu 2026-12-14 (Chad: all Squarespace orders imported, Squarespace closed); /admin opens on Members; `ADMIN.orders` + `POST /admin/orders/import` still exist if ever needed.
 - Rogue One 2026-05-04 ("May the 4th") = event special (Chad 2026-12-14): stays in the archive, counts for nothing.
 - Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser
   in /public/future) = attended screenings (ticket / admin / "I was there", one per screening, past, specials excluded;
