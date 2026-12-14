@@ -739,3 +739,7 @@ h2 .g-mark { width: 22px; height: 22px; }
 .fs-act { flex: 0 0 auto; text-align: right; }
 .fs-link { margin-top: 10px; }
 .fs-link summary { cursor: pointer; color: var(--link); font-size: 13px; }
+.fs-listed { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.fs-note { font-size: 13px; }
+.fs-ctl { display: inline-flex; align-items: center; gap: 12px; }
+@media (max-width: 560px) { .fs-results li { flex-direction: column; align-items: flex-start; } .fs-listed { align-items: flex-start; text-align: left; } .fs-act { text-align: left; } }

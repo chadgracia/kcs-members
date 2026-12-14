@@ -201,6 +201,8 @@
       "fut.confirmedBadge": "Coming up", "fut.adminConfirm": "Mark as coming up", "fut.adminUnconfirm": "Unmark coming up", "fut.adminRemove": "Remove from Future Films",
       "fut.removed": "Removed.", "fut.pending": "Poster and details arrive with the next deploy.",
       "fs.title": "Suggest a film", "fs.hint": "Paste a Letterboxd film link. Films rated {r}+ on Letterboxd, up to {n} a week.",
+      "fs.listed": "Already on Future Films.", "fs.listedHeart": "Already on Future Films. Tap ♡ to add your vote.", "fs.listedMine": "Already on Future Films, and you've hearted it.",
+      "fs.screenedNote": "KCS has already screened this one.", "fs.view": "View film",
       "fs.hint2": "Type a film's title (English or Ukrainian). Films rated {r}+ on Letterboxd, up to {n} a week.", "fs.q": "Film title", "fs.search": "Search",
       "fs.searching": "Searching…", "fs.none": "No films found. Try adding the year (e.g. Stalker 1979), or paste a Letterboxd link below.",
       "fs.more": "Not the one? Add the year to your search, or paste a Letterboxd link below.", "fs.orLink": "Or paste a Letterboxd link",
@@ -549,6 +551,8 @@
       "fut.confirmedBadge": "Незабаром", "fut.adminConfirm": "Позначити «Незабаром»", "fut.adminUnconfirm": "Зняти «Незабаром»", "fut.adminRemove": "Прибрати з «Майбутніх фільмів»",
       "fut.removed": "Прибрано.", "fut.pending": "Постер і деталі з’являться після наступного оновлення сайту.",
       "fs.title": "Запропонувати фільм", "fs.hint": "Вставте посилання на фільм на Letterboxd. Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.",
+      "fs.listed": "Уже в «Майбутніх фільмах».", "fs.listedHeart": "Уже в «Майбутніх фільмах». Натисніть ♡, щоб проголосувати.", "fs.listedMine": "Уже в «Майбутніх фільмах», і ви його вже позначили.",
+      "fs.screenedNote": "KCS уже показував цей фільм.", "fs.view": "Сторінка фільму",
       "fs.hint2": "Введіть назву фільму (англійською чи українською). Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.", "fs.q": "Назва фільму", "fs.search": "Шукати",
       "fs.searching": "Шукаємо…", "fs.none": "Нічого не знайдено. Додайте рік (напр. Stalker 1979) або вставте посилання Letterboxd нижче.",
       "fs.more": "Не той фільм? Додайте рік до пошуку або вставте посилання Letterboxd нижче.", "fs.orLink": "Або вставте посилання Letterboxd",
@@ -1181,7 +1185,10 @@
       }
     }
     const status = (r) => r.status === "ok" ? `<button type="button" class="btn btn-small fs-add" data-slug="${esc(r.slug)}">${esc(t("fs.add"))}</button>`
-      : r.status === "listed" || r.status === "screened" ? `<a class="hint" href="/film/${encodeURIComponent(r.slug)}" data-link>${esc(t("fs.st_" + r.status))}</a>`
+      : r.status === "listed" ? `<span class="fs-listed"><span class="fs-note">${esc(t(myWants().has(r.slug) ? "fs.listedMine" : voting().eligible ? "fs.listedHeart" : "fs.listed"))}</span>
+          <span class="fs-ctl">${wantCtl(r.slug)}<a href="/film/${encodeURIComponent(r.slug)}" data-link>${esc(t("fs.view"))}</a></span></span>`
+      : r.status === "screened" ? `<span class="fs-listed"><span class="fs-note">${esc(t("fs.screenedNote"))}</span>
+          <span class="fs-ctl"><a href="/film/${encodeURIComponent(r.slug)}" data-link>${esc(t("fs.view"))}</a></span></span>`
       : `<span class="hint">${esc(t("fs.st_" + r.status, { r: F.minRating }))}</span>`;
     document.getElementById("fss").addEventListener("submit", async (e) => {
       e.preventDefault();
