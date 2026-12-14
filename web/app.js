@@ -8,6 +8,7 @@
       brand: "Kyiv Cinema Society",
       "nav.calendar": "Calendar", "nav.archive": "Archive", "nav.profile": "Profile", "nav.admin": "Admin",
       "nav.signin": "Sign in", "nav.signout": "Sign out",
+      "soc.wa": "Join our WhatsApp group for updates", "soc.tg": "Join our Telegram channel for updates", "soc.ig": "Follow us on Instagram",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Privacy", "footer.terms": "Terms",
       "cal.title": "Upcoming screenings",
       "cal.lead": "Reserve your seat on the main site. Attendance counts toward your member badge.",
@@ -358,6 +359,7 @@
       brand: "Kyiv Cinema Society",
       "nav.calendar": "Календар", "nav.archive": "Архів", "nav.profile": "Профіль", "nav.admin": "Адмін",
       "nav.signin": "Увійти", "nav.signout": "Вийти",
+      "soc.wa": "Приєднуйтеся до нашої групи у WhatsApp, щоб отримувати новини", "soc.tg": "Приєднуйтеся до нашого Telegram-каналу, щоб отримувати новини", "soc.ig": "Ми в Instagram",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Конфіденційність", "footer.terms": "Умови",
       "cal.title": "Найближчі покази",
       "cal.lead": "Бронюйте місце на основному сайті. Відвідування зараховуються до вашого значка учасника.",
@@ -734,6 +736,7 @@
   function applyStatic() {
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-label]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nLabel)); el.title = t(el.dataset.i18nLabel); });
     document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     const link = document.getElementById("signin-link");
     if (auth.session()) { link.textContent = t("nav.signout"); link.href = "/signout"; }
