@@ -760,6 +760,45 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((b["error"], b["rating"]), ("low_rating", 3.1))
         self.assertNotIn("far-away-2010", [x["slug"] for x in self.call("GET", "/admin/candidates", BOSS)[1]["removed"]])
 
+    def test_film_title_search(self):
+        """Phone-friendly suggestions: title search via Wikidata (Letterboxd ID P6127) with each film's status; boxd.it links."""
+        from kcs import filmsearch
+        self.assertEqual(filmsearch.split_year("Scrooge (1951)"), ("Scrooge", 1951))
+        self.assertEqual(filmsearch.split_year("2046"), ("2046", None))
+        ents = {"Q1": {"labels": {"en": {"value": "Stalker"}, "uk": {"value": "Сталкер"}}, "claims": {
+                    "P6127": [{"mainsnak": {"datavalue": {"value": "stalker"}}}],
+                    "P577": [{"mainsnak": {"datavalue": {"value": {"time": "+1979-05-25T00:00:00Z"}}}}],
+                    "P57": [{"mainsnak": {"datavalue": {"value": {"id": "Q9"}}}}]}},
+                "Q2": {"labels": {"en": {"value": "Stalker (band)"}}, "claims": {}}}
+        calls = []
+
+        def fake(params, timeout=5):
+            calls.append(params["action"])
+            if params["action"] == "wbsearchentities":
+                return {"search": [{"id": "Q2"}, {"id": "Q1"}]}
+            if "Q9" in params["ids"]:
+                return {"entities": {"Q9": {"labels": {"en": {"value": "Andrei Tarkovsky"}}}}}
+            return {"entities": ents}
+        filmsearch._cache.clear()
+        with mock.patch.object(filmsearch, "_get", side_effect=fake):
+            r = filmsearch.search("stalker")
+        self.assertEqual(r, [{"slug": "stalker", "title": "Stalker", "titleUk": "Сталкер", "year": 1979, "director": "Andrei Tarkovsky", "qid": "Q1"}])
+        self.assertEqual(self.call("GET", "/me/film-search", MEMBER, query={"q": "x"})[1]["error"], "query_too_short")
+        self.assertEqual(self.call("GET", "/me/film-search", None, query={"q": "stalker"})[0], 401)
+        found = [{"slug": s, "title": s, "titleUk": "", "year": None, "director": "", "qid": "Q"} for s in ("paris-texas", "vertigo", "brand-new-2001")]
+        with mock.patch.object(filmsearch, "search", return_value=found):
+            res = self.call("GET", "/me/film-search", MEMBER, query={"q": "anything"})[1]["results"]
+        self.assertEqual([x["status"] for x in res], ["screened", "listed", "ok"])
+        with mock.patch.object(filmsearch, "search", side_effect=OSError("down")):
+            self.assertEqual(self.call("GET", "/me/film-search", MEMBER, query={"q": "anything"})[1]["error"], "search_failed")
+        # boxd.it short links from the Letterboxd app
+        self.make_eligible(MEMBER)
+        with mock.patch.object(filmsearch, "resolve_boxd", return_value=None):
+            self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, {"url": "https://boxd.it/abc1"})[1]["error"], "short_link_failed")
+        with mock.patch.object(filmsearch, "resolve_boxd", return_value="good-short-2001"), \
+                mock.patch.object(lf, "letterboxd_info", return_value={"title": "Good Short", "year": 2001, "rating": 3.9}):
+            self.assertEqual(self.call("POST", "/me/candidates/add", MEMBER, {"url": "boxd.it/abc1"})[1]["slug"], "good-short-2001")
+
     def test_parse_letterboxd(self):
         html = ('<meta property="og:title" content="Perfect Days (2023)"><script type="application/ld+json">\n/* <![CDATA[ */\n'
                 '{"@type":"Movie","aggregateRating":{"ratingValue":4.18,"ratingCount":9}}\n/* ]]> */\n</script>')

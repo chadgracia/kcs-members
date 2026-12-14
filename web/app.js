@@ -201,6 +201,13 @@
       "fut.confirmedBadge": "Coming up", "fut.adminConfirm": "Mark as coming up", "fut.adminUnconfirm": "Unmark coming up", "fut.adminRemove": "Remove from Future Films",
       "fut.removed": "Removed.", "fut.pending": "Poster and details arrive with the next deploy.",
       "fs.title": "Suggest a film", "fs.hint": "Paste a Letterboxd film link. Films rated {r}+ on Letterboxd, up to {n} a week.",
+      "fs.hint2": "Type a film's title (English or Ukrainian). Films rated {r}+ on Letterboxd, up to {n} a week.", "fs.q": "Film title", "fs.search": "Search",
+      "fs.searching": "Searching…", "fs.none": "No films found. Try adding the year (e.g. Stalker 1979), or paste a Letterboxd link below.",
+      "fs.more": "Not the one? Add the year to your search, or paste a Letterboxd link below.", "fs.orLink": "Or paste a Letterboxd link",
+      "fs.add": "Add", "fs.st_listed": "On Future Films", "fs.st_screened": "Already screened", "fs.st_pending": "Waiting for rating check",
+      "fs.st_unavailable": "Can't be added", "fs.st_low_rating": "Letterboxd rating below {r}", "fs.st_no_rating": "No Letterboxd rating yet",
+      "fs.err_search_failed": "Search isn't working right now. Try again in a minute, or paste a Letterboxd link.",
+      "fs.err_short_link_failed": "Couldn't open that short link. Search by title instead.",
       "fs.url": "Letterboxd link", "fs.btn": "Add to Future Films", "fs.locked": "Attend {need} screenings to suggest films (you have {have}).",
       "fs.added": "Added: {t}. Poster and details arrive with the next site update.",
       "fs.pendingOk": "Thanks! We couldn't reach Letterboxd just now, so we'll check the rating of {t} overnight. If it's {r} or higher, it appears on Future Films.",
@@ -542,6 +549,13 @@
       "fut.confirmedBadge": "Незабаром", "fut.adminConfirm": "Позначити «Незабаром»", "fut.adminUnconfirm": "Зняти «Незабаром»", "fut.adminRemove": "Прибрати з «Майбутніх фільмів»",
       "fut.removed": "Прибрано.", "fut.pending": "Постер і деталі з’являться після наступного оновлення сайту.",
       "fs.title": "Запропонувати фільм", "fs.hint": "Вставте посилання на фільм на Letterboxd. Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.",
+      "fs.hint2": "Введіть назву фільму (англійською чи українською). Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.", "fs.q": "Назва фільму", "fs.search": "Шукати",
+      "fs.searching": "Шукаємо…", "fs.none": "Нічого не знайдено. Додайте рік (напр. Stalker 1979) або вставте посилання Letterboxd нижче.",
+      "fs.more": "Не той фільм? Додайте рік до пошуку або вставте посилання Letterboxd нижче.", "fs.orLink": "Або вставте посилання Letterboxd",
+      "fs.add": "Додати", "fs.st_listed": "Уже в «Майбутніх фільмах»", "fs.st_screened": "Уже показували", "fs.st_pending": "Чекає на перевірку рейтингу",
+      "fs.st_unavailable": "Не можна додати", "fs.st_low_rating": "Рейтинг на Letterboxd нижче {r}", "fs.st_no_rating": "Ще немає рейтингу на Letterboxd",
+      "fs.err_search_failed": "Пошук зараз не працює. Спробуйте за хвилину або вставте посилання Letterboxd.",
+      "fs.err_short_link_failed": "Не вдалося відкрити коротке посилання. Пошукайте за назвою.",
       "fs.url": "Посилання Letterboxd", "fs.btn": "Додати до «Майбутніх фільмів»", "fs.locked": "Відвідайте {need} покази, щоб пропонувати фільми (у вас {have}).",
       "fs.added": "Додано: {t}. Постер і деталі з’являться після наступного оновлення сайту.",
       "fs.pendingOk": "Дякуємо! Зараз не вдалося зв’язатися з Letterboxd, тож рейтинг фільму {t} перевіримо вночі. Якщо він {r} або вищий, фільм з’явиться в «Майбутніх фільмах».",
@@ -1131,17 +1145,67 @@
     const who = x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("fs.byMember"))}</a>` : esc(x.name || t("fs.byMember"));
     return `<p class="hint">${esc(t("fs.by", { n: "\u0001" })).replace("\u0001", who)}</p>`;
   };
-  // "Suggest a film" box on /future (signed-in members; locked below voteMinScreenings)
+  // "Suggest a film" box on /future (signed-in members; locked below voteMinScreenings): title search (Wikidata) first,
+  // Letterboxd link (incl. the app's boxd.it Share link) as a fallback.
   function suggestBox(F) {
     if (!ME) return "";
     const v = voting();
     return `<section class="card fut-suggest" id="fut-suggest"><h2>${esc(t("fs.title"))}</h2>
-      ${v.eligible ? `<p class="hint">${esc(t("fs.hint", { r: F.minRating, n: F.perWeek }))}</p>
+      ${v.eligible ? `<p class="hint">${esc(t("fs.hint2", { r: F.minRating, n: F.perWeek }))}</p>
+      <form class="inline-form" id="fss" role="search"><label class="grow">${esc(t("fs.q"))}<input name="q" type="search" required minlength="2" autocomplete="off" enterkeyhint="search"></label>
+        <button class="btn" type="submit">${esc(t("fs.search"))}</button></form>
+      <div id="fsr" aria-live="polite"></div><div id="fsm" aria-live="polite"></div>
+      <details class="fs-link"><summary>${esc(t("fs.orLink"))}</summary>
       <form class="inline-form" id="fsf"><label class="grow">${esc(t("fs.url"))}<input name="url" required autocomplete="off" inputmode="url" placeholder="https://letterboxd.com/film/..."></label>
-        <button class="btn" type="submit">${esc(t("fs.btn"))}</button></form><div id="fsm" aria-live="polite"></div>`
+        <button class="btn" type="submit">${esc(t("fs.btn"))}</button></form></details>`
       : `<p class="hint">${esc(t("fs.locked", { need: v.need, have: v.have }))}</p>`}</section>`;
   }
-  // Countdown to a Kyiv deadline (epoch seconds): "Closes in 2d 5h"; refreshed every 30 s by tickCountdowns().
+  function bindSuggest(F) {
+    const box = document.getElementById("fut-suggest");
+    if (!box) return;
+    const msg = (html) => { document.getElementById("fsm").innerHTML = html; };
+    async function add(url, btn) {
+      if (btn) btn.disabled = true;
+      msg("");
+      try {
+        const a = await api("POST", "/me/candidates/add", { url: url });
+        FUT = null;
+        if (a.pending) { msg(okMsg("fs.pendingOk", { t: a.title, r: F.minRating })); if (btn) btn.outerHTML = `<span class="hint">${esc(t("fs.st_pending"))}</span>`; return; }
+        try { sessionStorage.setItem("kcs.fsAdded", a.title); } catch (err) { /* ignore */ }
+        go("/film/" + encodeURIComponent(a.slug));
+      } catch (err) {
+        if (btn) btn.disabled = false;
+        const k = "fs.err_" + (err.code || ""), b = err.body || {};
+        msg(`<div class="msg err">${esc(t(k) !== k ? t(k, { n: b.limit || F.perWeek, a: b.rating != null ? Number(b.rating).toFixed(2) : "", r: b.min || F.minRating })
+          : err.code === "not_eligible" ? t("fs.locked", { need: b.need, have: b.have }) : t("rv.err"))}</div>`);
+      }
+    }
+    const status = (r) => r.status === "ok" ? `<button type="button" class="btn btn-small fs-add" data-slug="${esc(r.slug)}">${esc(t("fs.add"))}</button>`
+      : r.status === "listed" || r.status === "screened" ? `<a class="hint" href="/film/${encodeURIComponent(r.slug)}" data-link>${esc(t("fs.st_" + r.status))}</a>`
+      : `<span class="hint">${esc(t("fs.st_" + r.status, { r: F.minRating }))}</span>`;
+    document.getElementById("fss").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = document.getElementById("fsr"), btn = e.target.querySelector("button");
+      msg("");
+      btn.disabled = true;
+      out.innerHTML = `<p class="hint">${esc(t("fs.searching"))}</p>`;
+      try {
+        const r = (await api("GET", "/me/film-search?q=" + encodeURIComponent(e.target.q.value.trim()))).results;
+        out.innerHTML = r.length ? `<ul class="fs-results">${r.map((x) => `<li><span class="fs-film"><strong>${esc(lang === "uk" && x.titleUk ? x.titleUk : x.title)}</strong>
+            <span class="hint">${esc([x.year, x.director].filter(Boolean).join(" · "))}</span></span>
+            <span class="fs-act">${status(x)}</span></li>`).join("")}</ul><p class="hint">${esc(t("fs.more"))}</p>`
+          : `<p class="hint">${esc(t("fs.none"))}</p>`;
+      } catch (err) {
+        out.innerHTML = `<div class="msg err">${esc(t(err.code === "search_failed" ? "fs.err_search_failed" : "rv.err"))}</div>`;
+      }
+      btn.disabled = false;
+    });
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("button.fs-add");
+      if (b) add("https://letterboxd.com/film/" + b.dataset.slug + "/", b);
+    });
+    document.getElementById("fsf").addEventListener("submit", (e) => { e.preventDefault(); add(e.target.url.value, e.target.querySelector("button")); });
+  }  // Countdown to a Kyiv deadline (epoch seconds): "Closes in 2d 5h"; refreshed every 30 s by tickCountdowns().
   function countdownText(until) {
     const left = until - Date.now() / 1000;
     if (left <= 60) return t("cd.soon");
@@ -3191,25 +3255,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         </form>
         <p class="hint arc-count" id="fc"></p><div class="film-grid" id="fg"></div>
         <p class="fut-more"><button type="button" class="btn btn-ghost" id="fmore" hidden>${esc(t("fut.more"))}</button></p>`;
-      const fsf = document.getElementById("fsf");
-      if (fsf) fsf.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const m = document.getElementById("fsm"), btn = fsf.querySelector("button");
-        btn.disabled = true;
-        try {
-          const a = await api("POST", "/me/candidates/add", { url: fsf.url.value });
-          FUT = null;
-          if (a.pending) { m.innerHTML = okMsg("fs.pendingOk", { t: a.title, r: F.minRating }); fsf.reset(); btn.disabled = false; return; }
-          try { sessionStorage.setItem("kcs.fsAdded", a.title); } catch (err) { /* ignore */ }
-          go("/film/" + encodeURIComponent(a.slug));
-        } catch (err) {
-          btn.disabled = false;
-          const k = "fs.err_" + (err.code || "");
-          const b = err.body || {};
-          m.innerHTML = `<div class="msg err">${esc(t(k) !== k ? t(k, { n: b.limit || F.perWeek, a: b.rating != null ? Number(b.rating).toFixed(2) : "", r: b.min || F.minRating })
-            : err.code === "not_eligible" ? t("fs.locked", { need: b.need, have: b.have }) : t("rv.err"))}</div>`;
-        }
-      });
+      bindSuggest(F);
       if (ME) loadPolls().then((p) => { const el = document.getElementById("fut-poll"); if (el && (p.open || p.closed)) el.innerHTML = pollBox(c, p.open, p.closed); });
       // Daily shuffle: stable within a day (seeded by today's Kyiv date), different tomorrow.
       let seed = 0;

@@ -733,3 +733,9 @@ h2 .g-mark { width: 22px; height: 22px; }
 
 .bio-uk { margin: 0.25rem 0 0.75rem; }
 .bio-uk summary { cursor: pointer; color: #0F64A0; }
+.fs-results { list-style: none; padding: 0; margin: 10px 0 4px; }
+.fs-results li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fs-film { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fs-act { flex: 0 0 auto; text-align: right; }
+.fs-link { margin-top: 10px; }
+.fs-link summary { cursor: pointer; color: var(--link); font-size: 13px; }

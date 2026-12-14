@@ -14,7 +14,7 @@ import time
 import traceback
 from datetime import datetime, timedelta, timezone
 
-from kcs import achievements, badges, bring, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, badges, bring, filmsearch, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -1025,10 +1025,16 @@ def h_member_candidate_add(event, ctx):
     st = voting_status(c["sub"])
     if not st["eligible"]:
         return not_eligible(st)
-    m = LB_URL.match(str(ctx["body"].get("url") or "").strip())
-    if not m:
+    raw = str(ctx["body"].get("url") or "").strip()
+    m = LB_URL.match(raw)
+    if m:
+        slug = m.group(1).lower()
+    elif filmsearch.BOXD.match(raw):
+        slug = filmsearch.resolve_boxd(raw)  # the Letterboxd app's Share link
+        if not slug:
+            return resp(400, {"error": "short_link_failed"})
+    else:
         return resp(400, {"error": "bad_url"})
-    slug = m.group(1).lower()
     if slug in screenings.screened_slugs():
         return resp(409, {"error": "already_screened"})
     o = store.candidate_overrides().get(slug) or {}
@@ -1060,6 +1066,35 @@ def h_member_candidate_add(event, ctx):
     _cand_cache["data"] = None
     return resp(200, {"slug": slug, "title": title, "year": year, "pending": not got,
                       "rating": got["rating"] if got else None})
+
+
+def film_status(slug, ov=None):
+    """For the title search: ok | screened | listed | pending | unavailable (an admin removed it) | low_rating | no_rating."""
+    if slug in screenings.screened_slugs():
+        return "screened"
+    o = (ov if ov is not None else store.candidate_overrides()).get(slug) or {}
+    if o.get("pending"):
+        return "pending"
+    if cand(slug):
+        return "listed"
+    if o.get("removed"):
+        return o["rejected"] if o.get("rejected") in ("low_rating", "no_rating") else "ok" if o.get("rejected") else "unavailable"
+    return "ok"
+
+
+def h_film_search(event, ctx):
+    """GET /me/film-search?q=: films by title from Wikidata (which stores each film's Letterboxd ID), each with its
+    Future Films status, so a member on a phone can suggest a film without a Letterboxd link. Signed-in only."""
+    q = str((event.get("queryStringParameters") or {}).get("q") or "").strip()
+    if len(q) < 2:
+        return resp(400, {"error": "query_too_short"})
+    try:
+        found = filmsearch.search(q)
+    except Exception as e:
+        print(f"film search failed: {type(e).__name__}")
+        return resp(503, {"error": "search_failed"})
+    ov = store.candidate_overrides()
+    return resp(200, {"results": [dict(f, status=film_status(f["slug"], ov)) for f in found]})
 
 
 def member_suggestions():
@@ -5222,6 +5257,7 @@ ROUTES = {
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/me/candidates/add"): (h_member_candidate_add, "member"),
     ("GET", "/me/future-credits"): (h_future_credits, "member"),
+    ("GET", "/me/film-search"): (h_film_search, "member"),
     ("POST", "/admin/attendance"): (h_admin_attendance, "admin"),
     ("POST", "/admin/member/profile"): (h_admin_member_profile, "admin"),
     ("POST", "/admin/member/edit"): (h_admin_member_edit, "admin"),

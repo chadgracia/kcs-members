@@ -269,6 +269,15 @@ This project never handles payments.
   `GET /me/future-credits` (signed-in only; hidden profile = "a member"). Admin: Remove on every Future Films card and the
   film page with an inline confirm (no dialog); tab "Future Films" has "Member suggestions" (status, rating, who, when,
   Remove / Restore). Removal is QUIET: no email, no notice to the member. Nothing here sends email.
+  TITLE SEARCH (Chad 2026-12-14, members are mostly on phones): the box searches by title first (`GET /me/film-search?q=`,
+  signed-in; `kcs/filmsearch.py`): Wikidata wbsearchentities (en; Cyrillic -> uk, then ru) -> wbgetentities -> films with a
+  Letterboxd ID (P6127) + year (P577) + director (P57), "Title 1979" / "(1979)" ranks that year first, cached 10 min,
+  503 search_failed if Wikidata is down. Each result has `status` (ok | listed | screened | pending | unavailable |
+  low_rating | no_rating); "Add" posts the letterboxd.com/film/<slug>/ URL to /me/candidates/add (same rules). The link
+  form stays under "Or paste a Letterboxd link" and accepts boxd.it short links (the Letterboxd app's Share link;
+  `resolve_boxd` reads the redirect; 400 short_link_failed). Verified in a browser 2026-12-14: Perfect Days, In the Mood for
+  Love, Stalker, «Тіні забутих предків» all resolve to the right Letterboxd slugs.
+- Rogue One 2026-05-04 ("May the 4th") = event special (Chad 2026-12-14): stays in the archive, counts for nothing.
 - Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser
   in /public/future) = attended screenings (ticket / admin / "I was there", one per screening, past, specials excluded;
   `store.screenings_attended`) needed to heart or vote. API: `POST /me/want` (want=true) and `POST /me/vote` -> 403
