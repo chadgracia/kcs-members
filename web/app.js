@@ -4240,7 +4240,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         const has = groups.filter((g) => all.some((x) => x.group === g));
         box.innerHTML = `<p class="hint">${esc(t("act.lead"))}</p>
           <div class="card stack"><label class="check"><input type="checkbox" id="act-dg"${r.digest ? " checked" : ""}> ${esc(t("act.digestOn", { to: r.digestTo || "—", h: r.digestHour }))}</label>
-          ${r.lastDigest && r.lastDigest.sentAt ? `<p class="hint">${esc(t("act.last", { d: r.lastDigest.day, n: r.lastDigest.n }))}</p>` : ""}</div>
+          ${r.lastDigest && r.lastDigest.sentAt && r.lastDigest.n ? `<p class="hint">${esc(t("act.last", { d: r.lastDigest.day, n: r.lastDigest.n }))}</p>` : ""}</div>
           <div class="act-bar"><span class="hint">${esc(t("act.days"))}</span>
             <button type="button" class="btn btn-small${days === 7 ? "" : " btn-ghost"}" data-days="7">${esc(t("act.d7"))}</button>
             <button type="button" class="btn btn-small${days === 30 ? "" : " btn-ghost"}" data-days="30">${esc(t("act.d30"))}</button>
