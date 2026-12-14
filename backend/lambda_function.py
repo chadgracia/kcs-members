@@ -5324,7 +5324,17 @@ def h_admin_activity(event, ctx):
     """GET /admin/activity?days=1..30 = member actions per Kyiv day (newest first) + daily email state.
     POST {digest: true|false} = daily summary email to the admin address on / off."""
     if (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper() == "POST":
-        activity.set_digest_off(ctx["body"].get("digest") is False)
+        b = ctx["body"]
+        if "backfill" in b:
+            try:
+                n = max(1, min(90, int(b["backfill"])))
+            except (TypeError, ValueError):
+                return resp(400, {"error": "bad_days"})
+            cur = b.get("cursor") if isinstance(b.get("cursor"), dict) else None
+            written, nxt = activity_backfill(n, cur)
+            return resp(200, {"written": written, "cursor": nxt})
+        if "digest" in b:
+            activity.set_digest_off(b.get("digest") is False)
     qs = event.get("queryStringParameters") or {}
     try:
         days = max(1, min(30, int(qs.get("days") or 7)))
@@ -5335,6 +5345,85 @@ def h_admin_activity(event, ctx):
     return resp(200, {"days": out, "digest": not activity.digest_off(), "digestTo": settings().get("rsvpNotify", ""),
                       "digestHour": ACT_DIGEST_HOUR, "lastDigest": {"day": last.get("SK", ""), "n": int(last.get("n", 0) or 0),
                                                                     "sentAt": last.get("sentAt", "")} if last else None})
+
+
+ACT_LIVE_SINCE = "2026-12-14T12:47:00"  # UTC: live activity logging deployed (commit "Admin Activity tab ...")
+
+
+def activity_from_item(it, since, until):
+    """Backfill: the activity entries one stored item stands for (with its own timestamp), or []."""
+    pk, sk = it.get("PK", ""), it.get("SK", "")
+    key = f"{pk}|{sk}"
+    ok = lambda at: isinstance(at, str) and since <= at < until
+    out = []
+    if pk.startswith("MEMBER#"):
+        sub = pk[7:]
+        at = it.get("at", "")
+        if sk == "PROFILE" and ok(it.get("createdAt")):
+            out.append((it["createdAt"], sub, "joined", {}))
+        elif sk.startswith("WANT#") and ok(at):
+            out.append((at, sub, "heart", {"slug": sk[5:]}))
+        elif sk.startswith("SEEN#") and ok(at):
+            out.append((at, sub, "seen", {"slug": sk[5:]}))
+        elif sk.startswith("RATING#"):
+            if ok(at) and it.get("h"):
+                h = int(it["h"])
+                out.append((at, sub, "rate", {"slug": sk[7:], "n": str(h / 2)}))
+            if ok(it.get("reviewAt")) and it.get("review"):
+                out.append((it["reviewAt"], sub, "review", {"slug": sk[7:], "text": it["review"]}))
+        elif sk.startswith("CREDIT#") and "#honor#" in sk and ok(at):
+            out.append((at, sub, "claim", {"sid": it.get("screeningId") or sk.split("#")[1]}))
+        elif sk.startswith("CLAIMREQ#") and ok(at):
+            out.append((at, sub, "claim_pending", {"sid": sk[9:]}))
+        elif sk.startswith("RSVP#") and ok(at):
+            out.append((at, sub, "rsvp", {"sid": sk[5:], "text": it.get("note") or ""}))
+        elif sk.startswith("BRING#") and ok(at):
+            sid = sk[6:]
+            out.append((at, sub, "bring", {"sid": sid, "text": bring.label(bring.get_conf(sid) or {"custom": {}}, it.get("item", ""))}))
+        elif sk.startswith("RSVPGUEST#") and ok(at):
+            out.append((at, sub, "plusone", {"sid": sk[10:]}))
+        elif sk.startswith("CANDADD#"):
+            parts = sk.split("#", 2)
+            if len(parts) == 3 and ok(parts[1]):
+                out.append((parts[1], sub, "suggest", {"slug": parts[2], "text": film_title(parts[2])}))
+    elif pk.startswith("VOTE#") and ok(it.get("at")):
+        out.append((it["at"], sk, "vote", {"slug": it.get("slug", "")}))
+    elif pk.startswith("DISCUSS#") and sk.startswith("POST#") and ok(it.get("at")) and not it.get("byAdmin"):
+        out.append((it["at"], it.get("sub", ""), "reply" if it.get("parent") else "post", {"slug": pk[8:], "text": it.get("text", "")}))
+    elif pk.startswith("TORDER#") and ok(it.get("at")) and it.get("mode") != "test":
+        out.append((it["at"], it.get("sub", ""), "ticket", {"sid": pk[7:], "n": str(it.get("qty") or 1), "buyerName": it.get("buyerName") or ""}))
+    elif pk.startswith("WAIT#") and ok(it.get("at")):
+        out.append((it["at"], sk, "wait_join", {"sid": pk[5:], "n": str(it.get("qty") or 1)}))
+    return [(key, *x) for x in out]
+
+
+def activity_backfill(days, cursor=None, budget=10.0):
+    """Admin: fill the Activity log from timestamps already stored (sign-ups, hearts, ratings, reviews, claims, seat
+    requests, suggestions, votes, posts, tickets, waiting list). Admins' own actions skipped. Idempotent (fixed keys);
+    stops at ACT_LIVE_SINCE (live logging from then on) so nothing is counted twice. Chunked: returns the scan cursor or None."""
+    t0 = time.monotonic()
+    now = datetime.now(timezone.utc)
+    since = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    until = min(ACT_LIVE_SINCE, now.strftime("%Y-%m-%dT%H:%M:%S.%fZ"))  # live logging covers everything after
+    admin_cache, written = {}, 0
+    kw = {"ExclusiveStartKey": cursor} if cursor else {}
+    while True:
+        r = store.table().scan(**kw)
+        rows = [x for it in r.get("Items", []) if not it.get("PK", "").startswith("ACTIVITY#") for x in activity_from_item(it, since, until)]
+        need = [x[2] for x in rows if x[2] and x[2] not in admin_cache]
+        for sub, p in store.profiles(need).items():
+            admin_cache[sub] = is_admin(p.get("email", ""))
+        with store.table().batch_writer(overwrite_by_pkeys=["PK", "SK"]) as w:
+            for key, at, sub, kind, data in rows:
+                if sub and admin_cache.get(sub):
+                    continue
+                w.put_item(Item=activity.put_at(at, key, sub, kind, **data))
+                written += 1
+        if not r.get("LastEvaluatedKey"):
+            return written, None
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        if time.monotonic() - t0 > budget:
+            return written, r["LastEvaluatedKey"]
 
 
 ACT_DIGEST_HOUR = 8  # Kyiv: yesterday's summary goes out with the first tick after 08:00

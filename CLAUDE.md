@@ -286,6 +286,10 @@ This project never handles payments.
   link + real photo/name; film link). DAILY EMAIL to settings rsvpNotify ONLY (`activity_digest_tick` in tickets_tick): the
   first tick after 08:00 Kyiv sends yesterday's list once (`ACTDIGEST/<day>`), nothing when there was no activity; on by
   default, checkbox in the tab (`POST /admin/activity {digest}` -> CONFIG/ACTDIGEST.off). Never emails members.
+  BACKFILL (`POST /admin/activity {backfill: days, cursor}`, chunked scan, `activity_backfill`): rebuilds entries from stored
+  timestamps (PROFILE.createdAt, WANT/SEEN/RATING/reviewAt, honor CREDIT, CLAIMREQ, RSVP, BRING, RSVPGUEST, CANDADD, VOTE#,
+  DISCUSS posts, TORDER, WAIT#) up to ACT_LIVE_SINCE (live logging start); fixed keys (`backfill: true`) so re-runs never
+  duplicate; admins skipped. Run for 30 days on 2026-12-14. Sends nothing.
 - Admin "Ticket import" tab REMOVED from the menu 2026-12-14 (Chad: all Squarespace orders imported, Squarespace closed); /admin opens on Members; `ADMIN.orders` + `POST /admin/orders/import` still exist if ever needed.
 - Rogue One 2026-05-04 ("May the 4th") = event special (Chad 2026-12-14): stays in the archive, counts for nothing.
 - Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser

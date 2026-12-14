@@ -725,6 +725,28 @@ class ApiTests(unittest.TestCase):
         # off switch
         self.assertFalse(self.call("POST", "/admin/activity", BOSS, {"digest": False})[1]["digest"])
 
+    def test_activity_backfill(self):
+        """Backfill from stored timestamps: idempotent, admins skipped, stops before live entries, admin only."""
+        self.call("GET", "/me", MEMBER)
+        self.call("PUT", "/me", MEMBER, {"name": "Olena"})
+        self.call("GET", "/me", BOSS)
+        store.set_want(MEMBER["sub"], "vertigo", True)          # written directly: no live log
+        store.set_want(BOSS["sub"], "vertigo", True)            # admin: skipped
+        store.vote("p1", MEMBER["sub"], "vertigo")
+        self.assertEqual(self.call("POST", "/admin/activity", MEMBER, {"backfill": 30})[0], 403)
+        for _ in range(2):  # twice: same result
+            cur, total = None, 0
+            while True:
+                b = self.call("POST", "/admin/activity", BOSS, {"backfill": 30, "cursor": cur})[1]
+                total += b["written"]
+                cur = b["cursor"]
+                if not cur:
+                    break
+            rows = [r for d in self.call("GET", "/admin/activity", BOSS, query={"days": "2"})[1]["days"] for r in d["rows"]]
+            self.assertEqual(sum(1 for r in rows if r["kind"] == "heart"), 1)
+            self.assertEqual(sum(1 for r in rows if r["kind"] == "vote"), 1)
+        self.assertIn(("Olena", "hearted Vertigo"), [(r["who"], r["text"]) for r in rows])
+
     def test_member_film_suggestions(self):
         """Members add Future Films by Letterboxd link (Chad 2026-12-14): 3+ screenings, Letterboxd >= 3.5, 3 a week,
         unreachable -> pending (hidden), admin-removed films stay out, credit is signed-in only, nothing is emailed."""

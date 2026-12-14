@@ -46,6 +46,19 @@ def log(sub, kind, **data):
         print("activity log:", kind, type(e).__name__, str(e)[:160])
 
 
+def put_at(at, key, sub, kind, **data):
+    """Backfill: an item at a past time `at` (UTC iso). `key` = the source item's PK|SK, so re-runs overwrite, never duplicate."""
+    import hashlib
+    dt = datetime.strptime(at[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    item = {"PK": f"ACTIVITY#{kyiv_day(dt)}", "SK": f"{at}#bf{hashlib.sha256((key + kind).encode()).hexdigest()[:8]}",
+            "sub": sub or "", "kind": kind, "at": at, "backfill": True}
+    for k, v in data.items():
+        if v is None or v == "":
+            continue
+        item[k] = v[:MAX_TEXT] if isinstance(v, str) else v
+    return item
+
+
 def day(d):
     """Every item of one Kyiv day (YYYY-MM-DD), newest first."""
     out, kw = [], {"KeyConditionExpression": Key("PK").eq(f"ACTIVITY#{d}"), "ScanIndexForward": False}
