@@ -111,6 +111,8 @@ def ensure_profile(sub, email, iat=None):
             return get_profile(sub), False
         raise
     claim_pending(sub, email)
+    from kcs import activity  # admin activity log (lazy: activity imports store)
+    activity.log(sub, "joined")
     return item, True
 
 

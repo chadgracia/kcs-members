@@ -150,6 +150,10 @@
       "dc.locked": "Mark “I was there” above to join the discussion.", "dc.signIn": "Sign in to read the discussion.",
       "dc.err_rate_limited": "You've posted a lot in the last hour. Please try again a bit later.", "dc.err_too_long": "That's too long (max {n} characters).",
       "dc.err_empty": "Write something first.", "dc.err": "Couldn't save. Try again.",
+      "adm.tab.activity": "Activity", "act.digestOn": "Daily email to {to}: yesterday's activity, after {h}:00 Kyiv", "act.last": "Last sent: {d} ({n} actions)",
+      "act.none": "Nothing that day.", "act.all": "All", "act.g.tickets": "Tickets", "act.g.seats": "Private screenings", "act.g.future": "Future Films",
+      "act.g.films": "Ratings, reviews, posts", "act.g.attendance": "I was there", "act.g.members": "Members", "act.g.other": "Other",
+      "act.days": "Show", "act.d7": "7 days", "act.d30": "30 days", "act.lead": "What members did on the site (admins' own actions aren't listed).",
       "adm.tab.discussions": "Discussions", "ad.none": "No posts yet.", "ad.film": "Film", "ad.author": "Author", "ad.post": "Post", "ad.when": "When", "ad.reply": "reply", "ad.pinned": "pinned",
       "em.title": "Emails", "em.signin": "Sign-in email", "em.linked": "Linked emails", "em.none": "No linked emails.", "em.add": "Link another email",
       "em.link": "Link", "em.remove": "Unlink", "em.help": "Tickets bought with a linked email (and any held for it) count for this member.",
@@ -501,6 +505,10 @@
       "dc.locked": "Позначте вище «Я був(ла) там», щоб долучитися до обговорення.", "dc.signIn": "Увійдіть, щоб читати обговорення.",
       "dc.err_rate_limited": "За останню годину ви написали багато дописів. Спробуйте трохи згодом.", "dc.err_too_long": "Задовго (максимум {n} символів).",
       "dc.err_empty": "Спершу напишіть щось.", "dc.err": "Не вдалося зберегти. Спробуйте ще раз.",
+      "adm.tab.activity": "Активність", "act.digestOn": "Щоденний лист на {to}: активність за вчора, після {h}:00 за Києвом", "act.last": "Останній лист: {d} ({n} дій)",
+      "act.none": "Того дня нічого.", "act.all": "Усе", "act.g.tickets": "Квитки", "act.g.seats": "Приватні покази", "act.g.future": "Майбутні фільми",
+      "act.g.films": "Оцінки, відгуки, дописи", "act.g.attendance": "Я там був", "act.g.members": "Учасники", "act.g.other": "Інше",
+      "act.days": "Показати", "act.d7": "7 днів", "act.d30": "30 днів", "act.lead": "Що учасники робили на сайті (дії адміністраторів не показано).",
       "adm.tab.discussions": "Обговорення", "ad.none": "Дописів ще немає.", "ad.film": "Фільм", "ad.author": "Автор", "ad.post": "Допис", "ad.when": "Коли", "ad.reply": "відповідь", "ad.pinned": "закріплено",
       "em.title": "Email", "em.signin": "Email для входу", "em.linked": "Пов’язані адреси", "em.none": "Пов’язаних адрес немає.", "em.add": "Пов’язати ще одну адресу",
       "em.link": "Пов’язати", "em.remove": "Відв’язати", "em.help": "Квитки, куплені з пов’язаної адреси (і відкладені для неї), зараховуються цьому учаснику.",
@@ -3600,7 +3608,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
       // "Ticket import" (orders) tab removed 2026-12-14: Squarespace is closed and every order was imported (ADMIN.orders kept, unused)
-      const tabs = ["members", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
+      const tabs = ["members", "activity", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
       let tab = new URLSearchParams(location.search).get("tab");
       if (!tabs.includes(tab)) tab = "members";
       view.innerHTML = header("adm.title", "adm.lead") +
@@ -4220,6 +4228,38 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       if (all) all.onchange = () => box.querySelectorAll(".pcx").forEach((x) => { x.checked = all.checked; });
       box.querySelectorAll("button[data-bulk]").forEach((b) => { b.onclick = () => send(b.dataset.bulk, [...box.querySelectorAll(".pcx:checked")].map((x) => x.value)); });
       box.querySelectorAll("button[data-one]").forEach((b) => { b.onclick = () => send(b.dataset.one, [b.dataset.k]); });
+    },
+
+    async activity(box) {
+      const sp = new URLSearchParams(location.search);
+      let days = sp.get("days") === "30" ? 30 : 7, group = "";
+      const tm = (iso) => { try { return new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" }); } catch (e) { return ""; } };
+      const draw = (r) => {
+        const groups = ["tickets", "seats", "future", "films", "attendance", "members", "other"];
+        const all = r.days.flatMap((d) => d.rows);
+        const has = groups.filter((g) => all.some((x) => x.group === g));
+        box.innerHTML = `<p class="hint">${esc(t("act.lead"))}</p>
+          <div class="card stack"><label class="check"><input type="checkbox" id="act-dg"${r.digest ? " checked" : ""}> ${esc(t("act.digestOn", { to: r.digestTo || "—", h: r.digestHour }))}</label>
+          ${r.lastDigest && r.lastDigest.sentAt ? `<p class="hint">${esc(t("act.last", { d: r.lastDigest.day, n: r.lastDigest.n }))}</p>` : ""}</div>
+          <div class="act-bar"><span class="hint">${esc(t("act.days"))}</span>
+            <button type="button" class="btn btn-small${days === 7 ? "" : " btn-ghost"}" data-days="7">${esc(t("act.d7"))}</button>
+            <button type="button" class="btn btn-small${days === 30 ? "" : " btn-ghost"}" data-days="30">${esc(t("act.d30"))}</button>
+            <span class="act-sep"></span>
+            <button type="button" class="btn btn-small${group ? " btn-ghost" : ""}" data-g="">${esc(t("act.all"))} (${all.length})</button>
+            ${has.map((g) => `<button type="button" class="btn btn-small${group === g ? "" : " btn-ghost"}" data-g="${g}">${esc(t("act.g." + g))} (${all.filter((x) => x.group === g).length})</button>`).join("")}</div>
+          ${r.days.map((d) => {
+            const rows = d.rows.filter((x) => !group || x.group === group);
+            return `<h2 class="act-day">${esc(fmtDay(d.day, { weekday: "long", month: "long", day: "numeric" }))}</h2>` + (rows.length ? `<ul class="act-list">${rows.map((x) => `<li>
+              <span class="act-time">${esc(tm(x.at))}</span>${x.pid ? adminPic(x, "avatar-xs") : ""}
+              <span class="act-txt">${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.who)}</a>${realName(x)}` : `<strong>${esc(x.who)}</strong>`}
+              ${x.slug ? `<a href="/film/${encodeURIComponent(x.slug)}" data-link class="act-what">${esc(x.text)}</a>` : `<span class="act-what">${esc(x.text)}</span>`}</span></li>`).join("")}</ul>`
+              : `<p class="hint">${esc(t("act.none"))}</p>`);
+          }).join("")}`;
+        document.getElementById("act-dg").onchange = async (ev) => { draw(await api("POST", "/admin/activity?days=" + days, { digest: ev.target.checked })); };
+        box.querySelectorAll("[data-days]").forEach((b) => { b.onclick = async () => { days = +b.dataset.days; draw(await api("GET", "/admin/activity?days=" + days)); }; });
+        box.querySelectorAll("[data-g]").forEach((b) => { b.onclick = () => { group = b.dataset.g; draw(r); }; });
+      };
+      draw(await api("GET", "/admin/activity?days=" + days));
     },
 
     async discussions(box) {

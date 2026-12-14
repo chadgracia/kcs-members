@@ -14,7 +14,7 @@ import time
 import traceback
 from datetime import datetime, timedelta, timezone
 
-from kcs import achievements, badges, bring, filmsearch, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, activity, badges, bring, filmsearch, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -3097,6 +3097,10 @@ def tickets_tick(event=None):
         morning_tick()
     except Exception as e:  # noqa: BLE001
         print("tick (morning-after):", type(e).__name__, str(e)[:200])
+    try:
+        activity_digest_tick()
+    except Exception as e:  # noqa: BLE001
+        print("tick (activity digest):", type(e).__name__, str(e)[:200])
     if n:
         print("tickets tick: offers made", n)
     return {"ok": True, "offers": n}
@@ -3610,6 +3614,7 @@ def fulfil_session(sess):
                     "Вибачте: поки ви оплачували, квитки на цей показ закінчилися, тому ми повністю повернули кошти.\n\nKyiv Cinema Society\n", "ticket-soldout")
         return
     tickets.add_sold(sid, qty)
+    activity.log(sub, "ticket", sid=sid, n=str(qty), buyerName=order.get("buyerName") or "", extra="test" if order.get("mode") == "test" else "")
     if sub:
         tickets.add_credit(sub, sid, sess["id"], qty, order["amount"], order["currency"])
     elif order["email"]:
@@ -5173,6 +5178,210 @@ def admin_newsletter_view(p):
 
 
 
+# ---------------- member activity (admin only; Chad 2026-12-14) ----------------
+# Which member requests are logged (after a 2xx answer; admins' own actions are not). See kcs/activity.py.
+ACTIVITY_ROUTES = {"/me/want", "/me/vote", "/me/rating", "/me/review", "/me/discussion", "/me/seen", "/me/claims", "/me/rsvp",
+                   "/me/candidates/add", "/me/tickets/waitlist", "/me/tickets/cant-come", "/me/bring", "/me/plusone",
+                   "/me/club-emails", "/me/invite"}
+
+
+def activity_before(path, ctx):
+    """State needed to describe the action that is only visible before it runs (a new seat request vs a note edit)."""
+    if path == "/me/rsvp":
+        sid = ctx["body"].get("screeningId")
+        try:
+            return {"had": bool(valid_sid(sid) and rsvp.get(ctx["claims"]["sub"], sid))}
+        except Exception:  # noqa: BLE001
+            return {}
+    return {}
+
+
+def activity_after(path, ctx, res, before):
+    """Log one successful member action. Never raises."""
+    try:
+        b, sub = ctx["body"], ctx["claims"]["sub"]
+        try:
+            out = json.loads(res.get("body") or "{}")
+        except ValueError:
+            out = {}
+        slug = b.get("slug") if isinstance(b.get("slug"), str) else ""
+        sid = b.get("screeningId") if isinstance(b.get("screeningId"), str) else ""
+        if path == "/me/want":
+            activity.log(sub, "heart" if b.get("want", True) is not False else "unheart", slug=slug)
+        elif path == "/me/vote":
+            activity.log(sub, "vote", slug=slug)
+        elif path == "/me/rating":
+            r = b.get("rating")
+            activity.log(sub, "rate" if r is not None else "unrate", slug=slug, n=str(r) if r is not None else None)
+        elif path == "/me/review":
+            t = (b.get("text") or "").strip() if isinstance(b.get("text"), str) else ""
+            activity.log(sub, "review" if t else "review_del", slug=slug, text=t)
+        elif path == "/me/discussion":
+            t = (b.get("text") or "").strip() if isinstance(b.get("text"), str) else ""
+            activity.log(sub, "reply" if b.get("parentId") else "post", slug=slug, text=t)
+        elif path == "/me/seen":
+            activity.log(sub, "seen" if b.get("seen", True) is not False else "unseen", slug=slug)
+        elif path == "/me/claims":
+            if b.get("attended", True) is False:
+                activity.log(sub, "unclaim", sid=sid)
+            else:
+                activity.log(sub, "claim_pending" if out.get("result") == "pending" else "claim", sid=sid)
+        elif path == "/me/rsvp":
+            if b.get("cancel"):
+                activity.log(sub, "rsvp_cancel", sid=sid)
+            else:
+                activity.log(sub, "rsvp_update" if before.get("had") else "rsvp", sid=sid,
+                             text=(b.get("note") or "").strip() if isinstance(b.get("note"), str) else "")
+        elif path == "/me/candidates/add":
+            activity.log(sub, "suggest", slug=out.get("slug") or "", text=out.get("title") or "",
+                         extra="pending" if out.get("pending") else "")
+        elif path == "/me/tickets/waitlist":
+            if b.get("leave"):
+                activity.log(sub, "wait_leave", sid=sid)
+            else:
+                activity.log(sub, "wait_join", sid=sid, n=str(b.get("qty") or 1))
+        elif path == "/me/tickets/cant-come":
+            activity.log(sub, "cant_come", sid=sid)
+        elif path == "/me/bring":
+            item = b.get("item") if isinstance(b.get("item"), str) else ""
+            label = bring.label(bring.get_conf(sid) or {"custom": {}}, item) if item else ""
+            activity.log(sub, "bring" if item else "bring_drop", sid=sid, text=label or item)
+        elif path == "/me/plusone":
+            if b.get("leave"):
+                activity.log(sub, "plusone_leave", sid=sid)
+            elif b.get("accept"):
+                activity.log(sub, "plusone", sid=out.get("screeningId") or sid)
+        elif path == "/me/club-emails":
+            activity.log(sub, "club_on" if b.get("on") else "club_off")
+        elif path == "/me/invite":
+            activity.log(sub, "invite", sid=out.get("screeningId") or "")
+    except Exception as e:  # noqa: BLE001
+        print("activity:", path, type(e).__name__, str(e)[:160])
+
+
+def _act_screening(sid):
+    s = screenings.get(sid) or {}
+    if not s:
+        return sid or ""
+    priv = s.get("event") == "intermission"
+    return f"{s.get('title') or film_title(s.get('slug', ''))}, {s.get('date', '')}" + (" (private screening)" if priv else "")
+
+
+ACT_TEXT = {
+    "joined": "joined the site", "heart": "hearted {film}", "unheart": "removed their heart from {film}", "vote": "voted for {film}",
+    "rate": "rated {film} {n} stars", "unrate": "removed their rating of {film}", "review": "wrote a one-liner on {film}: \"{text}\"",
+    "review_del": "deleted their one-liner on {film}", "post": "posted on {film}: \"{text}\"", "reply": "replied on {film}: \"{text}\"",
+    "seen": "marked {film} seen elsewhere", "unseen": "unmarked {film} as seen", "claim": "said I was there: {scr}",
+    "claim_pending": "requested credit (pending your approval): {scr}", "unclaim": "withdrew I was there: {scr}",
+    "rsvp": "requested a seat: {scr}", "rsvp_update": "updated their seat request: {scr}", "rsvp_cancel": "cancelled their seat request: {scr}",
+    "suggest": "suggested {film} for Future Films", "wait_join": "joined the waiting list ({n}): {scr}",
+    "wait_leave": "left the waiting list: {scr}", "cant_come": "can't come, released their ticket: {scr}",
+    "bring": "will bring {text}: {scr}", "bring_drop": "dropped their what-to-bring pick: {scr}",
+    "plusone": "accepted a +1 invitation: {scr}", "plusone_leave": "dropped out as a +1: {scr}",
+    "club_on": "turned club emails on", "club_off": "turned club emails off (left the club list)",
+    "invite": "opened a private invite link: {scr}", "ticket": "bought {n} ticket(s): {scr}",
+}
+
+ACT_GROUP = {"joined": "members", "club_on": "members", "club_off": "members", "heart": "future", "unheart": "future",
+             "vote": "future", "suggest": "future", "rate": "films", "unrate": "films", "review": "films", "review_del": "films",
+             "post": "films", "reply": "films", "seen": "films", "unseen": "films", "claim": "attendance",
+             "claim_pending": "attendance", "unclaim": "attendance", "rsvp": "seats", "rsvp_update": "seats",
+             "rsvp_cancel": "seats", "bring": "seats", "bring_drop": "seats", "plusone": "seats", "plusone_leave": "seats",
+             "invite": "seats", "wait_join": "tickets", "wait_leave": "tickets", "cant_come": "tickets", "ticket": "tickets"}
+
+
+def activity_text(it):
+    t = ACT_TEXT.get(it.get("kind"), it.get("kind", ""))
+    film = film_title(it["slug"]) if it.get("slug") else ""
+    if it.get("kind") == "suggest" and it.get("text"):
+        film = it["text"]
+    n = it.get("n", "")
+    if it.get("kind") == "rate" and n:
+        n = n[:-2] if n.endswith(".0") else n
+    line = t.format(film=film, scr=_act_screening(it.get("sid", "")), n=n, text=it.get("text", ""))
+    if it.get("kind") == "suggest" and it.get("extra") == "pending":
+        line += " (waiting for the nightly Letterboxd check)"
+    return line
+
+
+def activity_rows(items):
+    """Admin view of log items: who (admin identity), what (EN sentence), links."""
+    profs = store.profiles([it["sub"] for it in items if it.get("sub")])
+    rows = []
+    for it in items:
+        sub = it.get("sub") or ""
+        p = profs.get(sub) or {}
+        sid = it.get("sid", "")
+        rows.append({"at": it["at"], "kind": it.get("kind", ""), "group": ACT_GROUP.get(it.get("kind"), "other"),
+                     "text": activity_text(it), "slug": it.get("slug") or (screenings.get(sid) or {}).get("slug", ""),
+                     **(admin_ident(sub, p) if sub else {"pid": "", "name": it.get("buyerName") or "", "internalName": "",
+                                                          "photo": None, "avatar": None}),
+                     "who": (p.get("name") or "").strip() or p.get("internalName", "") or it.get("buyerName") or "a member"})
+    return rows
+
+
+def h_admin_activity(event, ctx):
+    """GET /admin/activity?days=1..30 = member actions per Kyiv day (newest first) + daily email state.
+    POST {digest: true|false} = daily summary email to the admin address on / off."""
+    if (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper() == "POST":
+        activity.set_digest_off(ctx["body"].get("digest") is False)
+    qs = event.get("queryStringParameters") or {}
+    try:
+        days = max(1, min(30, int(qs.get("days") or 7)))
+    except ValueError:
+        days = 7
+    out = [{"day": d, "rows": activity_rows(items)} for d, items in activity.recent(days)]
+    last = activity.last_digest() or {}
+    return resp(200, {"days": out, "digest": not activity.digest_off(), "digestTo": settings().get("rsvpNotify", ""),
+                      "digestHour": ACT_DIGEST_HOUR, "lastDigest": {"day": last.get("SK", ""), "n": int(last.get("n", 0) or 0),
+                                                                    "sentAt": last.get("sentAt", "")} if last else None})
+
+
+ACT_DIGEST_HOUR = 8  # Kyiv: yesterday's summary goes out with the first tick after 08:00
+
+
+def activity_digest_tick():
+    """Once a day after 08:00 Kyiv: yesterday's member activity to the admin address (settings rsvpNotify) only.
+    Nothing to report = no email. Off switch in Admin -> Activity."""
+    now = activity._kyiv()
+    if now.hour < ACT_DIGEST_HOUR or activity.digest_off():
+        return
+    d = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    to = settings().get("rsvpNotify", "")
+    if not to or not activity.claim_digest(d):
+        return
+    items = list(reversed(activity.day(d)))  # oldest first
+    if items:
+        activity_digest_mail(to, d, items)
+    activity.digest_sent(d, len(items))
+
+
+ACT_GROUP_NAMES = [("tickets", "Tickets"), ("seats", "Private screenings"), ("future", "Future Films"), ("films", "Ratings, reviews, posts"),
+                   ("attendance", "I was there"), ("members", "Members"), ("other", "Other")]
+
+
+def activity_digest_mail(to, d, items):
+    rows = activity_rows(items)
+    site = os.environ.get("SITE_URL", "")
+    counts = {}
+    for r in rows:
+        counts[r["group"]] = counts.get(r["group"], 0) + 1
+    lines = [f"Member activity on {d} (Kyiv): {len(rows)} action{'s' if len(rows) != 1 else ''}.", ""]
+    lines.append(", ".join(f"{name}: {counts[g]}" for g, name in ACT_GROUP_NAMES if counts.get(g)))
+    for g, name in ACT_GROUP_NAMES:
+        grp = [r for r in rows if r["group"] == g]
+        if not grp:
+            continue
+        lines += ["", "---", name.upper(), ""]
+        for r in grp:
+            real = f" ({r['internalName']})" if r.get("internalName") and r["internalName"] != r["who"] else ""
+            lines.append(f"{activity._kyiv(datetime.strptime(r['at'][:19], '%Y-%m-%dT%H:%M:%S').replace(tzinfo=timezone.utc)).strftime('%H:%M')}  "
+                         f"{r['who']}{real} {r['text']}")
+    lines += ["", "---", f"Everything, with links: {site}/admin?tab=activity",
+              "You get this because the daily activity email is on in Admin -> Activity."]
+    mailer.send(to, f"KCS member activity {d}: {len(rows)} action{'s' if len(rows) != 1 else ''}", "\n".join(lines), "activity-digest")
+
+
 ROUTES = {
     ("GET", "/public/health"): (h_health, "public"),
     ("GET", "/me"): (h_me_get, "member"),
@@ -5246,6 +5455,8 @@ ROUTES = {
     ("POST", "/me/discussion/edit"): (h_discussion_edit, "member"),
     ("POST", "/me/discussion/delete"): (h_discussion_delete, "member"),
     ("GET", "/admin/discussion"): (h_admin_discussion, "admin"),
+    ("GET", "/admin/activity"): (h_admin_activity, "admin"),
+    ("POST", "/admin/activity"): (h_admin_activity, "admin"),
     ("POST", "/admin/discussion"): (h_admin_discussion, "admin"),
     ("POST", "/me/want"): (h_want, "member"),
     ("GET", "/me/polls"): (h_polls, "member"),
@@ -5359,7 +5570,12 @@ def _handle(event, context):
                 ctx["body"] = {}
             if not isinstance(ctx["body"], dict):
                 return resp(400, {"error": "bad_json"})
-        return fn(event, ctx)
+        logged = level == "member" and method == "POST" and path in ACTIVITY_ROUTES and not ctx["admin"]
+        before = activity_before(path, ctx) if logged else {}
+        res = fn(event, ctx)
+        if logged and isinstance(res, dict) and 200 <= int(res.get("statusCode") or 0) < 300:
+            activity_after(path, ctx, res, before)
+        return res
     except HttpError as e:
         return resp(e.status, {"error": e.code})
     except Exception:

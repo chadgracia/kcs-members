@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 from zoneinfo import ZoneInfo
 
@@ -686,6 +686,44 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(r["summary"]["total"], len(counted))  # still covered by the ticket
         srcs = {a["screeningId"]: a["sources"] for a in r["summary"]["attended"]}
         self.assertEqual(srcs[PAST], ["ticket"])
+
+    def test_member_activity(self):
+        """Admin -> Activity (Chad 2026-12-14): member actions logged per Kyiv day; admins' own actions are not; failed
+        requests are not; GET is admin only; the daily summary goes once, after 08:00 Kyiv, to the admin address only."""
+        self.make_eligible(MEMBER)
+        self.call("PUT", "/me", MEMBER, {"name": "Olena"})
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "vertigo", "want": True})[0], 200)
+        with mock.patch.object(lf, "letterboxd_info", return_value={"title": "Good One", "year": 1999, "rating": 4.1}):
+            self.call("POST", "/me/candidates/add", MEMBER, {"url": "https://letterboxd.com/film/good-one/"})
+        self.call("POST", "/me/want", BOSS, {"slug": "vertigo", "want": True})        # admin: not logged
+        self.call("POST", "/me/want", MEMBER, {"slug": "no-such-film-x", "want": True})  # refused: not logged
+        self.assertEqual(self.call("GET", "/admin/activity", MEMBER)[0], 403)
+        s, b = self.call("GET", "/admin/activity", BOSS, query={"days": "2"})
+        self.assertEqual(s, 200)
+        rows = [r for d in b["days"] for r in d["rows"]]
+        texts = [(r["who"], r["text"]) for r in rows]
+        self.assertIn(("Olena", "hearted Vertigo"), texts)
+        self.assertIn(("Olena", "suggested Good One for Future Films"), texts)
+        self.assertIn("joined the site", [t for _, t in texts])
+        self.assertEqual(sum(1 for r in rows if r["kind"] == "heart"), 1)
+        self.assertTrue(all(r["pid"] for r in rows if r["kind"] == "heart"))
+        self.assertTrue(b["digest"])
+        # daily summary: before 08:00 nothing; after, once, to the admin address only
+        sent = []
+        nxt = (datetime.strptime(TODAY, "%Y-%m-%d") + timedelta(days=1)).date()
+        with mock.patch.object(lf.mailer, "send", side_effect=lambda to, subj, text, *a, **k: sent.append((to, subj, text)) or True):
+            with time_machine.travel(datetime(nxt.year, nxt.month, nxt.day, 7, 30, tzinfo=ZoneInfo("Europe/Kyiv")), tick=False):
+                lf.activity_digest_tick()
+            self.assertEqual(sent, [])
+            with time_machine.travel(datetime(nxt.year, nxt.month, nxt.day, 9, 0, tzinfo=ZoneInfo("Europe/Kyiv")), tick=False):
+                lf.activity_digest_tick()
+                lf.activity_digest_tick()
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][0], lf.settings()["rsvpNotify"])
+        self.assertIn("Olena hearted Vertigo", sent[0][2])
+        self.assertNotIn("member@example.com", sent[0][2].lower())
+        # off switch
+        self.assertFalse(self.call("POST", "/admin/activity", BOSS, {"digest": False})[1]["digest"])
 
     def test_member_film_suggestions(self):
         """Members add Future Films by Letterboxd link (Chad 2026-12-14): 3+ screenings, Letterboxd >= 3.5, 3 a week,
@@ -3579,6 +3617,7 @@ class MailRuleTests(RsvpTests):
             "nl_send_step": "subscribers: only after Chad's preview + Send to N with N confirmed (or a schedule he confirmed)",
             "ticket_mail": "wrapper only (Reply-To = ticket-support admin); its callers are listed here",
             "mail_order_notify": "admins with Email me new orders on (internal)",
+            "activity_digest_mail": "admin address only (settings rsvpNotify): yesterday's member activity, once a day after 08:00 Kyiv; off switch in Admin -> Activity",
             "h_admin_time_correction": "one-off 19:00 correction to 19:30 ticket buyers, approved by Chad 2026-12-05; once per address",
             "h_admin_rsvp_message": "approved seats of one upcoming private screening: Chad's click + confirm with the exact count; <= 30; same text twice in 10 min needs again",
         }

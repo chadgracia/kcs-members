@@ -750,3 +750,14 @@ h2 .g-mark { width: 22px; height: 22px; }
 .soc svg { width: 18px; height: 18px; }
 .soc:hover, .soc:focus-visible { background: #1470AF; color: #fff; }
 .soc[hidden] { display: none; }
+
+/* Admin -> Activity (2026-12-14) */
+.act-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0 4px; }
+.act-sep { width: 12px; }
+.act-day { margin: 22px 0 6px; font-size: 20px; }
+.act-list { list-style: none; margin: 0; padding: 0; }
+.act-list li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(0,0,0,.08); }
+.act-time { flex: 0 0 44px; color: #555; font-size: 14px; padding-top: 2px; }
+.act-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.act-what { margin-left: 4px; }
+a.act-what { color: inherit; }

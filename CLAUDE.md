@@ -278,6 +278,14 @@ This project never handles payments.
   `resolve_boxd` reads the redirect; 400 short_link_failed). Verified in a browser 2026-12-14: Perfect Days, In the Mood for
   Love, Stalker, «Тіні забутих предків» all resolve to the right Letterboxd slugs.
 - CLUB GROUPS (Chad 2026-12-14, the club's main channels): header icons (web/index.html `.social`, before the language switch) + footer links for WhatsApp https://chat.whatsapp.com/KLU4uFl7S0NBnQhRrOD6Vj and Telegram https://t.me/kyivcinema (same as the email footer). Instagram https://www.instagram.com/kyivcinemasociety_org/ (`.soc-ig`, header + footer). Labels `soc.*` EN/UK via `data-i18n-label` (aria-label + title). The old footer link to kyivcinemasociety.org was replaced (the domain now 301-redirects here via a Cloudflare redirect rule; Squarespace website plan cancelled, ends 2027-08-08; domain registration stays at Squarespace, DNS on Cloudflare).
+- MEMBER ACTIVITY (Chad 2026-12-14; `backend/kcs/activity.py`, data model in its docstring): one log of what members did, for
+  admins only. Logged in `_handle` after a 2xx answer to member POSTs in `ACTIVITY_ROUTES` (want, vote, rating, review,
+  discussion, seen, claims, rsvp, candidates/add, waitlist, cant-come, bring, plusone, club-emails, invite; admins' own actions
+  skipped), plus `joined` (store.ensure_profile, new profile) and `ticket` (fulfil_session, paid order). Items
+  `ACTIVITY#<Kyiv day>/<iso>#<hex>`, no TTL. Admin tab "Activity" (`GET /admin/activity?days=7|30`; filters by group; member
+  link + real photo/name; film link). DAILY EMAIL to settings rsvpNotify ONLY (`activity_digest_tick` in tickets_tick): the
+  first tick after 08:00 Kyiv sends yesterday's list once (`ACTDIGEST/<day>`), nothing when there was no activity; on by
+  default, checkbox in the tab (`POST /admin/activity {digest}` -> CONFIG/ACTDIGEST.off). Never emails members.
 - Admin "Ticket import" tab REMOVED from the menu 2026-12-14 (Chad: all Squarespace orders imported, Squarespace closed); /admin opens on Members; `ADMIN.orders` + `POST /admin/orders/import` still exist if ever needed.
 - Rogue One 2026-05-04 ("May the 4th") = event special (Chad 2026-12-14): stays in the archive, counts for nothing.
 - Voting rule: `config/settings.json` `voteMinScreenings` (3; bundled into the Lambda as settings.json, sent to the browser
