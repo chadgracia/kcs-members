@@ -2373,7 +2373,10 @@ def h_admin_rsvps(event, ctx):
     else:
         from datetime import date as _d, timedelta as _td
         since = (_d.fromisoformat(screenings.today_kyiv()) - _td(days=60)).isoformat()
-        sids = sorted((s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= since), reverse=True)
+        # Upcoming first, soonest at the top (Chad 2026-12-15); then past ones, most recent first
+        all_ids = [s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= since]
+        today = screenings.today_kyiv()
+        sids = sorted(x for x in all_ids if x[:10] >= today) + sorted((x for x in all_ids if x[:10] < today), reverse=True)
     return resp(200, {"screenings": [rsvp_admin_screening(x) for x in sids], "now": rsvp.now_kyiv()})
 
 

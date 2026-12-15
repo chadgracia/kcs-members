@@ -1434,6 +1434,10 @@ class RsvpTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
         # admin list
         a = self.call("GET", "/admin/rsvps", BOSS)[1]
+        ids = [s["screeningId"] for s in a["screenings"]]
+        today = lf.screenings.today_kyiv()
+        up, past = [i for i in ids if i[:10] >= today], [i for i in ids if i[:10] < today]
+        self.assertEqual(ids, sorted(up) + sorted(past, reverse=True))  # soonest upcoming first, then recent past
         sl = [s for s in a["screenings"] if s["screeningId"] == SLEUTH][0]
         self.assertEqual((sl["approved"], sl["conf"]["details"], sl["requests"][0]["note"]), (0, "Secret Street 7, ring twice", "edited"))
         self.assertEqual(self.call("GET", "/admin/rsvps", MEMBER)[0], 403)
