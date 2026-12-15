@@ -14,8 +14,8 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 74)
-        self.assertEqual(self.rows[0]["date"], "2024-08-28")
+        self.assertEqual(len(self.rows), 75)
+        self.assertEqual(self.rows[0]["date"], "2024-08-14")
         self.assertEqual(self.rows[-1]["date"], "2027-02-17")
 
     def test_slugify(self):
@@ -26,8 +26,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 74)  # Dog Day Afternoon 2026-09-23 never screened (removed)
-        self.assertEqual(len(c["films"]), 70)  # Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
+        self.assertEqual(len(c["screenings"]), 75)  # 2024-08-14 sex, lies added 2026-12-15; Dog Day Afternoon 2026-09-23 never screened (removed)
+        self.assertEqual(len(c["films"]), 71)  # + A Woman Under the Influence (2026-12-15); Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",

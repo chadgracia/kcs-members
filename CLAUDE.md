@@ -293,8 +293,8 @@ This project never handles payments.
 - Admin "Ticket import" tab REMOVED from the menu 2026-12-14 (Chad: all Squarespace orders imported, Squarespace closed); /admin opens on Members; `ADMIN.orders` + `POST /admin/orders/import` still exist if ever needed.
 - FIRST SCREENINGS CORRECTED (Chad 2026-12-15, from his 2024-08-27 confirmation email + photos): 2024-08-28 = A Woman Under
   the Influence (sold as "August 28, 2024 Event and Screening at Kino42" / "Aug 28 Screening", same SKU; the title was kept off
-  the ticket over screening-rights nerves), the first KCS screening; sex, lies, and videotape = 2024-09-04 (no Squarespace
-  tickets: free / paid at the door, no credits unless Chad names people); 2024-09-11 American Movie (birthday) and 2024-09-25
+  the ticket over screening-rights nerves); sex, lies, and videotape = 2024-08-14, the FIRST KCS screening (before Squarespace:
+  store order #00001 is 2024-08-18, so no ticket credits; Natalia Libet attended, admin credit); 2024-09-11 American Movie (birthday) and 2024-09-25
   Paris, Texas (Marc hosting) confirmed. Credits etc. moved with workflow `ops-move-screening.yml`
   (`scripts/ops/move_screening.py` FROM/TO sid, dry run by default; rewrites every item mentioning the old sid).
 - Rogue One 2026-05-04 ("May the 4th") = event special (Chad 2026-12-14): stays in the archive, counts for nothing.
