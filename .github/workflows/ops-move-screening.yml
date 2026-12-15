@@ -1,0 +1,33 @@
+name: Ops - move screening data
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: old screening id (e.g. 2024-08-28_sex-lies-and-videotape)
+        required: true
+      to:
+        description: new screening id (e.g. 2024-08-28_a-woman-under-the-influence)
+        required: true
+      apply:
+        description: "1 = move the data; 0 = dry run (counts only)"
+        default: "0"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Move (counts only; no addresses; sends nothing)
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/move_screening.py
