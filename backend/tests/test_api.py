@@ -418,7 +418,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 986)  # A Woman Under the Influence left (screened 2024-08-28); Sleuth + the four Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened)
+        self.assertEqual(len(cands), 985)  # A Woman Under the Influence left (screened 2024-08-28); Sleuth + the four Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened)
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
@@ -1280,7 +1280,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
         b = self.call("GET", "/me/private-screenings", MEMBER)[1]
         self.assertEqual(b["screenings"], [])  # Intermission is in the public catalog since RSVPs; this carries RSVP state
-        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca"])  # upcoming on 11-28
+        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca", "2026-12-15_black-narcissus"])  # upcoming on 11-28
         sl = screenings.get("2026-12-06_sleuth")
         self.assertEqual((sl["reserveUrl"], sl["invitation"]), ("", True))
         # past Intermission: claimable, counts for films seen + the Intermission badge
