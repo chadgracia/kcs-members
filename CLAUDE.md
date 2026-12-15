@@ -718,6 +718,9 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   admin, emails use screening `title`); the film keeps its title; the film page shows the part before ":" above the film title
   while upcoming. `data/film_text.json` may also set a film `title` (beats Letterboxd: scrooge-1951 = "A Christmas Carol").
   Christmas 2026-12-25 = "Catered Christmas Dinner & Film: A Christmas Carol".
+- /intermission PAGE (Chad 2026-12-15): permanent link listing EVERY upcoming private screening the member may see (calendar rows
+  with Request a seat; signed out -> sign-in and back). VIP members also get the same list at the top of Home: `/me/private-screenings`
+  returns `pin: true` for VIPs (only the flag, never the tier). Hold / ordinary members: no Home box.
 - Hold / VIP (Chad 2026-12-07): admin-only member flag `MEMBER#<sub>/RSVPTIER {tier}` set by the Hold / VIP buttons on each
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal

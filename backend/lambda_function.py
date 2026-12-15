@@ -1784,6 +1784,8 @@ def h_private_screenings(event, ctx):
         keep = {s["slug"] for s in out["screenings"]}
         out["films"] = {k: v for k, v in out["films"].items() if k in keep}
     out["rsvp"] = rsvp_member_view(sub)
+    # VIP members get the Intermission box on Home (Chad 2026-12-15). Only this flag: the tier itself is never returned.
+    out["pin"] = bool(out["rsvp"]) and rsvp.get_tier(sub) == "vip"
     return resp(200, out)
 
 

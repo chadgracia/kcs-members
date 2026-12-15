@@ -3500,6 +3500,10 @@ class RsvpPartyTests(RsvpTests):
         self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": h["sub"], "tier": "hold"})
         self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": v["sub"], "tier": "vip"})
         self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": v2["sub"], "tier": "vip"})
+        # VIPs get the Home Intermission box flag; held and ordinary members don't, and the tier is never named
+        self.assertIs(self.call("GET", "/me/private-screenings", v)[1]["pin"], True)
+        self.assertIs(self.call("GET", "/me/private-screenings", h)[1]["pin"], False)
+        self.assertNotIn("vip", json.dumps(self.call("GET", "/me/private-screenings", v)[1]).lower())
         self.sent.clear()
         r = self.call("POST", "/me/rsvp", h, {"screeningId": SLEUTH})
         self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "waitlist")  # held: looks like a full night

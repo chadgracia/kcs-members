@@ -64,6 +64,7 @@
       "hub.badge": "Your badge", "hub.noBadge": "No badge yet",
       "hub.credits": "{n} screenings attended", "hub.credits1": "1 screening attended",
       "hub.toNext": "{n} more to {tier}", "hub.toNext1": "1 more to {tier}", "hub.topTier": "Top tier reached. Thank you!",
+      "iv.title": "Intermission: private screenings", "iv.lead": "Small private screenings for members. Request a seat; every request is confirmed by the host.",
       "hub.next": "Next screening", "hub.allUpcoming": "All upcoming screenings ({n}) →",
       "hub.mine": "My screenings", "hub.noneYet": "No screenings yet",
       "hub.noneHint": "Ticket purchases are added by the organisers. Been to one already? Open the film and press “I was there”.",
@@ -419,6 +420,7 @@
       "hub.badge": "Ваш значок", "hub.noBadge": "Значка ще немає",
       "hub.credits": "Відвіданих показів: {n}", "hub.credits1": "Відвіданих показів: 1",
       "hub.toNext": "Ще {n} до рівня «{tier}»", "hub.toNext1": "Ще 1 до рівня «{tier}»", "hub.topTier": "Найвищий рівень. Дякуємо!",
+      "iv.title": "Intermission: приватні покази", "iv.lead": "Камерні приватні покази для учасників. Запитайте місце; кожен запит підтверджує організатор.",
       "hub.next": "Наступний показ", "hub.allUpcoming": "Усі найближчі покази ({n}) →",
       "hub.mine": "Мої покази", "hub.noneYet": "Показів поки немає",
       "hub.noneHint": "Куплені квитки додають організатори. Уже були на показі? Відкрийте фільм і натисніть «Я там був(-ла)».",
@@ -773,6 +775,7 @@
         const p = await api("GET", "/me/private-screenings");
         Object.assign(c.films, p.films || {});
         c.rsvp = p.rsvp || {};
+        c.pin = !!p.pin;
         const have = new Set(c.screenings.map((x) => x.id));
         (p.screenings || []).forEach((x) => { if (!have.has(x.id)) c.screenings.push(x); });
         c.screenings.sort((a, b) => a.date.localeCompare(b.date));
@@ -1855,6 +1858,7 @@
     }).join("")}</div>`;
   }
 
+  const interList = (c, today) => c.screenings.filter((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]);
   const rsvpTime = (c, s) => { const r = (c.rsvp || {})[s.id]; return r && r.time ? t("rv.time", { t: r.time }) : ""; };
   const RV_STATUS = { requested: "badge-pending", waitlist: "badge-pending", approved: "badge-ok", declined: "badge-special", cancelled: "badge-special" };
   function reserveCtl(c, s, small) {
@@ -3060,6 +3064,7 @@
         view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
           ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
           ${recapCard()}
+          ${c.pin && interList(c, today).length ? `<section class="hub-inter"><h2>${esc(t("iv.title"))}</h2>${calList(c, interList(c, today))}</section>` : ""}
           <div class="hub-top">
             <section>${badgeBox(MYC)}${filmsBox(MYC)}${achStrip(ACH)}</section>
             <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
@@ -3757,10 +3762,10 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       if (!ME) { try { sessionStorage.setItem("kcs.next", "/intermission"); } catch (e) { /* ignore */ } go("/signin", true); return; }
       const c = await catalog();
       const today = todayKyiv();
-      const next = c.screenings.find((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]);
-      if (next) { history.replaceState(null, "", "/film/" + encodeURIComponent(next.slug) + "#rsvp"); return VIEWS.film(next.slug); }
-      setTitle(t("rv.title"));
-      view.innerHTML = `<h1>${esc(t("rv.title"))}</h1>` + empty("rv.none", "");
+      // Permanent page (Chad 2026-12-15): every upcoming private screening this member may see, each with Request a seat.
+      const list = interList(c, today);
+      setTitle(t("iv.title"));
+      view.innerHTML = header("iv.title", "iv.lead") + (list.length ? calList(c, list) : empty("rv.none", ""));
     },
 
     // Newsletter footer link: a button, so link scanners never unsubscribe anyone (mail clients use the one-click header)

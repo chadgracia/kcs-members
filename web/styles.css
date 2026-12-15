@@ -761,3 +761,6 @@ h2 .g-mark { width: 22px; height: 22px; }
 .act-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .act-what { margin-left: 4px; }
 a.act-what { color: inherit; }
+
+/* VIP Home box: upcoming Intermission screenings (pin flag from /me/private-screenings) */
+.hub-inter { margin: 0 0 1.5rem; }
