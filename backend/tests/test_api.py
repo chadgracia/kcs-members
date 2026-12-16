@@ -418,7 +418,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 985)  # A Woman Under the Influence left (screened 2024-08-28); Sleuth + the four Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened)
+        self.assertEqual(len(cands), 982)  # A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
@@ -2302,7 +2302,7 @@ class TicketSalesTests(RsvpTests):
         self.assertFalse(self.sent)
 
     def test_hosted_by_for_past_and_upcoming_screenings(self):
-        past, fut = "2024-10-23_chungking-express", "2027-01-20_metropolis"
+        past, fut = "2024-10-23_chungking-express", "2027-01-20_ghost-in-the-shell"
         self.assertEqual(self.call("POST", "/admin/screening-host", MEMBER, {"screeningId": past, "host": "Asa"})[0], 403)
         self.assertEqual(self.call("POST", "/admin/screening-host", BOSS, {"screeningId": SLEUTH, "host": "X"})[1]["error"], "bad_screening")
         before = lf.ticket_conf(fut)
@@ -2754,11 +2754,11 @@ class TicketsLiveTests(TicketSalesTests):
         self.assertNotIn("2026-12-23_its-a-wonderful-life", pub["tickets"])
         k = pub["tickets"][self.KOYA]
         self.assertEqual((k["price"], k["currency"], k["left"], k["venue"], k["time"], k["open"]), (500, "usd", 45, "Kino42", "19:00", True))
-        self.assertEqual(pub["tickets"]["2027-01-20_metropolis"]["closes"], "2027-01-20T19:00")  # every screening starts at 19:00
-        # admin override for Metropolis
-        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": "2027-01-20_metropolis", "on": True, "price": "5", "currency": "usd",
+        self.assertEqual(pub["tickets"]["2027-01-20_ghost-in-the-shell"]["closes"], "2027-01-20T19:00")  # every screening starts at 19:00
+        # admin override for Ghost in the Shell
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": "2027-01-20_ghost-in-the-shell", "on": True, "price": "5", "currency": "usd",
                                                          "capacity": 45, "time": "19:00", "venue": "Kino42"})
-        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"]["2027-01-20_metropolis"]["time"], "19:00")
+        self.assertEqual(self.call("GET", "/public/tickets")[1]["tickets"]["2027-01-20_ghost-in-the-shell"]["time"], "19:00")
         # live key saved (ticketsLive is on) -> not test mode, members can buy
         st = self.call("POST", "/admin/stripe/key", BOSS, {"secretKey": "sk_live_" + "b" * 24})[1]["stripe"]
         self.assertEqual(st["mode"], "live")
@@ -3034,9 +3034,8 @@ class NewsletterTests(GuestCheckoutTests):
         self.assertNotIn("Kino42, Kino42", h)  # venue name not repeated before its address
         self.assertIn("/future", h)
         self.assertIn("Unsubscribe", h)
-        for x in pub:
-            if x["date"] >= today:
-                self.assertIn(f"/film/{x['slug']}", h)
+        for x in sorted((x for x in pub if x["date"] >= today), key=lambda x: (x["date"], x["id"]))[:8]:  # the newsletter lists the next 8
+            self.assertIn(f"/film/{x['slug']}", h)
         for x in priv:  # private screenings never appear
             if x["date"] >= today:
                 self.assertNotIn(f"/film/{x['slug']}", h)
