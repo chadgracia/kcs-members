@@ -14,9 +14,9 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 77)
+        self.assertEqual(len(self.rows), 81)
         self.assertEqual(self.rows[0]["date"], "2024-08-14")
-        self.assertEqual(self.rows[-1]["date"], "2027-02-17")
+        self.assertEqual(self.rows[-1]["date"], "2027-10-27")
 
     def test_slugify(self):
         self.assertEqual(bc.slugify("Akira Kurosawa"), "akira-kurosawa")
@@ -26,8 +26,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 77)  # 2024-08-14 sex, lies added 2026-12-15; Dog Day Afternoon 2026-09-23 never screened (removed)
-        self.assertEqual(len(c["films"]), 73)  # + A Woman Under the Influence (2026-12-15); Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
+        self.assertEqual(len(c["screenings"]), 81)  # Oct 2027 1927 month: 3 new rows + Metropolis moved, Ghost in the Shell on 2027-01-20; 2024-08-14 sex, lies added 2026-12-15; Dog Day Afternoon 2026-09-23 never screened (removed)
+        self.assertEqual(len(c["films"]), 77)  # + Ghost in the Shell, The Jazz Singer, Sunrise, The General (Dec 2026 scheduling); + A Woman Under the Influence (2026-12-15); Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",
@@ -83,13 +83,14 @@ class CatalogTests(unittest.TestCase):
         bc.build_candidates(cat, bc.load_candidates(os.path.join(ROOT, "data", "candidates.csv")), {})
         c = cat["candidates"]
         self.assertTrue(c["the-cabinet-of-dr-caligari-1920"]["silent"] and c["the-cabinet-of-dr-caligari-1920"]["bw"])
-        self.assertNotIn("metropolis", c)  # scheduled 2027-01-20: left Future Films
+        self.assertNotIn("metropolis", c)  # scheduled (2027-10-27): left Future Films
         self.assertTrue(cat["films"]["metropolis"]["silent"] and cat["films"]["metropolis"]["bw"])
         self.assertTrue(c["the-artist"]["silent"] and c["the-artist"]["bw"])
-        self.assertFalse(c["the-jazz-singer"].get("silent", False))
+        self.assertFalse(cat["films"]["the-jazz-singer"].get("silent", False))  # scheduled 2027-10-06 (part-talkie)
+        self.assertNotIn("sunrise-a-song-of-two-humans", c)
         self.assertFalse(c["vertigo"].get("bw", False))
         self.assertTrue(c["schindlers-list"]["bw"])
-        self.assertEqual(sum(1 for f in c.values() if f.get("silent")), 32)  # Metropolis is now scheduled
+        self.assertEqual(sum(1 for f in c.values() if f.get("silent")), 30)  # Metropolis, Sunrise, The General are now scheduled
 
     def test_screened_twice(self):
         c = bc.build(self.rows, {})
