@@ -653,6 +653,10 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   pending credit moved to the new email; Stripe customer email updated when the PaymentIntent has a customer, else
   "no_customer" (receipt_email is never set: Stripe would send a receipt)) and "Resend ticket email" (`POST
   /admin/tickets/resend`, only to the order's current email, only on click; `resentAt`).
+- Ticket swap (2026-12-16): workflow `ops-swap-order.yml` (`scripts/ops/swap_order.py` FROM, TO, MATCH buyer name/email, dry run
+  by default) moves ONE paid order to another screening at the same price (TORDER, TPI, credit, hold; SEATS on both). No Stripe
+  call, sends nothing. Schedule change 2026-12-16: Metropolis moved 2027-01-20 -> 2027-10-27 (ops-move-screening, 10 orders,
+  host Dmytro Soloviov moved with it); Ghost in the Shell on 2027-01-20; Oct 2027 = weekly 1927 month.
 - Ops: `ops-ticket-setup` MODE=orderfix (hash inputs only, see ticket_ops.py). Quiet ops invokes may carry `kcsAllow` = ONE
   extra address Chad approved for that request (used only for that resend).
 - 2026-12-04 typo case: Koyaanisqatsi order bought with a mistyped .con address; fixed and resent to the buyer's own address

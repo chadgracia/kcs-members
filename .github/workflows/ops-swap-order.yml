@@ -1,0 +1,38 @@
+name: Ops - swap one ticket order to another screening
+# Moves ONE paid order (same price, no Stripe call, sends nothing). Dry run by default. Log shows masked identifiers only.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: screening id the order is on now
+        required: true
+      to:
+        description: screening id to move it to
+        required: true
+      match:
+        description: text in the buyer name or email (must match exactly one paid order)
+        required: true
+      apply:
+        description: "1 = move; 0 = dry run"
+        default: "0"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  swap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Swap (sends nothing)
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          MATCH: ${{ inputs.match }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/swap_order.py
