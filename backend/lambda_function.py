@@ -2014,7 +2014,7 @@ def mail_decision(sub, sid, status, note="", guest_of=None):
     it = {} if guest_of else (rsvp.get(sub, sid) or {})
     guest, dropped = it.get("guest", ""), it.get("guestDropped", "")
     if status == "approved":
-        details = conf["details"].strip()
+        details = rsvp.approval_details(conf["details"], rsvp.get_default_details())
         g_en = (f"\nYour guest {guest} is confirmed too (2 seats).\n" if guest else
                 f"\nUnfortunately we couldn't fit your guest, {dropped}, this time: the seat is for you only.\n" if dropped else "")
         g_uk = (f"\nВашого гостя ({guest}) теж підтверджено (2 місця).\n" if guest else
@@ -2377,7 +2377,18 @@ def h_admin_rsvps(event, ctx):
         all_ids = [s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= since]
         today = screenings.today_kyiv()
         sids = sorted(x for x in all_ids if x[:10] >= today) + sorted((x for x in all_ids if x[:10] < today), reverse=True)
-    return resp(200, {"screenings": [rsvp_admin_screening(x) for x in sids], "now": rsvp.now_kyiv()})
+    return resp(200, {"screenings": [rsvp_admin_screening(x) for x in sids], "now": rsvp.now_kyiv(),
+                      "defaultDetails": rsvp.get_default_details()})
+
+
+def h_admin_rsvp_default_details(event, ctx):
+    """POST /admin/rsvp-default-details {details}: text added to every Intermission approval email (admin only)."""
+    details = str(ctx["body"].get("details") or "").replace("\r\n", "\n")
+    details = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", details).strip()
+    if len(details) > rsvp.MAX_DETAILS:
+        return resp(400, {"error": "too_long"})
+    rsvp.put_default_details(details, ctx["claims"]["email"])
+    return resp(200, {"defaultDetails": details})
 
 
 def h_admin_rsvp_decide(event, ctx):
@@ -5528,6 +5539,7 @@ ROUTES = {
     ("GET", "/admin/rsvps"): (h_admin_rsvps, "admin"),
     ("POST", "/admin/rsvps"): (h_admin_rsvp_decide, "admin"),
     ("POST", "/admin/rsvp-config"): (h_admin_rsvp_config, "admin"),
+    ("POST", "/admin/rsvp-default-details"): (h_admin_rsvp_default_details, "admin"),
     ("POST", "/admin/rsvp-party"): (h_admin_rsvp_party, "admin"),
     ("POST", "/admin/rsvp-tier"): (h_admin_rsvp_tier, "admin"),
     ("POST", "/admin/rsvp-invite"): (h_admin_rsvp_invite, "admin"),

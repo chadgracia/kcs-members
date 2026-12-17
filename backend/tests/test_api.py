@@ -418,7 +418,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 982)  # A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
+        self.assertEqual(len(cands), 979)  # Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
@@ -1280,7 +1280,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
         b = self.call("GET", "/me/private-screenings", MEMBER)[1]
         self.assertEqual(b["screenings"], [])  # Intermission is in the public catalog since RSVPs; this carries RSVP state
-        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca", "2026-12-15_the-muppet-christmas-carol", "2026-12-16_black-narcissus"])  # upcoming on 11-28
+        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca", "2026-12-15_the-muppet-christmas-carol", "2026-12-16_black-narcissus", "2026-12-27_lawrence-of-arabia", "2027-03-21_burden-of-dreams"])  # upcoming on 11-28
         sl = screenings.get("2026-12-06_sleuth")
         self.assertEqual((sl["reserveUrl"], sl["invitation"]), ("", True))
         # past Intermission: claimable, counts for films seen + the Intermission badge
@@ -1400,6 +1400,31 @@ class RsvpTests(unittest.TestCase):
         self.call("GET", "/me", c)
         self.call("PUT", "/me", c, {"name": f"Guest {n}", "telegram": f"guest_{n}x"})
         return c
+
+    def test_default_details_in_approval_email_only(self):
+        # Chad 2026-12-17: one admin-set text (his address link) added to every approval email
+        self.assertEqual(self.call("POST", "/admin/rsvp-default-details", MEMBER, {"details": "x"})[0], 403)
+        self.assertEqual(self.call("POST", "/admin/rsvp-default-details", BOSS, {"details": "y" * 1501})[1]["error"], "too_long")
+        self.assertEqual(self.call("POST", "/admin/rsvp-default-details", BOSS, {"details": "How to find us: https://example.org/where"})[0], 200)
+        self.assertEqual(self.call("GET", "/admin/rsvps", BOSS)[1]["defaultDetails"], "How to find us: https://example.org/where")
+        self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 10, "details": "Ring twice"})
+        a, b = self.member(1), self.member(2)
+        for m in (a, b):
+            self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})
+        self.assertNotIn("example.org", json.dumps(self.call("GET", "/me/private-screenings", a)[1]))
+        self.sent.clear()
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": a["sub"], "screeningId": SLEUTH}]})
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "decline", "items": [{"sub": b["sub"], "screeningId": SLEUTH}]})
+        approve, decline = self.sent[0][2], self.sent[1][2]
+        self.assertIn("Ring twice\n\nHow to find us: https://example.org/where", approve)
+        self.assertEqual(approve.count("https://example.org/where"), 2)  # EN + UK parts, once each
+        self.assertNotIn("example.org", decline)
+        # saved details that already include it: not added twice
+        self.assertEqual(self.rsvp.approval_details("Lane 9\nHow to find us: https://example.org/where",
+                                                    "How to find us: https://example.org/where"),
+                         "Lane 9\nHow to find us: https://example.org/where")
+        self.assertEqual(self.rsvp.approval_details("", "Link"), "Link")
+        self.assertEqual(self.rsvp.approval_details("Lane 9", ""), "Lane 9")
 
     def test_request_flow_details_never_public(self):
         # admin sets details: never in member responses or catalog

@@ -90,6 +90,25 @@ def put_conf(sid, seats, time, closes, details, by):
     store.table().put_item(Item=item)
 
 
+def get_default_details():
+    """CONFIG/RSVPDETAILS: text Chad adds to EVERY approval email (e.g. his address link), after the screening's own
+    details. Admin-only, like RSVPCONF details: never in the repo, catalog, member responses or the site."""
+    it = store.table().get_item(Key={"PK": "CONFIG", "SK": "RSVPDETAILS"}).get("Item") or {}
+    return it.get("text", "") or ""
+
+
+def put_default_details(text, by):
+    store.table().put_item(Item={"PK": "CONFIG", "SK": "RSVPDETAILS", "text": text, "at": store.now_iso(), "by": by})
+
+
+def approval_details(saved, default):
+    """Saved per-screening details, then the default text unless the saved details already contain it."""
+    saved, default = (saved or "").strip(), (default or "").strip()
+    if default and default not in saved:
+        return (saved + "\n\n" + default).strip()
+    return saved
+
+
 def is_open(conf):
     return now_kyiv() < conf["closes"]
 

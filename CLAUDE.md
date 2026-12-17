@@ -478,6 +478,10 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   Defaults: `settings.json rsvpDefaults` (Sleuth seats 10), closes = 1 hour before the start time (saved time, else 19:00; `rsvp.default_closes`, Chad 2026-12-10; was screening day 12:00). A saved closing time still wins. Full screenings keep taking requests as waitlist until then.
 - PRIVATE DETAILS (address, arrival notes) live only in `RSVPCONF/<sid>.details`: returned only by admin endpoints and
   put only in the approval email. Never in catalog files, member responses or the site.
+- DEFAULT DETAILS (Chad 2026-12-17): `CONFIG/RSVPDETAILS.text`, set in Admin -> Intermission (top box; `POST
+  /admin/rsvp-default-details {details}`, `GET /admin/rsvps` defaultDetails) = text added to EVERY approval email after the
+  screening's own details (`rsvp.approval_details`: skipped when the saved details already contain it). Chad's address link
+  lives only there (DynamoDB), never in this public repo. Decline emails never carry it.
 - Emails (`kcs/mailer.py`, SES from MAIL_FROM no-reply@kyivcinemasociety.org, plain text EN + UK in one mail, best effort):
   approve = film/date/time + details; decline = polite, no details. Not sent for past screenings.
 - Approve writes an admin attendance credit (`CREDIT#<sid>#admin#-`, note "RSVP"), which counts only after the date

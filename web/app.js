@@ -279,7 +279,7 @@
       "rv.helpDeclined": "Sorry, we couldn't offer you a seat this time.", "rv.closed": "Requests for this screening are closed.",
       "rv.closes": "Requests close {d}.", "rv.signIn": "Sign in to request a seat", "rv.confirmCancel": "Cancel your seat request?",
       "rv.err": "Couldn't save your request. Please try again.", "rv.none": "No upcoming private screenings right now.", "rv.time": "at {t}",
-      "adm.tab.rsvps": "Intermission", "ra.none": "No private screenings in the last 60 days or coming up.", "ra.approvedOf": "{n} of {m} approved", "ra.approvedN": "{n} approved",
+      "adm.tab.rsvps": "Intermission", "ra.none": "No private screenings in the last 60 days or coming up.", "ra.defDetails": "Added to every approval email (e.g. your address link)", "ra.defDetailsHint": "Goes only into approval emails, after the screening's own details. Never shown on the site.", "ra.defSave": "Save", "ra.approvedOf": "{n} of {m} approved", "ra.approvedN": "{n} approved",
       "ra.requests": "{n} requests", "ra.open": "Open for requests", "ra.closed": "Closed for requests", "ra.settings": "Screening settings",
       "ra.seats": "Seats (blank = no limit)", "ra.time": "Start time (Kyiv)", "ra.closes": "Requests close (Kyiv; blank = 1 hour before the start)",
       "ra.details": "Private details (admin only)", "ra.detailsHelp": "Address and arrival notes. Never shown on the site; sent only in approval emails.",
@@ -635,7 +635,7 @@
       "rv.helpDeclined": "На жаль, цього разу ми не змогли запропонувати вам місце.", "rv.closed": "Запити на цей показ закрито.",
       "rv.closes": "Запити приймаємо до {d}.", "rv.signIn": "Увійдіть, щоб запитати місце", "rv.confirmCancel": "Скасувати запит на місце?",
       "rv.err": "Не вдалося зберегти запит. Спробуйте ще раз.", "rv.none": "Найближчим часом приватних показів немає.", "rv.time": "о {t}",
-      "adm.tab.rsvps": "Intermission", "ra.none": "Приватних показів за останні 60 днів і найближчим часом немає.", "ra.approvedOf": "Підтверджено {n} з {m}", "ra.approvedN": "Підтверджено: {n}",
+      "adm.tab.rsvps": "Intermission", "ra.none": "Приватних показів за останні 60 днів і найближчим часом немає.", "ra.defDetails": "Додається до кожного листа-підтвердження (наприклад, посилання на адресу)", "ra.defDetailsHint": "Лише в листах-підтвердженнях, після деталей самого показу. Ніколи не показується на сайті.", "ra.defSave": "Зберегти", "ra.approvedOf": "Підтверджено {n} з {m}", "ra.approvedN": "Підтверджено: {n}",
       "ra.requests": "Запитів: {n}", "ra.open": "Запити відкрито", "ra.closed": "Запити закрито", "ra.settings": "Налаштування показу",
       "ra.seats": "Місць (порожньо = без обмеження)", "ra.time": "Початок (Київ)", "ra.closes": "Запити до (Київ; порожньо = за 1 годину до початку)",
       "ra.details": "Приватні деталі (лише адмін)", "ra.detailsHelp": "Адреса та деталі прибуття. Ніколи не показуються на сайті; лише в листах-підтвердженнях.",
@@ -4205,9 +4205,18 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
 
     async rsvps(box) {
       const r = await api("GET", "/admin/rsvps");
-      if (!r.screenings.length) { box.innerHTML = `<p class="hint">${esc(t("ra.none"))}</p>`; return; }
-      box.innerHTML = r.screenings.map((x) => `<section class="rsvp-admin" data-sid="${esc(x.screeningId)}"></section>`).join("");
-      r.screenings.forEach((x, i) => rsvpAdmin(box.children[i], x));
+      const def = `<form class="ra-default"><label>${esc(t("ra.defDetails"))}<textarea name="d" rows="2" maxlength="1500">${esc(r.defaultDetails || "")}</textarea></label>
+        <p class="hint">${esc(t("ra.defDetailsHint"))}</p><button class="btn btn-small" type="submit">${esc(t("ra.defSave"))}</button><span class="ra-def-m" aria-live="polite"></span></form>`;
+      box.innerHTML = def + (r.screenings.length ? r.screenings.map((x) => `<section class="rsvp-admin" data-sid="${esc(x.screeningId)}"></section>`).join("")
+        : `<p class="hint">${esc(t("ra.none"))}</p>`);
+      const df = box.querySelector(".ra-default");
+      df.onsubmit = async (e) => {
+        e.preventDefault();
+        const m = df.querySelector(".ra-def-m");
+        try { await api("POST", "/admin/rsvp-default-details", { details: df.d.value }); m.innerHTML = okMsg("ta.saved"); }
+        catch (err) { m.innerHTML = errMsg(err); }
+      };
+      box.querySelectorAll("section.rsvp-admin").forEach((el, i) => rsvpAdmin(el, r.screenings[i]));
     },
 
     async claims(box) {
