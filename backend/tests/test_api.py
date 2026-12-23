@@ -2517,7 +2517,29 @@ class WaitlistTests(TicketSalesTests):
         self.assertEqual(self.wl(g[4])[0]["status"], "offered")
         self.assertEqual(self.seats()["taken"], 2)
 
-    def test_cant_come_refund_only_when_resold(self):
+    def test_cant_come_donates_the_ticket_no_refund(self):
+        g = self.g
+        o1 = self.buy(g[0], 2)
+        self.call("POST", "/me/tickets/waitlist", g[2], {"screeningId": self.SID, "qty": 1})
+        r = self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})
+        self.assertEqual((r[0], r[1]["ticket"]["donated"]), (200, True))
+        mail = [m for m in self.sent if m[3] == "ticket-released"][0][2]
+        self.assertIn("Tickets are non-refundable", mail)
+        self.assertIn("Квитки не підлягають поверненню", mail)
+        self.assertEqual(self.wl(g[2])[0]["status"], "offered")  # the seat is offered on
+        self.buy(g[2], 1, offer=True)
+        self.buy(g[3], 1)
+        self.assertEqual(self.seats(), {"taken": 2, "resale": 0, "sold": 2})
+        self.assertFalse([c for c in self.calls if c[1] == "/refunds"])
+        self.assertFalse([m for m in self.sent if m[3] == "ticket-resold"])
+        t = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
+        self.assertEqual((t["status"], t["resaleSold"], t["resaleRefunded"], t["canRelease"]), ("paid", 2, 0, False))
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-10"):
+            self.assertEqual(self.call("GET", "/me", g[0])[1]["credits"]["total"], 0)
+            self.assertEqual(self.call("GET", "/me", g[3])[1]["credits"]["total"], 1)
+
+    def test_older_release_still_refunded_when_resold(self):
+        """Released before 2026-12-23 (no `donated`): the refund promised then is kept."""
         g = self.g
         o1 = self.buy(g[0], 2)
         o = self.call("GET", "/me/tickets", g[0])[1]["tickets"][0]
@@ -2527,10 +2549,7 @@ class WaitlistTests(TicketSalesTests):
         r = self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})
         self.assertEqual((r[0], r[1]["ticket"]["resale"], r[1]["ticket"]["resaleSold"]), (200, "listed", 0))
         self.assertEqual(self.call("POST", "/me/tickets/cant-come", g[0], {"screeningId": self.SID, "orderId": o1})[1]["error"], "not_releasable")
-        rel = [m for m in self.sent if m[3] == "ticket-released"][0][2]
-        self.assertIn("only when someone else buys your seat(s)", rel)
-        self.assertIn("If nobody does, there's no refund and the ticket stays yours", rel)
-        self.assertIn("Якщо ніхто не купить, повернення не буде", rel)
+        store.table().update_item(Key={"PK": f"TORDER#{self.SID}", "SK": o1}, UpdateExpression="REMOVE donated")
         self.assertEqual(self.seats(), {"taken": 1, "resale": 2, "sold": 0})  # 1 seat offered to g2, 1 free
         self.assertEqual(self.wl(g[2])[0]["status"], "offered")
         self.assertFalse([c for c in self.calls if c[1] == "/refunds"])  # nothing refunded yet

@@ -599,6 +599,12 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   (oldest listing first; `take_resale` + `allocate_resale`, conditional updates) and refunds the lister per seat (Stripe
   partial refund; last seat = the remainder; full = order refunded "resale" BEFORE Stripe so charge.refunded changes no
   seats; credit removed). Genuinely free seats sell first. Unsold = no refund, ticket and credit stay. No undo.
+  NON-REFUNDABLE (Chad 2026-12-23): "I can't come" = the buyer DONATES the ticket, a courtesy. Orders released since then have
+  `donated: True`: seats are offered on as before, but nobody is ever refunded and no "resold" email goes out (`resale_refund`);
+  the credit goes once all its seats are taken. Only listings from before that date still refund per resold seat. Wording
+  everywhere = non-refundable (ticket step, Terms, release email). The admin Refund button stays (Chad's call; a cancelled
+  screening is refunded). Signed-out ticket box links "Already have a ticket? Sign in ..."; signed in with no order for it =
+  `tk.notHere` (Squarespace tickets have no button).
 - GUEST CHECKOUT (2026-12-03): `POST /public/tickets/checkout` (signed out; live key only; 6/IP/hour, `RATE` items) -> Stripe
   Checkout without customer_email, metadata guest=1. Webhook: buyer email -> `store.member_by_email` (sign-in or linked,
   Gmail-normalised) -> normal member order + credit; else order sub "" (GSI1 GUESTTICKETS#<email_key>) + PENDING#<email_key>

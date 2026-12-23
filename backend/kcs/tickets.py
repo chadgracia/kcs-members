@@ -15,7 +15,8 @@ Items (single table):
                                     refundedAt, refundedBy}   GSI1: MYTICKETS#<sub> / <at>
 Orders released with "I can't come": resale = "listed", resaleAt, resaleSold (seats bought by others), resaleRefunded
 (minor units refunded so far). Their seats leave `taken` / `sold` and join `resale`; a later purchase that puts sold + resale
-over capacity consumes resale seats (oldest listing first) and refunds those buyers per seat. Unsold = no refund.
+over capacity consumes resale seats (oldest listing first). donated = True (every release since 2026-12-23): tickets are
+non-refundable, so nobody is refunded. Older listings without it keep the promise made then: refunded per resold seat.
 A paid order also writes an attendance credit CREDIT#<sid>#ticket#stripe-<sessionId> (source "ticket"), which counts only
 once the screening date has passed (store.counts_now) and once per member per screening (store.credit_total).
 """
@@ -293,10 +294,10 @@ def list_resale(sid, order_id, sub):
     """paid order -> listed; its seats leave taken and join resale. Returns the order, or None (not allowed / already listed)."""
     try:
         r = store.table().update_item(Key={"PK": f"TORDER#{sid}", "SK": order_id},
-                                      UpdateExpression="SET resale = :l, resaleAt = :t, resaleSold = :z, resaleRefunded = :z",
+                                      UpdateExpression="SET resale = :l, resaleAt = :t, resaleSold = :z, resaleRefunded = :z, donated = :d",
                                       ConditionExpression="#s = :p AND #u = :u AND attribute_not_exists(resale)",
                                       ExpressionAttributeNames={"#s": "status", "#u": "sub"},
-                                      ExpressionAttributeValues={":l": "listed", ":t": store.now_iso(), ":z": 0, ":p": "paid", ":u": sub},
+                                      ExpressionAttributeValues={":l": "listed", ":t": store.now_iso(), ":z": 0, ":p": "paid", ":u": sub, ":d": True},
                                       ReturnValues="ALL_NEW")
     except Exception as e:
         if store._is_conditional_fail(e):

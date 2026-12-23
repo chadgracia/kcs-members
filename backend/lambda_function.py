@@ -3173,7 +3173,16 @@ def h_ticket_waitlist(event, ctx):
 
 
 def resale_refund(sid, o, k, conf):
-    """k seats of listed order o (already updated: resaleSold includes them) were bought by someone else: refund them."""
+    """k seats of listed order o (already updated: resaleSold includes them) were bought by someone else. Donated (every
+    release since 2026-12-23, tickets are non-refundable): no refund, no email; once all its seats are taken the attendance
+    credit goes. Older listings were promised a refund per resold seat: refund them."""
+    if o.get("donated"):
+        if int(o.get("resaleSold", 0)) >= int(o["qty"]):
+            if not any(x["SK"] != o["SK"] and x.get("sub") == o["sub"] and x.get("status") == "paid" and not x.get("donated")
+                       for x in tickets.orders(sid)):
+                tickets.remove_credit(o["sub"], sid, o["SK"])
+            _elig_cache["data"] = None
+        return
     qty, amount = int(o["qty"]), int(o.get("amount", 0))
     sold, done = int(o.get("resaleSold", 0)), int(o.get("resaleRefunded", 0))
     final = sold >= qty
@@ -3213,8 +3222,8 @@ def settle_resale(sid, conf):
 
 
 def h_ticket_cant_come(event, ctx):
-    """POST /me/tickets/cant-come {screeningId, orderId}: release a paid ticket to the waiting list. The buyer is refunded
-    only when someone else buys the seat(s) (per seat); if nobody does, no refund and the ticket stays theirs."""
+    """POST /me/tickets/cant-come {screeningId, orderId}: the buyer donates a paid ticket (non-refundable, Chad 2026-12-23):
+    its seats are offered to someone else and nothing is refunded."""
     c, b = ctx["claims"], ctx["body"]
     sid, oid = str(b.get("screeningId") or ""), str(b.get("orderId") or "")
     o = tickets.get_order(sid, oid) if valid_sid(sid) and tickets.sellable(sid) else None
@@ -3230,13 +3239,13 @@ def h_ticket_cant_come(event, ctx):
     if not o:
         return resp(409, {"error": "not_releasable"})
     qty, film = int(o["qty"]), rsvp_film_line(sid)
-    ticket_mail(o.get("email", ""), f"Ticket released: {film} / Квиток звільнено",
-                f"You've released your {qty} ticket{'s' if qty > 1 else ''} for {film} to the waiting list.\n\n"
-                "You'll be refunded automatically, per seat, only when someone else buys your seat(s). "
-                "If nobody does, there's no refund and the ticket stays yours: you can still come.\n\n"
-                f"Ви звільнили {qty} квит{'ки' if qty > 1 else 'ок'} на {film} для черги.\n\n"
-                "Кошти повернуться автоматично (за кожне місце) лише тоді, коли хтось інший купить ваше місце. "
-                "Якщо ніхто не купить, повернення не буде, а квиток залишиться вашим: ви все ще можете прийти.\n\nKyiv Cinema Society\n",
+    ticket_mail(o.get("email", ""), f"Ticket donated: {film} / Квиток подаровано",
+                f"Thank you for letting us know you can't come to {film}. You've donated your {f'{qty} tickets' if qty > 1 else 'ticket'}, "
+                f"so {'your seats' if qty > 1 else 'your seat'} can go to someone else. Tickets are non-refundable, so there's no refund.\n\n"
+                "We hope to see you at the next one.\n\n"
+                f"Дякуємо, що повідомили, що не зможете прийти на {film}. Ви подарували {f'свої квитки ({qty})' if qty > 1 else 'свій квиток'}, "
+                f"тож {'ваші місця можуть' if qty > 1 else 'ваше місце може'} дістатися комусь іншому. Квитки не підлягають поверненню, тож кошти не повертаються.\n\n"
+                "Сподіваємося побачити вас наступного разу.\n\nKyiv Cinema Society\n",
                 "ticket-released")
     process_waitlist(sid, conf)
     return resp(200, {"ticket": ticket_order_view(o)})
@@ -3439,7 +3448,7 @@ def ticket_order_view(o, admin=False):
            "amount": int(o.get("amount", 0)), "currency": o.get("currency", ""),
            "status": o.get("status", "paid"), "at": o.get("at", ""), "time": o.get("time", ""), "venue": o.get("venue", "")}
     if o.get("resale"):
-        out.update({"resale": o["resale"], "resaleSold": int(o.get("resaleSold", 0)), "resaleRefunded": int(o.get("resaleRefunded", 0))})
+        out.update({"resale": o["resale"], "resaleSold": int(o.get("resaleSold", 0)), "resaleRefunded": int(o.get("resaleRefunded", 0)), "donated": bool(o.get("donated"))})
     # current screening settings win (time / venue / address may be set or corrected after the purchase)
     if tickets.sellable(o["screeningId"]):
         cf = ticket_conf(o["screeningId"])
