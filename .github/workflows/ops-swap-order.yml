@@ -11,7 +11,10 @@ on:
         required: true
       match:
         description: text in the buyer name or email (must match exactly one paid order)
-        required: true
+        default: ""
+      order:
+        description: "instead of match: Squarespace order number, e.g. 01517"
+        default: ""
       apply:
         description: "1 = move; 0 = dry run"
         default: "0"
@@ -32,6 +35,7 @@ jobs:
           FROM: ${{ inputs.from }}
           TO: ${{ inputs.to }}
           MATCH: ${{ inputs.match }}
+          ORDER: ${{ inputs.order }}
           APPLY: ${{ inputs.apply }}
         run: |
           pip install --quiet boto3
