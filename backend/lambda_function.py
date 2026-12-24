@@ -4000,7 +4000,7 @@ def h_admin_morning(event, ctx):
 
 
 def h_public_rate(event, ctx):
-    """POST /public/rate {t, stars 1-5}: one-tap rating from the morning-after email (no sign-in). Member (token sub, or an
+    """POST /public/rate {t, stars 1-5, text?}: one-tap rating from the morning-after email (no sign-in). Member (token sub, or an
     account registered with that email since) -> their rating; otherwise held for that address until it registers."""
     b = ctx["body"]
     tok = morning.get_token(str(b.get("t") or ""))
@@ -4018,9 +4018,20 @@ def h_public_rate(event, ctx):
         return resp(200, out)
     sub = tok.get("sub") or ((store.member_by_email(tok["email"]) or {}).get("sub", ""))
     if sub:
-        store.set_rating(sub, tok["slug"], n * 2)
+        slug, line = tok["slug"], b.get("text")
+        changed = store.my_ratings(sub).get(slug) != n
+        store.set_rating(sub, slug, n * 2)
         _twin_cache.clear()
         _ratings_cache["data"] = None
+        # optional one line (same rules as POST /me/review): the email link proves who it is, like the stars
+        line = clean_text(re.sub(r"\s+", " ", line), MAX_REVIEW) if isinstance(line, str) and len(line.strip()) <= MAX_REVIEW else ""
+        if line:
+            store.set_review(sub, slug, line)
+        out["hasLine"] = bool(line or store.my_reviews(sub).get(slug))
+        if changed:  # Admin -> Activity (2026-12-24: ratings from the email were missing there)
+            activity.log(sub, "rate", slug=slug, n=str(n))
+        if line:
+            activity.log(sub, "review", slug=slug, text=line)
     else:
         morning.pending_rating(tok["email"], tok["slug"], tok["sid"], n * 2)
     out["member"] = bool(sub)

@@ -5,7 +5,7 @@
   --display: "Fraunces", "Young Serif", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --serif: var(--display);
-  --sans: var(--mono);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;  /* reading text */
   --bg: #EAEAEE;            /* page */
   --surface: #F7F7F9;       /* cards */
   --header: #8EB6DC;        /* header / hero light blue */
@@ -245,7 +245,7 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visi
 .film-seen .seen-tog.btn { font-size: .85rem; padding: 5px 12px; }
 
 /* ---------- Main-site look (kyivcinemasociety.org) ---------- */
-body { font: 400 16px/1.6 var(--mono); letter-spacing: var(--track); background: var(--bg); color: var(--text); }
+body { font: 400 16px/1.55 var(--sans); background: var(--bg); color: var(--text); }
 h1, h2, .brand-text, .badge-name, .empty strong, .tagline, .poster-blank span, .stats strong, .badge-medal { font-family: var(--display); letter-spacing: 0; }
 h1 { font-weight: 600; font-size: 38px; line-height: 1.1; font-stretch: 87.5%; }
 h2 { font-weight: 600; font-size: 24px; font-stretch: 87.5%; }
@@ -279,7 +279,7 @@ a { color: var(--link); }
 .signin-prompt { border-left-color: var(--accent); }
 .msg.err { background: #F6DADA; color: #6B0F0F; }
 .msg.ok { background: #D6E6F4; color: #0A3557; }
-input, select, textarea { background: #fff; border-radius: 0; font-family: var(--mono); letter-spacing: var(--track); }
+input, select, textarea { background: #fff; border-radius: 0; }
 .poster, .poster-blank { border-radius: 2px; }
 .card-film:focus-visible, input:focus, select:focus, textarea:focus, .btn:focus-visible, .nav a:focus-visible { outline-color: #000; }
 .seen-tog.on { border-color: var(--accent); color: var(--link); }
@@ -763,8 +763,82 @@ h2 .g-mark { width: 22px; height: 22px; }
 .act-what { margin-left: 4px; }
 a.act-what { color: inherit; }
 
-/* VIP Home box: upcoming Intermission screenings (pin flag from /me/private-screenings) */
-.hub-inter { margin: 0 0 1.5rem; }
+
+/* ---------- Member pages (2026-12-24): slim header, bottom bar on phones, next screening first, plain reading font.
+   Typewriter font (--mono) only for dates, labels and buttons. ---------- */
+html { scroll-padding-top: 76px; }
+main.wrap { padding-top: 28px; padding-bottom: 56px; }
+.cal-date, .show-date, .eyebrow, .tabs a, .cf-meta, .cf-rate, .kv dt, .only-phone { font-family: var(--mono); letter-spacing: var(--track); }
+.eyebrow { letter-spacing: .02em; }
+.linkish { font: inherit; }
+.only-phone { display: none; }
+.films-tabs { display: none; }
+.lead { max-width: 65ch; }
+.hub-hello { margin-bottom: 20px; }
+.hub-top { grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 32px; }
+.hub-badges { display: grid; gap: 12px; } .hub-badges > *, .prof-two > * { margin: 0; }
+#view > p:first-child { margin-top: 0; }
+.header-tools .btn { white-space: nowrap; }
+.hub-top h2 { margin-top: 0; }
+.up-h { font: 600 18px/1.3 var(--display); margin: 22px 0 4px; }
+.cal-list { gap: 12px; }
+.cal-item { border: 0; border-radius: 0; grid-template-columns: 112px minmax(0, 1fr); gap: 18px; padding: 14px; }
+.cal-item .hint { margin-top: 2px; }
+.cal-item .cal-date { font-weight: 500; }
+.cal-month { margin: 32px 0 12px; }
+.lead + .cal-month { margin-top: 0; }
+.cal-note { max-width: 62ch; font-size: 15px; }
+.cal-note.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.cal-more { font-size: 14px; padding: 2px 0; }
+.cal-actions { align-items: center; gap: 10px 18px; margin-top: 12px; }
+.cal-ctl:empty { display: none; }
+.cal-about { font-size: 15px; }
+.up-rows { list-style: none; margin: 0 0 10px; padding: 0; }
+.up-rows li { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.up-rows .cal-date { font-size: 14px; font-weight: 400; }
+.up-t { color: #000; font-weight: 500; }
+.up-rows .up-p { grid-column: 2; grid-row: 2; font-size: 13px; }
+.up-rows .cal-ctl { grid-column: 3; grid-row: 1; }
+.nudge { position: relative; background: #DCE8F4; padding: 16px 18px 18px; margin: 8px 0 24px; }
+.nudge h2 { margin: 0 96px 2px 0; font-size: 22px; }
+.nudge p { margin: 0; } .nudge p .btn, .nd-stars { margin-top: 12px; }
+.nd-skip { position: absolute; top: 14px; right: 14px; font-size: 14px; padding: 4px; color: var(--muted); }
+.nd-line { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; max-width: none; }
+.nd-line input { flex: 1 1 200px; width: auto; min-width: 0; }
+.nd-line h2, .nd-line .hint, .nd-line .rv-msg { flex-basis: 100%; margin: 0; }
+.prof-tabs { margin-top: 4px; }
+.prof-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.old-tk { margin-top: 24px; } .old-tk summary { cursor: pointer; padding: 8px 0; }
+.set-more { margin-top: 18px; } .set-more h2 { font-size: 20px; } .set-more h2:first-child { margin-top: 0; }
+.set-more .lang button { font-size: 14px; padding: 10px 14px; }
+.site-footer { align-items: center; flex-wrap: wrap; }
+.botbar { display: none; }
+
+@media (max-width: 720px) {
+  html { scroll-padding-top: 62px; }
+  main.wrap { padding-top: 20px; padding-bottom: 32px; }
+  .header-row { min-height: 50px; padding-top: 6px; padding-bottom: 6px; flex-wrap: nowrap; }
+  .nav, .site-header .social, .signed-in .site-header .lang, .signed-in #signin-link { display: none; }
+  .only-phone:not([hidden]) { display: inline-block; color: #000; padding: 8px 4px; }
+  .brand-text { font-size: 19px; white-space: nowrap; } .signed-in .brand-text { font-size: 21px; }
+  .films-tabs { display: flex; }
+  .botbar { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: #fff;
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .botbar a { display: grid; justify-items: center; gap: 2px; padding: 7px 2px 8px; color: var(--muted); text-decoration: none; font: 400 12px/1.2 var(--mono); letter-spacing: var(--track); }
+  .botbar svg { width: 24px; height: 24px; }
+  .botbar a.active { color: var(--link); font-weight: 500; }
+  .botbar a:focus-visible { outline: 2px solid #000; outline-offset: -3px; }
+  body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .hub-hello { margin-bottom: 14px; gap: 10px; } .hub-hello h1 { font-size: 26px; }
+  .hub-top { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .cal-item { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 12px; }
+  .cal-item h2 { font-size: 21px; }
+  .cal-item .cal-date { font-size: 14.5px; }
+  .up-rows li { grid-template-columns: minmax(0, 1fr) auto; }
+  .up-rows .cal-date { grid-column: 1; } .up-rows .up-t { grid-column: 1; grid-row: 2; } .up-rows .up-p { grid-column: 1; grid-row: 3; } .up-rows .cal-ctl { grid-column: 2; grid-row: 1 / 3; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; } .prof-tabs a, .films-tabs a { white-space: nowrap; padding: 10px 8px; font-size: 15px; }
+  input, select, textarea { font-size: 16px; }  /* iPhones zoom in on smaller fields */
+}
 
 /* ---------- Failed page (every visitor) ---------- */
 .load-err { text-align: center; padding: 56px 16px; }

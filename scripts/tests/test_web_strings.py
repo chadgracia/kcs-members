@@ -36,9 +36,20 @@ class TStringTests(unittest.TestCase):
 
 
 class RecapEntryPointTests(unittest.TestCase):
+    def test_member_pages_2026_12_24(self):
+        # every string key exists in both languages for the new keys; suggest box without a form must not break the page
+        for k in ("nd.rate", "nd.line", "nd.talk", "nd.heart", "pt.tickets", "nav.films", "cal.more", "rate.line"):
+            self.assertTrue(string(k) and string(k, 1), k)
+        self.assertIn('if (!document.getElementById("fss")) return;', SRC)
+        self.assertNotIn("on the main site", SRC)
+        # Home and Calendar must build their lists with upcoming() (private screenings: VIPs and people already coming only)
+        for view in ("home", "calendar"):
+            body = SRC[SRC.index(f"    async {view}() {{"):][:900]
+            self.assertIn("upcoming(c, today)", body)
+
     def test_home_card_and_profile_links(self):
         self.assertIn("${recapCard()}", SRC)
-        self.assertIn('header("prof.title", "prof.lead") + recapLinks()', SRC)
+        self.assertIn('${recapLinks()}`;', SRC)
         for k in ("rcc.title", "rcc.btn", "rcc.profile", "rcc.count"):
             self.assertTrue(string(k) and string(k, 1) and string(k) != string(k, 1), k)  # EN and UK
         self.assertEqual(string("rcc.btn"), "See your year →")

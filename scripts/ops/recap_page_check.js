@@ -20,7 +20,7 @@ const redact = (s) => String(s).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<email>'
   const cardHref = await p.locator('.recap-card a').getAttribute('href').catch(() => '');
   const pos = await p.evaluate(() => { const c = document.querySelector('.recap-card'); const t = document.querySelector('.hub-top'); return c && t ? (c.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING ? 'above the badge/next-screening boxes' : 'below') : 'n/a'; });
   console.log('HOME card:', JSON.stringify(card.replace(/\s+/g, ' ')), '| link:', cardHref, '|', pos);
-  await p.goto(site + '/profile', { waitUntil: 'networkidle' });
+  await p.goto(site + '/profile?s=films', { waitUntil: 'networkidle' });
   await p.waitForTimeout(1500);
   const links = await p.locator('.recap-links a').evaluateAll((as) => as.map((a) => a.textContent.trim() + ' -> ' + a.getAttribute('href'))).catch(() => []);
   console.log('PROFILE recap links:', JSON.stringify(links));

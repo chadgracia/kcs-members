@@ -193,12 +193,27 @@ This project never handles payments.
   "slow: <method> <path> <ms>"; workflow `ops-api-health.yml` prints durations, errors and slow paths (counts only).
 - VENUE: a blank CSV venue on an ordinary public KCS screening = Kino42 (`venue_of` in build_catalog.py; Chad confirmed 2024-08-14 and 2024-09-11 too); special and private never.
 
+## Member pages (Chad 2026-12-24)
+- Phones (<= 720px): one slim header row; `.botbar` (index.html) = Home / Calendar / Films (/future, with `filmTabs` Future Films | Archive) / Profile.
+  Club-group icons, language and Sign out are in the footer / Profile -> Settings (signed out: language + Sign in stay in the header).
+- PRIVATE SCREENINGS IN LISTS = VIP ONLY: Home, /calendar and tag pages use `upcoming()` / `seesPrivate()`: VIPs (`c.pin`), admins, and anyone who
+  already has a request / seat / +1 / personal invitation. Never signed out. Direct links (/intermission, film page, invite links) work as before.
+- Home = next screening, one-line "Also coming up" rows (2 public + every private one the member sees), ONE prompt, open poll, badges, recap, leaderboard...
+  "You have N tickets" replaces Buy via GET /me/tickets (`fillTickets`, after every render). Notes clamp to 2 lines (`clampNotes`).
+- ONE PROMPT (`nudge`): last film attended in 21 days -> rate -> one line -> discussion; otherwise (fewer than 3 hearts, may vote, no open poll) Future
+  Films. "Not now" is remembered per film in the browser (`kcs.nudge`). Never add a second prompt box.
+- Profile = `/profile?s=tickets|films|settings` (only that part is rendered); #tickets, #achievements, #club, #about, #pfwa open the right part.
+- After sign-in the default page is Home. /rate (morning-after email) also offers one line (`POST /public/rate {t, stars, text?}`, members only) and the
+  discussion; email ratings are logged in Activity (they weren't before 2026-12-24).
+- Future Films crashed for signed-in members below the voting threshold (suggest box without a form) until 2026-12-24: test with a brand-new member too.
+- Fonts: reading text = IBM Plex Sans (`--sans`); IBM Plex Mono (`--mono`) only for dates, labels, buttons, menus.
+
 ## Look (matches kyivcinemasociety.org)
 - CSS variables in `web/styles.css` `:root`: header #8EB6DC, page #EAEAEE, accent fills #1470AF, text links #0F64A0
   (#1470AF is 4.4:1 on the page, just under AA), text #000, buttons black with #8EB6DC text. No dark mode.
 - Fonts: `--display` = Fraunces 600 (condensed via wdth) standing in for the main site's Adobe "new-spirit-condensed"
   (licensed to Squarespace only: never hotlink; to switch, add an Adobe Fonts kit link and put it first in `--display`).
-  `--mono` = IBM Plex Mono 400/500 for body, nav and buttons, letter-spacing -0.04em.
+  `--mono` = IBM Plex Mono 400/500 for dates, labels, nav and buttons, letter-spacing -0.04em; body text = IBM Plex Sans.
 - Favicon: workflow `favicon.yml` (manual) fetches https://www.kyivcinemasociety.org/favicon.ico (webp) and commits
   web/favicon.ico, favicon-32.png and apple-touch-icon.png (180 px, on #8EB6DC).
 

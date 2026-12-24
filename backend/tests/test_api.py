@@ -85,6 +85,28 @@ def make_table():
                                                {"AttributeName": "GSI1SK", "KeyType": "RANGE"}]}])
 
 
+def _atomic_dynamo():
+    """DynamoDB applies each conditional write atomically; moto checks the condition and writes in separate steps, so two test
+    threads could both pass it (a false "4 of 3 seats sold", 2026-12-24). Serialise moto's writes to match the real service."""
+    import functools
+    import threading
+    from moto.dynamodb.models import DynamoDBBackend
+    lock = threading.RLock()
+    for name in ("put_item", "update_item", "delete_item", "transact_write_items"):
+        fn = getattr(DynamoDBBackend, name)
+
+        def locked(self, *a, _fn=fn, **k):
+            with lock:
+                return _fn(self, *a, **k)
+        setattr(DynamoDBBackend, name, functools.wraps(fn)(locked))
+
+
+try:
+    _atomic_dynamo()
+except ImportError:  # moto not installed: the API tests are skipped anyway
+    pass
+
+
 class ApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -3772,6 +3794,15 @@ class MorningAfterTests(GuestCheckoutTests):
         tok = [re.search(r"/rate\?t=([^&]+)&s=5", m[2]).group(1) for _, m in self.morning() if m[0] == "member@example.com"][0]
         self.assertTrue(self.raw("POST", "/public/rate", None, {"t": tok, "stars": 5})[1]["member"])
         self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["myRatings"]["in-the-mood-for-love"], 5)
+        # ... shows in Admin -> Activity once per change, and can carry one line; the line survives a later star change
+        acts = lambda: [(i["kind"], i.get("text")) for _, items in lf.activity.recent(2) for i in items if i["kind"] in ("rate", "review")]
+        self.assertEqual(acts(), [("rate", None)])
+        r = self.raw("POST", "/public/rate", None, {"t": tok, "stars": 5, "text": " So  sad, so good. "})[1]
+        self.assertTrue(r["hasLine"])
+        self.assertEqual(sorted(acts()), [("rate", None), ("review", "So sad, so good.")])
+        self.raw("POST", "/public/rate", None, {"t": tok, "stars": 4, "text": "x" * 500})
+        me = self.call("GET", "/me", MEMBER)[1]["credits"]
+        self.assertEqual((me["myRatings"]["in-the-mood-for-love"], me["myReviews"]["in-the-mood-for-love"]["text"]), (4, "So sad, so good."))
         # nothing for screenings more than 3 days old, never before 10:00 the day after
         self.sent.clear()
         morning.set_state(self.SID, checkedEpoch=0)

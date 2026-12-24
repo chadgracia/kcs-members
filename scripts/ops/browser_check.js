@@ -13,7 +13,7 @@ const redact = (s) => String(s).replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<email>'
   p.on('console', (m) => { if (m.type() === 'error') errors.push(redact(m.text()).slice(0, 200)); });
   p.on('requestfailed', (r) => { if (r.url().includes('execute-api')) api.push(`FAILED ${r.method()} ${new URL(r.url()).pathname} ${r.failure() && r.failure().errorText}`); });
   p.on('response', (r) => { if (r.url().includes('execute-api')) api.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
-  await p.goto(process.argv[3] + '/profile', { waitUntil: 'networkidle' });
+  await p.goto(process.argv[3] + '/profile?s=settings', { waitUntil: 'networkidle' });
   await p.waitForTimeout(1500);
   const signedIn = await p.locator('.avatar-card').count() > 0;
   const signedOutCard = await p.locator('a[href="/signin"].btn').count() > 0;

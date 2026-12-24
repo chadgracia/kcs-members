@@ -6,12 +6,21 @@
   const STR = {
     en: {
       brand: "Kyiv Cinema Society",
+      "nav.films": "Films", "film.coming": "Coming up", "cal.more": "more", "cal.less": "less",
+      "hub.also": "Also coming up", "hub.badges": "Your badges",
+      "pt.tickets": "Tickets", "pt.films": "Films and badges", "pt.settings": "Settings", "pt.public": "Your public profile", "pt.past": "Past tickets ({n})",
+      "pt.seats": "Private screenings", "pt.lang": "Language", "pt.groups": "Club groups", "pt.badges": "All badges and how to earn them",
+      "nd.rate": "How was {f}?", "nd.rateHint": "Tap a star. Only the average is shown.",
+      "nd.line": "{f} in one line?", "nd.lineHint": "Members see your line and name, never your stars.", "nd.linePh": "One line is enough",
+      "nd.talk": "Talk about {f}", "nd.talkHint": "A thought, a question, a favourite scene.", "nd.talkBtn": "Join the discussion",
+      "nd.heart": "What should we screen next?", "nd.heartHint": "Heart the films you want to see. The most wanted get screened.", "nd.heartBtn": "Choose films", "nd.skip": "Not now",
+      "rate.line": "Say it in one line?", "rate.lineSaved": "Your line is on the film page.",
       "nav.calendar": "Calendar", "nav.archive": "Archive", "nav.profile": "Profile", "nav.admin": "Admin",
       "nav.signin": "Sign in", "nav.signout": "Sign out",
       "soc.wa": "Join our WhatsApp group for updates", "soc.tg": "Join our Telegram channel for updates", "soc.ig": "Follow us on Instagram",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Privacy", "footer.terms": "Terms",
       "cal.title": "Upcoming screenings",
-      "cal.lead": "Reserve your seat on the main site. Attendance counts toward your member badge.",
+      "cal.lead": "Every screening you attend counts toward your member badge.",
       "cal.empty": "No screenings scheduled yet", "cal.emptyHint": "Check back soon.",
       "cal.reserve": "Reserve Seat", "cal.details": "About the film",
       "arc.title": "Archive",
@@ -406,12 +415,21 @@
     },
     uk: {
       brand: "Kyiv Cinema Society",
+      "nav.films": "Фільми", "film.coming": "Незабаром", "cal.more": "більше", "cal.less": "менше",
+      "hub.also": "Також незабаром", "hub.badges": "Ваші значки",
+      "pt.tickets": "Квитки", "pt.films": "Фільми та значки", "pt.settings": "Налаштування", "pt.public": "Ваш публічний профіль", "pt.past": "Минулі квитки ({n})",
+      "pt.seats": "Приватні покази", "pt.lang": "Мова", "pt.groups": "Групи клубу", "pt.badges": "Усі значки та як їх отримати",
+      "nd.rate": "Як вам «{f}»?", "nd.rateHint": "Торкніться зірки. Показуємо лише середню оцінку.",
+      "nd.line": "«{f}» одним рядком?", "nd.lineHint": "Учасники бачать ваш рядок та імʼя, але не вашу оцінку.", "nd.linePh": "Одного рядка досить",
+      "nd.talk": "Поговоримо про «{f}»?", "nd.talkHint": "Думка, запитання, улюблена сцена.", "nd.talkBtn": "До обговорення",
+      "nd.heart": "Що показати далі?", "nd.heartHint": "Позначайте серцем фільми, які хочете побачити. Найбажаніші покажемо.", "nd.heartBtn": "Обрати фільми", "nd.skip": "Не зараз",
+      "rate.line": "А одним рядком?", "rate.lineSaved": "Ваш рядок уже на сторінці фільму.",
       "nav.calendar": "Календар", "nav.archive": "Архів", "nav.profile": "Профіль", "nav.admin": "Адмін",
       "nav.signin": "Увійти", "nav.signout": "Вийти",
       "soc.wa": "Приєднуйтеся до нашої групи у WhatsApp, щоб отримувати новини", "soc.tg": "Приєднуйтеся до нашого Telegram-каналу, щоб отримувати новини", "soc.ig": "Ми в Instagram",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Конфіденційність", "footer.terms": "Умови",
       "cal.title": "Найближчі покази",
-      "cal.lead": "Бронюйте місце на основному сайті. Відвідування зараховуються до вашого значка учасника.",
+      "cal.lead": "Кожен відвіданий показ зараховується до вашого значка учасника.",
       "cal.empty": "Покази ще не заплановані", "cal.emptyHint": "Зазирніть трохи згодом.",
       "cal.reserve": "Забронювати місце", "cal.details": "Про фільм",
       "arc.title": "Архів",
@@ -1071,7 +1089,7 @@
     b.disabled = true;
     let next = b.dataset.google;
     if (!next) { try { next = sessionStorage.getItem("kcs.next") || ""; } catch (x) { /* ignore */ } }
-    auth.google(next || (location.pathname.startsWith("/signin") ? "/profile" : location.pathname + location.search + location.hash));
+    auth.google(next || (location.pathname.startsWith("/signin") ? "/" : location.pathname + location.search + location.hash));
   });
 
   // Morning-after email block (Admin -> Tickets per screening, and Admin RSVPs for private screenings)
@@ -1195,7 +1213,7 @@
         if (e.status === 401) auth.forget(); else ME_ERR = true;  // local only: never revoke the refresh token here
       }
     }
-    document.getElementById("nav-admin").hidden = !(ME && ME.isAdmin);
+    document.querySelectorAll(".nav-admin").forEach((x) => { x.hidden = !(ME && ME.isAdmin); });
     return ME;
   }
   const tierName = (tr) => (tr ? ((lang === "uk" && tr.uk) || tr.en) : "");
@@ -1288,8 +1306,7 @@
       : `<p class="hint">${esc(t("fs.locked", { need: v.need, have: v.have }))}</p>`}</section>`;
   }
   function bindSuggest(F) {
-    const box = document.getElementById("fut-suggest");
-    if (!box) return;
+    if (!document.getElementById("fss")) return;  // signed out or not enough screenings yet: the box has no form
     const msg = (html) => { document.getElementById("fsm").innerHTML = html; };
     async function add(url, btn) {
       if (btn) btn.disabled = true;
@@ -1739,7 +1756,7 @@
     const title = (slug) => (c.films[slug] || F.bySlug[slug] || { title: slug }).title;
     const filmLink = (slug) => `<a href="/film/${encodeURIComponent(slug)}" data-link>${esc(title(slug))}</a>`;
     let body;
-    if (!r.optedIn) body = `<p class="hint">${esc(t("tw.optIn"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>`;
+    if (!r.optedIn) body = `<p class="hint">${esc(t("tw.optIn"))} <a href="/profile?s=settings" data-link>${esc(t("nav.profile"))} →</a></p>`;
     else if (r.rated < r.need) body = `<p class="hint">${esc(t("tw.rateMore", { n: r.rated }))}</p>${r.enough ? "" : `<p class="hint">${esc(t("tw.notEnough"))}</p>`}`;
     else if (!r.enough) body = `<p class="hint">${esc(t("tw.notEnough"))}</p>`;
     else if (!r.twins.length) body = `<p class="hint">${esc(t("tw.none"))}</p>`;
@@ -1798,6 +1815,9 @@
   const view = document.getElementById("view");
   const header = (title, lead) => `<h1>${esc(t(title))}</h1><p class="lead">${esc(t(lead))}</p>`;
   const empty = (a, b) => `<div class="empty"><strong>${esc(t(a))}</strong>${esc(t(b))}</div>`;
+  const GROUPS = [["WhatsApp", "https://chat.whatsapp.com/KLU4uFl7S0NBnQhRrOD6Vj"], ["Telegram", "https://t.me/kyivcinema"], ["Instagram", "https://www.instagram.com/kyivcinemasociety_org/"]];
+  const filmTabs = (on) => `<nav class="tabs films-tabs">${[["future", "nav.future"], ["archive", "nav.archive"]].map(([k, l]) =>
+    `<a href="/${k}" data-link class="${on === k ? "on" : ""}"${on === k ? ' aria-current="page"' : ""}>${esc(t(l))}</a>`).join("")}</nav>`;
   const setTitle = (s) => { document.title = s ? s + " · KCS Members" : "KCS Members"; };
 
   function poster(f, cls) {
@@ -1909,7 +1929,7 @@
     const all = ((ach && ach.items) || []).length;
     return `<div class="ach-strip">
       <span class="ach-strip-icons">${items.slice(0, 8).map((a) => achChip(a)).join("") || "—"}</span>
-      <a class="hint" href="/profile#achievements" data-link>${esc(t("ach.earned", { n: items.length, m: all }))} · ${esc(t("ach.seeAll"))}</a></div>`;
+      <a class="hint" href="/badges" data-link>${esc(t("ach.earned", { n: items.length, m: all }))} · ${esc(t("ach.seeAll"))}</a></div>`;
   }
 
   // Resize/crop in the browser before upload (the server re-checks type and size).
@@ -1946,26 +1966,97 @@
     }).join("")}</div>`;
   }
 
+  // Private screenings appear in lists (Home, Calendar, tags) only for VIP members (c.pin), admins, and anyone who already has
+  // a request / seat / +1 or a personal invitation. Direct links keep working for everyone (Chad 2026-12-24).
+  const seesPrivate = (c, s) => {
+    const r = (c.rsvp || {})[s.id];
+    if (!ME || !(r || ME.isAdmin)) return false;
+    if (c.pin || ME.isAdmin) return true;
+    if (r.guestOf || ["requested", "waitlist", "approved"].includes(r.status)) return true;
+    return !!s.inviteOnly && !r.status;
+  };
+  const upcoming = (c, today) => c.screenings.filter((s) => s.date >= today && (!s.invitation || seesPrivate(c, s)));
+  const startTime = (c, s) => TIMES[s.id] || ((c.rsvp || {})[s.id] || {}).time || "";
+  const rowCtl = (c, s, small) => `<span class="cal-ctl"${s.invitation ? "" : ` data-rc="${esc(s.id)}"`}>${reserveCtl(c, s, small)}</span>`;
   function calList(c, items) {
     return `<div class="cal-list">${items.map((s) => {
       const f = c.films[s.slug] || { slug: s.slug, title: s.title };
+      const href = "/film/" + encodeURIComponent(s.slug);
       return `<article class="cal-item">
-        <a href="/film/${encodeURIComponent(s.slug)}" data-link class="cal-poster">${poster(f)}</a>
+        <a href="${href}" data-link class="cal-poster" tabindex="-1" aria-hidden="true">${poster(f)}</a>
         <div class="cal-body">
-          <p class="cal-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</p>
-          <h2><a href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a></h2>
+          <p class="cal-date">${esc(fmtWhenShort(s.date, startTime(c, s)))}</p>
+          <h2><a href="${href}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
-          ${showNote(s) ? `<p class="cal-note">${esc(showNote(s))}</p>` : ""}
-          ${hostName(s) ? `<p class="cal-note">${hostHtml(s)}</p>` : ""}
-          ${s.venue && !showNote(s).includes(s.venue) ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
-          <div class="cal-actions">
-            ${reserveCtl(c, s)}
-            <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
-          </div>
+          ${s.venue ? `<p class="hint">${esc(s.venue)}</p>` : ""}
+          ${showNote(s) ? `<p class="cal-note clamp">${esc(showNote(s))}</p>` : ""}
+          ${hostName(s) ? `<p class="hint">${hostHtml(s)}</p>` : ""}
+          <div class="cal-actions">${rowCtl(c, s)}<a class="cal-about" href="${href}" data-link>${esc(t("cal.details"))}</a></div>
         </div>
       </article>`;
     }).join("")}</div>`;
   }
+  // One line per screening: date, title, action (Home "Also coming up", Profile)
+  function upRows(c, items) {
+    return `<ul class="up-rows">${items.map((s) => `<li><span class="cal-date">${esc(fmtWhenShort(s.date, startTime(c, s)))}</span>
+      <a class="up-t" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(s.title)}</a>${s.invitation ? `<span class="hint up-p">${esc(t("film.private"))}</span>` : ""}${rowCtl(c, s, true)}</li>`).join("")}</ul>`;
+  }
+  // After a page is drawn: "more" on notes longer than two lines; "You have 2 tickets" instead of "Buy ticket"
+  function clampNotes() {
+    view.querySelectorAll(".cal-note.clamp").forEach((n) => {
+      if (n.dataset.m || n.scrollHeight <= n.clientHeight + 2) return;
+      n.dataset.m = "1";
+      n.insertAdjacentHTML("afterend", `<button type="button" class="linkish cal-more" aria-expanded="false">${esc(t("cal.more"))}</button>`);
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.cal-more");
+    if (!b) return;
+    const open = !b.previousElementSibling.classList.toggle("clamp");
+    b.textContent = t(open ? "cal.less" : "cal.more");
+    b.setAttribute("aria-expanded", String(open));
+  });
+  async function fillTickets() {
+    const els = [...view.querySelectorAll("[data-rc]")];
+    if (!ME || !els.length) return;
+    let r;
+    try { r = await api("GET", "/me/tickets"); } catch (e) { return; }  // Buy stays: the film page shows the tickets too
+    els.forEach((el) => {
+      const sid = el.dataset.rc, slug = sid.slice(11);
+      const n = r.tickets.filter((x) => x.screeningId === sid && x.status === "paid" && !x.donated).reduce((a, x) => a + x.qty, 0);
+      const w = (r.waitlist || []).find((x) => x.screeningId === sid);
+      if (n || w) el.innerHTML = `<a class="badge ${n ? "badge-ok" : "badge-pending"}" href="/film/${encodeURIComponent(slug)}#tickets" data-link>${esc(n ? (n === 1 ? t("tk.have1") : t("tk.haveN", { n: n })) : t("wl.inList"))}</a>`;
+    });
+  }
+
+  // ---- one gentle prompt on Home, never more: rate the film you just saw -> one line -> discussion; else Future Films ----
+  const ND_KEY = "kcs.nudge";
+  const ndDone = () => { try { return JSON.parse(localStorage.getItem(ND_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  const ndSkip = (k) => { const d = ndDone(); d[k] = Date.now(); try { localStorage.setItem(ND_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ } };
+  function nudge(c) {
+    if (!MYC) return "";
+    const done = ndDone(), from = Date.now() - 21 * 86400000;
+    const last = (MYC.attended || []).filter((a) => !a.special && c.films[a.slug]).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const box = (kind, key, title, hint, body) => `<div class="nudge" data-kind="${kind}"><button type="button" class="linkish nd-skip" data-nd="${esc(key)}">${esc(t("nd.skip"))}</button>
+      <h2>${esc(title)}</h2><p class="hint">${esc(hint)}</p>${body}</div>`;
+    if (last && Date.parse(last.date) > from && !done["film:" + last.slug]) {
+      const f = c.films[last.slug].title, key = "film:" + last.slug;
+      if (!myRating(last.slug)) return box("rate", key, t("nd.rate", { f }), t("nd.rateHint"), `<div class="nd-stars">${starsCtl(last.slug)}</div>`);
+      if (!(MYC.myReviews || {})[last.slug] && !done["line:" + last.slug]) return box("line", "line:" + last.slug, t("nd.line", { f }), t("nd.lineHint"),
+        `<form class="review-form nd-line" data-slug="${esc(last.slug)}"><input name="text" maxlength="280" required autocomplete="off" placeholder="${esc(t("nd.linePh"))}" aria-label="${esc(t("nd.line", { f }))}"><button class="btn" type="submit">${esc(t("dc.post"))}</button><div class="rv-msg" aria-live="polite"></div></form>`);
+      return box("talk", key, t("nd.talk", { f }), t("nd.talkHint"), `<p><a class="btn" href="/film/${encodeURIComponent(last.slug)}#discussion" data-link data-nd-go="${esc(key)}">${esc(t("nd.talkBtn"))}</a></p>`);
+    }
+    if (voting().eligible && myWants().size < 3 && !((done.hearts || 0) > Date.now() - 30 * 86400000)) {
+      return box("hearts", "hearts", t("nd.heart"), t("nd.heartHint"), `<p><a class="btn" href="/future" data-link>${esc(t("nd.heartBtn"))}</a></p>`);
+    }
+    return "";
+  }
+  const drawNudge = () => { const el = document.getElementById("nudge"); if (el && CAT) el.innerHTML = nudge(CAT); };
+  document.addEventListener("click", (e) => {
+    const g = e.target.closest("[data-nd-go]"); if (g) { ndSkip(g.dataset.ndGo); return; }  // opened the discussion: don't ask again
+    const b = e.target.closest("button.nd-skip"); if (!b) return;
+    ndSkip(b.dataset.nd); const el = document.getElementById("nudge"); if (el) el.innerHTML = "";
+  });
 
   const interList = (c, today) => c.screenings.filter((s) => s.invitation && s.date >= today && (c.rsvp || {})[s.id]);
   const rsvpTime = (c, s) => { const r = (c.rsvp || {})[s.id]; return r && r.time ? t("rv.time", { t: r.time }) : ""; };
@@ -1990,7 +2081,7 @@
     if (s.invitation && !ME && s.date >= todayKyiv()) return `<a class="btn${small ? " btn-small" : ""}" href="/signin?next=${encodeURIComponent("/film/" + s.slug + "#rsvp")}" data-link>${esc(t("rv.request"))}</a>`;
     if (s.invitation) return `<span class="badge badge-invite">${esc(t("film.invitation"))}</span>`;
     if (s.soldOut) return `<span class="badge badge-special">${esc(t("tk.soldOut"))}</span>`;  // sold out on Squarespace (CSV sold_out)
-    return `<a class="btn${small ? " btn-small" : ""}" href="${esc(s.reserveUrl || c.defaultReserveUrl)}" target="_blank" rel="noopener">${esc(t("cal.reserve"))}</a>`;
+    return "";  // the Squarespace store is closed: no sales link until Stripe sells it
   }
 
   function claimCtl(s) {
@@ -3172,38 +3263,42 @@
     async home() {
       const c = await catalog();
       const today = todayKyiv();
-      const up = c.screenings.filter((s) => s.date >= today);
+      const up = upcoming(c, today);
       const recent = recentSlugs(c, today);
       if (ME) {
         setTitle(t("hub.title"));
         const first = (ME.name || "").trim().split(/\s+/)[0];
-        view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
-          ${first ? "" : `<p class="lead"><a href="/profile" data-link>${esc(t("hub.addName"))}</a></p>`}
-          ${recapCard()}
-          ${c.pin && interList(c, today).length ? `<section class="hub-inter"><h2>${esc(t("iv.title"))}</h2>${calList(c, interList(c, today))}</section>` : ""}
+        // next screening first; then the two following public ones (VIPs: every private one too), one line each
+        const pub = up.slice(1).filter((s) => !s.invitation).slice(0, 2);
+        const also = up.slice(1).filter((s) => s.invitation || pub.includes(s));
+        const y = todayKyiv().slice(0, 4);
+        view.innerHTML = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-sm")}<h1>${esc(first ? t("hub.hi", { name: first }) : t("hub.welcome"))}</h1></div>
           <div class="hub-top">
-            <section>${badgeBox(MYC)}${filmsBox(MYC)}${achStrip(ACH)}</section>
-            <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
-              ${up.length ? calList(c, up.slice(0, 1)) : empty("cal.empty", "cal.emptyHint")}
-              ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
-            </section>
+            <div class="hub-main">
+              <section class="hub-next"><h2>${esc(t("hub.next"))}</h2>
+                ${up.length ? calList(c, up.slice(0, 1)) : empty("cal.empty", "cal.emptyHint")}
+                ${also.length ? `<h3 class="up-h">${esc(t("hub.also"))}</h3>${upRows(c, also)}` : ""}
+                ${up.length > 1 ? `<p><a class="back" href="/calendar" data-link>${esc(t("hub.allUpcoming", { n: up.length }))}</a></p>` : ""}
+              </section>
+              <div id="nudge">${nudge(c)}</div>
+              <div id="hub-poll"></div>
+            </div>
+            <section class="hub-badges"><h2>${esc(t("hub.badges"))}</h2>${badgeBox(MYC)}${filmsBox(MYC)}${achStrip(ACH)}</section>
           </div>
-          <div id="hub-poll"></div>
-          ${rateBox(c)}
-          ${topRated(c).length ? `<h2>${esc(t("rt.top"))}</h2><div class="strip">${topRated(c).map((s) => card(c, c.films[s])).join("")}</div>` : ""}
+          ${recapCard()}
           <section class="lb" id="lb"></section>
           <section class="twins" id="twins"></section>
-          <h2>${esc(t("hub.mine"))}</h2>
-          ${myTiles(c, MYC)}
+          ${topRated(c).length ? `<h2>${esc(t("rt.top"))}</h2><div class="strip">${topRated(c).map((s) => card(c, c.films[s])).join("")}</div>` : ""}
           <h2>${esc(t("hub.recent"))}</h2>
           <div class="strip">${recent.slice(0, 12).map((s) => card(c, c.films[s], fmtShort(lastDate(c, s, today)))).join("")}</div>
-          <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>`;
+          <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a> · <a class="back" href="/recap/${y}" data-link>${esc(t("rc.link", { y: y }))}</a></p>`;
         leaderboard("all");
         twins(c);
         loadPolls().then(async (p) => {
           const recent = p.closed && (p.closed.closesEpoch || 0) > Date.now() / 1000 - 45 * 86400;  // "Members chose" for 45 days
           if (!p.open && !recent) return;
           await future(); const el = document.getElementById("hub-poll"); if (el) el.innerHTML = pollBox(c, p.open, p.open ? null : p.closed);
+          const nd = p.open && document.querySelector('.nudge[data-kind="hearts"]'); if (nd) nd.remove();  // the open vote already asks
         });
         return;
       }
@@ -3217,16 +3312,19 @@
         ${up.length ? calList(c, up) : empty("cal.empty", "cal.emptyHint")}
         <h2 class="section-h">${esc(t("arc.title"))}</h2>
         <p class="lead">${esc(t("arc.lead"))} <a class="back" href="/archive" data-link>${esc(t("home.filter"))}</a></p>
-        ${grid(c, recent, today)}`;
+        ${grid(c, recent.slice(0, 12), today)}
+        <p><a class="back" href="/archive" data-link>${esc(t("hub.allFilms"))}</a></p>`;
     },
 
     async calendar() {
       setTitle(t("nav.calendar"));
       const c = await catalog();
       const today = todayKyiv();
-      const up = c.screenings.filter((s) => s.date >= today);
+      const up = upcoming(c, today);
       if (!up.length) { view.innerHTML = header("cal.title", "cal.lead") + empty("cal.empty", "cal.emptyHint"); return; }
-      view.innerHTML = header("cal.title", "cal.lead") + calList(c, up);
+      const months = [...new Set(up.map((s) => s.date.slice(0, 7)))];
+      view.innerHTML = header("cal.title", "cal.lead") + months.map((m) =>
+        `<h2 class="cal-month">${esc(fmtDay(m + "-01", { year: "numeric", month: "long" }))}</h2>${calList(c, up.filter((s) => s.date.startsWith(m)))}`).join("");
     },
 
     async archive() {
@@ -3248,7 +3346,7 @@
       const sel = (name, label, items) => `<label class="filter">${esc(t(label))}<select name="${name}">
         <option value="">${esc(t("arc.any"))}</option>${items.map(([v, n]) => `<option value="${esc(v)}"${st[name] === v ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
 
-      view.innerHTML = header("arc.title", "arc.lead") + `
+      view.innerHTML = filmTabs("archive") + header("arc.title", "arc.lead") + `
         <form class="filters" id="af" role="search">
           <label class="filter filter-search">${esc(t("arc.search"))}<input type="search" name="q" value="${esc(st.q)}" autocomplete="off"></label>
           ${sel("year", "arc.yearScreened", years.map((y) => [y, y]))}
@@ -3313,6 +3411,19 @@
       const shows = c.byFilm[slug] || [];
       const crew = f.crew || {};
       const row = (label, items, type) => items && items.length ? `<dt>${esc(t(label))}</dt><dd>${items.map((x) => tagLink(type, x)).join(" ")}</dd>` : "";
+      const showRow = (s) => `<li>
+              <span class="show-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</span>
+              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
+              ${s.venue && !showNote(s).includes(s.venue) ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
+              ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
+              ${s.date < today ? claimCtl(s) : ""}
+              ${ME && ME.isAdmin && s.event !== "intermission" && s.event !== "special" ? `<form class="host-admin" data-sid="${esc(s.id)}"><label>${esc(t("ta.hostShort"))} <input name="host" maxlength="80" value="${esc(HOSTS[s.id] || "")}"></label>
+                <input type="hidden" name="sub" value=""><span class="host-linked hint">${HOST_PIDS[s.id] ? `${esc(t("ha.linked"))} <button type="button" class="linkish host-unlink">${esc(t("ha.unlink"))}</button>` : esc(t("ha.plain"))}</span>
+                <label class="host-find">${esc(t("ha.find"))} <input name="q" autocomplete="off" placeholder="${esc(t("ha.findPh"))}"></label>
+                <button class="btn-small">${esc(t("prof.save"))}</button><ul class="host-results"></ul></form>` : ""}
+              ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> ${reserveCtl(c, s, true)}` : ""}
+            </li>`;
+      const next = shows.filter((s) => s.date >= today), been = shows.filter((s) => s.date < today);
       view.innerHTML = `
         <p><a href="/archive" data-link class="back">${esc(t("film.back"))}</a></p>
         <article class="film">
@@ -3337,20 +3448,8 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
               ${row("film.genres", f.genres, "genre")}
               ${f.decade ? `<dt>${esc(t("film.decade"))}</dt><dd>${tagLink("decade", { s: f.decade, n: f.decade })}</dd>` : ""}
             </dl>
-            <h2>${esc(t("film.screened"))}</h2>
-            ${!ME && shows.some((s) => s.date < today) ? `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>` : ""}
-            <ul class="shows" id="shows">${shows.map((s) => `<li>
-              <span class="show-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</span>
-              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
-              ${s.venue && !showNote(s).includes(s.venue) ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
-              ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
-              ${s.date < today ? claimCtl(s) : ""}
-              ${ME && ME.isAdmin && s.event !== "intermission" && s.event !== "special" ? `<form class="host-admin" data-sid="${esc(s.id)}"><label>${esc(t("ta.hostShort"))} <input name="host" maxlength="80" value="${esc(HOSTS[s.id] || "")}"></label>
-                <input type="hidden" name="sub" value=""><span class="host-linked hint">${HOST_PIDS[s.id] ? `${esc(t("ha.linked"))} <button type="button" class="linkish host-unlink">${esc(t("ha.unlink"))}</button>` : esc(t("ha.plain"))}</span>
-                <label class="host-find">${esc(t("ha.find"))} <input name="q" autocomplete="off" placeholder="${esc(t("ha.findPh"))}"></label>
-                <button class="btn-small">${esc(t("prof.save"))}</button><ul class="host-results"></ul></form>` : ""}
-              ${s.date >= today ? ` <span class="badge badge-up">${esc(t("film.upcoming"))}</span> ${reserveCtl(c, s, true)}` : ""}
-            </li>`).join("")}</ul>
+            <div id="shows">${next.length ? `<h2>${esc(t("film.coming"))}</h2><ul class="shows">${next.map(showRow).join("")}</ul>` : ""}
+            ${been.length ? `<h2>${esc(t("film.screened"))}</h2>${ME ? "" : `<p class="hint"><a href="/signin" data-link>${esc(t("film.signInToMark"))}</a></p>`}<ul class="shows">${been.map(showRow).join("")}</ul>` : ""}</div>
             ${CREW_ROLES.some((r) => (crew[r] || []).length) ? `<h2>${esc(t("film.crew"))}</h2><dl class="kv">${CREW_ROLES.map((r) => (crew[r] || []).length ? `<dt>${esc(t("role." + r))}</dt><dd>${crew[r].map((p) => tagLink(r, p)).join(", ")}</dd>` : "").join("")}</dl>` : ""}
             ${(f.cast || []).length ? `<h2>${esc(t("film.cast"))}</h2><ul class="cast">${f.cast.slice(0, 8).map((p) => `<li>${tagLink("actor", p)}${p.c ? ` <span class="hint">${esc(p.c)}</span>` : ""}</li>`).join("")}</ul>` : ""}
             ${flagAdmin(f)}
@@ -3378,7 +3477,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const confirmedL = F.list.filter((f) => f.confirmed);
       const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
       const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
-      view.innerHTML = header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + suggestBox(F) + `
+      view.innerHTML = filmTabs("future") + header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + suggestBox(F) + `
         ${confirmedL.length || ME ? `<section class="fut-coming" id="fut-coming">${confirmedL.length ? `<h2>${esc(t("fut.coming"))}</h2><p class="hint">${esc(t("fut.comingLead"))}</p>
           <div class="strip">${confirmedL.map((f) => candCard(c, f)).join("")}</div>` : ""}<div id="fut-poll"></div></section>` : ""}
         ${most.length ? `<h2>${esc(t("fut.mostWanted"))}</h2><div class="strip">${most.map((f) => candCard(c, f)).join("")}</div>` : ""}
@@ -3535,7 +3634,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           ${r.films.length ? `<div class="row-actions">${share && share.public && link ? `<button type="button" class="btn" id="rc-share">${esc(t("rc.share"))}</button>` : ""}
             <button type="button" class="btn btn-ghost" id="rc-story">${esc(t("rc.stories"))}</button>
             <button type="button" class="btn btn-ghost" id="rc-img">${esc(t("rc.image"))}</button></div>` : ""}
-          ${share && share.hidden ? `<p class="msg">${esc(t("rc.hiddenNote"))} <a href="/profile" data-link>${esc(t("nav.profile"))} →</a></p>` : ""}
+          ${share && share.hidden ? `<p class="msg">${esc(t("rc.hiddenNote"))} <a href="/profile?s=settings" data-link>${esc(t("nav.profile"))} →</a></p>` : ""}
           ${share ? `${share.public && link ? `<p class="recap-link"><span class="hint">${esc(t("rc.shareLink"))}:</span> <a href="${esc(link)}">${esc(link)}</a> <button type="button" class="btn btn-small btn-ghost" id="rc-copy">${esc(t("rc.copy"))}</button></p>` : ""}` : ""}
           <div id="rc-msg" aria-live="polite"></div>
           ${share && ME && ME.isAdmin ? `<section class="card rcm" id="rcm"></section>` : ""}
@@ -3568,7 +3667,8 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const today = todayKyiv();
       if (!e) { setTitle(t("tag.notFound")); view.innerHTML = `<p><a href="/tags" data-link class="back">← ${esc(t("tags.title"))}</a></p>` + empty("tag.notFound", ""); return; }
       setTitle(e.n);
-      const slugs = [...e.films].sort((a, b) => lastDate(c, b).localeCompare(lastDate(c, a)));
+      const seen = new Set(upcoming(c, today).map((s) => s.slug));
+      const slugs = [...e.films].filter((x) => seen.has(x) || lastDate(c, x, today)).sort((a, b) => lastDate(c, b).localeCompare(lastDate(c, a)));
       view.innerHTML = `<p><a href="/tags" data-link class="back">← ${esc(t("tags.title"))}</a></p>
         <p class="eyebrow">${esc(t("tag." + type))}</p>
         <h1>${esc(e.n)}</h1>
@@ -3597,7 +3697,36 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         view.innerHTML = header("prof.title", "prof.lead") + `<div class="card"><p>${esc(t("prof.signedOut"))}</p><a class="btn" href="/signin" data-link>${esc(t("nav.signin"))}</a></div>`;
         return;
       }
-      view.innerHTML = header("prof.title", "prof.lead") + recapLinks() + `
+      // Three short parts: ?s=tickets (default) | films | settings. Old #links open the right one.
+      const hash = location.hash.slice(1);
+      const part = { tickets: "tickets", achievements: "films", club: "settings", about: "settings", pfwa: "settings" }[hash]
+        || (["films", "settings"].includes(new URLSearchParams(location.search).get("s")) ? new URLSearchParams(location.search).get("s") : "tickets");
+      const top = `<div class="hub-hello">${avatarImg(ME.avatar, "avatar-md")}<div><h1>${esc(ME.name)}</h1><a class="back" href="/member/${esc(ME.pid)}" data-link>${esc(t("pt.public"))}</a></div></div>
+        ${ME.whatsappInvalid ? `<div class="msg err wa-banner">${esc(t("wa.fix"))} <a href="/profile#pfwa" data-link>${esc(t("wa.check"))}</a></div>` : ""}
+        <nav class="tabs prof-tabs">${["tickets", "films", "settings"].map((k) => `<a href="/profile?s=${k}" data-link class="${k === part ? "on" : ""}"${k === part ? ' aria-current="page"' : ""}>${esc(t("pt." + k))}</a>`).join("")}</nav>`;
+      const jump = () => { const el = hash && document.getElementById(hash); if (el) el.scrollIntoView(); };
+      if (part === "tickets") {
+        const c = await catalog(), today = todayKyiv();
+        const seats = c.screenings.filter((s) => s.invitation && s.date >= today && (((c.rsvp || {})[s.id] || {}).status || ((c.rsvp || {})[s.id] || {}).guestOf));
+        view.innerHTML = top + `<div id="tickets"><p class="hint">${esc(t("loading"))}</p></div>${seats.length ? `<h2>${esc(t("pt.seats"))}</h2>${upRows(c, seats)}` : ""}`;
+        const r = await api("GET", "/me/tickets"), el = document.getElementById("tickets");
+        if (!el) return;
+        const now = r.tickets.filter((x) => x.date >= today).sort((x, y) => x.date.localeCompare(y.date)), old = r.tickets.filter((x) => x.date < today);
+        el.innerHTML = (now.length || (r.waitlist || []).length ? myTicketList(now, r.waitlist) : `<p class="hint">${esc(t("tk.none"))} <a href="/calendar" data-link>${esc(t("nav.calendar"))}</a></p>`)
+          + (old.length ? `<details class="old-tk"><summary>${esc(t("pt.past", { n: old.length }))}</summary>${myTicketList(old)}</details>` : "");
+        return;
+      }
+      if (part === "films") {
+        const c = await catalog();
+        view.innerHTML = top + `<div class="prof-two">${badgeBox(MYC)}${filmsBox(MYC)}</div><p class="hint">${esc(t("seen.hint"))}</p>
+          <h2 id="achievements">${esc(t("ach.title"))}</h2>${achStats(ACH)}${achStrip(ACH)}
+          ${rateBox(c)}
+          <h2>${esc(t("prof.attended"))}</h2>${myTiles(c, MYC)}
+          ${recapLinks()}`;
+        jump();
+        return;
+      }
+      view.innerHTML = top + `
         <div class="card avatar-card">
           <div class="avatar-current">${avatarImg(ME.avatar, "avatar-lg", t("av.title"))}</div>
           <div class="avatar-controls">
@@ -3641,7 +3770,6 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
                 <label>${esc(t("mp.favAdd"))}<input id="fav-add" list="fav-options" autocomplete="off"></label><datalist id="fav-options"></datalist></div>
               <label class="check"><input type="checkbox" name="twinOptIn"${ME.twinOptIn ? " checked" : ""}> ${esc(t("mp.twin"))}</label>
               <p class="hint field-hint">${esc(t("mp.twinHelp"))}</p>
-              <p><a class="back" href="/member/${esc(ME.pid)}" data-link>${esc(t("mp.view"))}</a></p>
             </fieldset>
             <dl class="kv"><dt>${esc(t("prof.email"))}</dt><dd>${esc(ME.email)}</dd>
             <dt>${esc(t("prof.since"))}</dt><dd>${esc(fmtDate(ME.createdAt))}</dd></dl>
@@ -3649,20 +3777,9 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
             <div><button class="btn" type="submit">${esc(t("prof.save"))}</button></div>
           </form>
         </div>
-        <h2>${esc(t("hub.badge"))}</h2>
-        ${badgeBox(MYC)}
-        <h2>${esc(t("seen.title"))}</h2>
-        <h2 id="tickets">${esc(t("tk.mine"))}</h2><div id="mytk"><p class="hint">${esc(t("loading"))}</p></div>
-        ${filmsBox(MYC)}
-        <p class="hint">${esc(t("seen.hint"))}</p>
-        <p><a class="back" href="/recap/${todayKyiv().slice(0, 4)}" data-link>${esc(t("rc.link", { y: todayKyiv().slice(0, 4) }))}</a></p>
-        <h2 id="achievements">${esc(t("ach.title"))} <a class="back h-link" href="/badges" data-link>${esc(t("bg.link"))}</a></h2>
-        ${achStats(ACH)}
-        ${achGrid(ACH)}
-        <h2>${esc(t("prof.attended"))}</h2>
-        ${myTiles(await catalog(), MYC)}`;
-      api("GET", "/me/tickets").then((r) => { const el = document.getElementById("mytk"); if (el) el.innerHTML = r.tickets.length || (r.waitlist || []).length ? myTicketList(r.tickets, r.waitlist) : `<p class="hint">${esc(t("tk.none"))}</p>`;
-        if (location.hash === "#tickets") document.getElementById("tickets").scrollIntoView(); }).catch(() => { const el = document.getElementById("mytk"); if (el) el.innerHTML = ""; });
+        <div class="card set-more"><h2>${esc(t("pt.lang"))}</h2><div class="lang" role="group" aria-label="Language">${[["en", "English"], ["uk", "Українська"]].map(([k, n]) => `<button type="button" data-lang="${k}" class="${lang === k ? "on" : ""}">${n}</button>`).join("")}</div>
+          <h2>${esc(t("pt.groups"))}</h2><p>${GROUPS.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p>
+          <p><a class="btn btn-ghost" href="/signout" data-link>${esc(t("nav.signout"))}</a></p></div>`;
       const avmsg = (k, ok) => { document.getElementById("avmsg").innerHTML = `<div class="msg ${ok ? "ok" : "err"}">${esc(t(k))}</div>`; };
       const avDone = async (r) => { ME = r.member; await VIEWS.profile(); avmsg("av.saved", true); };
       document.getElementById("avf").addEventListener("change", async (e) => {
@@ -3677,7 +3794,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       view.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", async () => {
         try { await avDone(await api("PUT", "/me", { avatarPreset: b.dataset.preset })); } catch (err) { avmsg("av.err"); }
       }));
-      if (location.hash === "#achievements") document.getElementById("achievements").scrollIntoView();
+      jump();
       const f = document.getElementById("pf");
       // Favourite films picker: KCS screenings + Future Films, up to 4
       const favSel = [...(ME.favourites || [])];
@@ -3706,7 +3823,6 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         catch (e) { cb.checked = !on; cm.innerHTML = `<div class="msg err">${esc(t(e.code === "club_email_blocked" ? "club.blocked" : "club.err", { e: ME.email || "" }))}</div>`; }
         finally { cb.disabled = false; }
       };
-      if (ME.whatsappInvalid) view.insertAdjacentHTML("afterbegin", `<div class="msg err wa-banner">${esc(t("wa.fix"))} <a href="#pfwa">${esc(t("wa.check"))}</a></div>`);
       f.addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const msg = document.getElementById("pf-msg");
@@ -3742,7 +3858,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       if (sp.get("google") === "1" && AUTHCFG.google && !ME) {  // "Continue with Google" button in emails: one click
         const nx = sp.get("next") || "";
         view.innerHTML = `<p class="hint">${esc(t("in.signingIn"))}</p>`;
-        auth.google(/^\/[a-z]/.test(nx) && !nx.startsWith("/signin") ? nx : "/profile");
+        auth.google(/^\/[a-z]/.test(nx) && !nx.startsWith("/signin") ? nx : "/");
         return;
       }
       const p = auth.pending();
@@ -3795,7 +3911,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           await loadMe();
           let next = "";
           try { next = sessionStorage.getItem("kcs.next") || ""; sessionStorage.removeItem("kcs.next"); } catch (e2) { /* ignore */ }
-          go(/^\/[a-z]/.test(next) && !next.startsWith("/signin") ? next : "/profile");
+          go(/^\/[a-z]/.test(next) && !next.startsWith("/signin") ? next : "/");
         } catch (e) {
           document.getElementById("cf-msg").innerHTML = `<div class="msg err">${esc(t(errKey(e)))}</div>`;
           if (e.type === "NotAuthorizedException" || e.type === "ExpiredCodeException") { auth.reset(); }
@@ -3917,17 +4033,26 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const q = new URLSearchParams(location.search);
       const tok = q.get("t") || "";
       let cur = Number(q.get("s")) || 0;
+      let lineMsg = "";
       const draw = (r, err) => {
         const stars = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="rate-star${n <= cur ? " on" : ""}" data-n="${n}" aria-label="${n}/5">★</button>`).join("");
         const next = r && r.slug ? "/film/" + r.slug : "/profile";
         view.innerHTML = `<div class="card rate-card"><h1>${esc(r && r.title ? t("rate.how", { f: r.title }) : t("rate.title"))}</h1>
           ${err ? `<div class="msg err">${esc(t(err === "link_expired" ? "rate.expired" : "rate.err"))}</div>` : ""}
           ${r ? `<div class="rate-stars">${stars}</div><p>${esc(r.preview ? t("rate.preview") : t("rate.saved", { n: cur }))}</p>
-            ${!r.preview && !r.member && !ME ? `<p class="hint">${esc(t("rate.heldForEmail"))}</p>` : ""}` : ""}
+            ${!r.preview && !r.member && !ME ? `<p class="hint">${esc(t("rate.heldForEmail"))}</p>` : ""}
+            ${lineMsg || (r.member && !r.hasLine && !r.preview ? `<form class="nd-line" id="rl"><h2>${esc(t("rate.line"))}</h2><p class="hint">${esc(t("nd.lineHint"))}</p>
+              <input name="text" maxlength="280" required autocomplete="off" placeholder="${esc(t("nd.linePh"))}" aria-label="${esc(t("rate.line"))}"><button class="btn" type="submit">${esc(t("dc.post"))}</button><div class="rv-msg" aria-live="polite"></div></form>` : "")}
+            ${!r.preview && r.slug ? `<p><a href="/film/${esc(r.slug)}#discussion" data-link>${esc(t("nd.talkBtn"))}</a></p>` : ""}` : ""}
           <h2>${esc(t("rate.choose"))}</h2><p>${esc(t("rate.chooseHelp"))}</p><p><a class="btn" href="/future" data-link>${esc(t("rate.future"))}</a></p>
-          ${ME ? (r && r.slug ? `<p><a href="${esc(next)}" data-link>${esc(t("rate.seeFilm"))}</a></p>` : "")
-            : `<div class="rate-join"><h2>${esc(t("rate.joinTitle"))}</h2><p>${esc(t("rate.join"))}</p>
+          ${ME ? "" : `<div class="rate-join"><h2>${esc(t("rate.joinTitle"))}</h2><p>${esc(t("rate.join"))}</p>
               <div class="signin-choices">${googleBtn(next)}<a class="btn btn-ghost" href="/signin?next=${encodeURIComponent(next)}" data-link>${esc(t("rate.emailSignIn"))}</a></div></div>`}</div>`;
+        const rl = document.getElementById("rl");
+        if (rl) rl.onsubmit = async (e) => {
+          e.preventDefault(); const b = rl.querySelector("button"); b.disabled = true;
+          try { const x = await api("POST", "/public/rate", { t: tok, stars: cur, text: rl.text.value }); lineMsg = `<div class="msg ok">${esc(t("rate.lineSaved"))}</div>`; draw(x); }
+          catch (x) { b.disabled = false; rl.querySelector(".rv-msg").innerHTML = `<div class="msg err">${esc(t("rv.err"))}</div>`; }
+        };
         view.querySelectorAll(".rate-star").forEach((b) => { b.onclick = () => { cur = Number(b.dataset.n); save(); }; });
       };
       const save = async () => {
@@ -3969,7 +4094,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         // signed in with Google but the site refused the session: say so here instead of bouncing to /signin (and back)
         console.info("[kcs google] /me:", ME ? "signed in" : ME_ERR ? "network error (session kept)" : "refused (401), session dropped");
         if (!ME) throw Object.assign(new Error("session"), { type: ME_ERR ? "Network" : "GoogleFailed" });
-        const next = /^\/[a-z]/.test(r.next || "") && !r.next.startsWith("/signin") && !r.next.startsWith("/auth") ? r.next : "/profile";
+        const next = /^\/[a-z]/.test(r.next || "") && !r.next.startsWith("/signin") && !r.next.startsWith("/auth") ? r.next : "/";
         go(next, true);
       } catch (e) {
         view.innerHTML = header("in.title", "in.lead") + `<div class="card stack"><div class="msg err">${esc(t(e.type === "GoogleUnverified" ? "in.googleUnverified" : "in.googleErr"))}</div>
@@ -3977,7 +4102,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       }
     },
 
-    async signout() { await auth.signOut(); ME = null; CAT = null; document.getElementById("nav-admin").hidden = true; go("/", true); },
+    async signout() { await auth.signOut(); ME = null; CAT = null; document.querySelectorAll(".nav-admin").forEach((x) => { x.hidden = true; }); go("/", true); },
   };
 
   const accountErr = () => (ME_ERR ? `<div class="msg err">${esc(t("err.account"))}</div>` : "");
@@ -4998,6 +5123,11 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       MYC = r.credits;
       ACH = r.achievements || ACH;
       loadRatings();
+      if (w.closest(".nudge") && v) {  // Home prompt: confirm, then offer the one-line step
+        w.innerHTML = `<span class="rate-done"><span class="rate-done-s" aria-label="${esc(t("rt.rateN", { n: v }))}">${starText(v)}</span> <span class="rate-saved">${esc(t("rt.saved"))}</span></span>`;
+        setTimeout(drawNudge, 1100);
+        return;
+      }
       const row = w.closest(".rate-row");
       if (row && v) {  // Home "Rate it": confirm, then the film drops off the to-rate list
         row.querySelector(".rate-ctl").innerHTML = `<span class="rate-done">${esc(t("rt.youRated"))} <span class="rate-done-s" aria-label="${esc(t("rt.rateN", { n: v }))}">${starText(v)}</span> <span class="rate-saved">${esc(t("rt.saved"))}</span></span>`;
@@ -5081,6 +5211,11 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     const [name, ...args] = route();
     const navName = name === "member" && ME && ME.isAdmin ? "admin" : NAV_FOR[name] || name;
     document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("active", x.dataset.route === navName));
+    document.querySelectorAll(".botbar a").forEach((x) => {
+      const on = x.dataset.route === ({ archive: "films", future: "films" }[navName] || navName);
+      x.classList.toggle("active", on); if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    });
+    document.body.classList.toggle("signed-in", !!auth.session());
     applyStatic();
     if (needsName()) { namePrompt(); applyStatic(); return; }  // blocking: nothing else renders until a name is saved
     const g = ++GEN;
@@ -5092,6 +5227,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       loadFailed(e, render);
     }
     applyStatic();
+    if (g === GEN) { clampNotes(); fillTickets(); }
   }
   // Club emails are part of membership (Chad 2026-12-12). Before a seat request, a +1 join, a ticket or a waiting list:
   // resolves true when they're on (or the member turns them on in this pop-up), false otherwise. Admins are never asked.
@@ -5174,11 +5310,13 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
   });
   window.addEventListener("popstate", render);
 
-  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-lang]");
+    if (!b) return;
     lang = b.dataset.lang;
-    try { localStorage.setItem("kcs.lang", lang); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("kcs.lang", lang); } catch (x) { /* ignore */ }
     render();
-  }));
+  });
 
   (async function boot() {
     view.innerHTML = `<p class="hint">${esc(t("loading"))}</p>`;
