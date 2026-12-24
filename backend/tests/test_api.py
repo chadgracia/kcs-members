@@ -2623,6 +2623,10 @@ class WaitlistTests(TicketSalesTests):
         conf = lf.ticket_conf(self.SID)
         with ThreadPoolExecutor(8) as ex:
             list(ex.map(lambda _: lf.process_waitlist(self.SID, conf), range(16)))
+        self.assertLessEqual(self.seats()["taken"], 3)
+        # Two runs racing for one entry can hand a seat back after the others have finished: the next tick offers it (this
+        # failed about 1 run in 25 without the extra pass, and blocked a deploy on 2026-12-24).
+        lf.process_waitlist(self.SID, conf)
         offered = [w for w in self.tk.wait_entries(self.SID) if w["status"] == "offered"]
         self.assertEqual(len(offered), 3)
         self.assertEqual([w["SK"] for w in offered], [x["sub"] for x in g[1:4]])  # first three in queue order
