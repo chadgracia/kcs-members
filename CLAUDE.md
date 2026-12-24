@@ -176,6 +176,21 @@ This project never handles payments.
   achievements, streaks or screening counts. UI: toggle on film pages + archive cards ("✓ Seen at KCS" mark when
   attended), films-seen box on hub + profile, archive filter `?seen=yes|no` (signed-in only).
 
+## Admin shell + page loading (Chad 2026-12-24: "clunky, boxy, hard to navigate"; "Couldn't load this page. Please refresh.")
+- `body.adm` (set by `admSide()` in render() on /admin and the admin member page only) scopes the whole admin look at the end of
+  styles.css: system text face, white surfaces without outlines, grouped side menu `#adm-side` (outside `#view`; a <select> on
+  phones). Member pages never get the class. Menu = `ADM_TABS`; `ADM_N` = counts beside a tab (`admCount`).
+- /admin opens on Overview (`ADMIN.overview`: "Needs you" = overbooked, seat requests, credit requests, waiting list with free
+  seats; then the next 10 screenings with seat bars). Stripe + morning-after switch moved from Tickets to `?tab=payments`
+  (`GET /admin/tickets?part=settings`, no screenings). Tickets / Intermission = one fold-out row per screening (`lineT` / `lineR`),
+  `&sid=` opens one. Give every <details> inside them a `data-d` name: `keepOpen` re-opens those after a save.
+- LOADING: `GEN` counts pages shown. `api()` GETs that belong to a page already left never resolve, and render() ignores a failure
+  from an old page. (Cause of the "Please refresh" error: an abandoned tab finished after the next was on screen, crashed on its missing
+  elements and replaced the new page.) GETs retry twice on network / 429 / 5xx; writes never retry. A real failure shows "Try again".
+- Speed: `pmap` (6 threads, each with its OWN DynamoDB resource: `store.use_resource`; a shared one corrupts queries) loads the per-screening admin lists in parallel; Lambda 1024 MB. Requests over 1.5 s log
+  "slow: <method> <path> <ms>"; workflow `ops-api-health.yml` prints durations, errors and slow paths (counts only).
+- VENUE: a blank CSV venue on an ordinary public KCS screening = Kino42 (`venue_of` in build_catalog.py); special and private never.
+
 ## Look (matches kyivcinemasociety.org)
 - CSS variables in `web/styles.css` `:root`: header #8EB6DC, page #EAEAEE, accent fills #1470AF, text links #0F64A0
   (#1470AF is 4.4:1 on the page, just under AA), text #000, buttons black with #8EB6DC text. No dark mode.

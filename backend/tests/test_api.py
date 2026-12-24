@@ -157,6 +157,21 @@ class ApiTests(unittest.TestCase):
         return r["statusCode"], json.loads(r["body"])
 
     # ---- members ----
+    def test_pmap_threads_never_share_a_dynamodb_resource(self):
+        from boto3.dynamodb.conditions import Key
+        for i in range(40):
+            store.table().put_item(Item={"PK": f"P#{i}", "SK": "A", "v": i})
+
+        def one(i):
+            got = [int(store._query_all(KeyConditionExpression=Key("PK").eq(f"P#{i}") & Key("SK").eq("A"))[0]["v"]) for _ in range(8)]
+            return set(got), id(store.table())
+        main = id(store.table())
+        out = lf.pmap(one, range(40))
+        self.assertEqual([o[0] for o in out], [{i} for i in range(40)])  # right rows, in order
+        self.assertNotIn(main, {o[1] for o in out})
+        self.assertEqual(id(store.table()), main)
+        self.assertEqual(lf.pmap(lambda x: x * 2, [4]), [8])
+
     def test_gmail_dot_spellings_are_one_member(self):
         # Squarespace bought as emmet.green@, signed up as emmetgreen@ (and the reverse): same Gmail inbox, same member.
         sid = "2026-05-06_wings-of-desire"

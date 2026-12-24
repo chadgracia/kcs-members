@@ -2377,7 +2377,7 @@ def h_admin_rsvps(event, ctx):
         all_ids = [s["id"] for s in screenings.all_screenings() if s.get("event") == "intermission" and s["date"] >= since]
         today = screenings.today_kyiv()
         sids = sorted(x for x in all_ids if x[:10] >= today) + sorted((x for x in all_ids if x[:10] < today), reverse=True)
-    return resp(200, {"screenings": [rsvp_admin_screening(x) for x in sids], "now": rsvp.now_kyiv(),
+    return resp(200, {"screenings": pmap(rsvp_admin_screening, sids), "now": rsvp.now_kyiv(),
                       "defaultDetails": rsvp.get_default_details()})
 
 
@@ -3715,6 +3715,14 @@ def h_stripe_webhook(event, ctx):
 def h_admin_tickets(event, ctx):
     """GET /admin/tickets[?sid=]: Stripe status, defaults, and per screening: settings, seats, sales, totals."""
     q = event.get("queryStringParameters") or {}
+    host = (event.get("requestContext") or {}).get("domainName", "")
+    base = {"stripe": dict(stripe_api.status(), liveAllowed=live_allowed(),
+                           webhookUrl=f"https://{host}/public/stripe/webhook" if host else ""),
+            "defaults": {k: (int(v) if k == "price" else v) for k, v in tickets.last_import_price().items()
+                         if k in ("price", "currency", "paidAt", "product")},
+            "morningOff": bool(morning.conf().get("off")), "previewTo": ctx["claims"].get("email", "")}
+    if q.get("part") == "settings":  # Admin -> Payments: no screenings needed
+        return resp(200, dict(base, screenings=[]))
     today = screenings.today_kyiv()
     from datetime import date as _d, timedelta as _td
     since = (_d.fromisoformat(today) - _td(days=60)).isoformat()
@@ -3726,8 +3734,8 @@ def h_admin_tickets(event, ctx):
     else:
         sids = sorted({s["id"] for s in screenings.all_screenings() if tickets.sellable(s["id"]) and s["date"] >= today}
                       | {sid for sid in confs if screenings.get(sid) and screenings.get(sid)["date"] >= since})
-    out = []
-    for sid in sids:
+
+    def one(sid):
         s = screenings.get(sid)
         conf = ticket_conf(sid)
         if confs.get(sid) or conf.get("fromDefaults"):
@@ -3750,7 +3758,7 @@ def h_admin_tickets(event, ctx):
             v.update({**admin_ident(w["SK"], p), "sub": w["SK"], "email": p.get("email", ""), "boughtQty": int(w.get("boughtQty", 0)), "endedAt": w.get("endedAt", "") or w.get("boughtAt", "")})
             wrows.append(v)
         st = tickets.seats(sid)
-        out.append({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
+        return ({"screeningId": sid, "date": s["date"], "title": s["title"], "slug": s["slug"], "venue": s.get("venue", ""),
                     "past": s["date"] < today, "conf": conf, "open": tickets.is_open(conf, sid), "taken": tickets.taken(sid),
                     "left": tickets.seats_left(sid, conf), "held": sum(int(h.get("qty", 0)) for h in tickets.holds(sid) if h.get("status") in ("held", "completing")),
                     "orders": rows, "waitlist": wrows, "headsUp": headsup_view(sid), "resale": st["resale"], "sold": st["sold"],
@@ -3758,13 +3766,8 @@ def h_admin_tickets(event, ctx):
                     "imported": imported_tickets(sid),
                     "offered": sum(int(w.get("offerQty", 0)) for w in wl if w.get("status") == "offered"), "totals": {"tickets": sum(r["qty"] for r in paid), "orders": len(paid),
                                                "amount": sum(r["amount"] for r in paid), "refunded": len(rows) - len(paid)}})
-    host = (event.get("requestContext") or {}).get("domainName", "")
-    return resp(200, {"stripe": dict(stripe_api.status(), liveAllowed=live_allowed(),
-                                     webhookUrl=f"https://{host}/public/stripe/webhook" if host else ""),
-                      "defaults": {k: (int(v) if k == "price" else v) for k, v in tickets.last_import_price().items()
-                                   if k in ("price", "currency", "paidAt", "product")},
-                      "morningOff": bool(morning.conf().get("off")), "previewTo": ctx["claims"].get("email", ""),
-                      "screenings": out})
+
+    return resp(200, dict(base, screenings=pmap(one, sids)))
 
 
 def h_admin_ticket_preview(event, ctx):
@@ -5645,7 +5648,37 @@ def lambda_handler(event, context):
             mailer.restrict(None)
 
 
+SLOW_MS = 1500
+
+
+def pmap(fn, items):
+    """fn over items in parallel, results in order (admin lists: many small independent DynamoDB reads per screening).
+    Each thread gets its own DynamoDB resource; the shared S3 clients are created here, before the threads start."""
+    items = list(items)
+    if len(items) < 2:
+        return [fn(x) for x in items]
+    photos.warm()
+    from concurrent.futures import ThreadPoolExecutor
+    from queue import SimpleQueue
+    n, free = min(6, len(items)), SimpleQueue()
+    for res in store.worker_resources(n):
+        free.put(res)
+    with ThreadPoolExecutor(max_workers=n, initializer=lambda: store.use_resource(free.get())) as ex:
+        return list(ex.map(fn, items))
+
+
 def _handle(event, context):
+    t0 = time.monotonic()
+    try:
+        return _route(event, context)
+    finally:
+        ms = int((time.monotonic() - t0) * 1000)
+        if ms >= SLOW_MS and isinstance(event, dict) and event.get("rawPath"):  # read by ops-api-health.yml; path only
+            method = ((event.get("requestContext") or {}).get("http") or {}).get("method", "GET")
+            print(f"slow: {method} {event['rawPath']} {ms} ms")
+
+
+def _route(event, context):
     if isinstance(event, dict) and event.get("kcsTick") is True and "requestContext" not in event:
         return tickets_tick(event)  # direct invoke by ticket-tick.yml (never reachable through the HTTP API: no requestContext)
     method = (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper()

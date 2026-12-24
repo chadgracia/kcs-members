@@ -69,6 +69,16 @@ def load_additions(path, rows):
     return out
 
 
+HOME_VENUE = "Kino42"
+
+
+def venue_of(r):
+    """CSV venue; blank = Kino42, where every ordinary public screening is held (Chad 2026-12-24). Special events
+    (e.g. at a member's house) and private screenings never get it."""
+    v = (r.get("venue") or "").strip()
+    return v or ("" if r.get("event") or (r.get("series") or "KCS") != "KCS" else HOME_VENUE)
+
+
 def build(rows, films):
     screenings, out = [], {}
     for r in sorted(rows, key=lambda r: r["date"]):
@@ -79,7 +89,7 @@ def build(rows, films):
             "id": f"{r['date']}_{slug}", "date": r["date"], "slug": slug, "title": (r.get("event_title") or "").strip() or r["title"],
             "eventTitle": (r.get("event_title") or "").strip(),
             "series": r.get("series") or "KCS", "note": r.get("note", ""), "event": r.get("event", ""),
-            "venue": r.get("venue", ""), "special": r.get("event", "") == "special",
+            "venue": venue_of(r), "special": r.get("event", "") == "special",
             # Private screenings (series "Intermission"): seats by invitation only, never a Reserve Seat link.
             "invitation": (r.get("series") or "") == "Intermission",
             # invite_only = "1": an Intermission screening only invited members can see (Admin -> Intermission invite list).

@@ -32,6 +32,7 @@ Credits count ONCE per member per screening (credit_total), however many tickets
 Reserved for later: VOTE#..., INTERMISSION#..., COMMENT#<sid> / <ts>#<sub>.
 """
 import os
+import threading
 from datetime import datetime, timezone
 
 from boto3.dynamodb.conditions import Attr, Key
@@ -49,8 +50,31 @@ DEFAULT_TIERS = [
 ]
 
 
+_local = threading.local()     # .res / .table: a worker thread's own DynamoDB resource (see worker_resources)
+_workers = {"for": None, "res": []}
+
+
+def worker_resources(n):
+    """n separate DynamoDB resources for n worker threads, created here in the calling thread and kept for later requests.
+    A boto3 resource must NOT be shared between threads: its expression builder keeps state per call, so parallel queries get
+    each other's placeholders ("Query condition missed key schema element")."""
+    import boto3
+    if _workers["for"] is not table():  # first use (or a new table object in tests)
+        _workers.update({"for": table(), "res": []})
+    while len(_workers["res"]) < n:
+        _workers["res"].append(boto3.resource("dynamodb"))
+    return _workers["res"][:n]
+
+
+def use_resource(res):
+    """Called inside a worker thread: every store call in this thread uses `res`."""
+    _local.res, _local.table = res, res.Table(os.environ["TABLE_NAME"])
+
+
 def table():
     global _table
+    if getattr(_local, "table", None) is not None:
+        return _local.table
     if _table is None:
         import boto3
         _table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
@@ -703,6 +727,8 @@ _res = None
 
 def _resource():
     global _res
+    if getattr(_local, "res", None) is not None:
+        return _local.res
     if _res is None:
         import boto3
         _res = boto3.resource("dynamodb")

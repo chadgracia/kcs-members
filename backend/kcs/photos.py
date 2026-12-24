@@ -150,17 +150,28 @@ def forget_private_cache():
     _priv["at"] = -1e9
 
 
-def private_url(sub, subs=None):
-    """1-hour signed link to the member's private photo (admin responses only), or None."""
+def warm():
+    """Create the shared S3 clients and the cached photo list before worker threads use them."""
+    s3()
+    private_subs()
+    _presigner()
+
+
+def _presigner():
     global _presign
-    if sub not in (private_subs() if subs is None else subs):
-        return None
     if _presign is None:
         import boto3
         from botocore.config import Config
         _presign = boto3.client("s3", region_name=os.environ.get("AWS_REGION", "us-east-1"),
                                 config=Config(signature_version="s3v4", s3={"addressing_style": "virtual"}))
+    return _presign
+
+
+def private_url(sub, subs=None):
+    """1-hour signed link to the member's private photo (admin responses only), or None."""
+    if sub not in (private_subs() if subs is None else subs):
+        return None
     try:
-        return _presign.generate_presigned_url("get_object", Params={"Bucket": os.environ["PRIVATE_BUCKET"], "Key": private_key(sub)}, ExpiresIn=3600)
+        return _presigner().generate_presigned_url("get_object", Params={"Bucket": os.environ["PRIVATE_BUCKET"], "Key": private_key(sub)}, ExpiresIn=3600)
     except Exception:  # noqa: BLE001
         return None

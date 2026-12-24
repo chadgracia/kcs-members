@@ -57,6 +57,20 @@ class ClubEmailsTests(unittest.TestCase):
         self.assertIn('"newsletter"]', SRC)  # Admin -> Newsletter tab
 
 
+class AdminShellTests(unittest.TestCase):
+    def test_every_tab_has_a_page_and_strings(self):
+        block = re.search(r"const ADM_TABS = (\[\[.*?\]\]\]);", SRC, re.S).group(1)
+        for tab in [x for x in re.findall(r'"([a-z.]+)"', block) if not x.startswith("adm.g.")]:
+            self.assertRegex(SRC, r"\n    async %s\(box\)" % tab)
+            for k in ("adm.tab." + tab, "adm.d." + tab):
+                self.assertTrue(string(k) and string(k, 1), k)
+
+    def test_an_abandoned_page_cannot_replace_the_new_one(self):
+        self.assertIn("if (g !== GEN) return;", SRC)
+        self.assertIn("return bound && g !== GEN ? never() : r;", SRC)
+        self.assertIn('if (method !== "GET") return apiCall(method, path, body);', SRC)  # writes are never repeated
+
+
 class NameBoxTests(unittest.TestCase):
     def test_blocking_name_prompt(self):
         self.assertIn('if (needsName()) { namePrompt(); applyStatic(); return; }', SRC)  # nothing else renders

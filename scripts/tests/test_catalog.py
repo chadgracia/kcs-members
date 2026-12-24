@@ -37,6 +37,10 @@ class CatalogTests(unittest.TestCase):
         gd = [s for s in c["screenings"] if s["slug"] == "groundhog-day"][0]
         self.assertTrue(gd["special"])
         self.assertEqual({s["venue"] for s in c["screenings"] if s["date"] == "2025-11-29"}, {"Budynok Kino"})
+        by = {s["id"]: s["venue"] for s in c["screenings"]}
+        self.assertEqual(by["2026-12-23_its-a-wonderful-life"], "Kino42")  # blank = Kino42 for ordinary public screenings
+        self.assertEqual({s["venue"] for s in c["screenings"] if s["event"] == "special"}, {""})
+        self.assertFalse([s["id"] for s in c["screenings"] if s["event"] == "intermission" and "Kino42" in s["venue"]])
         pt = c["films"]["paris-texas"]
         self.assertEqual(pt["rating"], 4.36)
         self.assertEqual(pt["decade"], "1980s")

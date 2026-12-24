@@ -40,6 +40,50 @@
       "prof.since": "Member since", "prof.save": "Save", "prof.saved": "Saved.",
       "prof.badTelegram": "Telegram: enter @username or a t.me link (5–32 letters, digits or underscores, starting with a letter).",
       "prof.attended": "Screenings attended", "prof.attendedSoon": "Attendance and badges arrive in a later update.",
+      "adm.tab.overview": "Overview",
+      "adm.tab.payments": "Payments",
+      "adm.g.screenings": "Screenings",
+      "adm.g.people": "People",
+      "adm.g.comms": "Email",
+      "adm.g.settings": "Settings",
+      "adm.jump": "Admin section",
+      "adm.d.overview": "What needs you, and what's coming up.",
+      "adm.d.tickets": "Sales, buyers and waiting lists for public screenings.",
+      "adm.d.rsvps": "Seat requests and guests for private screenings.",
+      "adm.d.candidates": "Suggestions, confirmed films and polls.",
+      "adm.d.members": "Everyone with an account. Click a row to open it.",
+      "adm.d.claims": "Members asking for credit for a screening they attended.",
+      "adm.d.activity": "What members have been doing.",
+      "adm.d.discussions": "The latest posts on film pages.",
+      "adm.d.newsletter": "Write, test and send the club newsletter.",
+      "adm.d.badges": "Membership tiers and how many screenings each needs.",
+      "adm.d.achievements": "Names and descriptions of the badges members can earn.",
+      "adm.d.admins": "Who can use this area.",
+      "adm.d.payments": "Stripe connection and automatic emails.",
+      "adm.d.signin": "Google sign-in setup.",
+      "ov.todo": "Needs you",
+      "ov.clear": "All clear. Nothing is waiting for you.",
+      "ov.next": "Coming up",
+      "ov.requests": "{n} seat requests to answer", "ov.requests1": "1 seat request to answer",
+      "ov.over": "Overbooked by {n}",
+      "ov.claims": "{n} credit requests to approve", "ov.claims1": "1 credit request to approve",
+      "ov.wait": "Waiting list: {n}. Free seats: {l}",
+      "ov.all": "All ticketed screenings",
+      "ov.sold": "{n} of {m} seats",
+      "ov.soldN": "{n} seats",
+      "ov.noSales": "Not sold here",
+      "ov.fail": "Couldn't load {x}.",
+      "adm.upcoming": "Upcoming",
+      "adm.pastH": "Past",
+      "adm.film": "Open film page",
+      "ra.toAnswer": "{n} to answer",
+      "ra.reqH": "Requests and guests",
+      "ra.noteOpen": "Add a note to the email",
+      "ra.over": "over by {n}",
+      "ra.defTitle": "Text added to every approval email",
+      "ta.waitN": "{n} waiting",
+      "err.retry": "Try again",
+      "err.loadNow": "This page didn't load. The connection may have dropped for a moment.",
       "adm.title": "Admin", "adm.lead": "Screenings, ticket imports and member credits.",
       "adm.denied": "This page is for KCS admins.",
       "adm.soon": "Admin tools arrive in the next update.",
@@ -396,6 +440,50 @@
       "prof.since": "Учасник з", "prof.save": "Зберегти", "prof.saved": "Збережено.",
       "prof.badTelegram": "Telegram: введіть @нік або посилання t.me (5–32 латинські літери, цифри чи підкреслення, першою — літера).",
       "prof.attended": "Відвідані покази", "prof.attendedSoon": "Відвідування та значки з’являться в одному з наступних оновлень.",
+      "adm.tab.overview": "Огляд",
+      "adm.tab.payments": "Оплата",
+      "adm.g.screenings": "Покази",
+      "adm.g.people": "Люди",
+      "adm.g.comms": "Листи",
+      "adm.g.settings": "Налаштування",
+      "adm.jump": "Розділ адмінки",
+      "adm.d.overview": "Що потребує вашої уваги та що попереду.",
+      "adm.d.tickets": "Продажі, покупці та черги на публічні покази.",
+      "adm.d.rsvps": "Запити на місця та гості приватних показів.",
+      "adm.d.candidates": "Пропозиції, підтверджені фільми та голосування.",
+      "adm.d.members": "Усі, хто має обліковий запис. Натисніть рядок, щоб відкрити.",
+      "adm.d.claims": "Учасники, які просять зарахувати показ, на якому були.",
+      "adm.d.activity": "Що роблять учасники.",
+      "adm.d.discussions": "Останні дописи на сторінках фільмів.",
+      "adm.d.newsletter": "Напишіть, перевірте й надішліть клубну розсилку.",
+      "adm.d.badges": "Рівні членства та скільки показів потрібно для кожного.",
+      "adm.d.achievements": "Назви й описи відзнак, які можуть отримати учасники.",
+      "adm.d.admins": "Хто має доступ до цього розділу.",
+      "adm.d.payments": "Підключення Stripe та автоматичні листи.",
+      "adm.d.signin": "Налаштування входу через Google.",
+      "ov.todo": "Потребує вас",
+      "ov.clear": "Усе гаразд. Ніщо на вас не чекає.",
+      "ov.next": "Незабаром",
+      "ov.requests": "Запитів на місце без відповіді: {n}", "ov.requests1": "1 запит на місце без відповіді",
+      "ov.over": "Перевищено на {n}",
+      "ov.claims": "Запитів на зарахування: {n}", "ov.claims1": "1 запит на зарахування",
+      "ov.wait": "У черзі: {n}, вільних місць: {l}",
+      "ov.all": "Усі покази з квитками",
+      "ov.sold": "{n} з {m} місць",
+      "ov.soldN": "Місць: {n}",
+      "ov.noSales": "Продаж не тут",
+      "ov.fail": "Не вдалося завантажити: {x}.",
+      "adm.upcoming": "Майбутні",
+      "adm.pastH": "Минулі",
+      "adm.film": "Сторінка фільму",
+      "ra.toAnswer": "без відповіді: {n}",
+      "ra.reqH": "Запити й гості",
+      "ra.noteOpen": "Додати примітку до листа",
+      "ra.over": "понад ліміт: {n}",
+      "ra.defTitle": "Текст, що додається до кожного листа з підтвердженням",
+      "ta.waitN": "у черзі: {n}",
+      "err.retry": "Спробувати ще раз",
+      "err.loadNow": "Сторінка не завантажилася. Можливо, зв'язок ненадовго перервався.",
       "adm.title": "Адмін", "adm.lead": "Покази, імпорт квитків і зарахування учасникам.",
       "adm.denied": "Ця сторінка для адміністраторів KCS.",
       "adm.soon": "Інструменти адміністратора з’являться в наступному оновленні.",
@@ -1015,7 +1103,28 @@
 
   // ---------------- API ----------------
   const netErr = () => Object.assign(new Error("network"), { status: 0, code: "network" });
-  async function api(method, path, body, retried) {
+  // GEN = which page is on screen. render() bumps it. A page the visitor has already left must neither draw nor fail over the
+  // new one (2026-12-24: clicking another admin tab before the first had loaded showed "Couldn't load this page. Please
+  // refresh."), so its pending GETs simply never resolve. /me and /public/* are shared state, not page content.
+  let GEN = 0;
+  const never = () => new Promise(() => {});
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function api(method, path, body) {
+    if (method !== "GET") return apiCall(method, path, body);
+    const g = GEN, t0 = Date.now(), bound = path !== "/me" && !path.startsWith("/public/");
+    for (let n = 0; ; n++) {
+      try {
+        const r = await apiCall(method, path);
+        return bound && g !== GEN ? never() : r;
+      } catch (e) {
+        if (bound && g !== GEN) return never();
+        // Reads are safe to repeat: a dropped connection (e.g. the laptop just woke up) or a server hiccup gets two more tries.
+        if (n >= 2 || Date.now() - t0 > 12000 || !(e.status === 0 || e.status === 429 || e.status >= 500)) throw e;
+        await wait(n ? 1500 : 400);
+      }
+    }
+  }
+  async function apiCall(method, path, body, retried) {
     const headers = { "content-type": "application/json" };
     let tok = null;
     if (auth.session()) {
@@ -1029,7 +1138,7 @@
     if (r.status === 401 && tok && !retried) {
       // token rejected (e.g. device clock off): refresh once and retry; only Cognito rejecting the refresh token ends the session
       try { await auth.refresh(true); } catch (e) { throw netErr(); }
-      if (auth.session()) return api(method, path, body, true);
+      if (auth.session()) return apiCall(method, path, body, true);
     }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(data.error || "http_" + r.status); e.status = r.status; e.code = data.error; e.body = data; throw e; }
@@ -1848,7 +1957,7 @@
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${showNote(s) ? `<p class="cal-note">${esc(showNote(s))}</p>` : ""}
           ${hostName(s) ? `<p class="cal-note">${hostHtml(s)}</p>` : ""}
-          ${s.venue ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
+          ${s.venue && !showNote(s).includes(s.venue) ? `<p class="hint">${esc(s.venue)}${rsvpTime(c, s) ? " · " + esc(rsvpTime(c, s)) : ""}</p>` : ""}
           <div class="cal-actions">
             ${reserveCtl(c, s)}
             <a class="btn btn-ghost" href="/film/${encodeURIComponent(s.slug)}" data-link>${esc(t("cal.details"))}</a>
@@ -2265,7 +2374,7 @@
     const asked = Object.values(b.items).filter((q) => q > 0).length;
     const left = (id) => (b.items[id] ? ` <span class="hint">${esc(t("bra.left", { n: b.left[id] || 0 }))}</span>` : "");
     const customRows = Object.entries(b.custom).map(([id, lab]) => ({ id: id, lab: lab, q: b.items[id] || 1 })).concat([{ id: "", lab: "", q: 1 }, { id: "", lab: "", q: 1 }]);
-    return `<details class="bra"${asked ? "" : ""}><summary>${esc(t("bra.title"))}${asked ? ` <span class="hint">· ${esc(t("bra.count", { n: asked }))} · ${b.claims.length}/${Object.values(b.items).reduce((a, q) => a + q, 0)}</span>` : ""}</summary>
+    return `<details class="bra" data-d="bring"><summary>${esc(t("bra.title"))}${asked ? ` <span class="hint">· ${esc(t("bra.count", { n: asked }))} · ${b.claims.length}/${Object.values(b.items).reduce((a, q) => a + q, 0)}</span>` : ""}</summary>
       <p class="hint">${esc(t("bra.help"))}</p>
       <form class="stack bra-form">
         <label>${esc(t("bra.note"))}<textarea name="note" rows="2" maxlength="600" placeholder="${esc(t("bra.notePh"))}">${esc(b.note)}</textarea></label>
@@ -2286,7 +2395,7 @@
       ${m.pid ? `<a href="/member/${esc(m.pid)}" data-link><strong>${esc(m.name || m.internalName || "—")}</strong></a>` : `<strong>${esc(m.name || m.internalName || "—")}</strong>`}
       ${realName(m)} <span class="hint">${esc(m.telegram || "")}</span>
       <button type="button" class="btn btn-small btn-ghost inv-del" data-sub="${esc(m.sub)}">${esc(t("inv.remove"))}</button></li>`).join("");
-    return `<details class="inv-box" open><summary><strong>${esc(t("inv.title"))}</strong> · ${esc(t("inv.count", { n: (d.invited || []).length }))}</summary>
+    return `<details class="inv-box" data-d="invite"><summary><strong>${esc(t("inv.title"))}</strong> · ${esc(t("inv.count", { n: (d.invited || []).length }))}</summary>
       <p class="hint">${esc(t("inv.help"))}</p>
       ${d.inviteToken ? `<p class="hint">${esc(t("inv.plink"))}</p>
       <p><input class="inv-url" readonly value="${esc(location.origin + (/^[a-z0-9-]+$/.test(d.inviteToken) ? "/" : "/invite/") + d.inviteToken)}" onclick="this.select()">
@@ -2298,7 +2407,10 @@
       <label>${esc(t("inv.search"))}<input class="inv-q" type="search" autocomplete="off"></label><ul class="inv-res host-results"></ul></details>`;
   }
 
-  function rsvpAdmin(box, d) {
+  function rsvpAdmin(box, d) { keepOpen(box, () => rsvpAdminDraw(box, d)); }
+  function rsvpAdminDraw(box, d) {
+    const fold = box.closest("details.scr");
+    if (fold) fold.querySelector("summary").innerHTML = lineR(d);  // Admin -> Intermission: keep the row above in step
     const cf = d.conf;
     const key = (r) => r.sub;
     const count = cf.seats != null ? t("ra.seatsOf", { n: d.seatsTaken, m: cf.seats }) : t("ra.seatsN", { n: d.seatsTaken });
@@ -2327,7 +2439,7 @@
     const extra = d.past ? (walkRows ? `<h3>${esc(t("ra.walkins"))}</h3><ul class="ra-walks">${walkRows}</ul>` : "") : `
       <p class="hint">${esc(t("ra.partyHelp"))}</p>
       ${walkRows ? `<h3>${esc(t("ra.walkins"))}</h3><ul class="ra-walks">${walkRows}</ul>` : ""}
-      <details class="ra-addbox"><summary>${esc(t("ra.add"))}</summary>
+      <details class="ra-addbox" data-d="add"><summary>${esc(t("ra.add"))}</summary>
         <label>${esc(t("ra.addSearch"))}<input class="ra-q" type="search" autocomplete="off"></label><ul class="ra-qres host-results"></ul>
         <p class="hint">${esc(t("ra.walkHelp"))}</p>
         <form class="ra-walkf stack"><div class="ra-grid"><label>${esc(t("ra.walkName"))}<input name="name" maxlength="80" required></label>
@@ -2336,7 +2448,7 @@
           <label>${esc(t("ra.walkWa"))}<input name="whatsapp" maxlength="40" placeholder="+380…"></label>
           <label>Email<input name="email" type="email" maxlength="200"></label></div>
           <div><button class="btn btn-small" type="submit">${esc(t("ra.walkAdd"))}</button></div></form></details>
-      <details class="ra-msgbox"><summary>${esc(t("ra.msgTitle"))}</summary>
+      <details class="ra-msgbox" data-d="msg"><summary>${esc(t("ra.msgTitle"))}</summary>
         ${going.length ? `<p class="hint">${esc(t("ra.msgHelp"))}</p>
         ${d.bring && Object.keys(d.bring.items || {}).length ? `<div><button type="button" class="btn btn-small btn-ghost bra-insert">${esc(t("bra.insert"))}</button></div>` : ""}
         <textarea class="ra-mtext" rows="3" maxlength="2000" placeholder="${esc(t("ra.msgPh"))}"></textarea>
@@ -2365,22 +2477,24 @@
       ${r.decisionNote ? `<div class="hint ra-dnote">${esc(t("ra.noteSent"))}: “${esc(r.decisionNote)}”</div>` : ""}
       <div class="ra-act">${actions(r)}</div></li>`).join("");
     box.innerHTML = `<div class="card rsvp-adm">
-      <h2>${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
+      <h2 class="ra-title">${d.slug ? `<a href="/film/${esc(d.slug)}" data-link>${esc(d.title)}</a>` : esc(d.title)} <span class="hint">${esc(fmtLong(d.date))}${cf.time ? ", " + esc(cf.time) : ""}</span></h2>
       <p><strong>${esc(count)}</strong> · ${esc(t("ra.requests", { n: d.requests.length }))} · ${esc(t(d.past ? "ra.past" : d.open ? "ra.open" : "ra.closed"))}</p>
-      ${inviteAdmin(d)}
-      ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : bringAdmin(d)}
+      ${fold && d.slug ? `<p class="scr-film"><a href="/film/${esc(d.slug)}" data-link>${esc(t("adm.film"))} →</a></p>` : ""}
+      ${d.past ? `<p class="hint">${esc(t("ra.attHelp"))}</p>` : ""}
       ${d.requests.length ? `${d.past ? "" : `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("ra.approveSel"))}</button>
         <button type="button" class="btn btn-small btn-ghost" data-bulk="decline">${esc(t("ra.declineSel"))}</button>
         <label class="check inline"><input type="checkbox" class="ra-mail" checked> ${esc(t("ra.email"))}</label></div>
-        <label class="ra-notebox">${esc(t("ra.note"))}<textarea class="ra-dn" rows="2" maxlength="600" placeholder="${esc(t("ra.notePh"))}"></textarea></label>
-        <p class="hint">${esc(t("ra.noteHelp"))}</p>`}
+        <details class="ra-notefold" data-d="note"><summary>${esc(t("ra.noteOpen"))}</summary><label class="ra-notebox">${esc(t("ra.note"))}<textarea class="ra-dn" rows="2" maxlength="600" placeholder="${esc(t("ra.notePh"))}"></textarea></label>
+        <p class="hint">${esc(t("ra.noteHelp"))}</p></details>`}
         ${d.past ? "" : `<label class="check inline ra-allrow"><input type="checkbox" class="ra-all"> ${esc(t("ra.selectAll"))}</label>`}
         <ul class="ra-list">${rows}</ul>`
         : `<p class="hint">${esc(t("ra.noRequests"))}</p>`}
-      ${extra}
-      ${morningBlock(d)}
       <div class="ra-msg" aria-live="polite"></div>
-      <details${d.past ? "" : cf.details ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
+      ${extra}
+      ${inviteAdmin(d)}
+      ${d.past ? "" : bringAdmin(d)}
+      ${morningBlock(d)}
+      <details data-d="conf"><summary>${esc(t("ra.settings"))}</summary>
         <form class="stack ra-conf">
           <div class="ra-grid"><label>${esc(t("ra.seats"))}<input name="seats" type="number" min="0" max="500" value="${cf.seats == null ? "" : cf.seats}"></label>
           <label>${esc(t("ra.time"))}<input name="time" type="time" value="${esc(cf.time)}"></label>
@@ -3228,7 +3342,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
             <ul class="shows" id="shows">${shows.map((s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</span>
               ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
-              ${s.venue ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
+              ${s.venue && !showNote(s).includes(s.venue) ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}
               ${ME && ME.isAdmin && s.event !== "intermission" && s.event !== "special" ? `<form class="host-admin" data-sid="${esc(s.id)}"><label>${esc(t("ta.hostShort"))} <input name="host" maxlength="80" value="${esc(HOSTS[s.id] || "")}"></label>
@@ -3615,11 +3729,10 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       setTitle(t("nav.admin"));
       if (!ME || !ME.isAdmin) { view.innerHTML = header("adm.title", "adm.lead") + `<div class="card">${esc(t("adm.denied"))}</div>`; return; }
       // "Ticket import" (orders) tab removed 2026-12-14: Squarespace is closed and every order was imported (ADMIN.orders kept, unused)
-      const tabs = ["members", "activity", "tickets", "rsvps", "claims", "discussions", "candidates", "badges", "achievements", "admins", "signin", "newsletter"];
-      let tab = new URLSearchParams(location.search).get("tab");
-      if (!tabs.includes(tab)) tab = "members";
-      view.innerHTML = header("adm.title", "adm.lead") +
-        `<nav class="tabs">${tabs.map((x) => `<a href="/admin?tab=${x}" data-link class="${x === tab ? "on" : ""}">${esc(t("adm.tab." + x))}</a>`).join("")}</nav><div id="adm"></div>`;
+      const tab = admTab();
+      setTitle(t("adm.tab." + tab));
+      view.innerHTML = `<header class="adm-head"><h1>${esc(t("adm.tab." + tab))}</h1><p class="lead">${esc(t("adm.d." + tab))}</p></header>
+        <div id="adm"><div class="adm-load" role="status"><span class="sr">${esc(t("loading"))}</span><i></i><i></i><i></i></div></div>`;
       await ADMIN[tab](document.getElementById("adm"));
     },
 
@@ -3892,7 +4005,75 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
   const okMsg = (k, v) => `<div class="msg ok">${esc(t(k, v))}</div>`;
   const srcLabel = (s) => t("src." + s);
 
+  // ---------- Admin shell: grouped side menu (a drop-down on phones). It sits outside #view, so it stays put while pages load. ----------
+  const ADM_TABS = [["", ["overview"]], ["adm.g.screenings", ["tickets", "rsvps", "candidates"]], ["adm.g.people", ["members", "claims", "activity", "discussions"]],
+    ["adm.g.comms", ["newsletter"]], ["adm.g.settings", ["badges", "achievements", "admins", "payments", "signin"]]];
+  const ADM_N = {};  // {tab: things waiting}, filled by the pages that know
+  const admTab = () => { const x = new URLSearchParams(location.search).get("tab"); return ADM_TABS.some((g) => g[1].includes(x)) ? x : "overview"; };
+  function admSide(name) {
+    const side = document.getElementById("adm-side");
+    const on = !!(ME && ME.isAdmin) && (name === "admin" || name === "member");
+    document.body.classList.toggle("adm", on);
+    side.hidden = !on;
+    if (!on) { side.innerHTML = ""; return; }
+    const cur = name === "member" ? "members" : admTab(), n = (x) => (ADM_N[x] ? ` <b class="adm-n">${ADM_N[x]}</b>` : "");
+    side.innerHTML = `<nav aria-label="${esc(t("adm.title"))}">${ADM_TABS.map(([g, xs]) => `${g ? `<p>${esc(t(g))}</p>` : ""}${xs.map((x) =>
+        `<a href="/admin?tab=${x}" data-link${x === cur ? ` class="on" aria-current="page"` : ""}>${esc(t("adm.tab." + x))}${n(x)}</a>`).join("")}`).join("")}</nav>
+      <select aria-label="${esc(t("adm.jump"))}">${ADM_TABS.map(([g, xs]) => { const o = xs.map((x) => `<option value="${x}"${x === cur ? " selected" : ""}>${esc(t("adm.tab." + x))}${ADM_N[x] ? ` (${ADM_N[x]})` : ""}</option>`).join("");
+        return g ? `<optgroup label="${esc(t(g))}">${o}</optgroup>` : o; }).join("")}</select>`;
+    side.querySelector("select").onchange = (e) => go("/admin?tab=" + e.target.value);
+  }
+  const admCount = (tab, n) => { if ((ADM_N[tab] || 0) !== n) { ADM_N[tab] = n; admSide(route()[0]); } };
+  const seatBar = (n, max) => (max ? `<span class="bar${n > max ? " over" : n >= max ? " full" : ""}" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * n / max))}%"></i></span>` : "");
+  const scrDate = (d) => `<span class="scr-d"><b>${esc(fmtDay(d, { day: "numeric" }))}</b>${esc(fmtDay(d, { month: "short" }))}</span>`;
+  const raAsk = (d) => (d.past ? 0 : d.requests.filter((r) => r.status === "requested" && r.tier !== "hold").length);
+  // One line per screening; the same line heads its fold-out in Tickets and Intermission.
+  const scrLine = (d, title, sub, n, max, tags) => `${scrDate(d)}<span class="scr-t"><strong>${esc(title)}</strong><span class="hint">${esc(sub)}</span></span>
+    <span class="scr-tags">${tags}</span><span class="scr-n"><span>${esc(max ? t("ov.sold", { n: n, m: max }) : n == null ? t("ov.noSales") : t("ov.soldN", { n: n }))}</span>${seatBar(n, max)}</span>`;
+  const tag = (cls, s) => `<span class="tagx ${cls}">${esc(s)}</span>`;
+  const wday = (d) => fmtDay(d, { weekday: "long" });
+  const lineR = (d) => { const m = d.conf.seats, over = m != null && d.seatsTaken > m ? d.seatsTaken - m : 0, ask = raAsk(d);
+    return scrLine(d.date, d.title, [wday(d.date), d.conf.time, t("film.private")].filter(Boolean).join(" · "), d.seatsTaken, m,
+      (ask ? tag("warn", t("ra.toAnswer", { n: ask })) : "") + (over && !d.past ? tag("bad", t("ra.over", { n: over })) : "")); };
+  const lineT = (x) => { const w = (x.waitlist || []).filter((i) => i.status === "waiting").length, sells = x.conf.on || x.totals.tickets;
+    const n = x.totals.tickets + (x.imported && x.imported.tickets || 0);
+    return scrLine(x.date, x.title, [wday(x.date), x.conf.time, x.totals.amount ? fmtMoney(x.totals.amount, x.conf.currency) : ""].filter(Boolean).join(" · "),
+      sells ? x.totals.tickets : n || null, sells ? x.conf.capacity : 0, (w ? tag("warn", t("ta.waitN", { n: w })) : "") + (x.past ? "" : tag(x.open ? "ok" : "", t(x.open ? "ta.open" : "ta.closedNow")))); };
+  // Redraw el without closing the fold-outs the admin has open (they used to snap shut after every save).
+  const keepOpen = (el, draw) => {
+    const was = [...el.querySelectorAll("details[data-d]")].filter((x) => x.open).map((x) => x.dataset.d);
+    draw();
+    el.querySelectorAll("details[data-d]").forEach((x) => { if (was.includes(x.dataset.d)) x.open = true; });
+  };
+
   const ADMIN = {
+    async overview(box) {
+      const get = (p) => api("GET", p).catch(() => null);
+      const [tk, rv, cl] = await Promise.all([get("/admin/tickets"), get("/admin/rsvps"), get("/admin/claims")]);
+      if (!tk && !rv && !cl) throw new Error("overview");
+      const ups = ((rv && rv.screenings) || []).filter((d) => !d.past), sales = ((tk && tk.screenings) || []).filter((x) => !x.past);
+      const claims = (cl && cl.claims.length) || 0, asks = ups.reduce((a, d) => a + raAsk(d), 0);
+      if (rv) admCount("rsvps", asks);
+      if (cl) admCount("claims", claims);
+      const todo = [];
+      const add = (href, a, b, cls) => todo.push(`<li><a href="${href}" data-link><i class="dot ${cls}"></i><strong>${esc(a)}</strong><span class="hint">${esc(b)}</span></a></li>`);
+      ups.forEach((d) => {
+        const u = "/admin?tab=rsvps&sid=" + encodeURIComponent(d.screeningId), when = d.title + " · " + fmtShort(d.date);
+        if (d.conf.seats != null && d.seatsTaken > d.conf.seats) add(u, t("ov.over", { n: d.seatsTaken - d.conf.seats }), when, "bad");
+        if (raAsk(d)) add(u, t(raAsk(d) === 1 ? "ov.requests1" : "ov.requests", { n: raAsk(d) }), when, "warn");
+      });
+      if (claims) add("/admin?tab=claims", t(claims === 1 ? "ov.claims1" : "ov.claims", { n: claims }), "", "warn");
+      sales.forEach((x) => { const w = (x.waitlist || []).filter((i) => i.status === "waiting").length;
+        if (w && x.left > 0) add("/admin?tab=tickets&sid=" + encodeURIComponent(x.screeningId), t("ov.wait", { n: w, l: x.left }), x.title + " · " + fmtShort(x.date), "warn"); });
+      const next = ups.map((d) => [d.date, "rsvps", d.screeningId, lineR(d)]).concat(sales.map((x) => [x.date, "tickets", x.screeningId, lineT(x)]))
+        .sort((a, b) => a[0].localeCompare(b[0])).slice(0, 10);
+      const failed = [tk ? "" : "tickets", rv ? "" : "rsvps", cl ? "" : "claims"].filter(Boolean);
+      box.innerHTML = `${failed.map((x) => `<div class="msg err">${esc(t("ov.fail", { x: t("adm.tab." + x) }))}</div>`).join("")}
+        <section><h2>${esc(t("ov.todo"))}</h2>${todo.length ? `<ul class="todo panel">${todo.join("")}</ul>` : failed.length ? "" : `<p class="panel ov-clear">${esc(t("ov.clear"))}</p>`}</section>
+        <section><h2>${esc(t("ov.next"))}</h2><div class="panel">${next.map((x) => `<a class="scr-row" href="/admin?tab=${x[1]}&sid=${encodeURIComponent(x[2])}" data-link>${x[3]}</a>`).join("") || `<p class="hint">${esc(t("ta.none"))}</p>`}</div>
+        <p><a href="/admin?tab=tickets" data-link>${esc(t("ov.all"))} →</a></p></section>`;
+    },
+
     async newsletter(box) {
       const r = await api("GET", "/admin/newsletter");
       const ses = r.ses || {}, cnt = r.counts || {};
@@ -4049,8 +4230,8 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       });
     },
 
-    async tickets(box) {
-      const r = await api("GET", "/admin/tickets");
+    async payments(box) {
+      const r = await api("GET", "/admin/tickets?part=settings");
       const st = r.stripe;
       const majorOf = (minor, cur) => (minor == null ? "" : ZERO_DEC.includes((cur || "").toLowerCase()) ? String(minor) : (minor / 100).toFixed(2).replace(/\.00$/, ""));
       box.innerHTML = `<section class="card am-sec"><h2>${esc(t("ta.stripe"))} ${st.configured ? `<span class="badge ${st.mode === "live" ? "badge-bad" : "badge-pending"}">${esc(t(st.mode === "live" ? "ta.live" : "ta.test"))}</span>` : ""}</h2>
@@ -4066,54 +4247,36 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         <section class="card am-sec"><h2>${esc(t("ma.title"))}</h2>
           <label class="check"><input type="checkbox" id="ma-auto"${r.morningOff ? "" : " checked"}> ${esc(t("ma.on"))}</label>
           <p class="hint">${esc(t("ma.help", { to: r.previewTo }))}</p><div id="ma-msg" aria-live="polite"></div></section>
-        <label class="check ta-noacct"><input type="checkbox" id="ta-noacct"> ${esc(t("ta.noAccount"))}</label>
-        ${r.screenings.length ? r.screenings.map((x, i) => `<section class="card am-sec ta-scr" data-i="${i}"></section>`).join("") : `<p class="hint">${esc(t("ta.none"))}</p>`}`;
+        `;
       const msg = (h) => { document.getElementById("tam").innerHTML = h; };
       document.getElementById("ma-auto").onchange = async (e) => {
         const on = e.target.checked;
         try { await api("POST", "/admin/morning", { off: !on }); document.getElementById("ma-msg").innerHTML = okMsg(on ? "ma.autoOn" : "ma.autoOff"); }
         catch (err) { e.target.checked = !on; document.getElementById("ma-msg").innerHTML = errMsg(err); }
       };
-      document.getElementById("ta-noacct").onchange = (e) => box.classList.toggle("ta-only-noacct", e.target.checked);
       document.getElementById("tak").addEventListener("submit", async (e) => {
         e.preventDefault();
-        try { const x = await api("POST", "/admin/stripe/key", { secretKey: e.target.key.value }); e.target.key.value = ""; await ADMIN.tickets(box); document.getElementById("tam").innerHTML = okMsg("ta.keySaved", { m: x.stripe.mode }); }
+        try { const x = await api("POST", "/admin/stripe/key", { secretKey: e.target.key.value }); e.target.key.value = ""; await ADMIN.payments(box); document.getElementById("tam").innerHTML = okMsg("ta.keySaved", { m: x.stripe.mode }); }
         catch (err) { msg(errMsg(err)); }
       });
       const wh = document.getElementById("tawh");
-      if (wh) wh.onclick = async () => { try { await api("POST", "/admin/stripe/webhook", {}); await ADMIN.tickets(box); document.getElementById("tam").innerHTML = okMsg("ta.webhookDone"); } catch (err) { msg(errMsg(err)); } };
-      const draw = (el, x) => {
+      if (wh) wh.onclick = async () => { try { await api("POST", "/admin/stripe/webhook", {}); await ADMIN.payments(box); document.getElementById("tam").innerHTML = okMsg("ta.webhookDone"); } catch (err) { msg(errMsg(err)); } };
+    },
+
+    async tickets(box) {
+      const r = await api("GET", "/admin/tickets");
+      const majorOf = (minor, cur) => (minor == null ? "" : ZERO_DEC.includes((cur || "").toLowerCase()) ? String(minor) : (minor / 100).toFixed(2).replace(/\.00$/, ""));
+      const fold = (x) => `<details class="scr panel" data-sid="${esc(x.screeningId)}"><summary>${lineT(x)}</summary><div class="ta-scr"></div></details>`;
+      const ups = r.screenings.filter((x) => !x.past), past = r.screenings.filter((x) => x.past).reverse();
+      box.innerHTML = `<label class="check ta-noacct"><input type="checkbox" id="ta-noacct"> ${esc(t("ta.noAccount"))}</label>
+        ${ups.map(fold).join("") || `<p class="hint">${esc(t("ta.none"))}</p>`}
+        ${past.length ? `<h2>${esc(t("adm.pastH"))}</h2>${past.map(fold).join("")}` : ""}`;
+      const draw = (el, x) => keepOpen(el, () => {
+        el.closest("details.scr").querySelector("summary").innerHTML = lineT(x);
         const cf = x.conf, cur = cf.currency || "";
         const sold = cf.capacity != null ? t("ta.sold", { t: x.totals.tickets, a: fmtMoney(x.totals.amount, cur) || "0", l: x.left, h: x.held }) : t("ta.soldNoCap", { t: x.totals.tickets, a: fmtMoney(x.totals.amount, cur) || "0" });
-        el.innerHTML = `<h2><a href="/film/${esc(x.slug)}" data-link>${esc(x.title)}</a> <span class="hint">${esc(fmtLong(x.date))}</span>
-            <span class="badge ${x.open ? "badge-ok" : "badge-special"}">${esc(t(x.open ? "ta.open" : "ta.closedNow"))}</span></h2>
+        el.innerHTML = `<p class="scr-film"><a href="/film/${esc(x.slug)}" data-link>${esc(t("adm.film"))} →</a></p>
           <p><strong>${esc(sold)}</strong>${x.imported && x.imported.tickets ? ` <span class="hint">· ${esc(t("ta.imported", { n: x.imported.tickets, o: x.imported.orders }))}</span>` : ""}</p>
-          <details${cf.saved ? "" : " open"}><summary>${esc(t("ra.settings"))}</summary>
-          <form class="stack ta-conf">
-            <label class="check"><input type="checkbox" name="on"${cf.on ? " checked" : ""}> ${esc(t("ta.on"))}</label>
-            <div class="ra-grid">
-              <label>${esc(t("ta.price"))}<input name="price" inputmode="decimal" value="${esc(majorOf(cf.price, cur))}" required></label>
-              <label>${esc(t("ta.currency"))}<input name="currency" maxlength="3" value="${esc(cur.toUpperCase())}" required></label>
-              <label>${esc(t("ta.capacity"))}<input name="capacity" type="number" min="1" max="5000" value="${cf.capacity == null ? "" : cf.capacity}" required></label>
-              <label>${esc(t("ta.time"))}<input name="time" type="time" value="${esc(cf.time || "")}"></label>
-              <label>${esc(t("ta.opens"))}<input name="opens" type="datetime-local" value="${esc(cf.opens || "")}"></label>
-              <label>${esc(t("ta.closes"))}<input name="closes" type="datetime-local" value="${esc(cf.closesSet ? cf.closes : "")}"></label>
-            </div>
-            <label>${esc(t("ta.venue"))}<input name="venue" maxlength="120" value="${esc(cf.venue || "")}"></label>
-            <fieldset class="ta-addr"><legend>${esc(t("ta.address"))}${cf.addressDefault ? ` <span class="hint">${esc(t("ta.addressDefault"))}</span>` : ""}</legend>
-              <label>EN<input name="address" maxlength="200" value="${esc(cf.address || "")}"></label>
-              <label>UK<input name="addressUk" maxlength="200" value="${esc(cf.addressUk || "")}"></label>
-              <label>${esc(t("ta.mapUrl"))}<input name="mapUrl" type="url" maxlength="500" pattern="https://.*" value="${esc(cf.mapUrl || "")}"></label></fieldset>
-            <label>${esc(t("ta.host"))}<input name="host" maxlength="80" value="${esc(cf.host || "")}"></label>
-            <label>${esc(t("ta.announce"))}<input name="announceAt" type="datetime-local" value="${esc(cf.announceAt || "")}"></label>
-            ${headsUpLine(x)}
-            <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t("ta.save"))}</button>
-              ${cf.on ? `<button class="btn btn-small btn-ghost" type="button" data-close>${esc(t("ta.close"))}</button>` : ""}
-              <button class="btn btn-small btn-ghost" type="button" data-csv>${esc(t("ta.csv"))}</button>
-              <button class="btn btn-small btn-ghost" type="button" data-cine>${esc(t("ta.cinephiles"))}</button>
-              <button class="btn btn-small btn-ghost" type="button" data-tprev>${esc(t("ta.previewTicket"))}</button></div>
-          </form></details>
-          ${morningBlock(x)}
           ${x.orders.length ? `<ul class="ra-list">${x.orders.map((o) => `<li class="ra-req ta-order${o.sub ? " ta-has-acct" : ""}" data-oid="${esc(o.orderId)}">
               <div class="ra-x"></div>
               <div class="ra-who">${adminPic(o, "avatar-sm")}<div class="ra-who-t">${o.pid ? `<a class="ra-name" href="/member/${esc(o.pid)}" data-link>${esc(o.name || o.buyerName || o.internalName || o.email)}</a>` : `<span class="ra-name">${esc(o.buyerName || o.email)}</span>`}${o.guest ? ` <span class="badge badge-pending">${esc(t("ta.guest"))}</span>` : ""}${realName(o)}
@@ -4144,7 +4307,33 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
               <div class="ra-act">${w.status === "waiting" ? `<button type="button" class="btn btn-small" data-woffer="${esc(w.sub)}">${esc(t("ta.wlOffer"))}</button>` : ""}
                 ${w.status === "waiting" || w.status === "offered" ? `<button type="button" class="btn btn-small btn-ghost" data-wremove="${esc(w.sub)}" data-b="${esc(w.name || w.email)}">${esc(t("ta.wlRemove"))}</button>` : ""}</div></li>`; }).join("")}</ul>`
             : `<p class="hint">${esc(t("ta.wlNone"))}</p>`}
-          <div class="ta-msg" aria-live="polite"></div>`;
+          <div class="ta-msg" aria-live="polite"></div>
+          <details data-d="conf"><summary>${esc(t("ra.settings"))}</summary>
+          <form class="stack ta-conf">
+            <label class="check"><input type="checkbox" name="on"${cf.on ? " checked" : ""}> ${esc(t("ta.on"))}</label>
+            <div class="ra-grid">
+              <label>${esc(t("ta.price"))}<input name="price" inputmode="decimal" value="${esc(majorOf(cf.price, cur))}" required></label>
+              <label>${esc(t("ta.currency"))}<input name="currency" maxlength="3" value="${esc(cur.toUpperCase())}" required></label>
+              <label>${esc(t("ta.capacity"))}<input name="capacity" type="number" min="1" max="5000" value="${cf.capacity == null ? "" : cf.capacity}" required></label>
+              <label>${esc(t("ta.time"))}<input name="time" type="time" value="${esc(cf.time || "")}"></label>
+              <label>${esc(t("ta.opens"))}<input name="opens" type="datetime-local" value="${esc(cf.opens || "")}"></label>
+              <label>${esc(t("ta.closes"))}<input name="closes" type="datetime-local" value="${esc(cf.closesSet ? cf.closes : "")}"></label>
+            </div>
+            <label>${esc(t("ta.venue"))}<input name="venue" maxlength="120" value="${esc(cf.venue || "")}"></label>
+            <fieldset class="ta-addr"><legend>${esc(t("ta.address"))}${cf.addressDefault ? ` <span class="hint">${esc(t("ta.addressDefault"))}</span>` : ""}</legend>
+              <label>EN<input name="address" maxlength="200" value="${esc(cf.address || "")}"></label>
+              <label>UK<input name="addressUk" maxlength="200" value="${esc(cf.addressUk || "")}"></label>
+              <label>${esc(t("ta.mapUrl"))}<input name="mapUrl" type="url" maxlength="500" pattern="https://.*" value="${esc(cf.mapUrl || "")}"></label></fieldset>
+            <label>${esc(t("ta.host"))}<input name="host" maxlength="80" value="${esc(cf.host || "")}"></label>
+            <label>${esc(t("ta.announce"))}<input name="announceAt" type="datetime-local" value="${esc(cf.announceAt || "")}"></label>
+            ${headsUpLine(x)}
+            <div class="row-actions"><button class="btn btn-small" type="submit">${esc(t("ta.save"))}</button>
+              ${cf.on ? `<button class="btn btn-small btn-ghost" type="button" data-close>${esc(t("ta.close"))}</button>` : ""}
+              <button class="btn btn-small btn-ghost" type="button" data-csv>${esc(t("ta.csv"))}</button>
+              <button class="btn btn-small btn-ghost" type="button" data-cine>${esc(t("ta.cinephiles"))}</button>
+              <button class="btn btn-small btn-ghost" type="button" data-tprev>${esc(t("ta.previewTicket"))}</button></div>
+          </form></details>
+          ${morningBlock(x)}`;
         const m = (h) => { el.querySelector(".ta-msg").innerHTML = h; };
         const reload = async (note) => { const rr = await api("GET", "/admin/tickets?sid=" + encodeURIComponent(x.screeningId)); draw(el, rr.screenings[0]); if (note) el.querySelector(".ta-msg").innerHTML = note; };
         const f = el.querySelector(".ta-conf");
@@ -4197,8 +4386,16 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           try { await api("POST", "/admin/tickets/refund", { screeningId: x.screeningId, orderId: b.dataset.refund }); await reload(okMsg("ta.saved")); }
           catch (err) { b.disabled = false; m(errMsg(err)); }
         }; });
+      });
+      const byId = Object.fromEntries(r.screenings.map((x) => [x.screeningId, x]));
+      const show = (dt) => { const el = dt.querySelector(".ta-scr"); if (!el.firstChild) draw(el, byId[dt.dataset.sid]); };  // drawn on first open
+      box.querySelectorAll("details.scr").forEach((dt) => dt.addEventListener("toggle", () => { if (dt.open) show(dt); }));
+      document.getElementById("ta-noacct").onchange = (e) => {
+        box.classList.toggle("ta-only-noacct", e.target.checked);
+        if (e.target.checked) box.querySelectorAll("details.scr").forEach((dt) => { dt.open = byId[dt.dataset.sid].orders.some((o) => !o.sub); });
       };
-      box.querySelectorAll(".ta-scr").forEach((el) => draw(el, r.screenings[Number(el.dataset.i)]));
+      const want = new URLSearchParams(location.search).get("sid"), wd = want && [...box.querySelectorAll("details.scr")].find((dt) => dt.dataset.sid === want);
+      if (wd) { show(wd); wd.open = true; wd.scrollIntoView({ block: "start" }); }
       // deep link from the new-order email: /admin?tab=tickets&sid=<sid>&order=<id>
       const q = new URLSearchParams(location.search), oid = q.get("order");
       const hit = oid && [...box.querySelectorAll("li[data-oid]")].find((li) => li.dataset.oid === oid);
@@ -4207,10 +4404,14 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
 
     async rsvps(box) {
       const r = await api("GET", "/admin/rsvps");
-      const def = `<form class="ra-default"><label>${esc(t("ra.defDetails"))}<textarea name="d" rows="2" maxlength="1500">${esc(r.defaultDetails || "")}</textarea></label>
-        <p class="hint">${esc(t("ra.defDetailsHint"))}</p><button class="btn btn-small" type="submit">${esc(t("ra.defSave"))}</button><span class="ra-def-m" aria-live="polite"></span></form>`;
-      box.innerHTML = def + (r.screenings.length ? r.screenings.map((x) => `<section class="rsvp-admin" data-sid="${esc(x.screeningId)}"></section>`).join("")
-        : `<p class="hint">${esc(t("ra.none"))}</p>`);
+      const def = `<details class="scr panel ra-defbox"><summary><strong>${esc(t("ra.defTitle"))}</strong></summary><form class="ra-default"><label>${esc(t("ra.defDetails"))}<textarea name="d" rows="2" maxlength="1500">${esc(r.defaultDetails || "")}</textarea></label>
+        <p class="hint">${esc(t("ra.defDetailsHint"))}</p><button class="btn btn-small" type="submit">${esc(t("ra.defSave"))}</button><span class="ra-def-m" aria-live="polite"></span></form></details>`;
+      const ups = r.screenings.filter((x) => !x.past), past = r.screenings.filter((x) => x.past);
+      const want = new URLSearchParams(location.search).get("sid") || (ups[0] || {}).screeningId;
+      const fold = (x) => `<details class="scr panel"${x.screeningId === want ? " open" : ""} data-sid="${esc(x.screeningId)}"><summary>${lineR(x)}</summary><section class="rsvp-admin" data-sid="${esc(x.screeningId)}"></section></details>`;
+      box.innerHTML = (r.screenings.length ? ups.map(fold).join("") : `<p class="hint">${esc(t("ra.none"))}</p>`)
+        + (past.length ? `<h2>${esc(t("adm.pastH"))}</h2>${past.map(fold).join("")}` : "") + `<h2>${esc(t("adm.g.settings"))}</h2>` + def;
+      admCount("rsvps", ups.reduce((a, d) => a + raAsk(d), 0));
       const df = box.querySelector(".ra-default");
       df.onsubmit = async (e) => {
         e.preventDefault();
@@ -4218,11 +4419,14 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         try { await api("POST", "/admin/rsvp-default-details", { details: df.d.value }); m.innerHTML = okMsg("ta.saved"); }
         catch (err) { m.innerHTML = errMsg(err); }
       };
-      box.querySelectorAll("section.rsvp-admin").forEach((el, i) => rsvpAdmin(el, r.screenings[i]));
+      const byId = Object.fromEntries(r.screenings.map((x) => [x.screeningId, x]));
+      box.querySelectorAll("section.rsvp-admin").forEach((el) => rsvpAdmin(el, byId[el.dataset.sid]));
+      if (new URLSearchParams(location.search).get("sid")) { const o = box.querySelector("details.scr[open]"); if (o) o.scrollIntoView({ block: "start" }); }
     },
 
     async claims(box) {
       const r = await api("GET", "/admin/claims");
+      admCount("claims", r.claims.length);
       const key = (c) => c.sub + "|" + c.screeningId;
       box.innerHTML = r.claims.length ? `<div class="row-actions"><button type="button" class="btn btn-small" data-bulk="approve">${esc(t("pc.approveSel"))}</button>
           <button type="button" class="btn btn-small btn-ghost" data-bulk="reject">${esc(t("pc.rejectSel"))}</button></div>
@@ -4868,13 +5072,25 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     return ["home"];
   }
   const NAV_FOR = { invite: "calendar", plusone: "calendar", intermission: "calendar", film: "archive", tag: "archive", tags: "archive", recap: "profile", member: "home", badges: "profile" };  // candidate film pages highlight archive too
+  function loadFailed(e, again) {
+    view.innerHTML = `<div class="load-err"><p>${esc(t("err.loadNow"))}</p>
+      <button type="button" class="btn" id="err-again">${esc(t("err.retry"))}</button>${ME && ME.isAdmin && e ? `<p class="hint">${esc(String(e.code || e.message || e).slice(0, 160))}</p>` : ""}</div>`;
+    document.getElementById("err-again").onclick = again;
+  }
   async function render() {
     const [name, ...args] = route();
-    const navName = NAV_FOR[name] || name;
+    const navName = name === "member" && ME && ME.isAdmin ? "admin" : NAV_FOR[name] || name;
     document.querySelectorAll(".nav a").forEach((x) => x.classList.toggle("active", x.dataset.route === navName));
     applyStatic();
     if (needsName()) { namePrompt(); applyStatic(); return; }  // blocking: nothing else renders until a name is saved
-    try { await VIEWS[name](...args); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; }
+    const g = ++GEN;
+    admSide(name);
+    try { await VIEWS[name](...args); }
+    catch (e) {
+      if (g !== GEN) return;  // the visitor already moved on: this failure belongs to a page that is gone
+      console.error("page:", name, e);
+      loadFailed(e, render);
+    }
     applyStatic();
   }
   // Club emails are part of membership (Chad 2026-12-12). Before a seat request, a +1 join, a ticket or a waiting list:
@@ -4966,7 +5182,10 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
 
   (async function boot() {
     view.innerHTML = `<p class="hint">${esc(t("loading"))}</p>`;
-    try { await loadConfig(); } catch (e) { view.innerHTML = `<div class="msg err">${esc(t("err.load"))}</div>`; return; }
+    for (let n = 0; ; n++) {
+      try { await loadConfig(); break; }
+      catch (e) { if (n >= 2) { loadFailed(null, () => location.reload()); return; } await wait(n ? 1500 : 400); }
+    }
     await Promise.all([loadMe(), loadRatings()]);
     render();
   })();
