@@ -36,6 +36,15 @@ for sub, e in store.members_with_credits().items():
         rows.append((len(done), (p.get("name") or "?")[:1], (p.get("name") or "").lower().startswith(("anton", "антон")), admin,
                      p.get("leaderboard", True) is not False, honor_only,
                      {s["id"][5:16]: (rsvp.get(sub, s["id"]) or {}).get("status", "-") for s in left}))
+    if done and len(done) >= 13 and not admin:
+        n = (p.get("name") or "").lower()
+        by = {}
+        for v in src.values():
+            k = "+".join(sorted(str(x) for x in v))
+            by[k] = by.get(k, 0) + 1
+        hosts = sum(1 for h in lf.host_index().values() if h["sub"] == sub)
+        print(f"  {n[:1]}. all-time {store.screenings_attended(e['items'])} | {YEAR}: {len(done)} by source {by} | hosted {hosts} | "
+              f"looks like co-founder Marc: {n.startswith(('marc', 'mark', 'марк'))} | hidden={bool(p.get('profileHidden'))}")
 rows.sort(key=lambda r: -r[0])
 for r in rows[:9]:
     print(f"{r[0]:3} | {r[1]}. | anton={r[2]} | admin={r[3]} | on board={r[4]} | self-reported only={r[5]} | seats: {r[6]}")
