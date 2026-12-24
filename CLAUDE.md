@@ -19,6 +19,8 @@ This project never handles payments.
 - Each run: ensures the ACM cert, checks SES verification, deploys the stack (custom domain alias only once the cert is
   ISSUED; email OTP only once SES is verified), uploads Lambda code, syncs `web/`, invalidates CloudFront, and prints the
   DNS records in the job summary.
+- Fresh after a deploy (2026-12-24): index.html, app.js and styles.css are `no-cache`, and index.html asks for `app.js?v=<build>` /
+  `styles.css?v=<build>` (added by the deploy's Site step, never in the repo). An ordinary refresh is enough.
 
 ## Films data (Stage 2a)
 - `data/screenings.csv` = source of truth for screenings (one row per film per screening; optional `reserve_url`
@@ -189,7 +191,7 @@ This project never handles payments.
   elements and replaced the new page.) GETs retry twice on network / 429 / 5xx; writes never retry. A real failure shows "Try again".
 - Speed: `pmap` (6 threads, each with its OWN DynamoDB resource: `store.use_resource`; a shared one corrupts queries) loads the per-screening admin lists in parallel; Lambda 1024 MB. Requests over 1.5 s log
   "slow: <method> <path> <ms>"; workflow `ops-api-health.yml` prints durations, errors and slow paths (counts only).
-- VENUE: a blank CSV venue on an ordinary public KCS screening = Kino42 (`venue_of` in build_catalog.py); special and private never.
+- VENUE: a blank CSV venue on an ordinary public KCS screening = Kino42 (`venue_of` in build_catalog.py; Chad confirmed 2024-08-14 and 2024-09-11 too); special and private never.
 
 ## Look (matches kyivcinemasociety.org)
 - CSS variables in `web/styles.css` `:root`: header #8EB6DC, page #EAEAEE, accent fills #1470AF, text links #0F64A0

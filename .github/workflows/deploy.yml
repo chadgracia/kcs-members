@@ -168,8 +168,15 @@ jobs:
            "emailReady": ${{ steps.ses.outputs.ready }},
            "build": "${GITHUB_SHA::7}"}
           EOF
-          aws s3 sync web/ "s3://${{ steps.out.outputs.SiteBucketName }}/" --delete --exclude "media/*" \
-            --cache-control "public, max-age=300" --only-show-errors
+          # An update must show on the next ordinary refresh (2026-12-24: browsers kept the old app.js for 5 minutes):
+          # the page asks for app.js?v=<build>, and browsers must re-check app.js / styles.css on every load (304 if unchanged).
+          sed -i "s#\"/app.js\"#\"/app.js?v=${GITHUB_SHA::7}\"#; s#\"/styles.css\"#\"/styles.css?v=${GITHUB_SHA::7}\"#" web/index.html
+          test "$(grep -c "?v=${GITHUB_SHA::7}" web/index.html)" = 2
+          aws s3 sync web/ "s3://${{ steps.out.outputs.SiteBucketName }}/" --delete --exclude "media/*" --exclude "index.html" \
+            --exclude "app.js" --exclude "styles.css" --cache-control "public, max-age=300" --only-show-errors
+          for f in "app.js text/javascript" "styles.css text/css"; do set -- $f
+            aws s3 cp "web/$1" "s3://${{ steps.out.outputs.SiteBucketName }}/$1" --cache-control "no-cache" --content-type "$2; charset=utf-8" --only-show-errors
+          done
           # index.html is served for every app path (/film/..., /tag/...): keep it fresh
           aws s3 cp web/index.html "s3://${{ steps.out.outputs.SiteBucketName }}/index.html" \
             --cache-control "no-cache" --content-type "text/html; charset=utf-8" --only-show-errors
