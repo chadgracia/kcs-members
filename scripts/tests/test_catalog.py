@@ -71,11 +71,11 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("sleuth", public["films"])
         self.assertFalse(any("private" in s for s in public["screenings"]))
         # only upcoming invite-only screenings are private (Christmas 2026), and they never reach the public file
-        self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-12-25_scrooge-1951"])
-        self.assertNotIn("2026-12-25_scrooge-1951", ids)
-        self.assertNotIn("scrooge-1951", public["films"])
+        self.assertEqual([s["id"] for s in full["screenings"] if s["private"]], ["2026-12-25_the-thin-man"])
+        self.assertNotIn("2026-12-25_the-thin-man", ids)
+        self.assertNotIn("the-thin-man", public["films"])
         later, _ = bc.split_public(bc.build(self.rows, {}), "2026-12-26")
-        self.assertIn("2026-12-25_scrooge-1951", [s["id"] for s in later["screenings"]])  # joins the archive after the date
+        self.assertIn("2026-12-25_the-thin-man", [s["id"] for s in later["screenings"]])  # joins the archive after the date
         sl = [s for s in public["screenings"] if s["slug"] == "sleuth"][0]
         self.assertEqual((sl["invitation"], sl["reserveUrl"], sl["venue"], sl["note"]), (True, "", "Private screening", ""))
 

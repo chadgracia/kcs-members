@@ -50,7 +50,8 @@ hits = [it for it in items if any(mentions(v) for v in it.values())]
 kinds = collections.Counter()
 for it in hits:
     pk, sk = it["PK"].split("#")[0], it["SK"].split("#")[0]
-    kinds[f"{pk}/{sk}"] += 1
+    # public log: outside MEMBER / PENDING items the SK can be a member id, order id or link token, so it's never printed
+    kinds[f"{pk}/{sk}" if pk in ("MEMBER", "PENDING") else pk] += 1
 print(f"{len(items)} items scanned; {len(hits)} mention {FROM}")
 for k, n in sorted(kinds.items()):
     print(f"  {k}: {n}")

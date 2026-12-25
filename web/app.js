@@ -5186,6 +5186,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     const parts = location.pathname.replace(/^\/+|\/+$/g, "").split("/").map(decodeURIComponent);
     const [a, b, c] = parts;
     if (!a) return ["home"];
+    if (a === "film" && b === "scrooge-1951") return ["film", "the-thin-man"];  // Christmas 2026 film swapped: links in the approval emails still work
     if (a === "film" && b) return ["film", b];
     if (a === "auth" && b === "callback") return ["authCallback"];
     if (a === "recap" && /^\d{4}$/.test(b || "")) return ["recap", b, c];

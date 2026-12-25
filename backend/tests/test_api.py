@@ -455,7 +455,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 978)  # Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
+        self.assertEqual(len(cands), 977)  # The Thin Man left when scheduled (2026-12-25); Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
@@ -1755,13 +1755,13 @@ class RsvpGuestTests(RsvpTests):
             self.assertEqual(self.call("GET", "/me", g)[1]["credits"]["total"], 0)
 
     def test_invite_only_screening(self):
-        xmas = "2026-12-25_scrooge-1951"
+        xmas = "2026-12-25_the-thin-man"
         self.assertTrue(screenings.get(xmas)["private"] and screenings.get(xmas)["inviteOnly"])
         a, b = self.member(0), self.member(1)
         # not invited: invisible everywhere a member looks, and a seat request is refused like an unknown screening
         for c in (a, b):
             p = self.call("GET", "/me/private-screenings", c)[1]
-            self.assertEqual((p["screenings"], xmas in p["rsvp"], "scrooge-1951" in p["films"]), ([], False, False))
+            self.assertEqual((p["screenings"], xmas in p["rsvp"], "the-thin-man" in p["films"]), ([], False, False))
         self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[1]["error"], "bad_screening")
         # admin invites a: a sees it and can request; b still sees nothing; nothing is emailed by inviting
         n = len(self.sent)
@@ -1769,7 +1769,7 @@ class RsvpGuestTests(RsvpTests):
         self.assertEqual((r["inviteOnly"], [x["sub"] for x in r["invited"]]), (True, [a["sub"]]))
         self.assertEqual(len(self.sent), n)
         p = self.call("GET", "/me/private-screenings", a)[1]
-        self.assertEqual(([s["id"] for s in p["screenings"]], xmas in p["rsvp"], "scrooge-1951" in p["films"]), ([xmas], True, True))
+        self.assertEqual(([s["id"] for s in p["screenings"]], xmas in p["rsvp"], "the-thin-man" in p["films"]), ([xmas], True, True))
         self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[0], 200)
         self.assertEqual(self.call("GET", "/me/private-screenings", b)[1]["screenings"], [])
         self.assertEqual(self.call("POST", "/me/rsvp", b, {"screeningId": xmas})[1]["error"], "bad_screening")
@@ -1784,13 +1784,13 @@ class RsvpGuestTests(RsvpTests):
         self.assertFalse(self.call("GET", "/admin/rsvps", BOSS, query={"sid": SLEUTH})[1]["screenings"][0]["inviteOnly"])
 
     def test_invite_link(self):
-        xmas = "2026-12-25_scrooge-1951"
+        xmas = "2026-12-25_the-thin-man"
         a, b = self.member(5), self.member(6)
         tok = self.call("GET", "/admin/rsvps", BOSS, query={"sid": xmas})[1]["screenings"][0]["inviteToken"]
         self.assertTrue(tok)
         n = len(self.sent)
         r = self.call("POST", "/me/invite", a, {"token": tok})
-        self.assertEqual((r[0], r[1]["slug"]), (200, "scrooge-1951"))
+        self.assertEqual((r[0], r[1]["slug"]), (200, "the-thin-man"))
         self.assertEqual(self.call("POST", "/me/invite", a, {"token": tok})[0], 200)  # again: harmless
         self.assertEqual([s["id"] for s in self.call("GET", "/me/private-screenings", a)[1]["screenings"]], [xmas])
         self.assertEqual(self.call("POST", "/me/rsvp", a, {"screeningId": xmas})[0], 200)
@@ -1815,7 +1815,7 @@ class RsvpGuestTests(RsvpTests):
         self.assertEqual(self.call("GET", "/public/invite-check", query={"t": new})[1]["ok"], False)
         self.assertEqual(self.call("GET", "/public/invite-check", query={"t": "nothing-here"})[1]["ok"], False)
         c = self.member(7)
-        self.assertEqual(self.call("POST", "/me/invite", c, {"token": pretty})[1]["slug"], "scrooge-1951")
+        self.assertEqual(self.call("POST", "/me/invite", c, {"token": pretty})[1]["slug"], "the-thin-man")
 
     def test_rsvp_sort_and_decision_note(self):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 4, "details": "Lane 9"})
