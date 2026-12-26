@@ -3608,6 +3608,10 @@ class RsvpPartyTests(RsvpTests):
         self.call("POST", "/admin/rsvp-config", BOSS, {"screeningId": SLEUTH, "seats": 1, "time": "18:30", "details": "x"})
         r = self.call("POST", "/me/rsvp", v2, {"screeningId": SLEUTH})
         self.assertEqual(r[1]["rsvp"][SLEUTH]["status"], "waitlist")
+        # the admin member page shows the tier (its VIP button); members never see it
+        self.assertEqual(self.call("GET", "/admin/member", BOSS, query={"sub": v["sub"]})[1]["member"]["tier"], "vip")
+        self.assertEqual(self.call("GET", "/admin/member", BOSS, query={"sub": h["sub"]})[1]["member"]["tier"], "hold")
+        self.assertEqual(self.call("GET", "/admin/member", v, query={"sub": v["sub"]})[0], 403)
         # clearing the tier
         self.call("POST", "/admin/rsvp-tier", BOSS, {"sub": h["sub"], "tier": ""})
         self.assertEqual(lf.rsvp.get_tier(h["sub"]), "")

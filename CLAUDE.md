@@ -772,4 +772,5 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   RSVP card (`POST /admin/rsvp-tier {sub, tier: hold|vip|""}`, sends nothing). Hold = the member always SEES "waitlist" for a
   request (never told, no email; Chad can still approve by hand). VIP = a new request is approved at once WITH the normal
   approval email (address) when the seats it needs are free (`rsvp_new_request`; Chad approved this automatic email); full =
-  stays a request. The admin request email notes HOLD / VIP. Tier is never in /me or any member-facing response.
+  stays a request. The admin request email notes HOLD / VIP. The admin member page has the VIP button too (2026-12-26; plus
+  "Hold (undo)" when the member is on Hold; `GET /admin/member` member.tier). Tier is never in /me or any member-facing response.

@@ -4326,7 +4326,7 @@ def h_admin_member(event, ctx):
     ratings, reviews = summary["myRatings"], summary["myReviews"]
     idx = cand_index()
     return resp(200, {"member": {"sub": sub, "pid": public_id(sub), "name": p.get("name", ""), "internalName": p.get("internalName", ""),
-                                 "adminNotes": p.get("adminNotes", ""), "lastSeenAt": p.get("lastSeenAt", ""),
+                                 "adminNotes": p.get("adminNotes", ""), "lastSeenAt": p.get("lastSeenAt", ""), "tier": rsvp.get_tier(sub),
                                  "bio": p.get("bio", ""), "bioUk": p.get("bioUk", ""), "favourites": list(p.get("favourites") or []),
                                  "profileHidden": bool(p.get("profileHidden")), "hearts": [w for w in summary["myWants"] if w in idx],
                                  "email": p.get("email", ""), "telegram": show_telegram(p.get("telegram")),

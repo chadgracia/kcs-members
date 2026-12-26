@@ -2884,7 +2884,9 @@
             <p class="hint">${r.summary.tier ? tierChip(r.summary.tier) + " " : ""}${r.summary.voting.have} ${esc(t("mp.screenings"))}${m.profileHidden ? ` <span class="badge badge-special">${esc(t("ap.hidden"))}</span>` : ""}</p>
             <p class="hint">${esc(t("ap.joined"))} ${esc(m.createdAt ? fmtDate(m.createdAt) : "—")} · ${esc(t("ap.lastVisit"))} ${esc(m.lastSeenAt ? fmtWhen(m.lastSeenAt) : t("ap.never"))}</p>
             <p class="hint">${esc(t("ap.only"))}</p>
-            <p><button type="button" class="btn btn-small" id="amedit-open">${esc(t("ame.edit"))}</button></p></div></header>
+            <p><button type="button" class="btn btn-small" id="amedit-open">${esc(t("ame.edit"))}</button>
+              ${(m.tier === "hold" ? ["hold", "vip"] : ["vip"]).map((tr) => `<button type="button" class="btn btn-small ${m.tier === tr ? "" : "btn-ghost"} am-tier" data-tier="${m.tier === tr ? "" : tr}" title="${esc(t("ra.tierHelp_" + tr))}">${esc(t(m.tier === tr ? "ra.tierOff_" + tr : "ra.tier_" + tr))}</button>`).join(" ")}</p>
+            <div id="amtierm" aria-live="polite"></div></div></header>
           <div id="amflash" aria-live="polite">${AM_FLASH ? okMsg("ame.saved", { f: AM_FLASH }) : ""}</div>
           <details class="card am-sec am-edit" id="amedit"><summary><strong>${esc(t("ame.title"))}</strong></summary>
             <form class="stack" id="amef" novalidate>
@@ -3043,6 +3045,12 @@
         // ----- admin edit form (same rules as the member's Profile; API enforces them)
         const ed = document.getElementById("amedit"), ef = document.getElementById("amef");
         document.getElementById("amedit-open").onclick = () => { ed.open = true; ed.scrollIntoView({ behavior: "smooth", block: "start" }); };
+        // VIP (and undo Hold) for private screenings: the same flag as on the Intermission request cards; sends nothing
+        md.querySelectorAll(".am-tier").forEach((b) => { b.onclick = async () => {
+          b.disabled = true;
+          try { await api("POST", "/admin/rsvp-tier", { sub: sub, tier: b.dataset.tier }); await detail(); document.getElementById("amtierm").innerHTML = okMsg("ra.changed"); }
+          catch (err) { b.disabled = false; document.getElementById("amtierm").innerHTML = errMsg(err); }
+        }; });
         bindWa(ef);
         const favSel = [...(m.favourites || [])];
         const favFilm = (slug) => c.films[slug] || F.bySlug[slug] || { slug: slug, title: slug };
