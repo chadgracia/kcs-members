@@ -1347,7 +1347,7 @@
       }
       btn.disabled = false;
     });
-    box.addEventListener("click", (e) => {
+    document.getElementById("fut-suggest").addEventListener("click", (e) => {
       const b = e.target.closest("button.fs-add");
       if (b) add("https://letterboxd.com/film/" + b.dataset.slug + "/", b);
     });
