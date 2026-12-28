@@ -699,8 +699,8 @@ def render_auto(c, d, site):
                   + mailhtml.uk("Учасники зараз голосують.").replace("margin:-8px 0 14px", "margin:0 0 6px"))
         T.append(f"Members are voting now: {opts}.")
     else:
-        inner += ('<p style="margin:0 0 4px">Heart the films you want to see on Future Films.</p>'
-                  + mailhtml.uk("Позначайте сердечком фільми, які хочете побачити.").replace("margin:-8px 0 14px", "margin:0 0 6px"))
+        inner += ('<p style="margin:0 0 4px">Ten films audition for our screen every day. Tell us which ones you\'d come to see.</p>'
+                  + mailhtml.uk("Щодня десять фільмів проходять кінопроби. Скажіть, на які з них ви б прийшли.").replace("margin:-8px 0 14px", "margin:0 0 6px"))
     inner += mailhtml.button("Future Films", f"{site}/future")
     H.append(mailhtml.box(inner))
     T.append(f"Help choose what we watch next: {site}/future")

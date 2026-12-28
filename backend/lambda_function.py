@@ -14,7 +14,7 @@ import time
 import traceback
 from datetime import datetime, timedelta, timezone
 
-from kcs import achievements, activity, badges, bring, filmsearch, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, store, stripe_api, tickets
+from kcs import achievements, activity, badges, bring, filmsearch, mailer, mailhtml, morning, newsletter, orders, photos, rsvp, screenings, screentest, store, stripe_api, tickets
 
 MAX_NAME = 80
 MAX_CSV = 5 * 1024 * 1024  # also the image limit (kcs/photos.py)
@@ -147,6 +147,7 @@ def public_view(profile, admin):
         **whatsapp_fields(profile),  # the member's own /me only; admins see it in admin views
         "createdAt": profile.get("createdAt", ""),
         "isAdmin": admin,
+        "isOwner": admin and is_owner(profile),
         "avatar": photos.avatar_view(profile),
         "leaderboard": profile.get("leaderboard", True) is not False,
         "profileHidden": bool(profile.get("profileHidden")),
@@ -536,7 +537,8 @@ def h_member_profile(event, ctx):
         "avatar": photos.avatar_view(p), "tier": summary.get("tier"), "screenings": summary["voting"]["have"],
         "badges": [{k: a[k] for k in ("id", "icon", "en", "uk", "desc_en", "desc_uk")} for a in ach["items"] if a["earned"]],
         "bio": p.get("bio", ""), "bioUk": p.get("bioUk", ""), "favourites": list(p.get("favourites") or []),
-        "hearts": [w for w in summary["myWants"] if w in idx],
+        # the owner's hearts are the Screen Test shortlist: other members aren't told which films are his
+        "hearts": [w for w in summary["myWants"] if w in idx] if own or sub not in owner_subs() else [],
         "hosted": host_screenings(sub),
         # every credited (past) screening, newest first, one poster per film; slugs only (no dates, no venues)
         "films": list(dict.fromkeys(a["slug"] for a in summary["attended"])),
@@ -875,7 +877,113 @@ def voting_status(sub, items=None):
 
 
 def eligible_want_counts():
+    """Heart counts. Chad 2026-12-28: only the owner ever sees them (a visible count sways the next vote)."""
     return store.want_counts(eligible_voters())
+
+
+_owner_cache = {"at": -1e9, "data": None}
+
+
+def owner_subs():
+    """Member ids of the site owner (the bootstrap admin, by sign-in or linked email; NOT extra admins). Cached 10 min."""
+    if _owner_cache["data"] is None or time.monotonic() - _owner_cache["at"] > 600:
+        hashes, out = bootstrap_hashes(), set()
+        kw = {"FilterExpression": store.Attr("SK").eq("PROFILE") | store.Attr("SK").begins_with("EMAIL#"),
+              "ProjectionExpression": "PK, email"}
+        while True:
+            r = store.table().scan(**kw)
+            for it in r.get("Items", []):
+                if it["PK"].startswith("MEMBER#") and it.get("email") and email_hash(it["email"]) in hashes:
+                    out.add(it["PK"].split("#", 1)[1])
+            if "LastEvaluatedKey" not in r:
+                break
+            kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+        _owner_cache.update(at=time.monotonic(), data=out)
+    return _owner_cache["data"]
+
+
+def is_owner(claims):
+    return email_hash(claims.get("email") or "") in bootstrap_hashes() or claims.get("sub") in owner_subs()
+
+
+# ---------------- Screen Test (kcs/screentest.py) ----------------
+
+def screen_test_pool():
+    """The shortlist, {slug: [reasons]}: films the owner hearted, members' suggestions, and films with 3+ other members'
+    hearts. Not films already confirmed, nor new ones still waiting for their poster (they join after the next deploy)."""
+    owner, elig, idx = owner_subs(), eligible_voters(), cand_index()
+    ov = _cand_cache.get("overrides") or {}
+    mine, others = set(), {}
+    for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq("WANTS")):
+        slug, sub = it["GSI1SK"].rsplit("#", 1)
+        if sub in owner:
+            mine.add(slug)
+        elif sub in elig:
+            others[slug] = others.get(slug, 0) + 1
+    out = {}
+    for slug, f in idx.items():
+        if f.get("confirmed") or not screenings.catalog_candidate(slug):
+            continue
+        why = (["owner"] if slug in mine else []) + (["member"] if (ov.get(slug) or {}).get("source") == "member" else []) \
+            + (["hearts"] if others.get(slug, 0) >= screentest.MIN_HEARTS else [])
+        if why:
+            out[slug] = why
+    return out
+
+
+def h_screen_test(event, ctx):
+    """GET /me/screen-test: the member's ten films for today (Kyiv), dealt once a day, with their own answers. Never counts,
+    never who suggested or hearted a film. A film is not dealt again once answered, nor to the member who suggested it."""
+    c = ctx["claims"]
+    sub, day = c["sub"], screenings.today_kyiv()
+    st, owner = voting_status(sub), is_owner(c)
+    out = {"voting": st, "owner": owner, "films": [], "answers": {}, "finished": False}
+    if not st["eligible"]:
+        return resp(200, out)
+    pool, answers = screen_test_pool(), screentest.mine(sub)
+    slugs = screentest.dealt(sub, day)
+    if slugs is None:
+        ov = _cand_cache.get("overrides") or {}
+        left = [s for s in pool if s not in answers and (ov.get(s) or {}).get("addedBySub") != sub]
+        n = {s: t[1] for s, t in screentest.tally(screentest.answers_all(), eligible_voters() - owner_subs()).items()}
+        slugs = screentest.pick(left, n)
+        if slugs:  # nothing left: don't save an empty day, a new suggestion may arrive
+            slugs = screentest.deal(sub, day, slugs)
+    out["finished"] = not slugs and bool(pool)
+    out["films"] = [s for s in slugs if cand(s)]
+    out["answers"] = {s: answers[s] for s in out["films"] if s in answers}
+    return resp(200, out)
+
+
+def h_screen_test_answer(event, ctx):
+    """POST /me/screen-test {slug, want: true | false | null}: only for a film dealt to this member today or yesterday (a page
+    left open over midnight), so nobody can look a film up and vote for it. null takes the answer back."""
+    c, b = ctx["claims"], ctx["body"]
+    st = voting_status(c["sub"])
+    if not st["eligible"]:
+        return not_eligible(st)
+    want, slug = b.get("want"), b.get("slug")
+    if want not in (True, False, None) or isinstance(want, int) and not isinstance(want, bool) or not isinstance(slug, str):
+        return resp(400, {"error": "bad_answer"})
+    today = screenings.today_kyiv()
+    days = (today, (datetime.fromisoformat(today) - timedelta(days=1)).strftime("%Y-%m-%d"))
+    if not any(slug in (screentest.dealt(c["sub"], d) or []) for d in days):
+        return resp(409, {"error": "not_dealt"})
+    if not cand(slug):
+        return resp(400, {"error": "not_candidate"})
+    screentest.answer(c["sub"], slug, want)
+    return resp(200, {"slug": slug, "want": want})
+
+
+def screen_test_ranking():
+    """Owner only: the shortlist by share of yes. Counted: eligible members except the owner, whose hearts pick the list."""
+    pool = screen_test_pool()
+    t = screentest.tally(screentest.answers_all(), eligible_voters() - owner_subs())
+    idx = cand_index()
+    rows = [{"slug": s, "title": idx[s].get("title", s), "year": idx[s].get("year"), "yes": t.get(s, [0, 0])[0], "n": t.get(s, [0, 0])[1],
+             "ranked": t.get(s, [0, 0])[1] >= screentest.MIN_ANSWERS, "why": why} for s, why in pool.items()]
+    rows.sort(key=lambda r: (not r["ranked"], -(r["yes"] / r["n"] if r["n"] else 0) if r["ranked"] else -r["n"], -r["n"], r["title"].lower()))
+    return {"films": rows, "min": screentest.MIN_ANSWERS}
 
 
 _cand_cache = {"at": -1e9, "data": None}
@@ -904,18 +1012,13 @@ def cand(slug):
     return cand_index().get(slug)
 
 
-def h_public_wants(event, ctx):
-    counts = eligible_want_counts()
-    return resp(200, {"wants": {s: n for s, n in counts.items() if cand(s)}})
-
-
 def h_public_future(event, ctx):
-    """GET /public/future: what the static web/candidates.json can't know: want counts and admin overrides."""
+    """GET /public/future: what the static web/candidates.json can't know: admin overrides. No heart counts (Chad
+    2026-12-28); `shortlist` = how many films are in the Screen Test."""
     idx = cand_index()
-    counts = eligible_want_counts()
     ov = _cand_cache.get("overrides") or {}
     return resp(200, {
-        "wants": {s: n for s, n in counts.items() if s in idx},
+        "shortlist": len(screen_test_pool()),
         "voteMinScreenings": vote_min(),
         "memberFilmMinRating": member_film_rules()[0], "memberFilmsPerWeek": member_film_rules()[1],
         "flags": {k: v for k, v in film_flags().items() if k in idx},
@@ -1115,6 +1218,8 @@ def h_future_credits(event, ctx):
         hidden = bool(p.get("profileHidden"))
         out[s] = {"name": None if hidden else ((p.get("name") or "").strip() or None),
                   "pid": None if hidden or not o.get("addedBySub") else public_id(o["addedBySub"])}
+    if is_owner(ctx["claims"]):
+        return resp(200, {"credits": out, "wants": {s: n for s, n in eligible_want_counts().items() if s in idx}})
     return resp(200, {"credits": out})
 
 
@@ -1138,13 +1243,18 @@ def h_want(event, ctx):
         if _elig_cache["data"] is not None:
             _elig_cache["data"].add(c["sub"])  # count this heart right away
     store.set_want(c["sub"], slug, want)
-    counts = eligible_want_counts()
-    return resp(200, {"myWants": store.my_wants(c["sub"]), "count": counts.get(slug, 0)})
+    out = {"myWants": store.my_wants(c["sub"])}
+    if is_owner(c):
+        out["count"] = eligible_want_counts().get(slug, 0)
+    return resp(200, out)
 
 
 def h_wanters(event, ctx):
     """GET /me/wanters?slug=: members whose Want-to-see heart counts for a Future Films film (eligible hearts only), newest
-    first: display name + avatar + profile link; hidden profiles get no name and no link. Signed-in members only."""
+    first: display name + avatar + profile link; hidden profiles get no name and no link. Owner only (Chad 2026-12-28: a list
+    of names is a count, and it names whose picks are on the shortlist)."""
+    if not is_owner(ctx["claims"]):
+        return resp(403, {"error": "owner_only"})
     slug = str((event.get("queryStringParameters") or {}).get("slug") or "")
     if not cand(slug):
         return resp(404, {"error": "not_candidate"})
@@ -1258,9 +1368,10 @@ def h_vote(event, ctx):
 
 
 def h_admin_candidates(event, ctx):
-    """GET /admin/candidates: every Future Films film ranked by Want-to-see (+ confirmed flag), removed films, and every
-    poll with results."""
-    counts = eligible_want_counts()
+    """GET /admin/candidates: every Future Films film (+ confirmed flag), removed films, and every poll with results. The owner
+    also gets heart counts and the Screen Test ranking; other admins get neither (they vote too), films A-Z."""
+    owner = is_owner(ctx["claims"])
+    counts = eligible_want_counts() if owner else {}
     cands = cand_index()
     wanted = sorted(({"slug": s, "title": f.get("title", s), "year": f.get("year"), "n": counts.get(s, 0),
                       "confirmed": bool(f.get("confirmed"))} for s, f in cands.items()),
@@ -1279,7 +1390,7 @@ def h_admin_candidates(event, ctx):
                      "rating": float(o["rating"]) if o.get("rating") else None, "addedAt": o.get("addedAt", ""),
                      "status": status, "rejected": o.get("rejected") or "", "recent": o.get("addedAt", "") >= since,
                      **(admin_ident(sub, profs.get(sub) or {}) if sub else {})})
-    return resp(200, {"wanted": wanted, "removed": removed, "suggestions": sugg,
+    return resp(200, {"wanted": wanted, "removed": removed, "suggestions": sugg, "screenTest": screen_test_ranking() if owner else None,
                       "polls": [poll_view(p, ctx["claims"]["sub"], admin=True) for p in store.polls()]})
 
 
@@ -3884,10 +3995,10 @@ def morning_mail(sid, email, sub, poll=None, preview=False):
         names = " · ".join(film_title(x) for x in poll["options"])
         poll_line = {"en": f"There's an open poll: {names}. Your vote counts.", "uk": f"Зараз триває голосування: {names}. Ваш голос важливий."}
     T = {"en": (f"How was {title}?", "Tap a star to rate it. One tap, no sign-in needed.",
-                "Help choose what we watch next", "Heart the films you want to see on Future Films.", "Open Future Films",
+                "Help choose what we watch next", "Ten films audition for our screen every day. Tell us which ones you'd come to see.", "Open Future Films",
                 "Thank you for coming to the private screening!" if private else "Thank you for coming!"),
          "uk": (f"Як вам «{title}»?", "Торкніться зірки, щоб оцінити. Один дотик, без входу.",
-                "Допоможіть обрати, що дивимося далі", "Позначайте сердечком фільми, які хочете побачити, у розділі «Майбутні фільми».",
+                "Допоможіть обрати, що дивимося далі", "Щодня десять фільмів проходять кінопроби. Скажіть, на які з них ви б прийшли.",
                 "Відкрити «Майбутні фільми»", "Дякуємо, що прийшли на приватний показ!" if private else "Дякуємо, що прийшли!")}
     # film page discussion (notes, links, members' comments): signed-in members read it; the page asks others to sign in
     talk_url = f"{site}/film/{s.get('slug', '')}#discussion"
@@ -5592,7 +5703,8 @@ ROUTES = {
     ("POST", "/me/vote"): (h_vote, "member"),
     ("GET", "/me/recap"): (h_recap, "member"),
     ("POST", "/me/recap/share"): (h_recap_share, "member"),
-    ("GET", "/public/wants"): (h_public_wants, "public"),
+    ("GET", "/me/screen-test"): (h_screen_test, "member"),
+    ("POST", "/me/screen-test"): (h_screen_test_answer, "member"),
     ("GET", "/public/future"): (h_public_future, "public"),
     ("POST", "/admin/candidates/add"): (h_admin_candidate_add, "admin"),
     ("POST", "/me/candidates/add"): (h_member_candidate_add, "member"),

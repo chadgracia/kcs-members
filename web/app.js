@@ -13,7 +13,7 @@
       "nd.rate": "How was {f}?", "nd.rateHint": "Tap a star. Only the average is shown.",
       "nd.line": "{f} in one line?", "nd.lineHint": "Members see your line and name, never your stars.", "nd.linePh": "One line is enough",
       "nd.talk": "Talk about {f}", "nd.talkHint": "A thought, a question, a favourite scene.", "nd.talkBtn": "Join the discussion",
-      "nd.heart": "What should we screen next?", "nd.heartHint": "Heart the films you want to see. The most wanted get screened.", "nd.heartBtn": "Choose films", "nd.skip": "Not now",
+      "nd.heart": "What should we screen next?", "nd.heartHint": "Ten films are auditioning for our screen today. Which would you come to see?", "nd.heartBtn": "Take the Screen Test", "nd.skip": "Not now",
       "rate.line": "Say it in one line?", "rate.lineSaved": "Your line is on the film page.",
       "nav.calendar": "Calendar", "nav.archive": "Archive", "nav.profile": "Profile", "nav.admin": "Admin",
       "nav.signin": "Sign in", "nav.signout": "Sign out",
@@ -251,8 +251,16 @@
       "rc.public": "Make this recap public", "rc.publicHelp": "Off by default. When on, anyone with the link can see this page (name, avatar and the films above).",
       "rc.shareLink": "Share link", "rc.copy": "Copy link", "rc.copied": "Link copied.", "rc.image": "Download image (1080×1350)",
       "rc.notFound": "This recap isn't public.", "rc.newBadge": "New this year",
-      "nav.future": "Future Films", "fut.title": "Future Films", "fut.lead": "Films KCS hasn't screened yet. Heart the ones you want to see; the most wanted get screened.",
+      "nav.future": "Future Films", "fut.title": "Future Films", "fut.lead": "Films KCS hasn't screened yet. Help choose what's next in the Screen Test, and heart films to keep your own list.",
       "fut.coming": "Coming up", "fut.comingLead": "Confirmed for a future KCS screening (tickets not on sale yet).", "fut.mostWanted": "Most wanted",
+      "st.title": "Screen Test", "st.lead": "Ten films are auditioning for our screen today. Which would you come to see?",
+      "st.from": "Chosen from our shortlist and members' suggestions. You get your own random ten every day.",
+      "st.yes": "I'd come", "st.no": "Not for me", "st.progress": "{n} of {t}", "st.done": "That's a wrap for today. Ten new films tomorrow.",
+      "st.finished": "You've seen every film on the shortlist. New ones appear as members suggest them.", "st.err": "That didn't save. Please try again.",
+      "st.signIn": "Sign in to take the Screen Test", "st.owner": "Only you see this: your answers aren't counted, because your hearts choose the shortlist.",
+      "st.ranking": "See the ranking", "sta.title": "Screen Test ranking", "sta.help": "Share of members who'd come, once a film has {min} answers. Only you see this. {n} films on the shortlist; your own answers aren't counted.",
+      "sta.pct": "Would come", "sta.answers": "Answers", "sta.why": "On the shortlist because", "sta.owner": "your heart", "sta.member": "suggested", "sta.hearts": "3+ hearts",
+      "sta.none": "No film has {min} answers yet.", "sta.waiting": "Not enough answers yet ({n})",
       "fut.all": "All films", "fut.mine": "My list", "fut.mineEmpty": "Nothing on your list yet. Tap ♥ on any film.", "fut.signInMine": "Sign in to keep your own list.",
       "fut.search": "Search title, director or actor", "fut.decade": "Decade", "fut.sort": "Sort", "fut.sortRandom": "Shuffle (new every day)",
       "fut.sortWanted": "Most wanted", "fut.sortYearNew": "Year (newest)", "fut.sortYearOld": "Year (oldest)", "fut.sortRating": "Letterboxd rating",
@@ -260,7 +268,7 @@
       "fut.confirmedBadge": "Coming up", "fut.adminConfirm": "Mark as coming up", "fut.adminUnconfirm": "Unmark coming up", "fut.adminRemove": "Remove from Future Films",
       "fut.removed": "Removed.", "fut.pending": "Poster and details arrive with the next deploy.",
       "fs.title": "Suggest a film", "fs.hint": "Paste a Letterboxd film link. Films rated {r}+ on Letterboxd, up to {n} a week.",
-      "fs.listed": "Already on Future Films.", "fs.listedHeart": "Already on Future Films. Tap ♡ to add your vote.", "fs.listedMine": "Already on Future Films, and you've hearted it.",
+      "fs.listed": "Already on Future Films.", "fs.listedHeart": "Already on Future Films. Tap ♡ to add it to your list.", "fs.listedMine": "Already on Future Films, and you've hearted it.",
       "fs.screenedNote": "KCS has already screened this one.", "fs.view": "View film",
       "fs.hint2": "Type a film's title (English or Ukrainian). Films rated {r}+ on Letterboxd, up to {n} a week.", "fs.q": "Film title", "fs.search": "Search",
       "fs.searching": "Searching…", "fs.none": "No films found. Try adding the year (e.g. Stalker 1979), or paste a Letterboxd link below.",
@@ -422,7 +430,7 @@
       "nd.rate": "Як вам «{f}»?", "nd.rateHint": "Торкніться зірки. Показуємо лише середню оцінку.",
       "nd.line": "«{f}» одним рядком?", "nd.lineHint": "Учасники бачать ваш рядок та імʼя, але не вашу оцінку.", "nd.linePh": "Одного рядка досить",
       "nd.talk": "Поговоримо про «{f}»?", "nd.talkHint": "Думка, запитання, улюблена сцена.", "nd.talkBtn": "До обговорення",
-      "nd.heart": "Що показати далі?", "nd.heartHint": "Позначайте серцем фільми, які хочете побачити. Найбажаніші покажемо.", "nd.heartBtn": "Обрати фільми", "nd.skip": "Не зараз",
+      "nd.heart": "Що показати далі?", "nd.heartHint": "Сьогодні кінопроби проходять десять фільмів. На які з них ви б прийшли?", "nd.heartBtn": "До кінопроб", "nd.skip": "Не зараз",
       "rate.line": "А одним рядком?", "rate.lineSaved": "Ваш рядок уже на сторінці фільму.",
       "nav.calendar": "Календар", "nav.archive": "Архів", "nav.profile": "Профіль", "nav.admin": "Адмін",
       "nav.signin": "Увійти", "nav.signout": "Вийти",
@@ -660,8 +668,16 @@
       "rc.public": "Зробити підсумки публічними", "rc.publicHelp": "Типово вимкнено. Якщо увімкнути, сторінку побачить кожен, хто має посилання (ім’я, аватар і фільми вище).",
       "rc.shareLink": "Посилання", "rc.copy": "Копіювати", "rc.copied": "Посилання скопійовано.", "rc.image": "Завантажити зображення (1080×1350)",
       "rc.notFound": "Ці підсумки не публічні.", "rc.newBadge": "Нове цього року",
-      "nav.future": "Майбутні фільми", "fut.title": "Майбутні фільми", "fut.lead": "Фільми, яких KCS ще не показував. Позначайте серцем ті, що хочете подивитися: найбажаніші покажемо.",
+      "nav.future": "Майбутні фільми", "fut.title": "Майбутні фільми", "fut.lead": "Фільми, яких KCS ще не показував. Допоможіть обрати наступні в «Кінопробах», а серцем позначайте фільми для власного списку.",
       "fut.coming": "Незабаром", "fut.comingLead": "Підтверджено для майбутнього показу KCS (квитки ще не в продажу).", "fut.mostWanted": "Найбажаніші",
+      "st.title": "Кінопроби", "st.lead": "Сьогодні кінопроби для нашого екрана проходять десять фільмів. На які з них ви б прийшли?",
+      "st.from": "З нашого короткого списку та пропозицій учасників. Щодня у вас своя випадкова десятка.",
+      "st.yes": "Хочу побачити", "st.no": "Не для мене", "st.progress": "{n} з {t}", "st.done": "На сьогодні знято! Завтра ще десять фільмів.",
+      "st.finished": "Ви переглянули весь короткий список. Нові фільми зʼявляться, коли їх запропонують учасники.", "st.err": "Не вдалося зберегти. Спробуйте ще раз.",
+      "st.signIn": "Увійдіть, щоб узяти участь у кінопробах", "st.owner": "Це бачите лише ви: ваші відповіді не враховуються, бо ваші серця формують короткий список.",
+      "st.ranking": "Переглянути рейтинг", "sta.title": "Рейтинг кінопроб", "sta.help": "Частка учасників, які б прийшли, щойно фільм набере відповідей: {min}. Це бачите лише ви. Фільмів у короткому списку: {n}; ваші відповіді не враховуються.",
+      "sta.pct": "Прийшли б", "sta.answers": "Відповіді", "sta.why": "Чому в списку", "sta.owner": "ваше серце", "sta.member": "пропозиція", "sta.hearts": "3+ серця",
+      "sta.none": "Жоден фільм ще не набрав відповідей: {min}.", "sta.waiting": "Ще замало відповідей ({n})",
       "fut.all": "Усі фільми", "fut.mine": "Мій список", "fut.mineEmpty": "У вашому списку ще нічого немає. Натисніть ♥ на будь-якому фільмі.", "fut.signInMine": "Увійдіть, щоб вести власний список.",
       "fut.search": "Пошук: назва, режисер або актор", "fut.decade": "Десятиліття", "fut.sort": "Сортування", "fut.sortRandom": "Перемішати (щодня інакше)",
       "fut.sortWanted": "Найбажаніші", "fut.sortYearNew": "Рік (новіші)", "fut.sortYearOld": "Рік (старші)", "fut.sortRating": "Рейтинг Letterboxd",
@@ -669,7 +685,7 @@
       "fut.confirmedBadge": "Незабаром", "fut.adminConfirm": "Позначити «Незабаром»", "fut.adminUnconfirm": "Зняти «Незабаром»", "fut.adminRemove": "Прибрати з «Майбутніх фільмів»",
       "fut.removed": "Прибрано.", "fut.pending": "Постер і деталі з’являться після наступного оновлення сайту.",
       "fs.title": "Запропонувати фільм", "fs.hint": "Вставте посилання на фільм на Letterboxd. Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.",
-      "fs.listed": "Уже в «Майбутніх фільмах».", "fs.listedHeart": "Уже в «Майбутніх фільмах». Натисніть ♡, щоб проголосувати.", "fs.listedMine": "Уже в «Майбутніх фільмах», і ви його вже позначили.",
+      "fs.listed": "Уже в «Майбутніх фільмах».", "fs.listedHeart": "Уже в «Майбутніх фільмах». Натисніть ♡, щоб додати до свого списку.", "fs.listedMine": "Уже в «Майбутніх фільмах», і ви його вже позначили.",
       "fs.screenedNote": "KCS уже показував цей фільм.", "fs.view": "Сторінка фільму",
       "fs.hint2": "Введіть назву фільму (англійською чи українською). Фільми з рейтингом від {r} на Letterboxd, до {n} на тиждень.", "fs.q": "Назва фільму", "fs.search": "Шукати",
       "fs.searching": "Шукаємо…", "fs.none": "Нічого не знайдено. Додайте рік (напр. Stalker 1979) або вставте посилання Letterboxd нижче.",
@@ -1166,7 +1182,7 @@
   let ME = null, MYC = null, TIERS = [], ACH = null, ME_ERR = false, NEW_MEMBER = false;
   // Members' averages (only films with 3+ ratings; individual ratings are never sent to the browser).
   let RATINGS = {};
-  let WANTS = {};
+  let WANTS = {};  // heart counts: the owner only (Chad 2026-12-28); empty for everyone else
   let FLAGS = {};  // admin overrides of silent / bw: {slug: {silent?, bw?}}
   // TICKETS: {sid: {price, currency, time, venue, open, left, soldOut}} (public; buying needs sign-in); HOSTS: {sid: name}
   let TICKETS = {}, TICKETS_TEST = true, TIMES = {}, HOSTS = {}, HOST_PIDS = {}, CINE_MIN = 10;
@@ -1194,7 +1210,7 @@
   async function loadRatings() {
     const get = async (p, k) => { try { return (await (await fetch(CFG.apiUrl + p)).json())[k] || {}; } catch (e) { return {}; } };
     let tk;
-    [RATINGS, WANTS, FLAGS, tk] = await Promise.all([get("/public/ratings", "ratings"), get("/public/wants", "wants"), get("/public/flags", "flags"),
+    [RATINGS, FLAGS, tk] = await Promise.all([get("/public/ratings", "ratings"), get("/public/flags", "flags"),
       (async () => { try { return await (await fetch(CFG.apiUrl + "/public/tickets")).json(); } catch (e) { return {}; } })()]);
     TICKETS = tk.tickets || {};
     HOSTS = tk.hosts || {};
@@ -1252,10 +1268,9 @@
     (live.added || []).forEach((a) => { if (!have.has(a.slug)) list.push({ slug: a.slug, title: a.title, year: a.year, decade: a.year ? Math.floor(a.year / 10) * 10 + "s" : "", pending: true }); });
     list.forEach((f) => { f.confirmed = confirmed.has(f.slug); });
     Object.assign(FLAGS, live.flags || {});
-    Object.assign(WANTS, live.wants || {});
     FUT = { list: list, bySlug: Object.fromEntries(list.map((f) => [f.slug, f])), minRating: live.memberFilmMinRating || 3.5, perWeek: live.memberFilmsPerWeek || 3 };
-    SUGG = {};
-    if (ME) { try { SUGG = (await api("GET", "/me/future-credits")).credits || {}; } catch (e) { /* credits are optional */ } }
+    SUGG = {}; WANTS = {};
+    if (ME) { try { const r = await api("GET", "/me/future-credits"); SUGG = r.credits || {}; WANTS = r.wants || {}; } catch (e) { /* credits are optional */ } }
     return FUT;
   }
   const wantsLabel = (slug) => { const n = WANTS[slug] || 0; return n ? (n === 1 ? t("cand.wants1") : t("cand.wants", { n: n })) : ""; };
@@ -1290,6 +1305,51 @@
     const who = x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("fs.byMember"))}</a>` : esc(x.name || t("fs.byMember"));
     return `<p class="hint">${esc(t("fs.by", { n: "\u0001" })).replace("\u0001", who)}</p>`;
   };
+  // Screen Test (/future; kcs/screentest.py): the member's own random ten for today. No counts, no "Suggested by", no
+  // Letterboxd rating on these cards: nothing that tells people what others think.
+  let ST = null;
+  const stHead = () => `<h2>${esc(t("st.title"))}</h2><p class="st-lead">${esc(t("st.lead"))}</p><p class="hint">${esc(t("st.from"))}</p>`;
+  const stBtns = (slug) => {
+    const a = ST.answers[slug];
+    return `<div class="st-btns" data-st="${esc(slug)}">${[[true, "st.yes"], [false, "st.no"]].map(([v, k]) =>
+      `<button type="button" class="st-btn${a === v ? " on" : ""}" data-v="${v ? 1 : 0}" aria-pressed="${a === v}">${esc(t(k))}</button>`).join("")}</div>`;
+  };
+  const stStatus = () => {
+    const n = ST.films.filter((s) => s in ST.answers).length;
+    return n && n === ST.films.length ? `<strong>${esc(t("st.done"))}</strong>` : esc(t("st.progress", { n: n, t: ST.films.length }));
+  };
+  async function loadScreenTest(F) {
+    const box = document.getElementById("screen-test");
+    if (!box) return;
+    let r;
+    try { r = await api("GET", "/me/screen-test"); } catch (e) { box.remove(); return; }
+    ST = { films: r.films.filter((s) => F.bySlug[s]), answers: r.answers };
+    const own = r.owner ? `<p class="hint">${esc(t("st.owner"))} <a href="/admin?tab=candidates" data-link>${esc(t("st.ranking"))}</a></p>` : "";
+    if (!r.voting.eligible) { box.innerHTML = stHead() + `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>`; return; }
+    if (!ST.films.length) { if (r.finished) box.innerHTML = `<h2>${esc(t("st.title"))}</h2><p>${esc(t("st.finished"))}</p>${own}`; else box.remove(); return; }
+    box.innerHTML = stHead() + own + `<div class="st-grid">${ST.films.map((s) => { const f = F.bySlug[s];
+      return `<div class="st-card${s in ST.answers ? " done" : ""}"><a class="card-film" href="/film/${encodeURIComponent(s)}" data-link>${poster(f)}<span class="cf-title">${esc(f.title)}</span>
+        <span class="cf-meta">${esc([f.year, (f.dirs || []).slice(0, 2).join(", ")].filter(Boolean).join(" · "))}</span></a>${stBtns(s)}</div>`; }).join("")}</div>
+      <p class="st-status" aria-live="polite">${stStatus()}</p>`;
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest(".st-btn");
+    if (!b || !ME || !ST) return;
+    const w = b.closest(".st-btns"), card = b.closest(".st-card"), slug = w.dataset.st, v = b.dataset.v === "1";
+    const want = ST.answers[slug] === v ? null : v;  // tapping your answer again takes it back
+    w.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+    const status = document.querySelector(".st-status");
+    let ok = true;
+    try {
+      await api("POST", "/me/screen-test", { slug: slug, want: want });
+      if (want === null) delete ST.answers[slug]; else ST.answers[slug] = want;
+    } catch (err) { ok = false; }
+    card.classList.toggle("done", slug in ST.answers);
+    w.outerHTML = stBtns(slug);
+    const again = card.querySelector(`.st-btn[data-v="${v ? 1 : 0}"]`);
+    if (again) again.focus({ preventScroll: true });
+    if (status) status.innerHTML = ok ? stStatus() : `<span class="st-err">${esc(t("st.err"))}</span>`;
+  });
   // "Suggest a film" box on /future (signed-in members; locked below voteMinScreenings): title search (Wikidata) first,
   // Letterboxd link (incl. the app's boxd.it Share link) as a fallback.
   function suggestBox(F) {
@@ -1395,7 +1455,7 @@
     if (closedPoll) return `<section class="poll-box"><h2>${esc(pollChose(closedPoll))}</h2><p class="hint">${esc(t("poll.closed", { d: fmtLong(closedPoll.closes) }))}</p>${res(closedPoll)}</section>`;
     return "";
   }
-  // Members whose heart counts for this film (signed-in only; hidden profiles = avatar + "A member", no link).
+  // Members whose heart counts for this film (the owner only since 2026-12-28; hidden profiles = avatar + "A member", no link).
   async function loadWanters(slug, open) {
     const box = document.getElementById("wanters");
     if (!box || box.dataset.slug !== slug) return;
@@ -1428,7 +1488,7 @@
           <p class="rating"><a href="https://letterboxd.com/film/${encodeURIComponent(f.slug)}/" target="_blank" rel="noopener">${f.rating ? esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) })) : "Letterboxd"}</a></p>
           <p class="film-seen">${wantCtl(f.slug, true)} ${ME ? "" : `<a href="/signin" data-link class="hint">${esc(t("cand.signIn"))}</a>`}</p>
           ${suggByHtml(f.slug)}
-          ${ME ? `<section class="wanters" id="wanters" data-slug="${esc(f.slug)}"></section>` : ""}
+          ${ME && ME.isOwner ? `<section class="wanters" id="wanters" data-slug="${esc(f.slug)}"></section>` : ""}
           ${f.pending ? `<p class="hint">${esc(t("fut.pending"))}</p>` : ""}
           ${f.tagline ? `<p class="tagline">${esc(f.tagline)}</p>` : ""}
           ${f.synopsis ? `<p class="synopsis">${esc(f.synopsis)}</p>` : ""}
@@ -1444,7 +1504,7 @@
             ${candRm(f.slug, true)}</div>` : ""}
         </div>
       </article>`;
-    if (ME) loadWanters(f.slug);
+    if (ME && ME.isOwner) loadWanters(f.slug);
     let added = null;
     try { added = sessionStorage.getItem("kcs.fsAdded"); sessionStorage.removeItem("kcs.fsAdded"); } catch (e) { /* ignore */ }
     if (added) view.querySelector(".film-main h1").insertAdjacentHTML("beforebegin", `<div class="msg ok">${esc(t("fs.added", { t: added }))}</div>`);
@@ -3182,7 +3242,7 @@
           <li><strong>Photos</strong>: the avatar you upload, if any (visible to members). The organisers may also keep a private photo to recognise members at the door; it is never shown on the site.</li>
           <li><strong>Tickets and seat requests</strong>: what you bought or requested, guest names you entered, and ticket codes.</li>
           <li><strong>Attendance</strong>: which screenings you attended (from tickets, seat approvals or your own "I was there"), with the badges and statistics built from it.</li>
-          <li><strong>Your activity</strong>: ratings, one-line reviews, Future Films hearts and poll votes.</li>
+          <li><strong>Your activity</strong>: ratings, one-line reviews, Future Films hearts, Screen Test answers and poll votes.</li>
         </ul>
         <h2>Signing in with Google</h2>
         <p>If you choose "Continue with Google", Google tells us your email address and name. We use them only to sign you in to your member account; we don't get your Google password or access to anything else in your Google account.</p>
@@ -3228,7 +3288,7 @@
           <li><strong>Фото</strong>: аватар, якщо ви його завантажили (бачать учасники). Організатори також можуть зберігати приватне фото, щоб упізнавати учасників на вході; на сайті воно ніколи не показується.</li>
           <li><strong>Квитки та запити на місця</strong>: що ви купили чи запитали, введені імена гостей і коди квитків.</li>
           <li><strong>Відвідування</strong>: які покази ви відвідали (за квитками, підтвердженими місцями або вашим «Я там був(-ла)»), і значки та статистика на цій основі.</li>
-          <li><strong>Ваша активність</strong>: оцінки, короткі відгуки, серця в «Майбутніх фільмах» і голоси в опитуваннях.</li>
+          <li><strong>Ваша активність</strong>: оцінки, короткі відгуки, серця в «Майбутніх фільмах», відповіді в «Кінопробах» і голоси в опитуваннях.</li>
         </ul>
         <h2>Вхід через Google</h2>
         <p>Якщо ви обираєте «Продовжити з Google», Google передає нам вашу електронну адресу та імʼя. Ми використовуємо їх лише для входу до вашого облікового запису; ми не отримуємо ваш пароль Google чи доступ до будь-чого іншого у вашому обліковому записі Google.</p>
@@ -3483,12 +3543,11 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const q = new URLSearchParams(location.search);
       const st = { tab: q.get("tab") === "mine" ? "mine" : "", q: q.get("q") || "", decade: q.get("decade") || "", type: ["silent", "bw"].includes(q.get("type")) ? q.get("type") : "", sort: q.get("sort") || "" };
       const confirmedL = F.list.filter((f) => f.confirmed);
-      const most = F.list.filter((f) => WANTS[f.slug]).sort((a, b) => WANTS[b.slug] - WANTS[a.slug] || a.title.localeCompare(b.title)).slice(0, 12);
+      if (st.sort === "wanted" && !(ME && ME.isOwner)) st.sort = "";  // counts are the owner's only
       const decades = [...new Set(F.list.map((f) => f.decade).filter(Boolean))].sort();
-      view.innerHTML = filmTabs("future") + header("fut.title", "fut.lead") + (ME && !voting().eligible ? `<p class="msg vote-locked-msg">${esc(voteLockedMsg())}</p>` : "") + suggestBox(F) + `
+      view.innerHTML = filmTabs("future") + header("fut.title", "fut.lead") + `<section class="stest" id="screen-test">${ME ? "" : stHead() + `<p><a class="btn" href="/signin?next=/future" data-link>${esc(t("st.signIn"))}</a></p>`}</section>` + suggestBox(F) + `
         ${confirmedL.length || ME ? `<section class="fut-coming" id="fut-coming">${confirmedL.length ? `<h2>${esc(t("fut.coming"))}</h2><p class="hint">${esc(t("fut.comingLead"))}</p>
           <div class="strip">${confirmedL.map((f) => candCard(c, f)).join("")}</div>` : ""}<div id="fut-poll"></div></section>` : ""}
-        ${most.length ? `<h2>${esc(t("fut.mostWanted"))}</h2><div class="strip">${most.map((f) => candCard(c, f)).join("")}</div>` : ""}
         <nav class="tabs fut-tabs"><a href="/future" data-link class="${st.tab ? "" : "on"}">${esc(t("fut.all"))}</a>
           <a href="/future?tab=mine" data-link class="${st.tab ? "on" : ""}">${esc(t("fut.mine"))}${ME ? ` (${myWants().size})` : ""}</a></nav>
         <form class="filters" id="ff" role="search">
@@ -3496,12 +3555,13 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           <label class="filter">${esc(t("fut.flagFilter"))}<select name="type"><option value="">${esc(t("fut.flagAny"))}</option>
             <option value="silent"${st.type === "silent" ? " selected" : ""}>${esc(t("fut.onlySilent"))}</option><option value="bw"${st.type === "bw" ? " selected" : ""}>${esc(t("fut.onlyBw"))}</option></select></label>
           <label class="filter">${esc(t("fut.decade"))}<select name="decade"><option value="">${esc(t("arc.any"))}</option>${decades.map((d) => `<option${st.decade === d ? " selected" : ""}>${esc(d)}</option>`).join("")}</select></label>
-          <label class="filter">${esc(t("fut.sort"))}<select name="sort">${[["", "fut.sortRandom"], ["wanted", "fut.sortWanted"], ["new", "fut.sortYearNew"], ["old", "fut.sortYearOld"], ["rating", "fut.sortRating"]]
+          <label class="filter">${esc(t("fut.sort"))}<select name="sort">${[["", "fut.sortRandom"], ...(ME && ME.isOwner ? [["wanted", "fut.sortWanted"]] : []), ["new", "fut.sortYearNew"], ["old", "fut.sortYearOld"], ["rating", "fut.sortRating"]]
             .map(([v, k]) => `<option value="${v}"${st.sort === v ? " selected" : ""}>${esc(t(k))}</option>`).join("")}</select></label>
         </form>
         <p class="hint arc-count" id="fc"></p><div class="film-grid" id="fg"></div>
         <p class="fut-more"><button type="button" class="btn btn-ghost" id="fmore" hidden>${esc(t("fut.more"))}</button></p>`;
       bindSuggest(F);
+      if (ME) loadScreenTest(F);
       if (ME) loadPolls().then((p) => { const el = document.getElementById("fut-poll"); if (el && (p.open || p.closed)) el.innerHTML = pollBox(c, p.open, p.closed); });
       // Daily shuffle: stable within a day (seeded by today's Kyiv date), different tomorrow.
       let seed = 0;
@@ -4630,8 +4690,16 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       const tomorrow = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
       const wanted = r.wanted.filter((w) => w.n > 0);
       const confirmedL = r.wanted.filter((w) => w.confirmed);
-      const pick = [...new Map([...confirmedL, ...wanted.slice(0, 12)].map((w) => [w.slug, w])).values()];
-      box.innerHTML = `<h2>${esc(t("admf.add"))}</h2>
+      const sx = r.screenTest;  // owner only (null for other admins, who vote too)
+      const stRanked = sx ? sx.films.filter((x) => x.ranked) : [], stRest = sx ? sx.films.filter((x) => !x.ranked) : [];
+      const stPct = (x) => Math.round(100 * x.yes / x.n) + "%";
+      const stRow = (x, i) => `<tr>${i == null ? "" : `<td>${i + 1}</td>`}<td><a href="/film/${encodeURIComponent(x.slug)}" data-link>${esc(x.title)}</a>${x.year ? ` <span class="hint">${esc(x.year)}</span>` : ""}</td>
+        ${i == null ? "" : `<td><strong>${stPct(x)}</strong></td>`}<td>${x.n}</td><td>${esc(x.why.map((k) => t("sta." + k)).join(", "))}</td></tr>`;
+      const stHtml = sx ? `<h2 id="screen-test-ranking">${esc(t("sta.title"))}</h2><p class="hint">${esc(t("sta.help", { min: sx.min, n: sx.films.length }))}</p>
+        ${stRanked.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>${esc(t("admc.film"))}</th><th>${esc(t("sta.pct"))}</th><th>${esc(t("sta.answers"))}</th><th>${esc(t("sta.why"))}</th></tr></thead><tbody>${stRanked.map(stRow).join("")}</tbody></table></div>` : `<p>${esc(t("sta.none", { min: sx.min }))}</p>`}
+        ${stRest.length ? `<details><summary>${esc(t("sta.waiting", { n: stRest.length }))}</summary><div class="table-wrap"><table class="tbl"><thead><tr><th>${esc(t("admc.film"))}</th><th>${esc(t("sta.answers"))}</th><th>${esc(t("sta.why"))}</th></tr></thead><tbody>${stRest.map((x) => stRow(x, null)).join("")}</tbody></table></div></details>` : ""}` : "";
+      const pick = [...new Map([...confirmedL, ...stRanked.slice(0, 8), ...wanted.slice(0, 12)].map((w) => [w.slug, stRanked.find((x) => x.slug === w.slug) || w])).values()];
+      box.innerHTML = `${stHtml}<h2>${esc(t("admf.add"))}</h2>
         <form class="inline-form" id="faf"><label class="grow">${esc(t("admf.url"))}<input name="url" required autocomplete="off" inputmode="url"></label>
           <button class="btn" type="submit">${esc(t("admf.addBtn"))}</button></form><div id="fam" aria-live="polite"></div>
         <h2>${esc(t("admf.sugg"))}${(r.suggestions || []).filter((x) => x.recent).length ? ` <span class="badge badge-ok">${esc(t("admf.suggNew", { n: r.suggestions.filter((x) => x.recent).length }))}</span>` : ""}</h2>
@@ -4648,12 +4716,12 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
           <button type="button" class="btn btn-small btn-ghost" data-cs="${esc(w.slug)}" data-k="confirmed" data-v="0">${esc(t("fut.adminUnconfirm"))}</button></li>`).join("")}</ul>` : `<p class="hint">—</p>`}
         ${r.removed && r.removed.length ? `<h2>${esc(t("admf.removed"))}</h2><ul class="email-list">${r.removed.map((w) => `<li>${esc(w.title)}
           <button type="button" class="btn btn-small btn-ghost" data-cs="${esc(w.slug)}" data-k="removed" data-v="0">${esc(t("admf.restore"))}</button></li>`).join("")}</ul>` : ""}
-        <h2>${esc(t("admc.wanted"))}</h2>
-        ${wanted.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>${esc(t("admc.film"))}</th><th>${esc(t("admc.n"))}</th></tr></thead>
+        ${!sx ? "" : `<h2>${esc(t("admc.wanted"))}</h2>`}
+        ${!sx ? "" : wanted.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>#</th><th>${esc(t("admc.film"))}</th><th>${esc(t("admc.n"))}</th></tr></thead>
         <tbody>${wanted.slice(0, 50).map((w, i) => `<tr><td>${i + 1}</td><td><a href="/film/${encodeURIComponent(w.slug)}" data-link>${esc(w.title)}</a></td><td>${w.n}</td></tr>`).join("")}</tbody></table></div>` : `<p class="hint">—</p>`}
         <h2>${esc(t("admc.newPoll"))}</h2>
         <form class="card stack" id="pf"><fieldset class="poll-pick" id="pp"><legend>${esc(t("admc.pick"))}</legend>
-          ${pick.map((w) => `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}"> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`).join("")}</fieldset>
+          ${pick.map((w) => `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}"> ${esc(w.title)}${!sx ? "" : ` <span class="hint">(${w.ranked ? stPct(w) : "♥ " + (w.n || 0)})</span>`}</label>`).join("")}</fieldset>
           <label>${esc(t("admf.pollSearch"))}<input list="cand-titles" id="padd" autocomplete="off"></label>
           <datalist id="cand-titles">${r.wanted.map((w) => `<option value="${esc(w.title + (w.year ? " (" + w.year + ")" : ""))}"></option>`).join("")}</datalist>
           <div class="ra-grid"><label>${esc(t("admc.closesAt"))}<input type="datetime-local" name="closesAt" required value="${esc(tomorrow + "T20:00")}"></label>
@@ -4681,7 +4749,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
         const w = byLabel.get(e.target.value);
         if (!w) return;
         if (!box.querySelector(`#pp input[value="${CSS.escape(w.slug)}"]`)) document.getElementById("pp").insertAdjacentHTML("beforeend",
-          `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}" checked> ${esc(w.title)} <span class="hint">(${w.n})</span></label>`);
+          `<label class="check"><input type="checkbox" name="opt" value="${esc(w.slug)}" checked> ${esc(w.title)}</label>`);
         else box.querySelector(`#pp input[value="${CSS.escape(w.slug)}"]`).checked = true;
         e.target.value = "";
       });
@@ -4933,7 +5001,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     try {
       const r = await api("POST", "/me/want", { slug: b.dataset.slug, want: b.dataset.on !== "1" });
       MYC.myWants = r.myWants;
-      WANTS[b.dataset.slug] = r.count;
+      if ("count" in r) WANTS[b.dataset.slug] = r.count;
       document.querySelectorAll(`button.want-tog[data-slug="${CSS.escape(b.dataset.slug)}"]`).forEach((x) => { x.outerHTML = wantCtl(x.dataset.slug, x.classList.contains("heart-big")); });
       if (document.getElementById("wanters")) loadWanters(b.dataset.slug);
       const tab = document.querySelector(".fut-tabs a:last-child");

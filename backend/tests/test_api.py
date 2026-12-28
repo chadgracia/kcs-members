@@ -143,6 +143,7 @@ class ApiTests(unittest.TestCase):
         lf._pid_cache["data"] = None
         lf._holders_cache["data"] = None
         lf._cand_cache["data"] = None
+        lf._owner_cache["data"] = None
         p = mock.patch.object(screenings, "today_kyiv", return_value=TODAY)
         p.start()
         self.addCleanup(p.stop)
@@ -464,10 +465,13 @@ class ApiTests(unittest.TestCase):
         other = {"sub": "sub-o", "email": "o@example.com", "token_use": "id"}
         self.make_eligible(MEMBER)
         self.make_eligible(other)
-        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"], "count": 1})
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "tokyo-story"})[1], {"myWants": ["tokyo-story"]})  # no count for members
         self.call("POST", "/me/want", other, {"slug": "tokyo-story"})
         self.call("POST", "/me/want", other, {"slug": "la-strada"})
-        self.assertEqual(self.call("GET", "/public/wants")[1]["wants"], {"tokyo-story": 2, "la-strada": 1})
+        self.assertEqual(self.call("GET", "/public/wants")[0], 404)  # counts are the owner's only (2026-12-28)
+        self.assertNotIn("wants", self.call("GET", "/public/future")[1])
+        self.assertNotIn("wants", self.call("GET", "/me/future-credits", MEMBER)[1])
+        self.assertEqual(self.call("GET", "/me/future-credits", BOSS)[1]["wants"], {"tokyo-story": 2, "la-strada": 1})
         self.call("POST", "/me/want", other, {"slug": "la-strada", "want": False})
         self.assertEqual(self.call("GET", "/me", MEMBER)[1]["credits"]["myWants"], ["tokyo-story"])
         w = self.call("GET", "/admin/candidates", BOSS)[1]["wanted"]
@@ -673,7 +677,7 @@ class ApiTests(unittest.TestCase):
             r = self.call("POST", "/admin/candidates/add", BOSS, {"url": "https://letterboxd.com/someone/film/perfect-days-2023/"})[1]
         self.assertEqual((r["slug"], r["title"], r["year"]), ("perfect-days-2023", "Perfect Days", 2023))
         self.assertEqual(self.call("GET", "/public/future")[1]["added"], [{"slug": "perfect-days-2023", "title": "Perfect Days", "year": 2023}])
-        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "perfect-days-2023"})[1]["count"], 1)
+        self.assertEqual(self.call("POST", "/me/want", MEMBER, {"slug": "perfect-days-2023"})[0], 200)
         # "You asked for this": a hearted film that KCS has since screened (date passed)
         self.call("POST", "/me/want", MEMBER, {"slug": slug})
         ach = {a["id"]: a for a in self.call("GET", "/me", MEMBER)[1]["achievements"]["items"]}
@@ -922,7 +926,7 @@ class ApiTests(unittest.TestCase):
         store.set_want("sub-new", "la-strada", True)
         lf._elig_cache["data"] = None
         fut = self.call("GET", "/public/future")[1]
-        self.assertEqual((fut["wants"], fut["voteMinScreenings"]), ({}, 3))
+        self.assertEqual((lf.eligible_want_counts(), fut["voteMinScreenings"]), ({}, 3))
         pid = self.call("POST", "/admin/polls", BOSS, {"options": ["tokyo-story", "la-strada", "sunset-boulevard"], "closes": "2026-12-05"})[1]["id"]
         self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[0], 403)
         # a third screening ("I was there") -> eligible: heart and vote count
@@ -930,16 +934,16 @@ class ApiTests(unittest.TestCase):
                      if s["date"] < TODAY and s.get("event") != "special" and s["id"] not in (PAST, PAST2))
         self.call("POST", "/me/claims", newbie, {"screeningId": third})
         self.assertTrue(self.call("GET", "/me", newbie)[1]["credits"]["voting"]["eligible"])
-        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[1]["count"], 1)
+        self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story"})[0], 200)
         self.assertEqual(self.call("POST", "/me/vote", newbie, {"pollId": pid, "slug": "la-strada"})[1]["poll"]["myVote"], "la-strada")
         self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 1)
         lf._elig_cache["data"] = None
-        self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {"tokyo-story": 1, "la-strada": 1})
+        self.assertEqual(lf.eligible_want_counts(), {"tokyo-story": 1, "la-strada": 1})
         # losing eligibility drops their hearts / votes from the counts; removing a heart is always allowed
         self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-new", "revoke": [PAST2]})
         self.call("POST", "/me/claims", newbie, {"screeningId": third, "attended": False})
         lf._elig_cache["data"] = None
-        self.assertEqual(self.call("GET", "/public/future")[1]["wants"], {})
+        self.assertEqual(lf.eligible_want_counts(), {})
         self.assertEqual(self.call("GET", "/admin/candidates", BOSS)[1]["polls"][0]["total"], 0)
         self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "tokyo-story", "want": False})[0], 200)
 
@@ -1159,7 +1163,7 @@ class ApiTests(unittest.TestCase):
         own_b = self.call("GET", "/me/member", b, query={"id": pid_b})[1]["profile"]
         self.assertEqual((own_b["own"], own_b["public"]), (True, False))  # the owner can still preview
         # B) "me too" heart: the viewer toggles their own want for a film on someone's list (same eligibility rule)
-        self.assertEqual(self.call("POST", "/me/want", b, {"slug": "vertigo"})[1]["count"], 2)
+        self.assertEqual(self.call("POST", "/me/want", b, {"slug": "vertigo"})[0], 200)
         newbie = self._member(3, "Newbie", 1)
         self.assertEqual(self.call("POST", "/me/want", newbie, {"slug": "vertigo"})[0], 403)
         # unhiding makes it visible again
@@ -1229,6 +1233,76 @@ class ApiTests(unittest.TestCase):
         prof = self.call("GET", "/me/member", b, query={"id": self.call("GET", "/me", a)[1]["member"]["pid"]})[1]["profile"]
         self.assertTrue(all("desc_en" in x for x in prof["badges"]))
 
+    def test_screen_test(self):
+        """Ten films a day from the shortlist, own random set, no counts; ranked for the owner by share of yes."""
+        self.call("GET", "/me", BOSS)
+        slugs = sorted(screenings.catalog()["candidates"])[:30]
+        for s in slugs:
+            store.set_want("sub-boss", s, True)
+        m = [self._member(60 + i, f"M{i}") for i in range(9)]
+        newbie = self._member(80, "New", 1)
+        extra = sorted(screenings.catalog()["candidates"])[40:43]
+        for i, x in enumerate(m[:3]):
+            store.set_want(x["sub"], extra[0], True)      # 3 members' hearts: in
+            if i < 2:
+                store.set_want(x["sub"], extra[1], True)  # 2 hearts: not in
+        store.set_candidate_override(extra[2], {"added": True, "source": "member", "addedBySub": m[0]["sub"]}, "x")  # suggested: in
+        store.set_candidate_override(slugs[29], {"confirmed": True}, "x")                                          # coming up: out
+        lf._elig_cache["data"] = lf._cand_cache["data"] = lf._owner_cache["data"] = None
+        pool = lf.screen_test_pool()
+        self.assertEqual(set(pool), set(slugs[:29]) | {extra[0], extra[2]})
+        self.assertEqual((pool[extra[0]], pool[extra[2]], pool[slugs[0]]), (["hearts"], ["member"], ["owner"]))
+        self.assertEqual(self.call("GET", "/me/screen-test")[0], 401)
+        self.assertEqual(self.call("GET", "/me/screen-test", newbie)[1]["films"], [])
+        self.assertEqual(self.call("POST", "/me/screen-test", newbie, {"slug": slugs[0], "want": True})[0], 403)
+        a = self.call("GET", "/me/screen-test", m[0])[1]
+        self.assertEqual((len(a["films"]), len(set(a["films"])), a["answers"], a["owner"]), (10, 10, {}, False))
+        self.assertEqual(self.call("GET", "/me/screen-test", m[0])[1]["films"], a["films"])  # a refresh never rerolls
+        self.assertNotEqual(self.call("GET", "/me/screen-test", m[1])[1]["films"], a["films"])
+        for k in ("wants", "count", "why", "sub-", "@example.com"):
+            self.assertNotIn(k, json.dumps(a))
+        # only dealt films can be answered; bad values refused; null takes it back
+        away = next(s for s in pool if s not in a["films"])
+        self.assertEqual(self.call("POST", "/me/screen-test", m[0], {"slug": away, "want": True})[1]["error"], "not_dealt")
+        for bad in ("yes", 1, 0):
+            self.assertEqual(self.call("POST", "/me/screen-test", m[0], {"slug": a["films"][0], "want": bad})[0], 400)
+        self.call("POST", "/me/screen-test", m[0], {"slug": a["films"][0], "want": False})
+        self.assertEqual(self.call("GET", "/me/screen-test", m[0])[1]["answers"], {a["films"][0]: False})
+        self.call("POST", "/me/screen-test", m[0], {"slug": a["films"][0], "want": None})
+        self.assertEqual(self.call("GET", "/me/screen-test", m[0])[1]["answers"], {})
+        # day after day: every film once, never one's own suggestion, then "finished"
+        seen = []
+        for d in range(1, 5):
+            with mock.patch.object(screenings, "today_kyiv", return_value=f"2026-12-0{d}"):
+                r = self.call("GET", "/me/screen-test", m[0])[1]
+                seen += r["films"]
+                for s in r["films"]:
+                    self.assertEqual(self.call("POST", "/me/screen-test", m[0], {"slug": s, "want": True})[0], 200)
+        self.assertEqual((len(seen), set(seen)), (30, set(pool) - {extra[2]}))
+        self.assertTrue(r["finished"])
+        # ranking = share of yes with 8+ answers, not the total; the owner's and ineligible members' answers don't count
+        from kcs import screentest
+        for x in m[1:]:
+            screentest.answer(x["sub"], slugs[1], True)                 # 9 of 9
+            screentest.answer(x["sub"], slugs[0], x is not m[1])        # 8 of 9
+        for x in m[1:4]:
+            screentest.answer(x["sub"], slugs[2], True)                 # 4 of 4: too few answers
+        screentest.answer("sub-boss", slugs[0], False)
+        screentest.answer("sub-t80", slugs[0], False)
+        q = self.call("GET", "/admin/candidates", BOSS)[1]["screenTest"]
+        self.assertEqual([(x["slug"], x["yes"], x["n"]) for x in q["films"] if x["ranked"]], [(slugs[1], 9, 9), (slugs[0], 8, 9)])
+        # least-answered films are dealt first
+        self.assertEqual(set(screentest.pick(["a", "b", "c"], {"a": 5}, 2)), {"b", "c"})
+        # an extra admin votes too: no ranking, no counts; the owner's hearts aren't on his public profile
+        store.table().put_item(Item={"PK": "ADMINS", "SK": m[2]["email"]})
+        v = self.call("GET", "/admin/candidates", m[2])[1]
+        self.assertIsNone(v["screenTest"])
+        self.assertEqual({w["n"] for w in v["wanted"]}, {0})
+        self.assertEqual((self.call("GET", "/me", BOSS)[1]["member"]["isOwner"], self.call("GET", "/me", m[2])[1]["member"]["isOwner"]), (True, False))
+        pid = lf.public_id("sub-boss")
+        self.assertEqual(self.call("GET", "/me/member", m[1], query={"id": pid})[1]["profile"]["hearts"], [])
+        self.assertTrue(self.call("GET", "/me/member", BOSS, query={"id": pid})[1]["profile"]["hearts"])
+
     def test_wanters_list(self):
         slug = "seven-samurai"
         a, b, c = self._member(50, "Alla"), self._member(51, "Borys"), self._member(52, "Cora")
@@ -1240,8 +1314,9 @@ class ApiTests(unittest.TestCase):
         self.call("POST", "/admin/member/profile", BOSS, {"sub": "sub-t50", "internalName": "Secret Realname"})
         lf._elig_cache["data"] = None
         self.assertEqual(self.call("GET", "/me/wanters", None, query={"slug": slug})[0], 401)
-        self.assertEqual(self.call("GET", "/me/wanters", a, query={"slug": "paris-texas"})[0], 404)
-        r = self.call("GET", "/me/wanters", newbie, query={"slug": slug})[1]["members"]
+        self.assertEqual(self.call("GET", "/me/wanters", a, query={"slug": slug})[0], 403)  # owner only
+        self.assertEqual(self.call("GET", "/me/wanters", BOSS, query={"slug": "paris-texas"})[0], 404)
+        r = self.call("GET", "/me/wanters", BOSS, query={"slug": slug})[1]["members"]
         self.assertEqual(len(r), 3)
         self.assertEqual({x["name"] for x in r}, {"Alla", "Borys", None})
         hid = next(x for x in r if x["hidden"])

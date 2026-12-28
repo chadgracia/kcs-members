@@ -361,8 +361,18 @@ This project never handles payments.
   screenings with no credit. `GET /admin/member` includes pendingClaims. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and
   Picnic at Hanging Rock, granted via workflow `ops-attendance.yml` (scripts/ops/grant_attendance.py, also verifies
   /me, films seen, achievements, recaps through the real handlers; counts only).
+- SCREEN TEST / «Кінопроби» (Chad 2026-12-28; `backend/kcs/screentest.py`): replaced the "Most wanted" row on /future, because showing
+  the leaders with their counts kept them in the lead. Each eligible member (3 screenings) gets their OWN random ten a day (Kyiv; dealt once,
+  a refresh never rerolls; fewest-answered films first), "I'd come" / "Not for me". Shortlist (`screen_test_pool`) = films the OWNER hearted +
+  member suggestions + films with 3+ other members' hearts; not confirmed films, not films still without a poster. Never dealt twice once
+  answered, nor to its suggester. `GET /me/screen-test`, `POST /me/screen-test {slug, want: true|false|null}` (only films dealt today or
+  yesterday: 409 not_dealt). Cards show no rating, no "Suggested by", no counts. RANKING = share of yes among 8+ answers (never the total),
+  owner's answers excluded; Admin -> Future Films, OWNER only. Hearts = a personal list, not votes.
+- HEART COUNTS ARE THE OWNER'S ONLY (Chad 2026-12-28; `is_owner` = bootstrap admin, not extra admins, who vote too): no public count
+  endpoint (`/public/wants` removed, no `wants` in /public/future), `count` in POST /me/want, `wants` in GET /me/future-credits, `GET /me/wanters`
+  (403 owner_only) and the admin Most wanted table are owner-only. The owner's hearts aren't shown on his profile to others. Overrides older notes below / above.
 - Watchlist: `POST /me/want {slug, want}` (candidates only), `MEMBER#<sub>/WANT#<slug>` GSI1 `WANTS`; `GET /public/wants`
-  counts; admin tab "Candidates" = Most wanted + polls.
+  (removed 2026-12-28, see SCREEN TEST); admin tab "Candidates" = Screen Test ranking + polls.
 - Polls (members' vote, 2026-12-03): admin `POST /admin/polls {options: 3-4 Future Films slugs, closesAt: YYYY-MM-DDTHH:MM
   Kyiv, target: YYYY-MM-DD}` (older polls: `closes` date = end of that day), `POST /admin/polls/delete`; `GET /me/polls`
   (open + last closed; `closesEpoch` for the countdown), `POST /me/vote` (3+ screenings, changeable until close). Results

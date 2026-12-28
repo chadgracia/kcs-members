@@ -149,6 +149,8 @@ jobs:
           [ "$grel" = 404 ] || { echo "::error::POST /public/tickets/release returned $grel"; exit 1; }
           vmin=$(curl -s "$API/public/future" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("voteMinScreenings"))' || true)
           echo "Future Films voteMinScreenings (live): $vmin"
+          n=$(curl -s "$API/public/future" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("shortlist"))' || true)
+          echo "Screen Test shortlist (live, number of films): $n"
 
       - name: Sign-in configuration (live Cognito / API authorizer / trigger)
         # catches the 2026-12-03 Google sign-in failures: provider casing, authorizer audiences, email mapping
