@@ -685,6 +685,9 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   item never turns off ticketDefaults. Never shows the internal name (a member with no display name needs a typed name).
 - `/public/tickets` hosts {sid: name} + hostPids {sid: pid}; `hostHtml()` shows "Hosted by <name>" (linked to /member/<pid>)
   on the calendar (and Home next), film page, ticket box; archive cards show it as text; ticket email adds the profile link.
+- HOST SEES THEIR SALES (Chad 2026-12-28): the member LINKED as host (hostSub; a plain typed name isn't enough) gets a "Your screening: tickets sold"
+  box on the film page (`GET /me/host-sales?sid=`, 403 not_host for anyone else): sold / capacity + who (buyer name, guests, quantity), Stripe orders and
+  Squarespace imports; "I can't come" buyers listed apart, not counted. NAMES ONLY: never email, phone, Telegram, amounts, codes, internal name.
 - `/member/<pid>`: the profile shows About me + "Screenings hosted"; signed out or hidden profile -> `GET /public/host?id=` minimal
   host view (name, avatar, About me, hosted screenings) for members linked as a host only.
 - About me: `bio` + optional `bioUk` (600 chars each, paragraphs kept), Profile (`/profile#about`) and admin "Edit member details".

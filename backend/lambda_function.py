@@ -492,6 +492,50 @@ def host_link(sid, conf=None):
     return f"/member/{public_id(sub)}" if sub else ""
 
 
+def h_host_sales(event, ctx):
+    """GET /me/host-sales?sid=: for the member linked as this screening's host (and admins): how many tickets are sold and to
+    whom (Chad 2026-12-28). Names only: never email, phone, Telegram, amounts, order codes or the admin-only internal name.
+    Someone who released their ticket ("I can't come") is listed apart and not counted."""
+    sid = (event.get("queryStringParameters") or {}).get("sid", "")
+    if not valid_sid(sid) or not tickets.sellable(sid):
+        return resp(404, {"error": "not_found"})
+    conf = ticket_conf(sid)
+    if not ctx["admin"] and (not conf.get("hostSub") or conf["hostSub"] != ctx["claims"]["sub"]):
+        return resp(403, {"error": "not_host"})
+    orders_ = [o for o in tickets.orders(sid) if o.get("status", "paid") == "paid"]
+    if stripe_api.status()["mode"] == "live":
+        orders_ = [o for o in orders_ if o.get("mode") != "test"]
+    moved = {o["SK"][5:] for o in orders_ if o["SK"].startswith("sqsp-")}  # Squarespace tickets already turned into orders
+    lines = [it for it in imported_lines(sid) if str(it.get("orderId") or str(it["SK"]).split("#")[1]) not in moved]
+    subs = [o.get("sub") for o in orders_] + [it["PK"][7:] for it in lines if it["PK"].startswith("MEMBER#")]
+    profs = store.profiles([s for s in subs if s])
+    people = {}
+
+    def add(key, sub, name, qty, guests, at, released):
+        p = profs.get(sub) or {}
+        e = people.setdefault((key, released), {"name": "", "pid": None, "avatar": photos.avatar_view(p) if p else None, "qty": 0, "guests": [],
+                                                "at": at, "released": released})
+        e["name"] = e["name"] or name or (p.get("name") or "").strip()
+        e["pid"] = public_id(sub) if p and not p.get("profileHidden") else None
+        e["qty"] += qty
+        e["guests"] += guests
+        e["at"] = min(e["at"], at)
+
+    for o in orders_:
+        add(o.get("sub") or o["SK"], o.get("sub") or "", (o.get("buyerName") or "").strip(), int(o.get("qty", 1)),
+            [g for g in o.get("guests") or [] if g], o.get("at", ""), bool(o.get("resale")))
+    unnamed = 0
+    for it in lines:
+        n = int(it.get("tickets", it.get("n", 1)) or 1)
+        if it["PK"].startswith("MEMBER#"):
+            add(it["PK"][7:], it["PK"][7:], "", n, [], it.get("at", ""), False)
+        else:
+            unnamed += n  # bought on the old site by someone with no account: only an email address, not shown
+    rows = sorted(people.values(), key=lambda e: (e["released"], e["name"].lower()))
+    return resp(200, {"sid": sid, "sold": sum(e["qty"] for e in rows if not e["released"]) + unnamed, "capacity": conf.get("capacity"),
+                      "unnamed": unnamed, "buyers": [{k: v for k, v in e.items() if k != "at"} for e in rows]})
+
+
 def h_public_host(event, ctx):
     """GET /public/host?id=<pid>: the minimal host view (anyone, signed in or not; also for hidden profiles): name, photo /
     avatar, About me and the screenings they hosted. Only for members linked as host of at least one screening."""
@@ -3928,13 +3972,12 @@ def h_admin_ticket_preview(event, ctx):
 # Intermission: approved seats), once per person per screening. Admin -> Tickets has a global off switch and a per-screening
 # "skip"; a manual "Send now" exists after a [Preview] to the clicking admin.
 
-def imported_tickets(sid):
-    """Squarespace-imported tickets for a screening (ticket credits whose ref is a Squarespace order line, plus tickets
-    held for an address with no account yet): {orders, tickets, holders, orderIds}. Info only: never changes capacity."""
+def imported_lines(sid):
+    """Squarespace-imported ticket lines for a screening: members' ticket credits whose ref is a Squarespace order line, plus
+    tickets held for an address with no account yet (PK PENDING#)."""
     from boto3.dynamodb.conditions import Attr
     lines = [it for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq(f"SCREENING#{sid}"))
              if it.get("source") == "ticket" and it.get("orderId") and not str(it["SK"]).split("#", 3)[-1].startswith("stripe-")]
-    holders = {it["PK"] for it in lines}
     kw = {}
     while True:
         r = store.table().scan(FilterExpression=Attr("PK").begins_with("PENDING#") & Attr("screeningId").eq(sid)
@@ -3943,10 +3986,16 @@ def imported_tickets(sid):
             if it.get("orderId") or not str(it.get("ref", "")).startswith("stripe-"):
                 if not str(it["SK"]).split("#", 2)[1].startswith("stripe-"):
                     lines.append(it)
-                    holders.add(it["PK"])
         if not r.get("LastEvaluatedKey"):
             break
         kw = {"ExclusiveStartKey": r["LastEvaluatedKey"]}
+    return lines
+
+
+def imported_tickets(sid):
+    """{orders, tickets, holders, orderIds} of imported_lines. Info only: never changes capacity."""
+    lines = imported_lines(sid)
+    holders = {it["PK"] for it in lines}
     oids = sorted({str(it.get("orderId") or str(it["SK"]).split("#")[1]) for it in lines})
     return {"orders": len(oids), "tickets": sum(int(it.get("tickets", it.get("n", 1)) or 1) for it in lines),
             "holders": len(holders), "orderIds": oids}
@@ -5750,6 +5799,7 @@ ROUTES = {
     ("GET", "/me/twins"): (h_twins, "member"),
     ("GET", "/me/badges"): (h_badges, "member"),
     ("GET", "/me/wanters"): (h_wanters, "member"),
+    ("GET", "/me/host-sales"): (h_host_sales, "member"),
     ("POST", "/admin/film-flags"): (h_admin_film_flags, "admin"),
     ("GET", "/public/flags"): (h_public_flags, "public"),
     ("GET", "/admin/claims"): (h_admin_claims, "admin"),

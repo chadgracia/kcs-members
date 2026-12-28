@@ -2493,6 +2493,40 @@ class TicketSalesTests(RsvpTests):
         self.assertEqual(self.call("GET", "/public/host", query={"id": "nope"})[0], 404)
         self.assertFalse(self.sent)
 
+    def test_linked_host_sees_sales(self):
+        host, a, b = self.member(3), self.member(4), self.member(5)
+        for x in (host, a, b):
+            self.call("GET", "/me", x)
+        self.call("PUT", "/me", b, {"name": "Bee", "profileHidden": True})
+        lf.store.update_profile(a["sub"], {"internalName": "Secret Real Name"})
+        self.call("POST", "/admin/tickets/config", BOSS, {"screeningId": self.SID, "on": False, "price": "5", "currency": "usd", "capacity": 10, "host": "Hosty"})
+        q = {"sid": self.SID}
+        order = lambda sk, m, **kw: store.table().put_item(Item=dict({"PK": f"TORDER#{self.SID}", "SK": sk, "screeningId": self.SID, "sub": m["sub"] if m else "",
+            "qty": 1, "status": "paid", "amount": 500, "currency": "usd", "email": "buyer@example.com", "contact": "+380001", "code": "KCS-SECRET", "at": "2026-11-2" + sk[-1]}, **kw))
+        order("o1", a, qty=2, guests=["Guest Gee"], buyerName="Alla Full")
+        order("o2", a, buyerName="Alla Full")
+        order("o3", b, buyerName="")
+        order("o4", None, buyerName="No Account", qty=3)
+        order("o5", b, status="refunded", qty=4)
+        order("o6", None, buyerName="Released Rita", qty=2, resale="listed")
+        store.add_ticket_credit(host["sub"], self.SID, "777", 0, 2, "x")
+        store.table().put_item(Item={"PK": "PENDING#old@example.com", "SK": f"CREDIT#778#0#{self.SID}", "screeningId": self.SID, "orderId": "778", "tickets": 2, "source": "ticket"})
+        self.assertEqual(self.call("GET", "/me/host-sales", None, query=q)[0], 401)
+        self.assertEqual(self.call("GET", "/me/host-sales", host, query=q)[1]["error"], "not_host")  # a typed name links nobody
+        self.call("POST", "/admin/screening-host", BOSS, {"screeningId": self.SID, "sub": host["sub"], "host": "Hosty"})
+        self.assertEqual(self.call("GET", "/me/host-sales", a, query=q)[0], 403)
+        r = self.call("GET", "/me/host-sales", host, query=q)[1]
+        got = {x["name"]: (x["qty"], x["guests"], x["released"], bool(x["pid"])) for x in r["buyers"]}
+        self.assertEqual((got["Alla Full"], got["Bee"], got["No Account"], got["Released Rita"]),
+                         ((3, ["Guest Gee"], False, True), (1, [], False, False), (3, [], False, False), (2, [], True, False)))
+        self.assertEqual((r["sold"], r["unnamed"], r["capacity"], len(r["buyers"])), (3 + 1 + 3 + 2 + 2, 2, 10, 5))
+        for leak in ("@", "+380", "KCS-SECRET", "Secret Real Name", "amount", "500", "sub-r"):
+            self.assertNotIn(leak, json.dumps({"b": [{k: v for k, v in x.items() if k != "avatar"} for x in r["buyers"]]}))
+        self.assertEqual(self.call("GET", "/me/host-sales", BOSS, query=q)[0], 200)
+        self.assertEqual(self.call("GET", "/me/host-sales", host, query={"sid": SLEUTH})[0], 404)
+        self.call("POST", "/admin/screening-host", BOSS, {"screeningId": self.SID, "host": "Hosty", "unlink": True})
+        self.assertEqual(self.call("GET", "/me/host-sales", host, query=q)[0], 403)
+
     def test_hosted_by_for_past_and_upcoming_screenings(self):
         past, fut = "2024-10-23_chungking-express", "2027-01-20_ghost-in-the-shell"
         self.assertEqual(self.call("POST", "/admin/screening-host", MEMBER, {"screeningId": past, "host": "Asa"})[0], 403)
@@ -2512,7 +2546,7 @@ class TicketSalesTests(RsvpTests):
 class WaitlistTests(TicketSalesTests):
     """Waiting list for sold-out public screenings, offers, "I can't come" resale with refund-on-resale."""
     test_sale_webhook_credit_refund = test_holds_expire_release_and_oversell = test_import_remembers_last_ticket_price = None
-    test_host_field = test_venue_address = None
+    test_host_field = test_venue_address = test_linked_host_sees_sales = None
 
     def setUp(self):
         super().setUp()
