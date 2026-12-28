@@ -243,6 +243,14 @@ def poster_override(slug):
     return f"/posters/{slug}.jpg" if os.path.isfile(os.path.join(ROOT, "web", "posters", f"{slug}.jpg")) else ""
 
 
+def poster_id(slug, url):
+    """Names one exact picture: our own file by its content, a Letterboxd one by its address (new address = new picture)."""
+    if poster_override(slug):
+        with open(os.path.join(ROOT, "web", "posters", f"{slug}.jpg"), "rb") as f:
+            return "own-" + hashlib.sha256(f.read()).hexdigest()[:10]
+    return poster_key(slug, url) if url else ""
+
+
 def sync_posters(catalog, films, bucket):
     """Copy posters to s3://<bucket>/media/posters/ (never hotlinked). Only missing keys are downloaded; uploads go
     through boto3 in 8 threads (the first Future Films deploy copies ~1,000 posters)."""

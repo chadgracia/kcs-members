@@ -1,0 +1,19 @@
+name: Ops - poster sheet
+# Posters of the upcoming public screenings on one picture, to check which may go in emails (data/email_posters.json).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install --quiet boto3 beautifulsoup4==4.12.3 pillow
+          python3 scripts/ops/poster_sheet.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: poster-sheet
+          path: sheet.jpg
+          retention-days: 3
