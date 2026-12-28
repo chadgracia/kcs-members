@@ -19,7 +19,7 @@ def catalog():
             "raw_films": c["films"],
             "candidates": c.get("candidates") or {},
             "screenings": {s["id"]: s for s in c["screenings"]},
-            "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster"), "decade": v.get("decade"),
+            "films": {k: {"title": v.get("title"), "year": v.get("year"), "poster": v.get("poster"), "emailPoster": v.get("emailPoster"), "decade": v.get("decade"),
                           "directors": [d["s"] for d in (v.get("crew") or {}).get("director", [])],
                           "countries": [x["s"] for x in v.get("countries") or []],
                           "genres": [x["s"] for x in v.get("genres") or []], "runtime": v.get("runtime"),

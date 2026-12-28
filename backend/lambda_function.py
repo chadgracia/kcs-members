@@ -5015,7 +5015,8 @@ def nl_auto_data():
     today, site = screenings.today_kyiv(), os.environ.get("SITE_URL", "")
     live = stripe_api.status()["mode"] == "live"
     # absolute https on our own domain (relative / third-party images don't show in Apple Mail / Gmail)
-    poster = lambda f: (site + f["poster"]) if (f.get("poster") or "").startswith("/") and site.startswith("https://") else ""
+    # emailPoster, never poster: only pictures checked for email (no racy or disturbing posters; build_catalog.email_posters)
+    poster = lambda f: (site + f["emailPoster"]) if (f.get("emailPoster") or "").startswith("/") and site.startswith("https://") else ""
     pub = sorted((s for s in screenings.all_screenings() if not rsvp.is_rsvp_screening(s["id"]) and not screenings.is_special(s["id"])),
                  key=lambda x: x["id"])
     up, past = [], []
@@ -5244,7 +5245,7 @@ def nl_campaign_fields(b, ctx):
 def h_admin_newsletter_render(event, ctx):
     """POST /admin/newsletter/render {campaign fields}: the email as it would look now (live preview). Saves and sends nothing."""
     h, _ = nl_render(nl_campaign_fields(ctx["body"], ctx))
-    return resp(200, {"html": h.replace(newsletter.UNSUB, "#")})
+    return resp(200, {"html": h.replace(newsletter.UNSUB, "#"), "noPicture": [x["title"] for x in nl_auto_data()["upcoming"] if not x["poster"]]})
 
 
 def nl_render(c):

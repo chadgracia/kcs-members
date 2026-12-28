@@ -472,6 +472,12 @@ This project never handles payments.
   Home and film pages show ", 19:00" after the date. Ops MODE=timefix (HOST=apply sets saved non-19:00 TKCONF times; counts
   emails that showed 19:30). MODE=sesdiag = suppression / identity / DNS / log check for the admin address (no address printed).
 
+## EMAIL POSTERS — MANDATORY (Chad 2026-12-28: "never email racy or disturbing posters, there are alternatives")
+- Emails use a film's `emailPoster`, NEVER `poster`. build_catalog sets it only for a picture somebody looked at: `data/email_posters.json`
+  {slug: poster id}, or our own version `web/posters/email/<slug>.jpg` (wins). Unchecked or changed picture = no picture in the email (fails safe).
+- Whenever a public screening is added or a poster changes: run `ops-poster-sheet.yml`, LOOK at the sheet, then list the id, or (nudity, sex, gore,
+  corpses, graphic horror) make / find a decent alternative. The site itself may keep the original poster.
+
 ## EMAIL RULE — MANDATORY (Chad, 2026-12-03)
 - NEVER send any email to members, or to anyone other than chad@graciafilms.com, without Chad's explicit approval. This
   covers Claude, workflows, tests and scripts. "[Preview]" emails to chad@graciafilms.com (settings.json rsvpNotify) are fine.

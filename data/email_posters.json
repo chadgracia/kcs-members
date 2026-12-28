@@ -1,0 +1,13 @@
+{
+  "_note": "RULE (Chad 2026-12-28): never email a racy or disturbing poster (nudity, sex, gore, corpses, graphic horror). A poster goes in an email only if somebody LOOKED at that exact picture and listed its id here. Not listed, or the picture changed = the email has no picture for that film. Not suitable: put a decent alternative in web/posters/email/<slug>.jpg (600x900 or larger, 2:3), which then wins. Ids: workflow ops-poster-sheet.yml.",
+  "the-discreet-charm-of-the-bourgeoisie": "the-discreet-charm-of-the-bourgeoisie-a4f384f553.jpg",
+  "persona": "persona-b61480c4fe.jpg",
+  "koyaanisqatsi": "koyaanisqatsi-eb24f1ebf1.jpg",
+  "kind-hearts-and-coronets": "kind-hearts-and-coronets-afae69121f.jpg",
+  "fitzcarraldo": "fitzcarraldo-c9e4f1d2df.jpg",
+  "unforgiven": "unforgiven-cf6e09e106.jpg",
+  "the-jazz-singer": "the-jazz-singer-4a01b5e3e2.jpg",
+  "sunrise-a-song-of-two-humans": "sunrise-a-song-of-two-humans-884c453918.jpg",
+  "the-general": "the-general-c728c36268.jpg",
+  "metropolis": "metropolis-b1e5e092fa.jpg"
+}

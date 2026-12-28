@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import build_catalog as bc  # noqa: E402
@@ -147,6 +148,27 @@ class ParserTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmailPosterTests(unittest.TestCase):
+    """Never email a racy or disturbing poster: only checked pictures, or our own email version."""
+    def test_only_checked_pictures(self):
+        import json, os
+        url = "https://a.ltrbxd.com/resized/film-poster/x-0-600-0-900-crop.jpg?v=1"
+        films = {s: {"posterUrl": url} for s in ("ghost-in-the-shell", "persona", "new-film")}
+        films["metropolis"] = json.load(open(os.path.join(bc.ROOT, "data", "films.json"), encoding="utf-8"))
+        films["metropolis"] = (films["metropolis"].get("films") or films["metropolis"])["metropolis"]
+        cat = {"films": {s: {"poster": f"/media/posters/{s}.jpg", "emailPoster": "stale"} for s in films}}
+        with open(os.path.join(bc.ROOT, "data", "email_posters.json"), encoding="utf-8") as f:
+            checked = json.load(f)
+        checked["metropolis"] = bc.poster_id("metropolis", films["metropolis"]["posterUrl"])
+        with unittest.mock.patch("json.load", return_value=checked):
+            bc.email_posters(cat, films)
+        got = {s: f.get("emailPoster") for s, f in cat["films"].items()}
+        self.assertEqual(got, {"ghost-in-the-shell": "/posters/email/ghost-in-the-shell.jpg",  # our own version
+                               "persona": None,      # checked once, but the picture has changed since
+                               "new-film": None,     # never checked
+                               "metropolis": "/media/posters/metropolis.jpg"})
 
 
 class PosterOverrideTests(unittest.TestCase):

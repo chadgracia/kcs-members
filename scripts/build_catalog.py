@@ -251,6 +251,21 @@ def poster_id(slug, url):
     return poster_key(slug, url) if url else ""
 
 
+def email_posters(catalog, films):
+    """film["emailPoster"] = the picture emails may use (Chad 2026-12-28: never email a racy or disturbing poster): our own
+    email version in web/posters/email/, else the site's poster if that exact picture was checked (data/email_posters.json)."""
+    with open(os.path.join(ROOT, "data", "email_posters.json"), encoding="utf-8") as f:
+        checked = json.load(f)
+    for slug, f in catalog["films"].items():
+        f.pop("emailPoster", None)
+        if os.path.isfile(os.path.join(ROOT, "web", "posters", "email", f"{slug}.jpg")):
+            f["emailPoster"] = f"/posters/email/{slug}.jpg"
+        elif f.get("poster") and checked.get(slug) and checked[slug] == poster_id(slug, (films.get(slug) or {}).get("posterUrl")):
+            f["emailPoster"] = f["poster"]
+    ok = [s for s, f in catalog["films"].items() if f.get("emailPoster")]
+    print(f"email posters: {len(ok)} films have a picture checked for email: {', '.join(sorted(ok))}")
+
+
 def sync_posters(catalog, films, bucket):
     """Copy posters to s3://<bucket>/media/posters/ (never hotlinked). Only missing keys are downloaded; uploads go
     through boto3 in 8 threads (the first Future Films deploy copies ~1,000 posters)."""
@@ -339,6 +354,7 @@ def main():
     apply_film_text(catalog, os.path.join(ROOT, "data", "film_text.json"))
     if a.bucket:
         sync_posters(catalog, films, a.bucket)
+        email_posters(catalog, films)
     public, full = split_public(catalog, a.today or today_kyiv())
     with open(a.out, "w", encoding="utf-8") as f:
         json.dump(public, f, ensure_ascii=False, separators=(",", ":"))
