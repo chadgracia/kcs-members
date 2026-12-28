@@ -585,6 +585,8 @@ details.am-sec summary { cursor: pointer; }
 .tickets .tk-qty { display: inline-flex; gap: 10px; align-items: center; font-weight: 500; }
 .tickets .tk-qty select { width: auto; }
 .tickets .tk-guests { display: grid; gap: 8px; }
+.tk-content { margin: 0 0 14px; }
+.tk-step1 .tk-content { margin: 0; }
 .tk-code { font-family: var(--mono); letter-spacing: .04em; }
 .ta-order .ra-contact { font-size: 14px; }
 /* "Buy more tickets": a small text link under the buyer's own tickets */

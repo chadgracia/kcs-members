@@ -472,6 +472,11 @@ This project never handles payments.
   Home and film pages show ", 19:00" after the date. Ops MODE=timefix (HOST=apply sets saved non-19:00 TKCONF times; counts
   emails that showed 19:30). MODE=sesdiag = suppression / identity / DNS / log check for the admin address (no address printed).
 
+## Content notes (Chad 2026-12-28: "yes, no lecturing")
+- One short factual line above the ticket button on the film page: `data/film_text.json` contentNote {en, uk} -> `note` in ticketBox(). Only what might
+  really upset someone (nudity / sex, strong violence or gore, sexual violence, suicide, cruelty to animals, racist imagery); no plot, no ratings, no
+  "warning". Check facts first (BBFC content advice). A new note = show Chad the wording. First four: Ghost in the Shell, Persona, Unforgiven, The Jazz Singer.
+
 ## EMAIL POSTERS — MANDATORY (Chad 2026-12-28: "never email racy or disturbing posters, there are alternatives")
 - Emails use a film's `emailPoster`, NEVER `poster`. build_catalog sets it only for a picture somebody looked at: `data/email_posters.json`
   {slug: poster id}, or our own version `web/posters/email/<slug>.jpg` (wins). Unchecked or changed picture = no picture in the email (fails safe).

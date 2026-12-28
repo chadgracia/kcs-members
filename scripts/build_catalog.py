@@ -215,7 +215,7 @@ def _download(url):
 
 
 def apply_film_text(catalog, path):
-    """data/film_text.json {slug: {title?, tagline?, synopsis?}}: Chad's own wording beats Letterboxd's (which the weekly
+    """data/film_text.json {slug: {title?, tagline?, synopsis?, contentNote? {en, uk}}}: Chad's own wording beats Letterboxd's (which the weekly
     enrichment rewrites in data/films.json). An empty string removes the field. Keys starting with "_" are notes."""
     try:
         with open(path, encoding="utf-8") as f:
@@ -230,7 +230,7 @@ def apply_film_text(catalog, path):
                 continue
             if o.get("title"):  # Chad's title beats Letterboxd's (e.g. scrooge-1951 = "A Christmas Carol")
                 rec["title"] = o["title"]
-            for k in ("tagline", "synopsis"):
+            for k in ("tagline", "synopsis", "contentNote"):
                 if k in o:
                     if o[k]:
                         rec[k] = o[k]

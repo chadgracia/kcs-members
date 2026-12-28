@@ -351,7 +351,7 @@
       "ra.noteHelp": "Added to the approval / decline email for whoever you approve or decline next (one or selected). Only sent when you click.", "ra.noteSent": "Note", "ra.done": "Done: {n} ({e} emailed).", "ra.noRequests": "No requests yet.", "ra.attended": "Attended",
       "ra.attHelp": "Approved guests get attendance credit automatically. Untick no-shows.", "ra.noDetails": "No private details yet: approval emails will say the address follows separately.",
       "ra.link": "Share link", "ra.past": "Past",
-      "tk.title": "Tickets", "tk.buy": "Buy ticket", "tk.buyN": "Buy {n} tickets", "tk.signIn": "Sign in to buy tickets", "tk.qty": "Tickets",
+      "tk.title": "Tickets", "tk.content": "Content:", "tk.buy": "Buy ticket", "tk.buyN": "Buy {n} tickets", "tk.signIn": "Sign in to buy tickets", "tk.qty": "Tickets",
       "tk.guest": "Guest name for ticket {n} (optional)", "tk.left": "{n} seats left", "tk.soldOut": "Sold out", "tk.closed": "Ticket sales are closed",
       "tk.price": "{p} per ticket", "tk.at": "at {t}", "tk.pay": "You'll pay on Stripe's secure page (card, Apple Pay or Google Pay). Seats are held for 15 minutes.",
       "tk.paid": "Payment received. Your ticket email is on its way; your tickets are listed below and in your Profile.",
@@ -768,7 +768,7 @@
       "ra.email": "Надсилати учасникам листи про підтвердження / відмову", "ra.done": "Готово: {n} (листів: {e}).", "ra.noRequests": "Запитів ще немає.", "ra.attended": "Був(-ла)",
       "ra.attHelp": "Підтверджені гості отримують зарахування автоматично. Зніміть позначку з тих, хто не прийшов.", "ra.noDetails": "Приватних деталей ще немає: у листах буде сказано, що адресу надішлемо окремо.",
       "ra.link": "Посилання", "ra.past": "Минулий",
-      "tk.title": "Квитки", "tk.buy": "Купити квиток", "tk.buyN": "Купити квитків: {n}", "tk.signIn": "Увійдіть, щоб купити квитки", "tk.qty": "Квитки",
+      "tk.title": "Квитки", "tk.content": "У фільмі:", "tk.buy": "Купити квиток", "tk.buyN": "Купити квитків: {n}", "tk.signIn": "Увійдіть, щоб купити квитки", "tk.qty": "Квитки",
       "tk.guest": "Імʼя гостя для квитка {n} (необовʼязково)", "tk.left": "Залишилось місць: {n}", "tk.soldOut": "Розпродано", "tk.closed": "Продаж квитків закрито",
       "tk.price": "{p} за квиток", "tk.at": "о {t}", "tk.pay": "Оплата на захищеній сторінці Stripe (картка, Apple Pay або Google Pay). Місця тримаємо 15 хвилин.",
       "tk.paid": "Оплату отримано. Лист із квитком уже в дорозі; квитки нижче та у вашому Профілі.",
@@ -2193,17 +2193,20 @@
     const v = ZERO_DEC.includes(cur.toLowerCase()) ? minor : minor / 100;
     try { return new Intl.NumberFormat(locale(), { style: "currency", currency: cur.toUpperCase() }).format(v); } catch (e) { return v + " " + cur.toUpperCase(); }
   }
-  function ticketBox(s) {
+  function ticketBox(s, film) {
     const tk = tkFor(s.id);
     const head = `<h2>${esc(t("tk.title"))}${TICKETS_TEST ? ` <span class="badge badge-pending">${esc(t("tk.testOnly"))}</span>` : ""}</h2><p class="rsvp-when"><strong>${esc(fmtWhenShort(s.date, tk.time))}</strong>${whereHtml(tk) ? "<br>" + whereHtml(tk) : ""}${hostName(s) ? "<br>" + hostHtml(s) : ""}</p>
       <p><strong>${esc(t("tk.price", { p: fmtMoney(tk.price, tk.currency) }))}</strong>${tk.left != null && tk.left <= 20 && !tk.soldOut ? ` · <span class="hint">${esc(t("tk.left", { n: tk.left }))}</span>` : ""}</p>`;
     let body;
     const next = "/film/" + s.slug + "#tickets";
+    // one factual line right above the button (data/film_text.json contentNote; Chad 2026-12-28: "no lecturing")
+    const cn = (film || {}).contentNote;
+    const note = cn ? `<p class="hint tk-content">${esc(t("tk.content"))} ${esc((lang === "uk" && cn.uk) || cn.en)}</p>` : "";
     const qtySel = (max) => `<select name="qty">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("")}</select>`;
     if (tk.soldOut && tk.open) {
       // waiting list (signed-in members; drawn in bindTickets once /me/tickets says where they stand)
-      body = ME ? `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p><div class="tk-wait"></div>`
-        : `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p><h3>${esc(t("wl.title"))}</h3><p class="hint">${esc(t("wl.help"))}</p>
+      body = ME ? `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>${note}<div class="tk-wait"></div>`
+        : `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p><h3>${esc(t("wl.title"))}</h3><p class="hint">${esc(t("wl.help"))}</p>${note}
           <div class="signin-choices"><a class="btn" href="/signin?next=${encodeURIComponent(next)}" data-link>${esc(t("wl.signIn"))}</a>${googleBtn(next)}</div>`;
     } else if (tk.soldOut) body = `<p><span class="badge badge-special">${esc(t("tk.soldOut"))}</span></p>`;
     else if (!tk.open) body = `<p class="hint">${esc(t("tk.closed"))}</p>`;
@@ -2211,7 +2214,7 @@
       // Members club (Chad 2026-12-04): signed out = a clean sign-in step that comes back to this ticket step;
       // signed in = Step 1 of 2 on OUR page (account name + email, optional Telegram / WhatsApp), Step 2 = Stripe.
       const max = Math.max(1, Math.min(4, tk.left == null ? 4 : tk.left));
-      body = !ME ? `<div class="tk-signin"><h3 class="tk-stephead">${esc(t("tk.signinHead"))}</h3><p>${esc(t("tk.membersOnly"))}</p>
+      body = !ME ? `<div class="tk-signin"><h3 class="tk-stephead">${esc(t("tk.signinHead"))}</h3><p>${esc(t("tk.membersOnly"))}</p>${note}
           ${AUTHCFG.google ? `<div class="tk-google">${googleBtn(next)}</div>` : ""}
           <p><a href="/signin?next=${encodeURIComponent(next)}" data-link class="${AUTHCFG.google ? "" : "btn btn-big"}">${esc(t("tk.emailCode"))}</a></p></div>`
         : `<div class="tk-buy tk-step1"><h3 class="tk-stephead">${esc(t("tk.step1"))}</h3>
@@ -2221,7 +2224,7 @@
         ${waField("tkwa", ME.whatsapp || "")}</div>
         <label class="tk-qty">${esc(t("tk.qty"))} ${qtySel(max)}</label>
         <div class="tk-guests"></div>
-        <p class="hint">${esc(t("tk.nonRefund"))}</p>
+        ${note}<p class="hint">${esc(t("tk.nonRefund"))}</p>
         <button class="btn btn-big tk-continue" type="submit">${esc(t("tk.continue"))}</button>
         <p class="hint tk-step2">${esc(t("tk.step2"))}</p></div>`;
     }
@@ -3525,7 +3528,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
             ${ME ? `<p class="film-seen">${seenCtl(slug, true)}</p>` : ""}
             ${(crew.director || []).length ? `<p class="film-by">${crew.director.map((d) => tagLink("director", d)).join(", ")}</p>` : ""}
             ${shows.filter((s) => s.invitation && s.date >= today && (!ME || (c.rsvp || {})[s.id])).map((s) => rsvpBox(c, s)).join("")}
-            ${shows.filter((s) => !s.invitation && s.date >= today && tkFor(s.id)).map((s) => ticketBox(s)).join("")}
+            ${shows.filter((s) => !s.invitation && s.date >= today && tkFor(s.id)).map((s) => ticketBox(s, f)).join("")}
             ${ME ? shows.filter((s) => HOST_PIDS[s.id] && HOST_PIDS[s.id] === ME.pid).map((s) => `<section class="card host-sales" data-sid="${esc(s.id)}"><h2>${esc(t("hs.title"))}</h2><p class="hint">${esc(t("loading"))}</p></section>`).join("") : ""}
             ${f.rating ? `<p class="rating"><a href="${esc(f.letterboxdUrl)}" target="_blank" rel="noopener" title="${esc(t("film.rating"))}">${esc(t("rt.letterboxd", { a: Number(f.rating).toFixed(2) }))}</a>${f.ratingCount ? ` <span class="hint">(${esc(t("film.ratings", { n: fmtNum(f.ratingCount) }))})</span>` : ""}${RATINGS[slug] ? ` <span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span>` : ""}</p>` : RATINGS[slug] ? `<p class="rating"><span class="members-rating">${esc(t("rt.members", { a: RATINGS[slug].avg.toFixed(1), n: RATINGS[slug].n }))}</span></p>` : ""}
             ${ME && kcsSeen().has(slug) ? `<p class="my-rating"><span class="eyebrow">${esc(t("rt.yours"))}</span> ${starsCtl(slug)}</p>${myReviewForm(slug)}`

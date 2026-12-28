@@ -196,3 +196,6 @@ class FilmTextTests(unittest.TestCase):
             if not slug.startswith("_"):
                 self.assertLessEqual(len(o.get("tagline", "")), 160, slug)
                 self.assertLessEqual(len(o.get("synopsis", "")), 320, slug)
+                if o.get("contentNote"):  # one short line above the ticket button, both languages
+                    for k in ("en", "uk"):
+                        self.assertTrue(0 < len(o["contentNote"][k]) <= 120, (slug, k))
