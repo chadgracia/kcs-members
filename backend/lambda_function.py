@@ -209,6 +209,7 @@ def member_payload(sub, items=None):
     summary["myReviews"] = store.my_reviews(sub)
     summary["myWants"] = store.my_wants(sub)
     summary["voting"] = voting_status(sub, items)
+    summary["suggesting"] = voting_status(sub, items, suggest_min())
     summary["pendingClaims"] = store.claim_requests(sub)
     summary["ticketHistory"] = any(c.get("source") == "ticket" for c in items)
     past = screenings.past_screenings_by_slug()
@@ -827,7 +828,12 @@ def settings():
 
 
 def vote_min():
-    return int(settings().get("voteMinScreenings", 3))
+    return int(settings().get("voteMinScreenings", 1))
+
+
+def suggest_min():
+    """Attended screenings needed to suggest a film (it goes straight onto the Screen Test shortlist, so more than voting)."""
+    return int(settings().get("suggestMinScreenings", 3))
 
 
 _flag_cache = {"at": -1e9, "data": None}
@@ -870,9 +876,9 @@ def eligible_voters():
     return _elig_cache["data"]
 
 
-def voting_status(sub, items=None):
+def voting_status(sub, items=None, need=None):
     have = store.screenings_attended(store.credits(sub) if items is None else items)
-    need = vote_min()
+    need = vote_min() if need is None else need
     return {"have": have, "need": need, "eligible": have >= need}
 
 
@@ -1119,13 +1125,13 @@ def member_film_rules():
 
 def h_member_candidate_add(event, ctx):
     """POST /me/candidates/add {url}: a member adds a film to Future Films by its Letterboxd URL (Chad 2026-12-14).
-    Members with voteMinScreenings only; settings memberFilmsPerWeek (3) per rolling 7 days; the Letterboxd rating must
+    Members with suggestMinScreenings only; settings memberFilmsPerWeek (3) per rolling 7 days; the Letterboxd rating must
     be >= memberFilmMinRating (3.5). Rating known now -> live at once (or refused). Letterboxd unreachable from the
     Lambda -> saved as `pending` (hidden); the nightly deploy checks the rating from GitHub's runner
     (scripts/resolve_member_films.py) and shows or rejects it. Films an admin removed can't be added again. No email."""
     c = ctx["claims"]
     store.ensure_profile(c["sub"], c["email"], c.get("iat"))
-    st = voting_status(c["sub"])
+    st = voting_status(c["sub"], need=suggest_min())
     if not st["eligible"]:
         return not_eligible(st)
     raw = str(ctx["body"].get("url") or "").strip()

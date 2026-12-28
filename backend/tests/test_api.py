@@ -157,6 +157,10 @@ class ApiTests(unittest.TestCase):
         self.ticket_history = mock.patch.object(store, "has_ticket_history", return_value=True)
         self.ticket_history.start()
         self.addCleanup(self.ticket_history.stop)
+        # Eligibility tests use a threshold of 3 (the mechanism); test_one_screening_is_enough stops this and uses the real setting.
+        self.vote_min = mock.patch.object(lf, "vote_min", return_value=3)
+        self.vote_min.start()
+        self.addCleanup(self.vote_min.stop)
         # Club emails (2026-12-12) are on for fixture members; test_club_emails_gate stops this patch.
         self.club = mock.patch.object(lf, "club_status", return_value="ok")
         self.club.start()
@@ -906,6 +910,26 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(lf.parse_letterboxd(html), {"title": "Perfect Days", "year": 2023, "rating": 4.18})
         self.assertEqual(lf.parse_letterboxd('<meta property="og:title" content="Brand New (2026)">')["rating"], None)
         self.assertIsNone(lf.parse_letterboxd("<html>Just a moment...</html>"))
+
+    def test_one_screening_is_enough(self):
+        """Chad 2026-12-28: one attended screening = Screen Test, hearts and polls; suggesting a film still needs 3."""
+        self.vote_min.stop()
+        self.assertEqual((lf.vote_min(), lf.suggest_min()), (1, 3))
+        self.call("GET", "/me", BOSS)
+        for s in sorted(screenings.catalog()["candidates"])[:12]:
+            store.set_want("sub-boss", s, True)
+        zero, one = self._member(90, "Zero", 0), self._member(91, "One", 1)
+        lf._elig_cache["data"] = lf._owner_cache["data"] = None
+        self.assertEqual(self.call("GET", "/me/screen-test", zero)[1]["films"], [])
+        self.assertEqual(self.call("POST", "/me/want", zero, {"slug": "tokyo-story"})[0], 403)
+        films = self.call("GET", "/me/screen-test", one)[1]["films"]
+        self.assertEqual(len(films), 10)
+        self.assertEqual(self.call("POST", "/me/screen-test", one, {"slug": films[0], "want": True})[0], 200)
+        self.assertEqual(self.call("POST", "/me/want", one, {"slug": "tokyo-story"})[0], 200)
+        me = self.call("GET", "/me", one)[1]["credits"]
+        self.assertEqual((me["voting"]["eligible"], me["suggesting"]), (True, {"have": 1, "need": 3, "eligible": False}))
+        self.assertEqual(self.call("POST", "/me/candidates/add", one, {"url": "https://letterboxd.com/film/x-y/"})[1], {"error": "not_eligible", "have": 1, "need": 3})
+        self.assertIn(films[0], [x["slug"] for x in self.call("GET", "/admin/candidates", BOSS)[1]["screenTest"]["films"] if x["n"] == 1])
 
     def test_vote_eligibility(self):
         """Hearts and poll votes need settings.voteMinScreenings (3) attended screenings; counts only include eligible members."""

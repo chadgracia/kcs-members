@@ -295,7 +295,7 @@
       "rc.fromList": "from your Future Films list screened",
       "att.title": "Attendance (admin-granted)", "att.help": "Tick screenings this member attended without a ticket (hosts, guests, comps). Separate from tickets; re-imports never change it.",
       "att.all": "Tick all", "att.none": "Untick all", "att.save": "Save attendance", "att.saved": "Saved: {g} granted, {r} revoked.", "att.ticket": "ticket", "att.honor": "I was there",
-      "vote.locked": "Attend {need} screenings to vote (you have {have})",
+      "vote.locked1": "Come to one screening and you can vote.", "vote.locked": "Attend {need} screenings to vote (you have {have})",
       "req.request": "Request credit", "req.pending": "Pending approval", "req.cancel": "Cancel request",
       "req.help": "No ticket on record yet, so an admin confirms attendance first.", "rt.pending": "Your credit for this film is pending approval; you can rate it once it's confirmed.",
       "rt.request": "Request credit for a screening first; you can rate once an admin confirms it.",
@@ -712,7 +712,7 @@
       "rc.fromList": "з вашого списку «Майбутні фільми» показано",
       "att.title": "Відвідування (від адміністратора)", "att.help": "Позначте покази, де учасник був без квитка (ведучі, гості, запрошення). Окремо від квитків; повторний імпорт цього не змінює.",
       "att.all": "Позначити всі", "att.none": "Зняти всі", "att.save": "Зберегти відвідування", "att.saved": "Збережено: додано {g}, прибрано {r}.", "att.ticket": "квиток", "att.honor": "Я там був(-ла)",
-      "vote.locked": "Відвідайте {need} покази, щоб голосувати (у вас {have})",
+      "vote.locked1": "Приходьте на один показ, і зможете голосувати.", "vote.locked": "Відвідайте {need} покази, щоб голосувати (у вас {have})",
       "req.request": "Запросити зарахування", "req.pending": "Очікує підтвердження", "req.cancel": "Скасувати запит",
       "req.help": "Квитків у профілі ще немає, тож відвідування спершу підтверджує адміністратор.", "rt.pending": "Зарахування за цей фільм очікує підтвердження; оцінити можна буде після нього.",
       "rt.request": "Спершу запросіть зарахування показу; оцінити можна буде після підтвердження адміністратором.",
@@ -1276,8 +1276,9 @@
   const wantsLabel = (slug) => { const n = WANTS[slug] || 0; return n ? (n === 1 ? t("cand.wants1") : t("cand.wants", { n: n })) : ""; };
   const myWants = () => new Set((MYC && MYC.myWants) || []);
   // Hearts and poll votes need settings.voteMinScreenings attended screenings (the API enforces it too).
-  const voting = () => (MYC && MYC.voting) || { have: 0, need: 3, eligible: false };
-  const voteLockedMsg = () => t("vote.locked", { need: voting().need, have: voting().have });
+  const voting = () => (MYC && MYC.voting) || { have: 0, need: 1, eligible: false };
+  const suggesting = () => (MYC && MYC.suggesting) || { have: 0, need: 3, eligible: false };  // suggesting a film needs more
+  const voteLockedMsg = () => t(voting().need === 1 ? "vote.locked1" : "vote.locked", { need: voting().need, have: voting().have });
   function wantCtl(slug, big) {
     const n = WANTS[slug] || 0;
     if (!ME) return `<a class="heart heart-ro" href="/signin" data-link title="${esc(t("nav.signin"))}">♡ <span data-want-n="${esc(slug)}">${n || ""}</span></a>`;
@@ -1354,7 +1355,7 @@
   // Letterboxd link (incl. the app's boxd.it Share link) as a fallback.
   function suggestBox(F) {
     if (!ME) return "";
-    const v = voting();
+    const v = suggesting();
     return `<section class="card fut-suggest" id="fut-suggest"><h2>${esc(t("fs.title"))}</h2>
       ${v.eligible ? `<p class="hint">${esc(t("fs.hint2", { r: F.minRating, n: F.perWeek }))}</p>
       <form class="inline-form" id="fss" role="search"><label class="grow">${esc(t("fs.q"))}<input name="q" type="search" required minlength="2" autocomplete="off" enterkeyhint="search"></label>
