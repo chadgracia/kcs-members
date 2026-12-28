@@ -473,8 +473,8 @@ This project never handles payments.
   emails that showed 19:30). MODE=sesdiag = suppression / identity / DNS / log check for the admin address (no address printed).
 
 ## Content notes (Chad 2026-12-28: "yes, no lecturing")
-- One short factual line above the ticket button on the film page: `data/film_text.json` contentNote {en, uk} -> `note` in ticketBox(). Only what might
-  really upset someone (nudity / sex, strong violence or gore, sexual violence, suicide, cruelty to animals, racist imagery); no plot, no ratings, no
+- One short factual line above the ticket button on the film page: `data/film_text.json` contentNote {en, uk} -> `note` in ticketBox(). ONLY for
+  really disturbing content (Chad 2026-12-28; he declined one for Kind Hearts and Coronets' brief racist language). Default = no note; no plot, no ratings, no
   "warning". Check facts first (BBFC content advice). A new note = show Chad the wording. First four: Ghost in the Shell, Persona, Unforgiven, The Jazz Singer.
 
 ## EMAIL POSTERS — MANDATORY (Chad 2026-12-28: "never email racy or disturbing posters, there are alternatives")
