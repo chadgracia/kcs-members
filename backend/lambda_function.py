@@ -200,9 +200,11 @@ def films_seen(summary, elsewhere):
 
 
 def member_payload(sub, items=None):
-    items = store.credits(sub) if items is None else items
+    raw = store.credits(sub, True) if items is None else items
+    items = [c for c in raw if not c.get("missed")]
     tiers = store.get_tiers()
     summary = summarize(items, tiers)
+    summary["missed"] = store.missed_sids(raw)
     summary["seenElsewhere"] = store.seen_elsewhere(sub)
     summary["filmsSeen"] = films_seen(summary, summary["seenElsewhere"])
     summary["myRatings"] = store.my_ratings(sub)  # the member's own ratings only
@@ -211,7 +213,7 @@ def member_payload(sub, items=None):
     summary["voting"] = voting_status(sub, items)
     summary["suggesting"] = voting_status(sub, items, suggest_min())
     summary["pendingClaims"] = store.claim_requests(sub)
-    summary["ticketHistory"] = any(c.get("source") == "ticket" for c in items)
+    summary["ticketHistory"] = any(c.get("source") == "ticket" for c in raw)
     past = screenings.past_screenings_by_slug()
     # hearted on Future Films, or voted for in a poll the film won (Tastemaker), since screened
     asked = sorted({w for w in (set(store.wanted_slugs_all(sub)) | poll_wins(sub)) if w in past})
@@ -2729,6 +2731,25 @@ def h_claim(event, ctx):
     return resp(200, {"result": result, "credits": summary, "achievements": ach})
 
 
+def h_missed(event, ctx):
+    """POST /me/missed {screeningId, missed: true|false}: "I missed it" (Chad 2026-12-28). A ticket or an approved seat counts as
+    attended once the date passes; this takes it out of the member's films, credits, badges and votes. The ticket stays on
+    record; false puts it back. Only for a past screening the member has a credit for."""
+    c = ctx["claims"]
+    sid, missed = ctx["body"].get("screeningId"), ctx["body"].get("missed", True) is not False
+    if not valid_sid(sid):
+        return resp(400, {"error": "bad_screening"})
+    if not screenings.is_past(sid):
+        return resp(400, {"error": "not_past"})
+    if not store.set_missed(c["sub"], sid, missed):
+        return resp(409, {"error": "not_credited"})
+    rsvp.mark_missed(c["sub"], sid, missed)
+    _elig_cache["data"] = None
+    _board_cache.clear()
+    summary, ach, _ = member_payload(c["sub"])
+    return resp(200, {"missed": missed, "credits": summary, "achievements": ach})
+
+
 # ---------------- "Continue with Google" (Cognito federation; email code stays the other option) ----------------
 
 GOOGLE_SM_NAME = "kcs-members/google-oauth"
@@ -3942,7 +3963,7 @@ def morning_recipients(sid, paid=None):
         subs = [it["PK"].split("#", 1)[1] for it in appr] + [it["guestSub"] for it in appr if it.get("guestSub") and it.get("guest")]
     else:
         subs = [it["PK"].split("#", 1)[1] for it in store._query_all(IndexName="GSI1", KeyConditionExpression=store.Key("GSI1PK").eq(f"SCREENING#{sid}"))
-                if it.get("source") == "ticket"]
+                if it.get("source") == "ticket" and not it.get("missed")]
         emails = [o["email"] for o in tickets.orders(sid) if o.get("status") == "paid" and not o.get("sub") and o.get("email")]
         kw = {}
         while True:  # imported (Squarespace) tickets held for an address that has no account yet
@@ -4432,13 +4453,13 @@ def h_admin_member(event, ctx):
     p = store.get_profile(sub) if sub else None
     if not p:
         return resp(404, {"error": "no_member"})
-    items = store.credits(sub)
+    items = store.credits(sub, True)
     rows = []
     for c in sorted(items, key=lambda c: c.get("at", ""), reverse=True):
         s = screenings.get(c.get("screeningId") or "") or {}
         rows.append({"sk": c["SK"], "source": c.get("source"), "n": int(c.get("n", 1)), "screeningId": c.get("screeningId", ""),
                      "date": s.get("date", ""), "title": s.get("title", ""), "note": c.get("note", ""), "by": c.get("by", ""),
-                     "orderId": c.get("orderId", ""), "at": c.get("at", "")})
+                     "orderId": c.get("orderId", ""), "at": c.get("at", ""), "missed": bool(c.get("missed"))})
     summary, ach, _ = member_payload(sub, items)
     ratings, reviews = summary["myRatings"], summary["myReviews"]
     idx = cand_index()
@@ -5336,7 +5357,7 @@ def admin_newsletter_view(p):
 
 # ---------------- member activity (admin only; Chad 2026-12-14) ----------------
 # Which member requests are logged (after a 2xx answer; admins' own actions are not). See kcs/activity.py.
-ACTIVITY_ROUTES = {"/me/want", "/me/vote", "/me/rating", "/me/review", "/me/discussion", "/me/seen", "/me/claims", "/me/rsvp",
+ACTIVITY_ROUTES = {"/me/want", "/me/vote", "/me/rating", "/me/review", "/me/discussion", "/me/seen", "/me/claims", "/me/missed", "/me/rsvp",
                    "/me/candidates/add", "/me/tickets/waitlist", "/me/tickets/cant-come", "/me/bring", "/me/plusone",
                    "/me/club-emails", "/me/invite"}
 
@@ -5377,6 +5398,8 @@ def activity_after(path, ctx, res, before):
             activity.log(sub, "reply" if b.get("parentId") else "post", slug=slug, text=t)
         elif path == "/me/seen":
             activity.log(sub, "seen" if b.get("seen", True) is not False else "unseen", slug=slug)
+        elif path == "/me/missed":
+            activity.log(sub, "missed" if out.get("missed") else "unmissed", sid=sid)
         elif path == "/me/claims":
             if b.get("attended", True) is False:
                 activity.log(sub, "unclaim", sid=sid)
@@ -5429,6 +5452,7 @@ ACT_TEXT = {
     "review_del": "deleted their one-liner on {film}", "post": "posted on {film}: \"{text}\"", "reply": "replied on {film}: \"{text}\"",
     "seen": "marked {film} seen elsewhere", "unseen": "unmarked {film} as seen", "claim": "said I was there: {scr}",
     "claim_pending": "requested credit (pending your approval): {scr}", "unclaim": "withdrew I was there: {scr}",
+    "missed": "said they missed it: {scr}", "unmissed": "said they were there after all: {scr}",
     "rsvp": "requested a seat: {scr}", "rsvp_update": "updated their seat request: {scr}", "rsvp_cancel": "cancelled their seat request: {scr}",
     "suggest": "suggested {film} for Future Films", "wait_join": "joined the waiting list ({n}): {scr}",
     "wait_leave": "left the waiting list: {scr}", "cant_come": "can't come, released their ticket: {scr}",
@@ -5441,7 +5465,7 @@ ACT_TEXT = {
 ACT_GROUP = {"joined": "members", "club_on": "members", "club_off": "members", "heart": "future", "unheart": "future",
              "vote": "future", "suggest": "future", "rate": "films", "unrate": "films", "review": "films", "review_del": "films",
              "post": "films", "reply": "films", "seen": "films", "unseen": "films", "claim": "attendance",
-             "claim_pending": "attendance", "unclaim": "attendance", "rsvp": "seats", "rsvp_update": "seats",
+             "claim_pending": "attendance", "unclaim": "attendance", "missed": "attendance", "unmissed": "attendance", "rsvp": "seats", "rsvp_update": "seats",
              "rsvp_cancel": "seats", "bring": "seats", "bring_drop": "seats", "plusone": "seats", "plusone_leave": "seats",
              "invite": "seats", "wait_join": "tickets", "wait_leave": "tickets", "cant_come": "tickets", "ticket": "tickets"}
 
@@ -5632,6 +5656,7 @@ ROUTES = {
     ("GET", "/me"): (h_me_get, "member"),
     ("PUT", "/me"): (h_me_put, "member"),
     ("POST", "/me/claims"): (h_claim, "member"),
+    ("POST", "/me/missed"): (h_missed, "member"),
     ("POST", "/me/rsvp"): (h_rsvp, "member"),
     ("POST", "/me/bring"): (h_bring, "member"),
     ("POST", "/admin/rsvp-bring"): (h_admin_rsvp_bring, "admin"),

@@ -361,6 +361,10 @@ This project never handles payments.
   screenings with no credit. `GET /admin/member` includes pendingClaims. Chad (host, buys no tickets) has admin attendance for every past screening except Badlands and
   Picnic at Hanging Rock, granted via workflow `ops-attendance.yml` (scripts/ops/grant_attendance.py, also verifies
   /me, films seen, achievements, recaps through the real handlers; counts only).
+- "I MISSED IT" (Chad 2026-12-28): a ticket / approved seat counts as attended once the date passes, so a no-show got the film. `POST /me/missed
+  {screeningId, missed}` sets `missed` on the member's CREDIT items (kept on record, undoable). `store.credits(sub)` and every scan leave
+  missed items out, so films, badges, leaderboard, votes all follow; an RSVP's `noShow` follows too. Button on the film page, the Home "rate it" prompt and
+  the rate list; `/me` credits.missed; admin member page lists them. New code reading CREDIT items directly must skip `missed`.
 - ONE SCREENING IS ENOUGH TO VOTE (Chad 2026-12-28; was 3): `voteMinScreenings` = 1 covers the Screen Test, hearts and polls. Suggesting a film stays at 3
   (`suggestMinScreenings`, `/me` credits.suggesting), because a suggestion goes straight onto the shortlist. Every "3 screenings" to vote / heart below is now 1.
 - SCREEN TEST / «Кінопроби» (Chad 2026-12-28; `backend/kcs/screentest.py`): replaced the "Most wanted" row on /future, because showing

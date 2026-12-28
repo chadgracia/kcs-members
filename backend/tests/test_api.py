@@ -911,6 +911,37 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(lf.parse_letterboxd('<meta property="og:title" content="Brand New (2026)">')["rating"], None)
         self.assertIsNone(lf.parse_letterboxd("<html>Just a moment...</html>"))
 
+    def test_i_missed_it(self):
+        """A ticket / approved seat counts once the date passes; the member can say they weren't there, and undo it."""
+        SLEUTH = "2026-12-06_sleuth"
+        m = self._member(95, "Dmytro", 0)
+        store.add_ticket_credit(m["sub"], PAST, "o1", 0, 2, "x")
+        self.call("PUT", "/me", m, {"telegram": "dmytro_x"})
+        self.assertEqual(self.call("POST", "/me/rsvp", m, {"screeningId": SLEUTH})[0], 200)
+        self.call("POST", "/admin/rsvps", BOSS, {"action": "approve", "items": [{"sub": m["sub"], "screeningId": SLEUTH}]})
+        self.assertEqual(self.call("POST", "/me/missed", m, {"screeningId": SLEUTH})[1]["error"], "not_past")
+        self.assertEqual(self.call("POST", "/me/missed", m, {"screeningId": PAST2})[1]["error"], "not_credited")
+        self.assertEqual(self.call("POST", "/me/missed", None, {"screeningId": PAST})[0], 401)
+        with mock.patch.object(screenings, "today_kyiv", return_value="2026-12-07"):
+            c = self.call("GET", "/me", m)[1]["credits"]
+            self.assertEqual((len(c["attended"]), c["total"], c["missed"]), (2, 2, []))
+            for sid in (PAST, SLEUTH):
+                c = self.call("POST", "/me/missed", m, {"screeningId": sid})[1]["credits"]
+            self.assertEqual((c["attended"], c["total"], c["missed"], c["voting"]["have"], c["ticketHistory"]), ([], 0, sorted([PAST, SLEUTH]), 0, True))
+            self.assertEqual(c["filmsSeen"]["seen"], 0)
+            self.assertNotIn(m["sub"], store.screening_counts())
+            self.assertEqual(store.credit_totals().get(m["sub"], 0), 0)
+            self.assertEqual(store.all_members_with_totals()[m["sub"]]["total"], 0)
+            self.assertTrue(rsvp.get(m["sub"], SLEUTH)["noShow"])
+            self.assertEqual(lf.morning_recipients(PAST), [])
+            a = self.call("GET", "/admin/member", BOSS, query={"sub": m["sub"]})[1]
+            self.assertEqual((a["summary"]["missed"], a["summary"]["total"], [x["missed"] for x in a["credits"]]), (sorted([PAST, SLEUTH]), 0, [True, True]))
+            c = self.call("POST", "/me/missed", m, {"screeningId": SLEUTH, "missed": False})[1]["credits"]
+            self.assertEqual(([x["screeningId"] for x in c["attended"]], c["missed"]), ([SLEUTH], [PAST]))
+            self.assertFalse(rsvp.get(m["sub"], SLEUTH)["noShow"])
+        rows = self.call("GET", "/admin/activity", BOSS)[1]
+        self.assertIn("missed", json.dumps(rows))
+
     def test_one_screening_is_enough(self):
         """Chad 2026-12-28: one attended screening = Screen Test, hearts and polls; suggesting a film still needs 3."""
         self.vote_min.stop()

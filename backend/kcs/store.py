@@ -3,6 +3,7 @@
 Key design (PK / SK; GSI1PK / GSI1SK):
   MEMBER#<sub>   PROFILE                                member profile       GSI1: EMAIL#<email> / MEMBER
   MEMBER#<sub>   CREDIT#<sid>#<source>#<ref>            attendance credit    GSI1: SCREENING#<sid> / MEMBER#<sub>
+                                                         missed = <iso>: "I missed it" (kept, counts for nothing)
   MEMBER#<sub>   CREDIT#~manual#<ts>                    admin adjustment (n may be negative, no screening)
   PENDING#<email> CREDIT#<orderId>#<line>               ticket credit held until that email registers
   ORDERLINE#<orderId>#<line>  META                      CSV import dedupe marker
@@ -261,7 +262,7 @@ def all_members_with_totals():
             e = out.setdefault(sub, {"profile": None, "total": 0})
             if it["SK"] == "PROFILE":
                 e["profile"] = it
-            elif it["SK"].startswith("CREDIT#"):
+            elif it["SK"].startswith("CREDIT#") and not it.get("missed"):
                 e.setdefault("items", []).append(it)
         start = r.get("LastEvaluatedKey")
         if not start:
@@ -293,8 +294,29 @@ def credit_total(items):
     return len(sids) + manual
 
 
-def credits(sub):
-    return _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CREDIT#"))
+def credits(sub, with_missed=False):
+    """The member's credit items. Screenings they said they missed (`missed` on the item) are left out unless asked for: the
+    ticket or seat stays on record, but counts for nothing."""
+    items = _query_all(KeyConditionExpression=Key("PK").eq(f"MEMBER#{sub}") & Key("SK").begins_with("CREDIT#"))
+    return items if with_missed else [it for it in items if not it.get("missed")]
+
+
+def missed_sids(items):
+    """Screenings where every credit item is marked missed."""
+    return sorted({it["screeningId"] for it in items if it.get("missed")} - {it.get("screeningId") for it in items if not it.get("missed")})
+
+
+def set_missed(sub, sid, missed):
+    """"I missed it" on every credit item this member has for the screening. Returns how many there were."""
+    items = [it for it in credits(sub, True) if is_screening_credit(it) and it["screeningId"] == sid]
+    for it in items:
+        key = {"PK": it["PK"], "SK": it["SK"]}
+        if missed:
+            table().update_item(Key=key, UpdateExpression="SET missed = :t", ExpressionAttributeValues={":t": now_iso()},
+                                ConditionExpression="attribute_exists(PK)")
+        else:
+            table().update_item(Key=key, UpdateExpression="REMOVE missed", ConditionExpression="attribute_exists(PK)")
+    return len(items)
 
 
 def _credit_item(sub, sid, source, ref, n, extra=None):
@@ -452,12 +474,12 @@ def want_counts(eligible=None):
 def screening_counts():
     """{sub: attended screenings} for every member: distinct screening ids with a ticket / admin / honor / qr credit,
     date passed, specials excluded (manual +/- credits don't count). One scan of credit items."""
-    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId",
+    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId, missed",
                    "ExpressionAttributeNames": {"#s": "source"}}
     while True:
         r = table().scan(**kw)
         for it in r.get("Items", []):
-            if it["PK"].startswith("MEMBER#") and is_screening_credit(it) and counts_now(it["screeningId"]) \
+            if it["PK"].startswith("MEMBER#") and not it.get("missed") and is_screening_credit(it) and counts_now(it["screeningId"]) \
                     and not screenings.is_special(it["screeningId"]):
                 per.setdefault(it["PK"][7:], set()).add(it["screeningId"])
         if "LastEvaluatedKey" not in r:
@@ -468,12 +490,12 @@ def screening_counts():
 
 def credit_totals():
     """{sub: credit_total} for every member (badge tiers): one scan of credit items."""
-    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId, n",
+    per, kw = {}, {"FilterExpression": Attr("SK").begins_with("CREDIT#"), "ProjectionExpression": "PK, SK, #s, screeningId, n, missed",
                    "ExpressionAttributeNames": {"#s": "source"}}
     while True:
         r = table().scan(**kw)
         for it in r.get("Items", []):
-            if it["PK"].startswith("MEMBER#"):
+            if it["PK"].startswith("MEMBER#") and not it.get("missed"):
                 per.setdefault(it["PK"][7:], []).append(it)
         if "LastEvaluatedKey" not in r:
             break

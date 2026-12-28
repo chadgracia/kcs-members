@@ -154,7 +154,7 @@
       "adm2.flagSaved": "Saved. \"Ticket replies go to me\" = Reply-To on every ticket email (one admin at a time).", "adm2.boardSaved": "Saved. Admins are off the leaderboard unless this is ticked (bootstrap admins always off).",
       "adm.saveErr": "Couldn't save: {e}",
       "film.special": "Special screening (not counted toward badges)", "hub.special": "special",
-      "film.invitation": "Private screening", "film.private": "Private screening", "film.credited": "✓ Attended", "src.admin": "Added by admin",
+      "film.invitation": "Private screening", "film.private": "Private screening", "film.credited": "✓ Attended", "miss.btn": "I missed it", "miss.did": "You missed this one", "miss.undo": "I was there after all", "miss.err": "That didn't save. Please try again.", "miss.admin": "Said they missed: {f}", "src.admin": "Added by admin",
       "mem.creditShow": "Credit a screening", "mem.pickShow": "Choose a screening", "mem.addShow": "Add attendance",
       "ach.title": "Achievements", "ach.earned": "{n} of {m} earned", "ach.locked": "Locked",
       "ach.progress": "{v} / {t}", "ach.seeAll": "See all achievements →",
@@ -571,7 +571,7 @@
       "adm2.flagSaved": "Збережено. «Відповіді щодо квитків — мені» = Reply-To у кожному листі про квитки (лише один адміністратор).", "adm2.boardSaved": "Збережено. Адміністратори не потрапляють до рейтингу, якщо це не позначено (основні адміністратори — ніколи).",
       "adm.saveErr": "Не вдалося зберегти: {e}",
       "film.special": "Спецпоказ (не зараховується до значків)", "hub.special": "спецпоказ",
-      "film.invitation": "Приватний показ", "film.private": "Приватний показ", "film.credited": "✓ Відвідано", "src.admin": "Додано адміністратором",
+      "film.invitation": "Приватний показ", "film.private": "Приватний показ", "film.credited": "✓ Відвідано", "miss.btn": "Я пропустив(-ла)", "miss.did": "Ви пропустили цей показ", "miss.undo": "Я все-таки був(-ла)", "miss.err": "Не вдалося зберегти. Спробуйте ще раз.", "miss.admin": "Кажуть, що пропустили: {f}", "src.admin": "Додано адміністратором",
       "mem.creditShow": "Зарахувати показ", "mem.pickShow": "Оберіть показ", "mem.addShow": "Додати відвідування",
       "ach.title": "Досягнення", "ach.earned": "Отримано {n} з {m}", "ach.locked": "Ще не отримано",
       "ach.progress": "{v} / {t}", "ach.seeAll": "Усі досягнення →",
@@ -1866,7 +1866,7 @@
     if (!todo.length) return "";
     return `<section class="rate-box"><h2>${esc(t("rt.rateIt"))}</h2><p class="hint">${esc(t("rt.rateLead"))}</p>
       ${todo.map((a) => `<div class="rate-row"><a href="/film/${encodeURIComponent(a.slug)}" data-link>${esc((c.films[a.slug] || {}).title || a.title)}</a>
-        <span class="hint">${esc(fmtShort(a.date))}</span><span class="rate-ctl">${starsCtl(a.slug)}</span></div>`).join("")}</section>`;
+        <span class="hint">${esc(fmtShort(a.date))}</span><span class="rate-ctl">${starsCtl(a.slug)}</span> ${missBtn(a.screeningId)}</div>`).join("")}</section>`;
   }
   const topRated = (c) => Object.keys(RATINGS).filter((s) => c.films[s])
     .sort((a, b) => RATINGS[b].avg - RATINGS[a].avg || RATINGS[b].n - RATINGS[a].n).slice(0, 10);
@@ -2102,7 +2102,7 @@
       <h2>${esc(title)}</h2><p class="hint">${esc(hint)}</p>${body}</div>`;
     if (last && Date.parse(last.date) > from && !done["film:" + last.slug]) {
       const f = c.films[last.slug].title, key = "film:" + last.slug;
-      if (!myRating(last.slug)) return box("rate", key, t("nd.rate", { f }), t("nd.rateHint"), `<div class="nd-stars">${starsCtl(last.slug)}</div>`);
+      if (!myRating(last.slug)) return box("rate", key, t("nd.rate", { f }), t("nd.rateHint"), `<div class="nd-stars">${starsCtl(last.slug)}</div><p>${missBtn(last.screeningId)}</p>`);
       if (!(MYC.myReviews || {})[last.slug] && !done["line:" + last.slug]) return box("line", "line:" + last.slug, t("nd.line", { f }), t("nd.lineHint"),
         `<form class="review-form nd-line" data-slug="${esc(last.slug)}"><input name="text" maxlength="280" required autocomplete="off" placeholder="${esc(t("nd.linePh"))}" aria-label="${esc(t("nd.line", { f }))}"><button class="btn" type="submit">${esc(t("dc.post"))}</button><div class="rv-msg" aria-live="polite"></div></form>`);
       return box("talk", key, t("nd.talk", { f }), t("nd.talkHint"), `<p><a class="btn" href="/film/${encodeURIComponent(last.slug)}#discussion" data-link data-nd-go="${esc(key)}">${esc(t("nd.talkBtn"))}</a></p>`);
@@ -2145,11 +2145,14 @@
     return "";  // the Squarespace store is closed: no sales link until Stripe sells it
   }
 
+  // "I missed it": a ticket or approved seat counts as attended once the date passes; the member can say they weren't there.
+  const missBtn = (sid, back) => `<button type="button" class="rate-clear miss" data-sid="${esc(sid)}" data-missed="${back ? 0 : 1}">${esc(t(back ? "miss.undo" : "miss.btn"))}</button>`;
   function claimCtl(s) {
     if (!ME) return "";
+    if (((MYC && MYC.missed) || []).includes(s.id)) return ` <span class="badge">${esc(t("miss.did"))}</span> ${missBtn(s.id, true)}`;
     const a = attendedMap()[s.id];
-    if (a && a.sources.includes("ticket")) return ` <span class="badge badge-ok">${esc(t("film.ticketed"))}</span>`;
-    if (a && (a.sources.includes("admin") || a.sources.includes("qr"))) return ` <span class="badge badge-ok">${esc(t("film.credited"))}</span>`;
+    if (a && a.sources.includes("ticket")) return ` <span class="badge badge-ok">${esc(t("film.ticketed"))}</span> ${missBtn(s.id)}`;
+    if (a && (a.sources.includes("admin") || a.sources.includes("qr"))) return ` <span class="badge badge-ok">${esc(t("film.credited"))}</span> ${missBtn(s.id)}`;
     const on = !!(a && a.sources.includes("honor"));
     if (!on && ((MYC && MYC.pendingClaims) || []).includes(s.id)) {
       return ` <span class="badge badge-pending">${esc(t("req.pending"))}</span> <button type="button" class="rate-clear claim-cancel" data-sid="${esc(s.id)}">${esc(t("req.cancel"))}</button>`;
@@ -3021,7 +3024,8 @@
             const today = todayKyiv(), byId = {};
             attAll.forEach((x) => { byId[x.id] = x; });
             const per = {};
-            r.credits.forEach((x) => { if (x.screeningId && byId[x.screeningId]) (per[x.screeningId] = per[x.screeningId] || []).push(x); });
+            const missedL = (r.summary.missed || []).filter((sid) => byId[sid]).map((sid) => byId[sid].title + " (" + byId[sid].date + ")");
+            r.credits.forEach((x) => { if (x.screeningId && byId[x.screeningId] && !x.missed) (per[x.screeningId] = per[x.screeningId] || []).push(x); });
             const pend = new Set(r.pendingClaims || []);
             const rows = Object.keys(per).filter((sid) => byId[sid].date < today).sort().reverse();
             const upcoming = Object.keys(per).filter((sid) => byId[sid].date >= today).length;
@@ -3036,6 +3040,7 @@
               .map((c) => `<button type="button" class="btn btn-small btn-ghost" data-att-rm="${esc(c.source)}" data-sid="${esc(sid)}" data-sk="${esc(c.sk)}">${esc(t("att2.remove"))}</button>`).join(" ");
             const free = attPast.filter((sc) => !per[sc.id] && !pend.has(sc.id));
             return `<p class="att-summary"><strong>${esc(t("att2.summary", { n: rows.length, x: x, y: y, z: z, p: pend.size }))}</strong></p>
+              ${missedL.length ? `<p class="hint">${esc(t("miss.admin", { f: missedL.join(", ") }))}</p>` : ""}
               ${upcoming ? `<p class="hint">${esc(t("att2.upcoming", { n: upcoming }))}</p>` : ""}
               ${pend.size ? `<h4>${esc(t("att2.pending"))}</h4><div class="table-wrap"><table class="tbl"><tbody>${[...pend].sort().reverse().map((sid) => { const sc = byId[sid] || { date: sid.slice(0, 10), title: sid.slice(11) };
                 return `<tr><td class="nowrap">${esc(sc.date)}</td><td>${esc(sc.title)}</td><td class="hint">${esc(where(sc))}</td><td><span class="badge badge-pending">${esc(t("req.pending"))}</span></td>
@@ -4983,6 +4988,17 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       b.disabled = false;
       b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("film.claimErr"))}</span>`);
     }
+  });
+
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button.miss");
+    if (!b || !ME) return;
+    b.disabled = true;
+    try {
+      const r = await api("POST", "/me/missed", { screeningId: b.dataset.sid, missed: b.dataset.missed === "1" });
+      MYC = r.credits; ACH = r.achievements || ACH;
+      render();
+    } catch (err) { b.disabled = false; if (!b.nextElementSibling) b.insertAdjacentHTML("afterend", ` <span class="hint">${esc(t("miss.err"))}</span>`); }
   });
 
   document.addEventListener("click", async (e) => {

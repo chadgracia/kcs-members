@@ -389,6 +389,16 @@ def set_no_show(sub, sid, no_show, by):
         store.add_admin_screening_credit(sub, sid, "RSVP", by)
 
 
+def mark_missed(sub, sid, missed):
+    """The member said they missed it (or undid that): the admin's "Attended" box follows. The credit itself is store.set_missed."""
+    try:
+        store.table().update_item(Key={"PK": f"MEMBER#{sub}", "SK": f"RSVP#{sid}"}, UpdateExpression="SET noShow = :v",
+                                  ConditionExpression="attribute_exists(PK)", ExpressionAttributeValues={":v": bool(missed)})
+    except Exception as e:
+        if not store._is_conditional_fail(e):
+            raise
+
+
 def member_status(it, conf, taken):
     """What the member sees: requested / waitlist (requested, and the seats it needs are no longer free) / approved /
     declined. taken = seats_taken(sid)."""
