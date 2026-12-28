@@ -22,3 +22,9 @@ for i, s in enumerate(slugs):
     if data:
         sheet.paste(Image.open(io.BytesIO(data)).convert("RGB").resize((W - 6, H - 4)), (x, y + 22))
 sheet.save("sheet.jpg", quality=85)
+if os.environ.get("SHEET_B64"):  # also in the log, where artifacts can't be downloaded
+    import base64
+    small = sheet.resize((sheet.width * 3 // 4, sheet.height * 3 // 4))
+    b = io.BytesIO(); small.save(b, "JPEG", quality=70)
+    t = base64.b64encode(b.getvalue()).decode()
+    print("\n".join("B64 " + t[i:i + 4000] for i in range(0, len(t), 4000)))
