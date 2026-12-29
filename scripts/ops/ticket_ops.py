@@ -13,6 +13,8 @@ MODE=hostfind  search members for SIDS (comma list of search terms) through /adm
 MODE=hosts    HOST = "sid|name|sub;sid|name|" ("Hosted by" name, optionally linked to a member sub); sends nothing.
 MODE=rsvpseats  set the seat count of Intermission SID to CAPACITY (RSVPCONF.seats only; time, closing time and private
               details untouched). Approves nobody and sends nothing: Chad approves waitlisted requests himself.
+MODE=invitelink  readable private link name for invite-only SID (HOST = e.g. christmas-feast-2026), then prints the screening's
+              admin settings. Invites nobody and sends nothing.
 MODE=rsvpaudit  READ-ONLY audit of the RSVPs of SID (HOST = sub prefix of the member to focus on): status, request /
               decision times, decision-note fingerprint per row, the admin attendance credit, Lambda "mail:" log lines and
               SES send counts around the focus member's decision. Changes nothing, sends nothing, prints no addresses.
@@ -266,6 +268,20 @@ def rsvp_seats():
     old = (T.get_item(Key={"PK": "RSVPCONF", "SK": sid}).get("Item") or {}).get("seats")
     T.update_item(Key={"PK": "RSVPCONF", "SK": sid}, UpdateExpression="SET seats = :n", ExpressionAttributeValues={":n": n})
     print(f"RSVPCONF {sid} seats: {old} -> {n}")
+
+
+def invite_link_name():
+    """MODE=invitelink: name the private link of an invite-only screening (SID, HOST). Sends nothing."""
+    sid, name = os.environ["SID"], os.environ["HOST"].strip()
+
+    def go():
+        s, b = call(CL, "POST", "/admin/rsvp-invite-link", {"screeningId": sid, "name": name})
+        assert s == 200, (s, b.get("error"))
+        s2, chk = call(CL, "GET", "/public/invite-check", query={"t": name})
+        s3, a = call(CL, "GET", "/admin/rsvps", query={"sid": sid})
+        row = next((r for r in a.get("screenings", []) if r["screeningId"] == sid), {})
+        print("invite link", sid, s, "| live:", chk.get("ok"), "|", {k: row.get(k) for k in ("title", "inviteOnly", "open")}, {k: str((row.get("conf") or {}).get(k)) for k in ("seats", "time", "closes")})
+    with_admin(go)
 
 
 def admin_board():
@@ -777,5 +793,5 @@ if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check, "screeningcheck": screening_check, "buyercheck": buyer_check}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "invitelink": invite_link_name, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check, "screeningcheck": screening_check, "buyercheck": buyer_check}[os.environ.get("MODE", "read")]()
     sys.exit(0)

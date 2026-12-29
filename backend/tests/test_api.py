@@ -460,7 +460,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 977)  # The Thin Man left when scheduled (2026-12-25); Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
+        self.assertEqual(len(cands), 976)  # The Gold Rush left when scheduled (2026-12-29); The Thin Man left when scheduled (2026-12-25); Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
