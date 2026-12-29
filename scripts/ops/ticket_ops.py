@@ -26,6 +26,9 @@ MODE=orderfix  fix a buyer's mistyped email on one order of SID and resend the t
               (one-address kcsAllow on this invoke). Prints statuses only.
 MODE=support  extra admin named HASH -> Reply-To on ticket emails + new-order emails (SIDS=apply); address encrypted.
 MODE=timefixsend  the 19:00 correction (Chad 2026-12-05) to 19:30 ticket buyers (SIDS=send; else dry run); list encrypted.
+MODE=buyercheck  READ-ONLY: everything about one buyer (HASH = sha256 prefix, 12+ hex, of their lowercased email) and SID:
+              profile, orders, holds, waiting list, credits, activity, plus SID's open holds and the Lambda's ticket log
+              lines. The log shows counts only; the details are printed encrypted (PUBKEY).
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -724,9 +727,53 @@ def screening_check():
         print("credits deleted:", gone)
 
 
+def buyer_check():
+    """MODE=buyercheck (see the docstring). Reads DynamoDB and CloudWatch only: changes nothing, sends nothing."""
+    import hashlib
+    want, sid = os.environ["HASH"].strip().lower(), os.environ["SID"]
+    if len(want) < 12:
+        raise SystemExit("HASH too short")
+
+    def key(e):
+        e = (e or "").strip().lower()
+        a, _, d = e.partition("@")
+        return a.split("+", 1)[0].replace(".", "") + "@gmail.com" if d in ("gmail.com", "googlemail.com") else e
+
+    def hit(e):
+        return isinstance(e, str) and bool(e) and any(hashlib.sha256(x.encode()).hexdigest().startswith(want) for x in (e.strip().lower(), key(e)))
+
+    items, kw = [], {}
+    while True:
+        r = T.scan(**kw)
+        items += r["Items"]
+        if "LastEvaluatedKey" not in r:
+            break
+        kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+    subs = {it["PK"][7:] for it in items if it["PK"].startswith("MEMBER#") and (
+        hit(it.get("email")) or (it["SK"].startswith("EMAIL#") and hit(it["SK"][6:])))}
+
+    def mine(it):
+        return (it.get("sub") in subs or (it["PK"].startswith("MEMBER#") and it["PK"][7:] in subs) or it["SK"] in subs
+                or hit(it.get("email")) or hit(it.get("emailWas")) or hit(it.get("guestKey"))
+                or (it["PK"].startswith("PENDING#") and hit(it["PK"][8:])))
+    own = [it for it in items if mine(it) and it["PK"].split("#")[0] in ("MEMBER", "TORDER", "HOLD", "WAIT", "PENDING", "ACTIVITY")]
+    orders = [it for it in own if it["PK"].startswith("TORDER#")]
+    holds = [it for it in items if it["PK"] == f"HOLD#{sid}"]
+    seats = [it for it in items if it["PK"] == "SEATS" and it["SK"] == sid]
+    logs, lc = [], boto3.client("logs", region_name="us-east-1")
+    for pat in ('"stripe"', '"tickets:"', '"mail:"', '"Traceback"', '"ERROR"'):
+        for pg in lc.get_paginator("filter_log_events").paginate(logGroupName="/aws/lambda/kcs-members-api", filterPattern=pat,
+                                                                 startTime=int((time.time() - 10 * 86400) * 1000)):
+            logs += [[e["timestamp"], e["message"][:400]] for e in pg["events"]]
+    print(f"members: {len(subs)} | own items: {len(own)} | orders: {len(orders)} | holds on the screening: {len(holds)} | log lines: {len(logs)}")
+    enc_print(json.loads(json.dumps({"subs": sorted(subs), "own": own, "holds": holds, "seats": seats, "logs": sorted(logs)[-400:],
+                                     "orders_sid": [{k: it.get(k) for k in ("SK", "status", "at", "qty", "resale", "mode")} for it in items
+                                                    if it["PK"] == f"TORDER#{sid}"]}, default=str)))
+
+
 if __name__ == "__main__":
     if os.environ.get("MODE") == "reconcile":
         reconcile(os.environ["SID"])
     else:
-        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check, "screeningcheck": screening_check}[os.environ.get("MODE", "read")]()
+        {"read": read, "setup": setup, "purchase": purchase, "host": set_host, "address": set_address, "newsletter": newsletter, "hostfind": host_find, "hosts": set_hosts, "rsvpseats": rsvp_seats, "board": admin_board, "ses": ses_status, "rsvpaudit": rsvp_audit, "previews": previews, "orderfix": order_fix, "nltest": nl_test, "timefix": time_fix, "sesdiag": ses_diag, "support": support, "timefixsend": time_fix_send, "importcheck": import_check, "screeningcheck": screening_check, "buyercheck": buyer_check}[os.environ.get("MODE", "read")]()
     sys.exit(0)

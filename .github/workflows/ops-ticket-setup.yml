@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag | support | timefixsend | importcheck | screeningcheck"
+        description: "read | setup | purchase | host | hosts | hostfind | address | newsletter | rsvpseats | board | ses | rsvpaudit | previews | orderfix | nltest | timefix | sesdiag | support | timefixsend | importcheck | screeningcheck | buyercheck"
         default: "read"
       sids:
         description: "setup: comma-separated screening ids (hostfind: search terms)"
@@ -37,7 +37,7 @@ on:
         description: "host: name shown as Hosted by (blank clears); hosts: sid|name|sub;..."
         default: ""
       hash:
-        description: "board: sha256 prefix (8+ chars) of the admin's email"
+        description: "board: sha256 prefix (8+ chars) of the admin's email; buyercheck: of the buyer's email (12+)"
         default: ""
       pubkey:
         description: "support / timefixsend: base64 PEM public key (output encrypted to it)"
