@@ -460,7 +460,7 @@ class ApiTests(unittest.TestCase):
 
     def test_candidates_wants_and_polls(self):
         cands = screenings.catalog()["candidates"]
-        self.assertEqual(len(cands), 976)  # The Gold Rush left when scheduled (2026-12-29); The Thin Man left when scheduled (2026-12-25); Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
+        self.assertEqual(len(cands), 974)  # The Breakfast Club + Ferris Bueller left for the 2027-05-16 double feature (2026-12-29); The Gold Rush left when scheduled (2026-12-29); The Thin Man left when scheduled (2026-12-25); Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo left when scheduled (2026-12-17); A Woman Under the Influence left (screened 2024-08-28); Sleuth + the Jan-Feb 2027 films left when scheduled; Dog Day Afternoon added back (never screened); Jazz Singer, Sunrise, The General left for the Oct 2027 1927 month
         for slug in ("sleuth", "metropolis", "persona", "koyaanisqatsi", "the-discreet-charm-of-the-bourgeoisie"):
             self.assertNotIn(slug, cands)
         self.assertNotIn("sleuth", cands)
@@ -1447,7 +1447,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/me/private-screenings")[0], 401)
         b = self.call("GET", "/me/private-screenings", MEMBER)[1]
         self.assertEqual(b["screenings"], [])  # Intermission is in the public catalog since RSVPs; this carries RSVP state
-        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca", "2026-12-15_the-muppet-christmas-carol", "2026-12-16_black-narcissus", "2026-12-27_lawrence-of-arabia", "2027-03-21_burden-of-dreams"])  # upcoming on 11-28
+        self.assertEqual(list(b["rsvp"]), ["2026-11-29_a-matter-of-life-and-death", "2026-12-06_sleuth", "2026-12-10_2046", "2026-12-13_casablanca", "2026-12-15_the-muppet-christmas-carol", "2026-12-16_black-narcissus", "2026-12-27_lawrence-of-arabia", "2027-03-21_burden-of-dreams", "2027-05-16_the-breakfast-club"])  # upcoming on 11-28
         sl = screenings.get("2026-12-06_sleuth")
         self.assertEqual((sl["reserveUrl"], sl["invitation"]), ("", True))
         # past Intermission: claimable, counts for films seen + the Intermission badge
