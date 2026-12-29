@@ -27,8 +27,8 @@ MODE=orderfix  fix a buyer's mistyped email on one order of SID and resend the t
 MODE=support  extra admin named HASH -> Reply-To on ticket emails + new-order emails (SIDS=apply); address encrypted.
 MODE=timefixsend  the 19:00 correction (Chad 2026-12-05) to 19:30 ticket buyers (SIDS=send; else dry run); list encrypted.
 MODE=buyercheck  READ-ONLY: everything about one buyer (HASH = sha256 prefix, 12+ hex, of their lowercased email) and SID:
-              profile, orders, holds, waiting list, credits, activity, plus SID's open holds and the Lambda's ticket log
-              lines. The log shows counts only; the details are printed encrypted (PUBKEY).
+              profile, orders, holds, waiting list, credits, activity, plus SID's holds and buyers (a second account?);
+              SIDS=logs adds the Lambda's ticket log lines (slow). The log shows counts only; the details are printed encrypted (PUBKEY).
 MODE=purchase end-to-end test-mode purchase of SID by a temporary admin buyer (SES mailbox simulator address), card 4242
               in a real browser on Stripe Checkout, wait for the webhook, check order + email + admin list, then refund
               and verify; everything the test created is deleted afterwards.
@@ -760,14 +760,16 @@ def buyer_check():
     orders = [it for it in own if it["PK"].startswith("TORDER#")]
     holds = [it for it in items if it["PK"] == f"HOLD#{sid}"]
     seats = [it for it in items if it["PK"] == "SEATS" and it["SK"] == sid]
+    profs = {it["PK"][7:]: it for it in items if it["PK"].startswith("MEMBER#") and it["SK"] == "PROFILE"}
     logs, lc = [], boto3.client("logs", region_name="us-east-1")
-    for pat in ('"stripe"', '"tickets:"', '"mail:"', '"Traceback"', '"ERROR"'):
+    for pat in ('"stripe"', '"tickets:"', '"mail:"', '"Traceback"', '"ERROR"') if os.environ.get("SIDS") == "logs" else ():  # slow (10+ min)
         for pg in lc.get_paginator("filter_log_events").paginate(logGroupName="/aws/lambda/kcs-members-api", filterPattern=pat,
                                                                  startTime=int((time.time() - 10 * 86400) * 1000)):
             logs += [[e["timestamp"], e["message"][:400]] for e in pg["events"]]
     print(f"members: {len(subs)} | own items: {len(own)} | orders: {len(orders)} | holds on the screening: {len(holds)} | log lines: {len(logs)}")
     enc_print(json.loads(json.dumps({"subs": sorted(subs), "own": own, "holds": holds, "seats": seats, "logs": sorted(logs)[-400:],
-                                     "orders_sid": [{k: it.get(k) for k in ("SK", "status", "at", "qty", "resale", "mode")} for it in items
+                                     "orders_sid": [{**{k: it.get(k) for k in ("SK", "sub", "status", "at", "qty", "resale", "mode", "buyerName", "email", "contact")},
+                                                      "member": {k: (profs.get(it.get("sub")) or {}).get(k) for k in ("name", "email", "whatsapp", "telegram", "createdAt")}} for it in items
                                                     if it["PK"] == f"TORDER#{sid}"]}, default=str)))
 
 
