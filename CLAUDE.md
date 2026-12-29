@@ -731,6 +731,8 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   "sqsp-<number>" + seat + credit on TO; no Stripe payment behind it). Schedule change 2026-12-16: Metropolis moved 2027-01-20 -> 2027-10-27 (ops-move-screening, 10 orders,
   host Dmytro Soloviov moved with it); Ghost in the Shell on 2027-01-20; Oct 2027 = weekly 1927 month.
 - "My ticket is missing": `ops-ticket-setup` MODE=buyercheck (read-only; HASH + SID + PUBKEY, details encrypted).
+- One member, two accounts: `ops-merge-accounts.yml` (KEEP / DROP email hashes, dry run by default; deletes the near-empty account, the kept one
+  takes its email + number; refuses if the dropped one holds anything). "Link another email" can't do this (409 in use).
 - Ops: `ops-ticket-setup` MODE=orderfix (hash inputs only, see ticket_ops.py). Quiet ops invokes may carry `kcsAllow` = ONE
   extra address Chad approved for that request (used only for that resend).
 - 2026-12-04 typo case: Koyaanisqatsi order bought with a mistyped .con address; fixed and resent to the buyer's own address

@@ -1,0 +1,34 @@
+name: Ops - merge a member's two accounts
+# Dry run by default. Item kinds and counts only: no addresses, names or numbers in the log. Sends no email.
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: "sha256 prefix (12+) of the sign-in email of the account that stays"
+        required: true
+      drop:
+        description: "sha256 prefix (12+) of the near-empty account whose email the kept one takes over"
+        required: true
+      apply:
+        description: "1 = merge (permanently deletes the drop account)"
+        default: "0"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::271378210266:role/kcs-members-deploy
+          aws-region: us-east-1
+      - name: Merge
+        env:
+          KEEP: ${{ inputs.keep }}
+          DROP: ${{ inputs.drop }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          pip install --quiet boto3
+          python3 scripts/ops/merge_accounts.py
