@@ -169,7 +169,9 @@ This project never handles payments.
   Tickets buyers + waiting list, Members, Pending credits, poll voters, admin member header) shows the uploaded photo
   instead of the cartoon avatar (`admin_ident` -> `photo` = 1-hour presigned S3 link via `photos.private_url`; which subs
   have one = one ListObjects cached 60 s, cleared on upload) and the internal (real) name next to the display name
-  (`adminPic` / `realName` in app.js). Never in /me, member profiles, leaderboard or any public response.
+  (`adminPic` / `realName` in app.js). Never in /me, member profiles or any public response.
+  Leaderboard + Cinema Twin (Chad 2026-12-30): an ADMIN viewer also gets `photo` + `internalName` (`admin_faces`, added per
+  request, never cached); for members the keys are absent. Guarded by test_leaderboard_and_twins_show_private_photo_to_admins_only.
 
 ## Films seen + "Seen elsewhere"
 - `credits.filmsSeen` {seen,total,kcs,elsewhere,pct} in /me and claim/seen responses (`films_seen`): total = distinct films

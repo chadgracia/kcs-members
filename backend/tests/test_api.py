@@ -1225,6 +1225,33 @@ class ApiTests(unittest.TestCase):
         self.call("PUT", "/me", b, {"profileHidden": False})
         self.assertEqual(self.call("GET", "/me/member", a, query={"id": pid_b})[0], 200)
 
+    def test_leaderboard_and_twins_show_private_photo_to_admins_only(self):
+        past = [s for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
+        a, b = self._member(40, "Anna", len(past)), self._member(41, "Borys", len(past))
+        # the bootstrap admin is a twin candidate too
+        self.call("GET", "/me", BOSS)
+        self.call("POST", "/admin/attendance", BOSS, {"sub": "sub-boss", "grant": [s["id"] for s in past[:12]]})
+        self.call("PUT", "/me", BOSS, {"name": "Boss"})
+        for p in (a, b, BOSS):
+            self.call("PUT", "/me", p, {"twinOptIn": True})
+            for slug in list(dict.fromkeys(s["slug"] for s in past[:12]))[:6]:
+                self.assertEqual(self.call("POST", "/me/rating", p, {"slug": slug, "rating": 4})[0], 200)
+        self.call("POST", "/admin/member/profile", BOSS, {"sub": a["sub"], "internalName": "Hanna Kostiv"})
+        self.assertEqual(self.call("POST", "/admin/member/photo", BOSS, {"sub": a["sub"], "image": PNG})[0], 200)
+        for path, key in (("/me/leaderboard", "top"), ("/me/twins", "twins")):
+            # admin first, so a shared cache would leak into the member's answer below
+            rows = {r["name"]: r for r in self.call("GET", path, BOSS)[1][key]}
+            self.assertIn("members/" + a["sub"] + "/photo", rows["Anna"]["photo"], path)
+            self.assertEqual(rows["Anna"]["internalName"], "Hanna Kostiv")
+            self.assertIsNone(rows["Borys"]["photo"])  # no private photo -> the page falls back to the avatar
+            got = self.call("GET", path, b)[1]
+            self.assertIn("Anna", [r["name"] for r in got[key]])
+            for r in got[key]:
+                self.assertFalse({"photo", "internalName", "sub"} & set(r), path)
+            blob = json.dumps(got)
+            self.assertNotIn("private-test", blob)
+            self.assertNotIn("Hanna Kostiv", blob)
+
     def test_cinema_twin(self):
         past = [s for s in screenings.all_screenings() if s["date"] < TODAY and s.get("event") != "special"]
         slugs = list(dict.fromkeys(s["slug"] for s in past))[:8]

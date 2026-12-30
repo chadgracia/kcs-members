@@ -423,12 +423,13 @@ def leaderboard_rows(period):
 
 def h_leaderboard(event, ctx):
     """GET /me/leaderboard?period=all|year: top 10 (rank, avatar, first name + last initial, tier, count; never email or
-    Telegram) + the viewer's own row if they're ranked but outside the top 10."""
+    Telegram) + the viewer's own row if they're ranked but outside the top 10. Admins also get photo + internalName."""
     period = "year" if (event.get("queryStringParameters") or {}).get("period") == "year" else "all"
     rows = leaderboard_rows(period)
     me = ctx["claims"]["sub"]
+    seen_by_admin = admin_faces(ctx, [r["sub"] for r in rows[:10]])
     pub = lambda r: {"rank": r["rank"], "name": r["name"], "avatar": r["avatar"], "tier": r["tier"], "n": r["n"], "me": r["sub"] == me,
-                     "pid": r["pidAll"] if ctx["admin"] else r["pid"]}
+                     "pid": r["pidAll"] if ctx["admin"] else r["pid"], **seen_by_admin.get(r["sub"], {})}
     top = [pub(r) for r in rows[:10]]
     mine = next((pub(r) for r in rows if r["sub"] == me), None)
     outside = mine if mine and not any(t["me"] for t in top) else None
@@ -626,7 +627,7 @@ def twin_ratings():
 
 def h_twins(event, ctx):
     """GET /me/twins: top 3 Cinema Twins (both opted in, >= 5 films rated by both). Agreement = 1 - mean |a-b| / 4.5.
-    Returns film slugs only (never the twin's star values)."""
+    Returns film slugs only (never the twin's star values). Admins also get photo + internalName."""
     me = ctx["claims"]["sub"]
     p = store.get_profile(me) or {}
     mine_n = len(store.my_ratings(me))
@@ -651,11 +652,12 @@ def h_twins(event, ctx):
         score = round(100 * (1 - sum(d[0] for d in diffs) / len(diffs) / 4.5))
         tp = profs.get(sub) or {}
         worst = max(diffs, key=lambda d: (d[0], d[2]))
-        rows.append({"score": score, "shared": len(shared), "name": (tp.get("name") or "").strip() or None, "avatar": photos.avatar_view(tp),
+        rows.append({"sub": sub, "score": score, "shared": len(shared), "name": (tp.get("name") or "").strip() or None, "avatar": photos.avatar_view(tp),
                      "pid": None if tp.get("profileHidden") else public_id(sub),
                      "agree": [d[2] for d in diffs[:3]], "disagree": worst[2] if worst[0] > 0 else None})
     rows.sort(key=lambda r: (-r["score"], -r["shared"], (r["name"] or "~").lower()))
-    out["twins"] = rows[:3]
+    faces = admin_faces(ctx, [r["sub"] for r in rows[:3]])
+    out["twins"] = [{**{k: v for k, v in r.items() if k != "sub"}, **faces.get(r["sub"], {})} for r in rows[:3]]
     return resp(200, out)
 
 
@@ -2346,6 +2348,15 @@ def admin_ident(sub, p):
     the member's public avatar; display name + internal (real) name. Never in member-facing responses."""
     return {"pid": public_id(sub) if sub else "", "name": p.get("name", ""), "internalName": p.get("internalName", ""),
             "photo": photos.private_url(sub) if sub else None, "avatar": photos.avatar_view(p) if p else None}
+
+
+def admin_faces(ctx, subs):
+    """Member-facing lists (leaderboard, Cinema Twin) opened BY AN ADMIN (Chad 2026-12-30): {sub: {photo, internalName}}.
+    Anyone else gets {} (the keys aren't even in the response). Never put the result in a shared cache."""
+    if not ctx["admin"] or not subs:
+        return {}
+    profs = store.profiles(subs)
+    return {s: {"photo": photos.private_url(s), "internalName": (profs.get(s) or {}).get("internalName", "")} for s in subs}
 
 
 def rsvp_guest_admin(gsub):

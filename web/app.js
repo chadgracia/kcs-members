@@ -1811,8 +1811,8 @@
     if (!box) return;
     let r;
     try { r = await api("GET", "/me/leaderboard?period=" + period); } catch (e) { box.innerHTML = ""; return; }
-    const row = (x) => `<li class="lb-row${x.me ? " lb-me" : ""}"><span class="lb-rank">#${x.rank}</span>${avatarImg(x.avatar, "avatar-sm")}
-      <span class="lb-name">${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""}</span>
+    const row = (x) => `<li class="lb-row${x.me ? " lb-me" : ""}"><span class="lb-rank">#${x.rank}</span>${adminPic(x, "avatar-sm")}
+      <span class="lb-name">${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}${x.me ? ` <span class="badge badge-ok">${esc(t("lb.you"))}</span>` : ""} ${realName(x)}</span>
       <span class="lb-tier hint">${tierChip(x.tier, "plain")}</span><span class="lb-n"><strong>${x.n}</strong> <span class="hint">${esc(t("lb.screenings"))}</span></span></li>`;
     box.innerHTML = `<div class="lb-head"><h2>${esc(t("lb.title"))}</h2><div class="lang lb-toggle" role="group">
         <button type="button" data-lb="all" class="${period === "all" ? "on" : ""}" aria-pressed="${period === "all"}">${esc(t("lb.all"))}</button>
@@ -1837,8 +1837,8 @@
     else if (r.rated < r.need) body = `<p class="hint">${esc(t("tw.rateMore", { n: r.rated }))}</p>${r.enough ? "" : `<p class="hint">${esc(t("tw.notEnough"))}</p>`}`;
     else if (!r.enough) body = `<p class="hint">${esc(t("tw.notEnough"))}</p>`;
     else if (!r.twins.length) body = `<p class="hint">${esc(t("tw.none"))}</p>`;
-    else body = `<ol class="twin-list">${r.twins.map((x) => `<li class="twin">${avatarImg(x.avatar, "avatar-sm")}
-        <div><p class="twin-head"><strong>${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}</strong>
+    else body = `<ol class="twin-list">${r.twins.map((x) => `<li class="twin">${adminPic(x, "avatar-sm")}
+        <div><p class="twin-head"><strong>${x.pid ? `<a href="/member/${esc(x.pid)}" data-link>${esc(x.name || t("lb.member"))}</a>` : esc(x.name || t("lb.member"))}</strong> ${realName(x)}
           <span class="badge badge-ok">${esc(t("tw.sync", { p: x.score }))}</span> <span class="hint">${esc(t("tw.shared", { n: x.shared }))}</span></p>
         <p class="hint">${esc(t("tw.agree"))}: ${x.agree.map(filmLink).join(", ")}</p>
         ${x.disagree ? `<p class="hint">${esc(t("tw.disagree"))}: ${filmLink(x.disagree)}</p>` : ""}</div></li>`).join("")}</ol>`;
