@@ -227,7 +227,7 @@ def invite_link(sid, by="", reset=False):
 VANITY_RE = r"^[a-z0-9][a-z0-9-]{3,39}$"
 RESERVED = {"film", "auth", "recap", "member", "unsubscribe", "rate", "newsletter", "tag", "tags", "candidates", "calendar",
             "archive", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms",
-            "invite", "join", "media", "vendor", "avatars", "index", "public", "me"}
+            "invite", "join", "poster", "media", "vendor", "avatars", "index", "public", "me"}
 
 
 def set_invite_token(sid, token, by):

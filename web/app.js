@@ -5330,6 +5330,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     if (a === "unsubscribe") return ["unsubscribe"];
     if (a === "rate") return ["rate"];
     if (a === "newsletter" && b === "confirm") return ["nlConfirm"];
+    if (a === "poster") { history.replaceState(null, "", "/join"); return ["join"]; }  // the other printed QR code (kyivcinemasociety.org/poster)
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
     if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms", "join"].includes(a)) return [a];
@@ -5402,7 +5403,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
   }
   // Display name is required (Chad 2026-12-04): a signed-in member without one sees only this box until they save one.
   // Every route is blocked except sign-in / sign-out; existing nameless accounts get it on their next visit.
-  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/|rate|join)/.test(location.pathname);
+  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/|rate|join|poster)/.test(location.pathname);
   function namePrompt() {
     if (!needsName()) return;
     view.innerHTML = `<form class="card name-prompt name-block" id="dnf"><h2>${esc(t("dn.title"))}</h2>

@@ -312,7 +312,7 @@ This project never handles payments.
   `resolve_boxd` reads the redirect; 400 short_link_failed). Verified in a browser 2026-12-14: Perfect Days, In the Mood for
   Love, Stalker, «Тіні забутих предків» all resolve to the right Letterboxd slugs.
 - CLUB GROUPS (Chad 2026-12-14, the club's main channels): header icons (web/index.html `.social`, before the language switch) + footer links for WhatsApp https://chat.whatsapp.com/KLU4uFl7S0NBnQhRrOD6Vj and Telegram https://t.me/kyivcinema (same as the email footer). Instagram https://www.instagram.com/kyivcinemasociety_org/ (`.soc-ig`, header + footer). Labels `soc.*` EN/UK via `data-i18n-label` (aria-label + title). The old footer link to kyivcinemasociety.org was replaced (the domain now 301-redirects here via a Cloudflare redirect rule; Squarespace website plan cancelled, ends 2027-08-08; domain registration stays at Squarespace, DNS on Cloudflare).
-- /join (Chad 2027-01-02) = where the PRINTED QR CODE lands (flyers, screen backdrops: https://www.kyivcinemasociety.org/join). ONLY the three
+- /join (Chad 2027-01-02) = where the PRINTED QR CODE lands (flyers, screen backdrops: https://www.kyivcinemasociety.org/join; printed blue ticket cards: .../poster, same page; Cloudflare rule "QR codes: /join and /poster to the join page", placed first, sends both). ONLY the three
   channels: never films, tickets or sign-in there. Never rename or remove the route; the deploy prints where the old address ends up.
 - MEMBER ACTIVITY (Chad 2026-12-14; `backend/kcs/activity.py`, data model in its docstring): one log of what members did, for
   admins only. Logged in `_handle` after a 2xx answer to member POSTs in `ACTIVITY_ROUTES` (want, vote, rating, review,
