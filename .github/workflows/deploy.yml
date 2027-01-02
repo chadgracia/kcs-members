@@ -197,6 +197,14 @@ jobs:
           echo "$body" | grep -q 'property="og:title"' || { echo "::error::/recap/* does not return the share page with Open Graph tags"; exit 1; }
           echo "$body" | grep -q '/app.js' || { echo "::error::/recap/* page is not the SPA's index.html"; exit 1; }
 
+      - name: Old QR code (kyivcinemasociety.org/join) reaches the join page
+        run: |
+          for u in https://www.kyivcinemasociety.org/join http://www.kyivcinemasociety.org/join https://kyivcinemasociety.org/join; do
+            end=$(curl -sL -m 30 -o /dev/null -w '%{http_code} %{url_effective}' "$u" || true)
+            echo "$u -> $end"
+            case "$end" in "200 https://members.kyivcinemasociety.org/join"*) ;; *) echo "::warning::the printed QR code ($u) ends at: $end";; esac
+          done
+
       - name: DNS records to add
         run: |
           {

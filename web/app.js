@@ -18,6 +18,9 @@
       "nav.calendar": "Calendar", "nav.archive": "Archive", "nav.profile": "Profile", "nav.admin": "Admin",
       "nav.signin": "Sign in", "nav.signout": "Sign out",
       "soc.wa": "Join our WhatsApp group for updates", "soc.tg": "Join our Telegram channel for updates", "soc.ig": "Follow us on Instagram",
+      "join.title": "Join the Kyiv Cinema Society", "join.lead": "World cinema classics in the original language, on a big screen in Kyiv, with good company. Pick a channel and you'll hear about every screening.",
+      "join.waBtn": "Join on WhatsApp", "join.waHint": "Our group chat", "join.tgBtn": "Join on Telegram", "join.tgHint": "News and conversation", "join.igBtn": "Follow on Instagram", "join.igHint": "@kyivcinemasociety_org",
+      "join.foot": "One is enough. Join all three if you like.",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Privacy", "footer.terms": "Terms",
       "cal.title": "Upcoming screenings",
       "cal.lead": "Every screening you attend counts toward your member badge.",
@@ -435,6 +438,9 @@
       "nav.calendar": "Календар", "nav.archive": "Архів", "nav.profile": "Профіль", "nav.admin": "Адмін",
       "nav.signin": "Увійти", "nav.signout": "Вийти",
       "soc.wa": "Приєднуйтеся до нашої групи у WhatsApp, щоб отримувати новини", "soc.tg": "Приєднуйтеся до нашого Telegram-каналу, щоб отримувати новини", "soc.ig": "Ми в Instagram",
+      "join.title": "Приєднуйтеся до Kyiv Cinema Society", "join.lead": "Класика світового кіно мовою оригіналу, на великому екрані в Києві та в гарній компанії. Оберіть зручний канал, і ви знатимете про кожен показ.",
+      "join.waBtn": "Приєднатися у WhatsApp", "join.waHint": "Наш груповий чат", "join.tgBtn": "Приєднатися в Telegram", "join.tgHint": "Новини та спілкування", "join.igBtn": "Стежити в Instagram", "join.igHint": "@kyivcinemasociety_org",
+      "join.foot": "Досить одного. А можна й усі три.",
       "footer.main": "kyivcinemasociety.org", "footer.privacy": "Конфіденційність", "footer.terms": "Умови",
       "cal.title": "Найближчі покази",
       "cal.lead": "Кожен відвіданий показ зараховується до вашого значка учасника.",
@@ -4017,6 +4023,18 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
       });
     },
 
+    async join() {
+      // The printed QR code (flyers, screen backdrops) = kyivcinemasociety.org/join. Only the three channels: no films, tickets or sign-in.
+      // Links and icons are the header's own (web/index.html .social), so there is one place to change them.
+      setTitle(t("join.title"));
+      view.innerHTML = `<section class="join"><h1>${esc(t("join.title"))}</h1><p class="join-lead">${esc(t("join.lead"))}</p>
+        <div class="join-list">${["wa", "tg", "ig"].map((k) => {
+    const a = document.querySelector(".site-header .soc-" + k);
+    return `<a class="join-btn join-${k}" href="${esc(a.href)}" target="_blank" rel="noopener">${a.innerHTML}<span><b>${esc(t("join." + k + "Btn"))}</b><small>${esc(t("join." + k + "Hint"))}</small></span></a>`;
+  }).join("")}</div>
+        <p class="hint">${esc(t("join.foot"))}</p></section>`;
+    },
+
     async vanity(name) {
       // /<name>: a readable invite link name if it is one, else the home page.
       let ok = false;
@@ -5314,7 +5332,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
     if (a === "newsletter" && b === "confirm") return ["nlConfirm"];
     if (a === "tag" && b && c) return ["tag", b, c];
     if (a === "candidates") { history.replaceState(null, "", "/future" + location.search); return ["future"]; }  // old URL
-    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms"].includes(a)) return [a];
+    if (["calendar", "archive", "tags", "profile", "admin", "signin", "signout", "future", "badges", "intermission", "privacy", "terms", "join"].includes(a)) return [a];
     if (!b && /^[a-z0-9][a-z0-9-]{3,39}$/.test(a)) return ["vanity", a];  // readable invite link, e.g. /christmas-feast-2026
     return ["home"];
   }
@@ -5384,7 +5402,7 @@ ${(() => { const ev = shows.find((s) => s.eventTitle && s.date >= today); return
   }
   // Display name is required (Chad 2026-12-04): a signed-in member without one sees only this box until they save one.
   // Every route is blocked except sign-in / sign-out; existing nameless accounts get it on their next visit.
-  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/|rate)/.test(location.pathname);
+  const needsName = () => !!ME && !(ME.name || "").trim() && !/^\/(signin|signout|auth\/|unsubscribe|newsletter\/|rate|join)/.test(location.pathname);
   function namePrompt() {
     if (!needsName()) return;
     view.innerHTML = `<form class="card name-prompt name-block" id="dnf"><h2>${esc(t("dn.title"))}</h2>
