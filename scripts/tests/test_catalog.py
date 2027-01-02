@@ -15,7 +15,7 @@ class CatalogTests(unittest.TestCase):
         self.rows = bc.load_rows(os.path.join(ROOT, "data", "screenings.csv"))
 
     def test_csv_shape(self):
-        self.assertEqual(len(self.rows), 88)
+        self.assertEqual(len(self.rows), 89)
         self.assertEqual(self.rows[0]["date"], "2024-08-14")
         self.assertEqual(self.rows[-1]["date"], "2027-10-27")
 
@@ -27,8 +27,8 @@ class CatalogTests(unittest.TestCase):
 
     def test_csv_fallback(self):
         c = bc.build(self.rows, {})
-        self.assertEqual(len(c["screenings"]), 88)  # + The Breakfast Club double feature 2027-05-16 (2026-12-29); + The Gold Rush 2026-12-31 (2026-12-29); + Unforgiven 2027-03-31 (2026-12-23); +4 on 2026-12-17 (Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo, Burden of Dreams); Oct 2027 1927 month: 3 new rows + Metropolis moved, Ghost in the Shell on 2027-01-20; 2024-08-14 sex, lies added 2026-12-15; Dog Day Afternoon 2026-09-23 never screened (removed)
-        self.assertEqual(len(c["films"]), 84)  # + The Breakfast Club (2026-12-29); + The Gold Rush (2026-12-29); + Unforgiven (2026-12-23); + Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo, Burden of Dreams (2026-12-17); + Ghost in the Shell, The Jazz Singer, Sunrise, The General (Dec 2026 scheduling); + A Woman Under the Influence (2026-12-15); Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
+        self.assertEqual(len(c["screenings"]), 89)  # + My Dinner with Andre 2027-01-03 (2027-01-02); + The Breakfast Club double feature 2027-05-16 (2026-12-29); + The Gold Rush 2026-12-31 (2026-12-29); + Unforgiven 2027-03-31 (2026-12-23); +4 on 2026-12-17 (Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo, Burden of Dreams); Oct 2027 1927 month: 3 new rows + Metropolis moved, Ghost in the Shell on 2027-01-20; 2024-08-14 sex, lies added 2026-12-15; Dog Day Afternoon 2026-09-23 never screened (removed)
+        self.assertEqual(len(c["films"]), 85)  # + My Dinner with Andre (2027-01-02); + The Breakfast Club (2026-12-29); + The Gold Rush (2026-12-29); + Unforgiven (2026-12-23); + Lawrence of Arabia, Kind Hearts and Coronets, Fitzcarraldo, Burden of Dreams (2026-12-17); + Ghost in the Shell, The Jazz Singer, Sunrise, The General (Dec 2026 scheduling); + A Woman Under the Influence (2026-12-15); Il Sorpasso (2026-07-15) cancelled; Dog Day Afternoon never screened
         self.assertNotIn("il-sorpasso", c["films"])
         zub = [s["id"] for s in c["screenings"] if s["event"] == "countryside"]
         self.assertEqual(zub, ["2025-05-24_cinema-paradiso", "2025-09-06_ghostbusters", "2025-09-13_the-russian-woodpecker",

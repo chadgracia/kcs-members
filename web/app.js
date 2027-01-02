@@ -1189,6 +1189,8 @@
   // The screening's note line: the CSV note (minus the "Upcoming" placeholder) plus "Hosted by <name>" from Admin -> Tickets.
   // the screening's note (CSV); "Hosted by" is separate (hostHtml) so a linked host's name can be a link
   const showNote = (s) => s.note && s.note !== "Upcoming" && !(HOSTS[s.id] && /hosted by/i.test(s.note)) ? s.note : "";
+  // Notes are plain text; the one markup allowed is a link to another film page: [Title](/film/slug)
+  const noteHtml = (s) => esc(showNote(s)).replace(/\[([^\[\]]+)\]\((\/film\/[a-z0-9-]+)\)/g, '<a href="$2" data-link>$1</a>');
   const hostName = (s) => HOSTS[s.id] || "";
   // "Hosted by <name>": the name links to the member's profile (or the minimal host view) when an account is linked
   const hostHtml = (s, cls) => {
@@ -2066,7 +2068,7 @@
           <h2><a href="${href}" data-link>${esc(s.title)}</a></h2>
           <p class="hint">${esc([f.year, ((f.crew || {}).director || []).map((d) => d.n).join(", ")].filter(Boolean).join(" · "))}</p>
           ${s.venue ? `<p class="hint">${esc(s.venue)}</p>` : ""}
-          ${showNote(s) ? `<p class="cal-note clamp">${esc(showNote(s))}</p>` : ""}
+          ${showNote(s) ? `<p class="cal-note clamp">${noteHtml(s)}</p>` : ""}
           ${hostName(s) ? `<p class="hint">${hostHtml(s)}</p>` : ""}
           <div class="cal-actions">${rowCtl(c, s)}<a class="cal-about" href="${href}" data-link>${esc(t("cal.details"))}</a></div>
         </div>
@@ -3506,7 +3508,7 @@
       const row = (label, items, type) => items && items.length ? `<dt>${esc(t(label))}</dt><dd>${items.map((x) => tagLink(type, x)).join(" ")}</dd>` : "";
       const showRow = (s) => `<li>
               <span class="show-date">${esc(fmtLong(s.date))}${TIMES[s.id] ? ", " + esc(TIMES[s.id]) : ""}</span>
-              ${showNote(s) ? `<span class="hint"> — ${esc(showNote(s))}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
+              ${showNote(s) ? `<span class="hint"> — ${noteHtml(s)}</span>` : ""}${hostName(s) ? ` <span class="hint">·</span> ${hostHtml(s)}` : ""}
               ${s.venue && !showNote(s).includes(s.venue) ? `<span class="hint"> · ${esc(s.venue)}</span>` : ""}${rsvpTime(c, s) ? `<span class="hint"> · ${esc(rsvpTime(c, s))}</span>` : ""}
               ${s.special ? ` <span class="badge badge-special">${esc(t("film.special"))}</span>` : ""}
               ${s.date < today ? claimCtl(s) : ""}

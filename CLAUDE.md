@@ -796,6 +796,8 @@ This repo is PUBLIC, and so are its GitHub Actions logs. Secrets have leaked fro
   told if approved). Host cancel / drop guest / approve without guest / party size < 2 unlink the guest (credit removed).
   Linked guests can see invite-only screenings, pick "what to bring", and are included in "Message everyone coming" and
   the morning-after email. Admin card shows the +1 as a member link + contacts.
+- NOTE LINKS (2027-01-02): a CSV `note` may link another film page as `[Title](/film/slug)` (`noteHtml` in app.js; nothing else is parsed). First use: My Dinner with Andre
+  2027-01-03 ("The Appetizer", 10 seats, 18:00) <-> Discreet Charm 2027-01-06.
 - EVENT TITLE (Chad 2026-12-12): optional `data/screenings.csv` column `event_title` = the SCREENING's own title (calendar,
   admin, emails use screening `title`); the film keeps its title; the film page shows the part before ":" above the film title
   while upcoming. `data/film_text.json` may also set a film `title` (beats Letterboxd: scrooge-1951 = "A Christmas Carol").
